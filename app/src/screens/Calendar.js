@@ -2,7 +2,8 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { C, accA, typeColor } from '../theme';
-import { cap, LETTERS, toDate } from '../dates';
+import { cap, letters, toDate } from '../dates';
+import { locale, t } from '../i18n';
 import { pc } from '../stats';
 import { Btn, Card, Grid, Icon, Mu, Row, H } from '../components/ui';
 import DayPanel from '../components/DayPanel';
@@ -32,29 +33,29 @@ export default function Calendar(p) {
     <Grid wide={wide}>
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Icon label="‹" onPress={() => shift(-1)} a11y="Mois précédent" />
-          <H style={{ marginBottom: 0 }}>{cap(first.toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' }))}</H>
-          <Icon label="›" onPress={() => shift(1)} a11y="Mois suivant" />
+          <Icon label="‹" onPress={() => shift(-1)} a11y={t('Mois précédent')} />
+          <H style={{ marginBottom: 0 }}>{cap(first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }))}</H>
+          <Icon label="›" onPress={() => shift(1)} a11y={t('Mois suivant')} />
         </Row>
         <Row style={{ marginTop: 10 }}>
-          <Btn label="−1 an" ghost onPress={() => shift(-12)} style={{ flex: 1 }} />
-          <Btn label="Aujourd’hui" onPress={goToday} style={{ flex: 1 }} />
-          <Btn label="+1 an" ghost onPress={() => shift(12)} style={{ flex: 1 }} />
+          <Btn label={t('−1 an')} ghost onPress={() => shift(-12)} style={{ flex: 1 }} />
+          <Btn label={t('Aujourd’hui')} onPress={goToday} style={{ flex: 1 }} />
+          <Btn label={t('+1 an')} ghost onPress={() => shift(12)} style={{ flex: 1 }} />
         </Row>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>
-          {LETTERS.map((l, i) => (
+          {letters().map((l, i) => (
             <Text key={'l' + i} style={{ width: '14.2857%', textAlign: 'center', color: C.mu, fontSize: 11, marginBottom: 6 }}>{l}</Text>
           ))}
           {cells.map((k, i) =>
             k ? <DayCell key={k} S={S} k={k} T={T} sel={k === cd} onPress={() => setCd(k === cd ? T : k)} /> : <View key={'e' + i} style={{ width: '14.2857%' }} />
           )}
         </View>
-        <Mu style={{ marginTop: 10, fontSize: 12 }}>Plus la case est colorée, plus tu as validé d’habitudes. Le chiffre est ton humeur, les points tes événements. Touche un autre jour pour voir son détail.</Mu>
+        <Mu style={{ marginTop: 10, fontSize: 12 }}>{t('Plus la case est colorée, plus tu as validé d’habitudes. Le chiffre est ton humeur, les points tes événements. Touche un autre jour pour voir son détail.')}</Mu>
       </Card>
       {cd !== T ? <DayPanel {...p} k={cd} onBack={() => setCd(T)} /> : null}
     </Grid>
     {/* Progrès et analyse générale, sous le calendrier. */}
-    <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 24, fontWeight: '700', marginTop: 10 }}>Progrès et analyse</Text>
+    <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 24, fontWeight: '700', marginTop: 10 }}>{t('Progrès et analyse')}</Text>
     <Progress {...p} />
     </>
   );
@@ -70,7 +71,7 @@ function DayCell({ S, k, T, sel, onPress }) {
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={toDate(k).toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' })}
+        accessibilityLabel={toDate(k).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })}
         style={{
           aspectRatio: 1,
           borderRadius: 10,
@@ -82,7 +83,7 @@ function DayCell({ S, k, T, sel, onPress }) {
         }}
       >
         <Text style={{ fontSize: 11, color: k === T ? C.pri : C.tx, fontWeight: k === T ? '800' : '400' }}>{+k.slice(8)}</Text>
-        <Text style={{ fontSize: 11, color: C.tx, textAlign: 'center' }}>{m ? String(m) : S.off[k] ? 'off' : ''}</Text>
+        <Text style={{ fontSize: 11, color: C.tx, textAlign: 'center' }}>{m ? String(m) : S.off[k] ? t('off') : ''}</Text>
         <Row style={{ gap: 2, justifyContent: 'center', minHeight: 5 }}>
           {dots.map((t) => <View key={t} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: typeColor(t) }} />)}
         </Row>

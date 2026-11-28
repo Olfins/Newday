@@ -4,16 +4,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 import { today } from './dates';
+import { t } from './i18n';
 
 export const KEY = 'lockin.v1';
 
 const starter = () => ({
   h: [
-    { id: 'gym', n: 'Salle', e: '' },
-    { id: 'law', n: 'Étude', e: '' },
-    { id: 'read', n: 'Lecture', e: '' },
-    { id: 'vit', n: 'Vitamines', e: '' },
-    { id: 'meal', n: 'Meal prep', e: '' },
+    // Les habitudes de départ, dans la langue du téléphone.
+    { id: 'gym', n: t('Salle'), e: '' },
+    { id: 'law', n: t('Étude'), e: '' },
+    { id: 'read', n: t('Lecture'), e: '' },
+    { id: 'vit', n: t('Vitamines'), e: '' },
+    { id: 'meal', n: t('Meal prep'), e: '' },
   ],
   d: {}, // jour -> liste des habitudes validées
   m: {}, // jour -> humeur de 1 à 5
@@ -165,12 +167,12 @@ export function addExam(s, name, k) {
 
 // Trouve l'habitude Salle (id "gym", ou une habitude nommée Salle / Gym / Sport / Muscu).
 export function gymHabitId(s) {
-  const h = s.h.find((x) => x.id === 'gym') || s.h.find((x) => /^(salle|gym|sport|muscu)/i.test((x.n || '').trim()));
+  const h = s.h.find((x) => x.id === 'gym') || s.h.find((x) => /^(salle|gym|sport|muscu|зал|спорт|трениров)/i.test((x.n || '').trim()));
   return h ? h.id : null;
 }
 function gymHabitOn(s, k) {
   let id = gymHabitId(s);
-  if (!id) { s.h.unshift({ id: 'gym', n: 'Salle', e: '' }); id = 'gym'; }
+  if (!id) { s.h.unshift({ id: 'gym', n: t('Salle'), e: '' }); id = 'gym'; }
   const a = s.d[k] || (s.d[k] = []);
   if (!a.includes(id)) a.push(id);
 }

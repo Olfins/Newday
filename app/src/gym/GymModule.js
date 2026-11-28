@@ -13,6 +13,7 @@ import { CheckIcon } from '../components/icons';
 import Svg, { Path, Circle } from 'react-native-svg';
 import Figure, { isBack, sessionMuscles } from './Figure';
 import { LEVELS } from './programs';
+import { t, tn, tPlan } from '../i18n';
 
 const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const setsOf = (plan) => { const m = String(plan).match(/^(\d+)\s*(?:×|tours)/); return m ? +m[1] : 0; };
@@ -93,22 +94,22 @@ function Home({ S, update, T, onClose, insets }) {
 
   return (
     <>
-      <TopBar label="Retour" onPress={onClose} />
+      <TopBar label={t('Retour')} onPress={onClose} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 + insets.bottom, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         <View>
-          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 32, fontWeight: '700', letterSpacing: -0.3 }}>Salle</Text>
-          <Mu>Choisis ta séance selon ton énergie du jour.</Mu>
+          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 32, fontWeight: '700', letterSpacing: -0.3 }}>{t('Salle')}</Text>
+          <Mu>{t('Choisis ta séance selon ton énergie du jour.')}</Mu>
         </View>
         {doneToday.length ? (
           <Card style={{ borderColor: C.accLine }}>
             <Row style={{ gap: 8 }}>
               <CheckIcon size={18} color={C.acc} />
-              <Text style={{ color: C.tx, fontWeight: '600', flex: 1 }}>Déjà fait aujourd’hui : {doneToday.map((w) => w.name).join(', ')}</Text>
+              <Text style={{ color: C.tx, fontWeight: '600', flex: 1 }}>{t('Déjà fait aujourd’hui : {x}', { x: doneToday.map((w) => t(w.name)).join(', ') })}</Text>
             </Row>
           </Card>
         ) : null}
 
-        <Text style={{ color: C.tx, fontSize: 18, fontWeight: '700' }}>Niveau d’énergie</Text>
+        <Text style={{ color: C.tx, fontSize: 18, fontWeight: '700' }}>{t('Niveau d’énergie')}</Text>
         <Row style={{ gap: 10 }}>
           {LEVELS.map((a, i) => {
             const on = i === l;
@@ -116,8 +117,8 @@ function Home({ S, update, T, onClose, insets }) {
               <Pressable key={i} onPress={() => choose(i, 0)} accessibilityRole="tab" accessibilityState={{ selected: on }}
                 style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 14, borderRadius: 20, backgroundColor: on ? C.pri : C.card, borderWidth: 1, borderColor: on ? C.pri : C.line }}>
                 <Bars n={a.energy} color={on ? C.onPri : C.tx} />
-                <Text style={{ color: on ? C.onPri : C.tx, fontWeight: '600' }}>{a.name}</Text>
-                <Text style={{ color: on ? 'rgba(255,255,255,0.75)' : C.mu, fontSize: 12 }}>{a.duration}</Text>
+                <Text style={{ color: on ? C.onPri : C.tx, fontWeight: '600' }}>{t(a.name)}</Text>
+                <Text style={{ color: on ? 'rgba(255,255,255,0.75)' : C.mu, fontSize: 12 }}>{tPlan(a.duration)}</Text>
               </Pressable>
             );
           })}
@@ -131,29 +132,29 @@ function Home({ S, update, T, onClose, insets }) {
         />
         <Row style={{ justifyContent: 'center', gap: 6, marginTop: -4 }}>
           {lv.sessions.map((_, i) => (
-            <Pressable key={i} onPress={() => choose(l, i)} hitSlop={6} accessibilityRole="button" accessibilityLabel={'Séance ' + (i + 1) + ' : ' + lv.sessions[i].name}
+            <Pressable key={i} onPress={() => choose(l, i)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Séance {n} : {x}', { n: i + 1, x: t(lv.sessions[i].name) })}
               style={{ width: i === si ? 20 : 7, height: 7, borderRadius: 4, backgroundColor: i === si ? C.pri : C.ring }} />
           ))}
         </Row>
-        {lv.sessions.length > 1 ? <Mu style={{ textAlign: 'center', fontSize: 12, marginTop: -6 }}>Glisse la carte vers la gauche ou la droite pour changer de séance</Mu> : null}
-        <Btn label={'Commencer : ' + se.name} active onPress={start} style={{ paddingVertical: 14 }} />
+        {lv.sessions.length > 1 ? <Mu style={{ textAlign: 'center', fontSize: 12, marginTop: -6 }}>{t('Glisse la carte vers la gauche ou la droite pour changer de séance')}</Mu> : null}
+        <Btn label={t('Commencer : {x}', { x: t(se.name) })} active onPress={start} style={{ paddingVertical: 14 }} />
 
-        <Text style={{ color: C.tx, fontSize: 18, fontWeight: '700' }}>Exercices</Text>
+        <Text style={{ color: C.tx, fontSize: 18, fontWeight: '700' }}>{t('Exercices')}</Text>
         <Card style={{ paddingVertical: 4 }}>
           {se.exercises.map((x, i) => (
             <Row key={i} style={{ paddingVertical: 10, gap: 12, borderBottomWidth: i < se.exercises.length - 1 ? 1 : 0, borderBottomColor: C.line }}>
               <Thumb x={x} />
               <View style={{ flex: 1 }}>
-                <Text style={{ color: C.tx, fontWeight: '600' }}>{x.name}</Text>
-                <Mu style={{ fontSize: 12 }}>{x.plan}</Mu>
+                <Text style={{ color: C.tx, fontWeight: '600' }}>{t(x.name)}</Text>
+                <Mu style={{ fontSize: 12 }}>{tPlan(x.plan)}</Mu>
               </View>
             </Row>
           ))}
         </Card>
 
-        <Btn label="Valider la salle sans programme" ghost onPress={quick} />
+        <Btn label={t('Valider la salle sans programme')} ghost onPress={quick} />
         <History S={S} />
-        <Mu style={{ lineHeight: 19 }}>Règle : pas deux pleines énergies sur le même groupe de muscles à moins de 48 h. Si tu hésites, commence par la version moyenne.</Mu>
+        <Mu style={{ lineHeight: 19 }}>{t('Règle : pas deux pleines énergies sur le même groupe de muscles à moins de 48 h. Si tu hésites, commence par la version moyenne.')}</Mu>
       </ScrollView>
     </>
   );
@@ -166,13 +167,13 @@ function SessionCard({ lv, se }) {
     <View style={{ flex: 1, borderRadius: 28, overflow: 'hidden' }}>
       <LinearGradient colors={[C.lav1, C.lav2, C.lav3]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 18, flex: 1 }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>{lv.full.toUpperCase()}</Text>
-          <Chip text={lv.duration} />
+          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>{t(lv.full).toUpperCase()}</Text>
+          <Chip text={tPlan(lv.duration)} />
         </Row>
         <Row style={{ alignItems: 'center', marginTop: 6 }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 27, fontWeight: '700', letterSpacing: -0.2 }}>{se.name}</Text>
-            <Text style={{ color: C.mu, fontSize: 13, marginTop: 6 }}>{se.exercises.length} {lv.unit}</Text>
+            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 27, fontWeight: '700', letterSpacing: -0.2 }}>{t(se.name)}</Text>
+            <Text style={{ color: C.mu, fontSize: 13, marginTop: 6 }}>{se.exercises.length} {t(lv.unit)}</Text>
           </View>
           <Row style={{ gap: 0 }}>
             <Figure view="f" muscles={mus} size={96} />
@@ -180,7 +181,7 @@ function SessionCard({ lv, se }) {
           </Row>
         </Row>
         <Text style={{ color: C.mu, fontSize: 12, marginTop: 10 }} numberOfLines={2}>
-          {se.exercises.slice(0, 4).map((x) => x.name).join(' · ')}{se.exercises.length > 4 ? '…' : ''}
+          {se.exercises.slice(0, 4).map((x) => t(x.name)).join(' · ')}{se.exercises.length > 4 ? '…' : ''}
         </Text>
       </LinearGradient>
     </View>
@@ -239,7 +240,8 @@ const Chip = ({ text }) => (
   </View>
 );
 
-export function History({ S, max = 5, title = 'Dernières séances' }) {
+export function History({ S, max = 5, title }) {
+  if (!title) title = t('Dernières séances');
   const list = S.ws.slice(-max).reverse();
   return (
     <Card>
@@ -248,14 +250,14 @@ export function History({ S, max = 5, title = 'Dernières séances' }) {
         <Row key={w.id} style={{ paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.line, marginTop: 6, alignItems: 'flex-start' }}>
           <View style={{ width: 70 }}>
             <Text style={{ color: C.tx, fontWeight: '600' }}>{cap(fmt(w.d, { weekday: 'short', day: 'numeric' }))}</Text>
-            <Mu style={{ fontSize: 12 }}>{w.mins} min</Mu>
+            <Mu style={{ fontSize: 12 }}>{w.mins} {t('min')}</Mu>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: C.tx }}>{w.name}</Text>
-            <Mu style={{ fontSize: 12 }}>{w.level} · {w.done}/{w.total} exercices{w.start ? ' · ' + w.start + '–' + w.end : ''}</Mu>
+            <Text style={{ color: C.tx }}>{t(w.name)}</Text>
+            <Mu style={{ fontSize: 12 }}>{t(w.level)} · {t('{a}/{b} exercices', { a: w.done, b: w.total })}{w.start ? ' · ' + w.start + '–' + w.end : ''}</Mu>
           </View>
         </Row>
-      )) : <Mu style={{ marginTop: 6 }}>Aucune séance enregistrée pour l’instant.</Mu>}
+      )) : <Mu style={{ marginTop: 6 }}>{t('Aucune séance enregistrée pour l’instant.')}</Mu>}
     </Card>
   );
 }
@@ -301,14 +303,14 @@ function Run({ S, update, T, run, onClose, insets }) {
 
   return (
     <>
-      <TopBar label="Sortir" onPress={finish}
+      <TopBar label={t('Sortir')} onPress={finish}
         center={<Text style={{ color: C.tx, fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{mmss((now - run.ts) / 1000)}</Text>} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 230 + insets.bottom, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' }}
         keyboardShouldPersistTaps="handled">
         <View>
-          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>SÉANCE EN COURS · DEPUIS {run.start}</Text>
-          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 30, fontWeight: '700', letterSpacing: -0.2, marginTop: 4 }}>{se.name}</Text>
-          <Mu>{lv.full} · {done}/{total} {lv.unit}</Mu>
+          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>{t('SÉANCE EN COURS · DEPUIS {h}', { h: run.start })}</Text>
+          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 30, fontWeight: '700', letterSpacing: -0.2, marginTop: 4 }}>{t(se.name)}</Text>
+          <Mu>{t(lv.full)} · {done}/{total} {t(lv.unit)}</Mu>
           <View style={{ height: 6, borderRadius: 3, backgroundColor: C.track, marginTop: 10, overflow: 'hidden' }}>
             <View style={{ width: Math.round((100 * done) / total) + '%', height: '100%', backgroundColor: C.pri }} />
           </View>
@@ -316,11 +318,11 @@ function Run({ S, update, T, run, onClose, insets }) {
 
         {ask ? (
           <Card style={{ borderColor: C.red }}>
-            <Text style={{ color: C.tx, fontWeight: '600' }}>Aucun exercice coché.</Text>
-            <Mu style={{ marginTop: 4 }}>Si tu sors maintenant, la séance n’est pas enregistrée et la salle n’est pas validée.</Mu>
+            <Text style={{ color: C.tx, fontWeight: '600' }}>{t('Aucun exercice coché.')}</Text>
+            <Mu style={{ marginTop: 4 }}>{t('Si tu sors maintenant, la séance n’est pas enregistrée et la salle n’est pas validée.')}</Mu>
             <Row style={{ marginTop: 12 }}>
-              <Btn label="Continuer la séance" onPress={() => setAsk(false)} style={{ flex: 1 }} />
-              <Btn label="Sortir quand même" ghost onPress={finish} style={{ flex: 1 }} />
+              <Btn label={t('Continuer la séance')} onPress={() => setAsk(false)} style={{ flex: 1 }} />
+              <Btn label={t('Sortir quand même')} ghost onPress={finish} style={{ flex: 1 }} />
             </Row>
           </Card>
         ) : null}
@@ -334,18 +336,18 @@ function Run({ S, update, T, run, onClose, insets }) {
             return (
               <View key={i} style={{ borderBottomWidth: i < total - 1 ? 1 : 0, borderBottomColor: C.line, paddingVertical: 10 }}>
                 <Row style={{ gap: 11 }}>
-                  <Pressable onPress={() => toggle(i)} hitSlop={6} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={x.name}
+                  <Pressable onPress={() => toggle(i)} hitSlop={6} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={t(x.name)}
                     style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', borderColor: on ? C.pri : C.ring, backgroundColor: on ? C.pri : 'transparent' }}>
                     {on ? <CheckIcon size={16} color={C.onPri} width={3} /> : null}
                   </Pressable>
                   <View style={{ opacity: on ? 0.45 : 1 }}><Thumb x={x} /></View>
-                  <Pressable style={{ flex: 1 }} onPress={() => setOpen(isOpen ? null : i)} accessibilityRole="button" accessibilityLabel={'Détails de ' + x.name}>
-                    <Text style={{ color: on ? C.mu : C.tx, fontWeight: '600', textDecorationLine: on ? 'line-through' : 'none' }}>{x.name}</Text>
-                    <Mu style={{ fontSize: 12 }}>{x.plan}</Mu>
-                    {prev && (prev.kg || prev.sets) ? <Text style={{ color: C.acc, fontSize: 12, marginTop: 2 }}>Dernière fois : {[prev.sets ? prev.sets + ' séries' : '', prev.kg ? prev.kg + ' kg' : ''].filter(Boolean).join(' · ')}</Text> : null}
+                  <Pressable style={{ flex: 1 }} onPress={() => setOpen(isOpen ? null : i)} accessibilityRole="button" accessibilityLabel={t('Détails de {x}', { x: t(x.name) })}>
+                    <Text style={{ color: on ? C.mu : C.tx, fontWeight: '600', textDecorationLine: on ? 'line-through' : 'none' }}>{t(x.name)}</Text>
+                    <Mu style={{ fontSize: 12 }}>{tPlan(x.plan)}</Mu>
+                    {prev && (prev.kg || prev.sets) ? <Text style={{ color: C.acc, fontSize: 12, marginTop: 2 }}>{t('Dernière fois : {x}', { x: [prev.sets ? tn(prev.sets, '{n} série', '{n} séries') : '', prev.kg ? prev.kg + ' ' + t('kg') : ''].filter(Boolean).join(' · ') })}</Text> : null}
                   </Pressable>
                   {x.rest ? (
-                    <Pressable onPress={() => timer.start(x.rest)} accessibilityRole="button" accessibilityLabel={'Lancer le repos de ' + mmss(x.rest)}
+                    <Pressable onPress={() => timer.start(x.rest)} accessibilityRole="button" accessibilityLabel={t('Lancer le repos de {x}', { x: mmss(x.rest) })}
                       style={{ paddingVertical: 7, paddingHorizontal: 10, borderRadius: 999, backgroundColor: C.card2, borderWidth: 1, borderColor: C.line }}>
                       <Text style={{ color: C.tx, fontSize: 13, fontVariant: ['tabular-nums'] }}>{mmss(x.rest)}</Text>
                     </Pressable>
@@ -355,7 +357,7 @@ function Run({ S, update, T, run, onClose, insets }) {
                   <Row style={{ marginTop: 10, marginLeft: 39, gap: 14, flexWrap: 'wrap' }}>
                     {n ? (
                       <Row style={{ gap: 6 }}>
-                        <Mu>Séries</Mu>
+                        <Mu>{t('Séries')}</Mu>
                         <Btn label="−" onPress={() => setSets(i, (run.sets[i] || 0) - 1)} style={{ paddingVertical: 4, paddingHorizontal: 12 }} />
                         <Text style={{ color: C.tx, fontWeight: '700', minWidth: 34, textAlign: 'center' }}>{run.sets[i] || 0}/{n}</Text>
                         <Btn label="+" onPress={() => setSets(i, (run.sets[i] || 0) + 1)} style={{ paddingVertical: 4, paddingHorizontal: 12 }} />
@@ -363,7 +365,7 @@ function Run({ S, update, T, run, onClose, insets }) {
                     ) : null}
                     {x.muscles.length ? (
                       <Row style={{ gap: 6 }}>
-                        <Mu>Charge</Mu>
+                        <Mu>{t('Charge')}</Mu>
                         <TextInput
                           value={String(run.kg[i] || '')}
                           onChangeText={(v) => update((s) => (s.run.kg[i] = v.replace(/[^0-9.,]/g, '').slice(0, 5)))}
@@ -372,7 +374,7 @@ function Run({ S, update, T, run, onClose, insets }) {
                           placeholderTextColor={C.mu}
                           style={{ width: 64, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.field, color: C.tx, fontSize: 15 }}
                         />
-                        <Mu>kg</Mu>
+                        <Mu>{t('kg')}</Mu>
                       </Row>
                     ) : null}
                   </Row>
@@ -381,14 +383,14 @@ function Run({ S, update, T, run, onClose, insets }) {
             );
           })}
         </Card>
-        <Mu style={{ fontSize: 12 }}>Touche le nom d’un exercice pour noter tes séries et ta charge.</Mu>
+        <Mu style={{ fontSize: 12 }}>{t('Touche le nom d’un exercice pour noter tes séries et ta charge.')}</Mu>
 
         <Row>
           <Switch value={auto} onValueChange={(v) => update((s) => (s.gymAuto = v))} trackColor={{ false: C.line, true: C.accLine }}
             thumbColor={auto ? C.pri : '#FFFFFF'} activeThumbColor={C.pri} />
-          <Mu style={{ flex: 1 }}>Lancer le repos en cochant un exercice</Mu>
+          <Mu style={{ flex: 1 }}>{t('Lancer le repos en cochant un exercice')}</Mu>
         </Row>
-        <Btn label="Terminer la séance" active onPress={finish} style={{ paddingVertical: 14 }} />
+        <Btn label={t('Terminer la séance')} active onPress={finish} style={{ paddingVertical: 14 }} />
       </ScrollView>
       <RestBar timer={timer} insets={insets} />
     </>
@@ -451,11 +453,11 @@ function RestBar({ timer, insets }) {
         </View>
         <Row>
           <Text style={{ flex: 1, color: timer.fin ? C.lav1 : '#FFFFFF', fontSize: 34, fontWeight: '300', fontVariant: ['tabular-nums'] }}>
-            {timer.end ? mmss(left) : timer.fin ? 'Go !' : 'Repos'}
+            {timer.end ? mmss(left) : timer.fin ? t('Go !') : t('Repos')}
           </Text>
-          <DarkBtn label="−15 s" onPress={() => timer.add(-15)} />
-          <DarkBtn label="+15 s" onPress={() => timer.add(15)} />
-          <DarkBtn label="Stop" onPress={timer.stop} />
+          <DarkBtn label={'−15 ' + t('s')} onPress={() => timer.add(-15)} />
+          <DarkBtn label={'+15 ' + t('s')} onPress={() => timer.add(15)} />
+          <DarkBtn label={t('Stop')} onPress={timer.stop} />
         </Row>
         <Row style={{ marginTop: 10, gap: 6 }}>
           {[45, 60, 90, 120, 180].map((s) => <DarkBtn key={s} label={mmss(s)} onPress={() => timer.start(s)} style={{ flex: 1 }} />)}

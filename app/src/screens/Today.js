@@ -11,6 +11,7 @@ import { Btn, Card, Mu, Row } from '../components/ui';
 import { TreeArt } from '../bonsai/Bonsai';
 import { growthOf } from '../bonsai/growth';
 import { setupOf } from '../bonsai/items';
+import { t, tn } from '../i18n';
 import { DayHabits, GymCard, MoodCard, NowCard, Schedule, TodoCard } from '../components/today';
 
 async function readPicked(asset) {
@@ -37,15 +38,15 @@ export default function Today({ S, update, T, wide, openAdd, openGym }) {
       const found = parseICS(await readPicked(res.assets[0]));
       const n = Object.values(found).reduce((a, v) => a + v.length, 0);
       update((s) => mergeICS(s, T, found));
-      setMsg('Agenda importé : ' + n + ' événement' + (n > 1 ? 's' : '') + ' sur 14 jours.');
+      setMsg(tn(n, 'Agenda importé : {n} événement sur 14 jours.', 'Agenda importé : {n} événements sur 14 jours.'));
     } catch (e) {
-      setMsg('Fichier .ics illisible.');
+      setMsg(t('Fichier .ics illisible.'));
     }
   };
 
   const summary = (
     <Row style={{ gap: 10 }}>
-      <Text style={{ color: C.tx, fontSize: 14, fontWeight: '600' }}>Fait {habitsDone + todosDone} sur {total}</Text>
+      <Text style={{ color: C.tx, fontSize: 14, fontWeight: '600' }}>{t('Fait {a} sur {b}', { a: habitsDone + todosDone, b: total })}</Text>
     </Row>
   );
 
@@ -55,9 +56,9 @@ export default function Today({ S, update, T, wide, openAdd, openGym }) {
         {summary}
         <Card hero style={{ alignItems: 'center', paddingVertical: 24 }}>
           <View style={{ marginBottom: 12 }}><TreeArt g={growthOf(S).g} pot={setupOf(S).pot} stand={setupOf(S).stand} size={130} dark={C.dark} /></View>
-          <Text style={{ fontFamily: C.serif, color: C.pri, fontSize: 30, fontWeight: '300', letterSpacing: 6 }}>REPOS</Text>
-          <Mu style={{ marginTop: 8, textAlign: 'center' }}>Jour off : il ne compte pas dans tes séries.</Mu>
-          <Btn label="Annuler le jour off" onPress={() => update((s) => toggleOff(s, k))} style={{ marginTop: 20 }} />
+          <Text style={{ fontFamily: C.serif, color: C.pri, fontSize: 30, fontWeight: '300', letterSpacing: 6 }}>{t('REPOS')}</Text>
+          <Mu style={{ marginTop: 8, textAlign: 'center' }}>{t('Jour off : il ne compte pas dans tes séries.')}</Mu>
+          <Btn label={t('Annuler le jour off')} onPress={() => update((s) => toggleOff(s, k))} style={{ marginTop: 20 }} />
         </Card>
       </>
     );
@@ -82,8 +83,8 @@ export default function Today({ S, update, T, wide, openAdd, openGym }) {
         <View style={{ padding: 2 }}><Schedule S={S} update={update} T={T} k={k} onAdd={() => openAdd('event')} /></View>
       )}
       <Row style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
-        <Btn label="Importer un agenda (.ics)" ghost onPress={importICS} textStyle={{ fontSize: 13 }} />
-        <Btn label="Jour off" ghost onPress={() => update((s) => toggleOff(s, k))} textStyle={{ fontSize: 13 }} />
+        <Btn label={t('Importer un agenda (.ics)')} ghost onPress={importICS} textStyle={{ fontSize: 13 }} />
+        <Btn label={t('Jour off')} ghost onPress={() => update((s) => toggleOff(s, k))} textStyle={{ fontSize: 13 }} />
       </Row>
       {msg ? <Mu style={{ textAlign: 'center' }}>{msg}</Mu> : null}
     </View>

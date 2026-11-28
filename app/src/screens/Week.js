@@ -2,7 +2,8 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { C } from '../theme';
-import { addDays, cap, fmt, LETTERS, mondayOf, toDate, weekNumber, weekOf } from '../dates';
+import { addDays, cap, fmt, letters, mondayOf, toDate, weekNumber, weekOf } from '../dates';
+import { dec, t, tn } from '../i18n';
 import { has, nh, pc, weekCount } from '../stats';
 import { addHabit, cycleFreq, gymDone, removeHabit, toggleHabit } from '../store';
 import { AddRow, Bar, Btn, Card, Dot, H, Icon, Mu, Row } from '../components/ui';
@@ -22,7 +23,7 @@ export default function Week(p) {
   const done = past.reduce((a, k) => a + nh(S, k), 0);
   const pct = tot ? Math.round((done / tot) * 100) : 0;
   const moods = days.map((k) => S.m[k]).filter(Boolean);
-  const avg = moods.length ? (moods.reduce((a, b) => a + b, 0) / moods.length).toFixed(1).replace('.', ',') : '—';
+  const avg = moods.length ? dec(moods.reduce((a, b) => a + b, 0) / moods.length) : '—';
   const gym = days.filter((k) => gymDone(S, k)).length;
   const tasks = S.t.filter((t) => t.x && days.includes(t.d)).length;
   const go = (n) => {
@@ -42,31 +43,31 @@ export default function Week(p) {
     <View style={{ gap: 14 }}>
       <Card hero>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Icon label="‹" onPress={() => go(-1)} a11y="Semaine précédente" />
+          <Icon label="‹" onPress={() => go(-1)} a11y={t('Semaine précédente')} />
           <View style={{ alignItems: 'center' }}>
             <Text style={{ color: C.tx, fontSize: 18, fontWeight: '700' }}>{title}</Text>
-            <Mu>Semaine {weekNumber(days[0])}{off === 0 ? ' · en cours' : ''}</Mu>
+            <Mu>{t('Semaine {n}', { n: weekNumber(days[0]) })}{off === 0 ? ' · ' + t('en cours') : ''}</Mu>
           </View>
-          <Icon label="›" onPress={() => go(1)} a11y="Semaine suivante" />
+          <Icon label="›" onPress={() => go(1)} a11y={t('Semaine suivante')} />
         </Row>
-        {off ? <Btn label="Cette semaine" ghost onPress={() => go(-off)} style={{ alignSelf: 'center', marginTop: 8 }} /> : null}
+        {off ? <Btn label={t('Cette semaine')} ghost onPress={() => go(-off)} style={{ alignSelf: 'center', marginTop: 8 }} /> : null}
         <View style={{ flexDirection: 'row', marginTop: 14 }}>
-          <Kpi n={pct + '%'} l="habitudes" />
-          <Kpi n={gym} l={'séance' + (gym > 1 ? 's' : '') + ' salle'} />
-          <Kpi n={avg} l="humeur moy." />
-          <Kpi n={tasks} l={'tâche' + (tasks > 1 ? 's' : '') + ' faite' + (tasks > 1 ? 's' : '')} />
+          <Kpi n={pct + '%'} l={t('habitudes')} />
+          <Kpi n={gym} l={tn(gym, 'séance salle', 'séances salle')} />
+          <Kpi n={avg} l={t('humeur moy.')} />
+          <Kpi n={tasks} l={tn(tasks, 'tâche faite', 'tâches faites')} />
         </View>
         <Bar pct={pct} />
       </Card>
 
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
-          <H style={{ marginBottom: 0 }}>Habitudes</H>
-          <Btn label={edit ? 'Terminé' : 'Modifier'} ghost onPress={() => setEdit(!edit)} style={{ paddingVertical: 6 }} textStyle={{ fontSize: 13 }} />
+          <H style={{ marginBottom: 0 }}>{t('Habitudes')}</H>
+          <Btn label={edit ? t('Terminé') : t('Modifier')} ghost onPress={() => setEdit(!edit)} style={{ paddingVertical: 6 }} textStyle={{ fontSize: 13 }} />
         </Row>
         <Row style={{ marginTop: 10, gap: 2 }}>
           <View style={{ flex: 1 }} />
-          {LETTERS.map((l, i) => (
+          {letters().map((l, i) => (
             <Text key={i} style={{ width: 30, textAlign: 'center', color: days[i] === T ? C.pri : C.mu, fontSize: 11, fontWeight: '600' }}>{l}</Text>
           ))}
         </Row>
@@ -76,13 +77,13 @@ export default function Week(p) {
             <Row key={h.id} style={{ marginTop: 10, gap: 2 }}>
               <View style={{ flex: 1, paddingRight: 4 }}>
                 <Row style={{ gap: 4 }}>
-                  {edit ? <Icon label="✕" a11y={'Supprimer ' + h.n} onPress={() => update((s) => removeHabit(s, h.id))} style={{ width: 22, height: 22 }} /> : null}
+                  {edit ? <Icon label="✕" a11y={t('Supprimer {x}', { x: h.n })} onPress={() => update((s) => removeHabit(s, h.id))} style={{ width: 22, height: 22 }} /> : null}
                   <Text style={{ color: C.tx, flex: 1 }} numberOfLines={1}>{h.n}</Text>
                 </Row>
                 <Pressable onPress={() => update((s) => cycleFreq(s, h.id))} accessibilityRole="button"
-                  accessibilityLabel={'Changer la fréquence de ' + h.n}>
+                  accessibilityLabel={t('Changer la fréquence de {x}', { x: h.n })}>
                   <Text style={{ color: C.acc, fontSize: 11 }}>
-                    {w < 7 ? weekCount(S, T, h.id, -off) + '/' + w + ' cette semaine' : 'chaque jour'}
+                    {w < 7 ? t('{a}/{b} cette semaine', { a: weekCount(S, T, h.id, -off), b: w }) : t('chaque jour')}
                   </Text>
                 </Pressable>
               </View>
@@ -95,13 +96,13 @@ export default function Week(p) {
             </Row>
           );
         })}
-        <Mu style={{ marginTop: 12, fontSize: 12 }}>Touche un rond pour corriger un jour. Touche « chaque jour » pour changer la fréquence.</Mu>
-        {edit ? <AddRow value={name} onChangeText={setName} onAdd={add} placeholder="Nouvelle habitude" /> : null}
+        <Mu style={{ marginTop: 12, fontSize: 12 }}>{t('Touche un rond pour corriger un jour. Touche « chaque jour » pour changer la fréquence.')}</Mu>
+        {edit ? <AddRow value={name} onChangeText={setName} onAdd={add} placeholder={t('Nouvelle habitude')} /> : null}
       </Card>
 
       <Card>
-        <H>Jour par jour</H>
-        <Mu>Choisis un autre jour pour voir le détail ou ajouter ce que tu as oublié. Aujourd’hui se gère dans l’onglet Jour.</Mu>
+        <H>{t('Jour par jour')}</H>
+        <Mu>{t('Choisis un autre jour pour voir le détail ou ajouter ce que tu as oublié. Aujourd’hui se gère dans l’onglet Jour.')}</Mu>
         {days.map((k) => {
           const on = k === sel;
           return (
@@ -113,7 +114,7 @@ export default function Week(p) {
               }}>
               <View style={{ width: 70 }}>
                 <Text style={{ color: k === T ? C.pri : C.tx, fontWeight: '700' }}>{cap(fmt(k, { weekday: 'short' }))} {toDate(k).getDate()}</Text>
-                {S.off[k] ? <Text style={{ color: C.mu, fontSize: 11 }}>jour off</Text> : null}
+                {S.off[k] ? <Text style={{ color: C.mu, fontSize: 11 }}>{t('jour off')}</Text> : null}
               </View>
               <View style={{ flex: 1 }}>
                 <View style={{ height: 6, borderRadius: 3, backgroundColor: C.track, overflow: 'hidden' }}>

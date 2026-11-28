@@ -6,6 +6,7 @@ import { C } from '../theme';
 import { Btn, Row } from './ui';
 import { has } from '../stats';
 import { Face, MOOD_LABELS } from './icons';
+import { t } from '../i18n';
 
 export function MoodPicker({ value, onPick, disabled, size = 34 }) {
   return (
@@ -18,7 +19,7 @@ export function MoodPicker({ value, onPick, disabled, size = 34 }) {
           hitSlop={4}
           accessibilityRole="button"
           accessibilityState={{ selected: value === n }}
-          accessibilityLabel={'Humeur : ' + MOOD_LABELS[n]}
+          accessibilityLabel={t('Humeur : {m}', { m: t(MOOD_LABELS[n]) })}
           style={{ opacity: disabled ? 0.3 : 1, transform: [{ scale: value === n ? 1.12 : 1 }] }}
         >
           <Face level={n} size={size} on={value === n} />
@@ -33,7 +34,7 @@ export function HabitChips({ S, k, onToggle, disabled, editing, onRemove }) {
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
       {S.h.map((h) =>
         editing ? (
-          <Btn key={h.id} label={h.n + '  ✕'} onPress={() => onRemove(h.id)} a11y={'Supprimer ' + h.n} />
+          <Btn key={h.id} label={h.n + '  ✕'} onPress={() => onRemove(h.id)} a11y={t('Supprimer {x}', { x: h.n })} />
         ) : (
           <Btn key={h.id} label={h.n} active={has(S, k, h.id)} disabled={disabled} onPress={() => onToggle(h.id)} />
         )

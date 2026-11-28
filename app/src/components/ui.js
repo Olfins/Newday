@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { C } from '../theme';
+import { t } from '../i18n';
 
 // Carte. En design « Verre », un léger reflet de verre dépoli éclaire le haut de la carte.
 // glow : 'a' (reflet bleu) ou 'b' (reflet ambre) en bas de la carte, comme les widgets iOS.
@@ -121,7 +122,7 @@ export function AddRow({ value, onChangeText, onAdd, placeholder }) {
         blurOnSubmit={false}
         style={{ flex: 1, marginTop: 0 }}
       />
-      <Icon label="+" gold onPress={onAdd} a11y="Ajouter" style={{ width: 44, height: 44, borderRadius: 14 }} />
+      <Icon label="+" gold onPress={onAdd} a11y={t('Ajouter')} style={{ width: 44, height: 44, borderRadius: 14 }} />
     </Row>
   );
 }

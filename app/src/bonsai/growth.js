@@ -6,6 +6,7 @@
 // - Les jours off ne comptent pas.
 import { addDays } from '../dates';
 import { has, pc } from '../stats';
+import { t } from '../i18n';
 
 export const STAGES = [
   { n: 'Graine germée', at: 0 },
@@ -66,8 +67,11 @@ export function shelvesOf(S, T) {
 
 export const libraryFill = (shelves) => (shelves.length ? shelves.reduce((a, s) => a + s.fill, 0) / shelves.length : 0);
 
-// Une phrase sobre sur l'état du moment.
+// Une phrase sobre sur l'état du moment (traduite).
 export function stateText(health, fill, hasHabits, n) {
+  return t(stateKey(health, fill, hasHabits, n));
+}
+function stateKey(health, fill, hasHabits, n) {
   if (hasHabits && !n) return 'Ton bonsaï vient d’être planté. Chaque habitude cochée est une brique : un livre sur l’étagère, un peu de croissance.';
   if (!hasHabits) return 'Ajoute une habitude : chaque fois que tu la fais, un livre rejoint les étagères.';
   if (health >= 0.75) return 'Feuillage dense, étagères bien garnies. Continue à ce rythme.';

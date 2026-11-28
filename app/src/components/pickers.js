@@ -3,7 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { C } from '../theme';
-import { cap, fmt, iso, LETTERS } from '../dates';
+import { cap, fmt, iso, letters } from '../dates';
+import { locale, t } from '../i18n';
 import { Icon, Row } from './ui';
 
 const ITEM = 40; // hauteur d'une ligne de la roue
@@ -83,9 +84,9 @@ export function TimeWheel({ value, onChange }) {
           position: 'absolute', left: -12, right: -12, height: ITEM, borderRadius: 10, backgroundColor: C.card2,
         }} />
         <Row style={{ gap: 4 }}>
-          <Wheel items={HOURS} index={h} onChange={(i) => onChange(pad(i) + ':' + pad(mi * 5))} a11y="Heures" />
+          <Wheel items={HOURS} index={h} onChange={(i) => onChange(pad(i) + ':' + pad(mi * 5))} a11y={t('Heures')} />
           <Text style={{ fontSize: 22, fontWeight: '600', color: C.tx }}>:</Text>
-          <Wheel items={MINS} index={mi} onChange={(i) => onChange(pad(h) + ':' + pad(i * 5))} a11y="Minutes" />
+          <Wheel items={MINS} index={mi} onChange={(i) => onChange(pad(h) + ':' + pad(i * 5))} a11y={t('Minutes')} />
         </Row>
       </View>
     </View>
@@ -104,14 +105,14 @@ export function MonthCalendar({ value, onChange, T }) {
   return (
     <View style={{ marginTop: 8 }}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Text style={{ color: C.tx, fontSize: 16, fontWeight: '700' }}>{cap(first.toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' }))}</Text>
+        <Text style={{ color: C.tx, fontSize: 16, fontWeight: '700' }}>{cap(first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }))}</Text>
         <Row style={{ gap: 4 }}>
-          <Icon label="‹" onPress={() => shift(-1)} a11y="Mois précédent" />
-          <Icon label="›" onPress={() => shift(1)} a11y="Mois suivant" />
+          <Icon label="‹" onPress={() => shift(-1)} a11y={t('Mois précédent')} />
+          <Icon label="›" onPress={() => shift(1)} a11y={t('Mois suivant')} />
         </Row>
       </Row>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
-        {LETTERS.map((l, i) => (
+        {letters().map((l, i) => (
           <Text key={'l' + i} style={{ width: '14.2857%', textAlign: 'center', color: C.mu, fontSize: 12, fontWeight: '600', marginBottom: 4 }}>{l}</Text>
         ))}
         {cells.map((k, i) => {
@@ -142,7 +143,7 @@ function FieldRow({ label, valueText, open, onPress, onClear, placeholder }) {
   return (
     <Row style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
       <Text style={{ flex: 1, color: C.tx, fontSize: 15 }}>{label}</Text>
-      {onClear && valueText ? <Icon label="✕" onPress={onClear} a11y={'Effacer ' + label} style={{ width: 26, height: 26 }} /> : null}
+      {onClear && valueText ? <Icon label="✕" onPress={onClear} a11y={t('Effacer {x}', { x: label })} style={{ width: 26, height: 26 }} /> : null}
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
@@ -161,7 +162,7 @@ export function TimeField({ label, value, onChange, open, onToggle, optional, fa
       <FieldRow
         label={label}
         valueText={value}
-        placeholder={optional ? 'Aucune' : 'Choisir'}
+        placeholder={optional ? t('Aucune') : t('Choisir')}
         open={open}
         onPress={() => { if (!value) onChange(fallback); onToggle(); }}
         onClear={optional ? () => { onChange(''); if (open) onToggle(); } : null}

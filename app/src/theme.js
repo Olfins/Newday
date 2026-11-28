@@ -70,7 +70,7 @@ export const THEME_KEY = 'newday.palette';
 // Intensité de la couleur principale (0 à 1) pour les cases de calendrier et de régularité.
 export const accA = (a) => `rgba(${C.priRgb},${Math.max(0, Math.min(1, a)).toFixed(2)})`;
 
-// Couleur de chaque type d'événement de l'agenda.
+// Couleur de chaque type d'événement de l'agenda (le nom est traduit à l'affichage avec t).
 export const TYPES = [
   { id: 'cours', label: 'Cours', color: '#2F6B52' },
   { id: 'rdv', label: 'RDV', color: '#B8862F' },

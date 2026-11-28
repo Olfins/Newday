@@ -1,4 +1,5 @@
 // Petites fonctions pour manipuler les dates.
+import { letters, locale, t } from './i18n';
 // Une date est toujours écrite "AAAA-MM-JJ" (par exemple "2026-11-26"), comme dans l'ancienne app.
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -28,11 +29,11 @@ export const hm = (d) => pad(d.getHours()) + ':' + pad(d.getMinutes());
 
 export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-export const fmt = (k, opts) => toDate(k).toLocaleDateString('fr-BE', opts);
+export const fmt = (k, opts) => toDate(k).toLocaleDateString(locale(), opts);
 
-export const LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-// Initiale du jour (lundi = L ... dimanche = D).
-export const letter = (k) => LETTERS[(toDate(k).getDay() + 6) % 7];
+// Initiales des jours dans la langue choisie (lundi = L ... dimanche = D).
+export { letters };
+export const letter = (k) => letters()[(toDate(k).getDay() + 6) % 7];
 
 // Vérifie et nettoie une heure tapée à la main : "9h", "9:30", "0930" -> "09:00", "09:30".
 export function cleanTime(v) {
@@ -57,6 +58,6 @@ export function duration(a, b) {
   const m = (+b.slice(0, 2) * 60 + +b.slice(3, 5)) - (+a.slice(0, 2) * 60 + +a.slice(3, 5));
   if (m <= 0) return '';
   const h = Math.floor(m / 60), r = m % 60;
-  return h ? h + ' h' + (r ? ' ' + String(r).padStart(2, '0') : '') : r + ' min';
+  return h ? h + ' ' + t('h') + (r ? ' ' + String(r).padStart(2, '0') : '') : r + ' ' + t('min');
 }
 export const minutes = (s) => +s.slice(0, 2) * 60 + +s.slice(3, 5);
