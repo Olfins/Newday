@@ -8,6 +8,7 @@ import { setMood, toggleHabit, toggleOff } from '../store';
 import { Btn, Card, H, Mu, Row } from './ui';
 import { HabitChips, MoodPicker, Ring } from './bits';
 import EventsBlock from './EventsBlock';
+import { t, tn } from '../i18n';
 
 const mins = (s) => +s.slice(0, 2) * 60 + +s.slice(3, 5);
 
@@ -21,15 +22,15 @@ export default function DayPanel({ S, update, T, k, onBack }) {
   return (
     <Card hero>
       <H style={{ fontSize: 18 }}>{cap(fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }))}</H>
-      {onBack ? <Btn label="Fermer" ghost onPress={onBack} style={{ alignSelf: 'flex-start', marginTop: 6 }} /> : null}
+      {onBack ? <Btn label={t('Fermer')} ghost onPress={onBack} style={{ alignSelf: 'flex-start', marginTop: 6 }} /> : null}
 
       <Row style={{ gap: 18, marginTop: 12 }}>
         <Ring pct={pc(S, k)} />
         <View style={{ gap: 2 }}>
           <Text style={{ color: C.pri, fontSize: 28, fontWeight: '700' }}>{m ? m + '/5' : '—'}</Text>
-          <Mu>{nh(S, k)}/{S.h.length} habitudes</Mu>
-          <Mu>{done} tâche{done > 1 ? 's' : ''} terminée{done > 1 ? 's' : ''}</Mu>
-          <Mu>{events.length + nx} rendez-vous</Mu>
+          <Mu>{t('{a}/{b} habitudes', { a: nh(S, k), b: S.h.length })}</Mu>
+          <Mu>{tn(done, '{n} tâche terminée', '{n} tâches terminées')}</Mu>
+          <Mu>{tn(events.length + nx, '{n} rendez-vous', '{n} rendez-vous')}</Mu>
         </View>
       </Row>
 
@@ -46,22 +47,22 @@ export default function DayPanel({ S, update, T, k, onBack }) {
         })}
       </View>
       <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
-        {['6h', '12h', '18h', '24h'].map((x) => <Mu key={x} style={{ fontSize: 11 }}>{x}</Mu>)}
+        {[6, 12, 18, 24].map((x) => <Mu key={x} style={{ fontSize: 11 }}>{x + t('h')}</Mu>)}
       </Row>
 
       <HabitChips S={S} k={k} disabled={future} onToggle={(id) => update((s) => toggleHabit(s, k, id))} />
       <MoodPicker value={m} disabled={future} onPick={(n) => update((s) => setMood(s, k, n))} />
       <Btn
-        label={S.off[k] ? 'Jour off activé' : 'Marquer comme jour off'}
+        label={S.off[k] ? t('Jour off activé') : t('Marquer comme jour off')}
         active={!!S.off[k]}
         onPress={() => update((s) => toggleOff(s, k))}
         style={{ marginTop: 14 }}
       />
       {S.ws.filter((w) => w.d === k).map((w) => (
         <View key={w.id} style={{ marginTop: 14, padding: 12, borderRadius: 14, backgroundColor: C.accSoft }}>
-          <Text style={{ color: C.tx, fontWeight: '700' }}>Salle : {w.name}</Text>
-          <Mu style={{ fontSize: 12 }}>{w.level} · {w.mins} min · {w.done}/{w.total} exercices</Mu>
-          <Mu style={{ fontSize: 12, marginTop: 4 }}>{w.ex.filter((x) => x.done).map((x) => x.n + (x.kg ? ' (' + x.kg + ' kg)' : '')).join(' · ')}</Mu>
+          <Text style={{ color: C.tx, fontWeight: '700' }}>{t('Salle : {x}', { x: t(w.name) })}</Text>
+          <Mu style={{ fontSize: 12 }}>{t(w.level)} · {w.mins} {t('min')} · {t('{a}/{b} exercices', { a: w.done, b: w.total })}</Mu>
+          <Mu style={{ fontSize: 12, marginTop: 4 }}>{w.ex.filter((x) => x.done).map((x) => t(x.n) + (x.kg ? ' (' + x.kg + ' ' + t('kg') + ')' : '')).join(' · ')}</Mu>
         </View>
       ))}
       <EventsBlock S={S} update={update} k={k} T={T} />

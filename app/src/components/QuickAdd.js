@@ -5,6 +5,7 @@ import { C, TYPES } from '../theme';
 import { DateField, TimeField, nextHour, plusHour } from './pickers';
 import { addEvent, addExam, addHabit } from '../store';
 import { Btn, Field, Mu, Row } from './ui';
+import { t } from '../i18n';
 
 const KINDS = [
   { id: 'todo', label: 'Tâche' },
@@ -31,12 +32,12 @@ export default function QuickAdd({ visible, onClose, update, k, T, initial = 'to
 
   const save = () => {
     const n = name.trim();
-    if (!n) return setErr('Écris un intitulé.');
+    if (!n) return setErr(t('Écris un intitulé.'));
     if (kind === 'todo') update((s) => s.t.push({ t: n, x: false, d: T }));
     else if (kind === 'habit') update((s) => addHabit(s, n));
     else if (kind === 'exam') update((s) => addExam(s, n, kd));
     else {
-      if (t1 && t2 && t2 <= t1) return setErr('La fin doit être après le début.');
+      if (t1 && t2 && t2 <= t1) return setErr(t('La fin doit être après le début.'));
       update((s) => addEvent(s, kd, { t: n, s: t1, e: t1 ? t2 : '', ty }, weekly));
     }
     onClose();
@@ -45,19 +46,19 @@ export default function QuickAdd({ visible, onClose, update, k, T, initial = 'to
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable onPress={onClose} accessibilityLabel="Fermer" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)' }} />
+        <Pressable onPress={onClose} accessibilityLabel={t('Fermer')} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)' }} />
         <View style={{
           backgroundColor: C.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, borderColor: C.accLine,
           padding: 20, paddingBottom: 34, width: '100%', maxWidth: 560, alignSelf: 'center',
         }}>
           <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: C.line, alignSelf: 'center', marginBottom: 14 }} />
-          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, fontWeight: '700' }}>Ajouter</Text>
+          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, fontWeight: '700' }}>{t('Ajouter')}</Text>
           <View style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 999, backgroundColor: C.bg, marginTop: 12 }}>
             {KINDS.map((x) => (
               <Pressable key={x.id} onPress={() => { setKind(x.id); setErr(''); }}
                 accessibilityRole="tab" accessibilityState={{ selected: kind === x.id }}
                 style={{ flex: 1, paddingVertical: 8, borderRadius: 999, alignItems: 'center', backgroundColor: kind === x.id ? C.pri : 'transparent' }}>
-                <Text numberOfLines={1} style={{ color: kind === x.id ? C.onPri : C.mu, fontWeight: '600', fontSize: 13 }}>{x.label}</Text>
+                <Text numberOfLines={1} style={{ color: kind === x.id ? C.onPri : C.mu, fontWeight: '600', fontSize: 13 }}>{t(x.label)}</Text>
               </Pressable>
             ))}
           </View>
@@ -68,24 +69,24 @@ export default function QuickAdd({ visible, onClose, update, k, T, initial = 'to
             autoFocus={kind !== 'event'}
             onSubmitEditing={save}
             returnKeyType="done"
-            placeholder={{ todo: 'Ex. : Faire les courses', event: 'Intitulé (ex. : Cours de droit)', exam: 'Ex. : Droit civil', habit: 'Ex. : Méditation' }[kind]}
+            placeholder={t({ todo: 'Ex. : Faire les courses', event: 'Intitulé (ex. : Cours de droit)', exam: 'Ex. : Droit civil', habit: 'Ex. : Méditation' }[kind])}
           />
           {kind === 'event' ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
               {TYPES.filter((x) => x.id !== 'ex').map((x) => (
-                <Btn key={x.id} label={x.label} active={ty === x.id} onPress={() => setTy(x.id)} />
+                <Btn key={x.id} label={t(x.label)} active={ty === x.id} onPress={() => setTy(x.id)} />
               ))}
             </View>
           ) : null}
           {kind === 'event' || kind === 'exam' ? (
             <View style={{ marginTop: 8 }}>
-              <DateField label="Date" value={kd} onChange={setKd} open={open === 'date'} onToggle={() => toggle('date')} T={T} />
+              <DateField label={t('Date')} value={kd} onChange={setKd} open={open === 'date'} onToggle={() => toggle('date')} T={T} />
               {kind === 'event' ? (
                 <>
-                  <TimeField label="Début" value={t1} optional fallback={nextHour()}
+                  <TimeField label={t('Début')} value={t1} optional fallback={nextHour()}
                     onChange={(v) => { setT1(v); if (!v) setT2(''); }} open={open === 'start'} onToggle={() => toggle('start')} />
                   {t1 ? (
-                    <TimeField label="Fin" value={t2} optional fallback={plusHour(t1)}
+                    <TimeField label={t('Fin')} value={t2} optional fallback={plusHour(t1)}
                       onChange={setT2} open={open === 'end'} onToggle={() => toggle('end')} />
                   ) : null}
                 </>
@@ -96,14 +97,14 @@ export default function QuickAdd({ visible, onClose, update, k, T, initial = 'to
             <Row style={{ marginTop: 12 }}>
               <Switch value={weekly} onValueChange={setWeekly} trackColor={{ false: C.line, true: C.accLine }}
                 thumbColor={weekly ? C.pri : '#FFFFFF'} activeThumbColor={C.pri} />
-              <Mu>Chaque semaine (15 semaines)</Mu>
+              <Mu>{t('Chaque semaine (15 semaines)')}</Mu>
             </Row>
           ) : null}
           {err ? <Text style={{ color: C.red, marginTop: 8, fontSize: 13 }}>{err}</Text> : null}
           </ScrollView>
           <Row style={{ marginTop: 18 }}>
-            <Btn label="Annuler" ghost onPress={onClose} style={{ flex: 1 }} />
-            <Btn label="Ajouter" active onPress={save} style={{ flex: 1 }} />
+            <Btn label={t('Annuler')} ghost onPress={onClose} style={{ flex: 1 }} />
+            <Btn label={t('Ajouter')} active onPress={save} style={{ flex: 1 }} />
           </Row>
         </View>
       </KeyboardAvoidingView>

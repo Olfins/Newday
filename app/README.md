@@ -39,6 +39,7 @@ npx expo start --web
 - `src/components/pickers.js` : la roue des heures et le calendrier façon iPhone.
 - `src/bonsai/` : le bonsaï et sa bibliothèque. Règles de croissance, de santé et des étagères dans `growth.js`, dessin de l'arbre, des pots et des sellettes dans `Bonsai.js`, la pièce et ses livres dans `Library.js`, catalogue de la boutique dans `items.js`, boutique dans `Shop.js`, pièces dans `coins.js`, minuteur dans `Pomodoro.js`.
 - `src/components/Rings.js` : les anneaux de statistiques et les diapositives de l'onglet Calendrier.
+- `src/i18n.js` : les langues (français, russe, anglais). L'app suit la langue du téléphone, et le bouton FR / RU / EN à côté de la pastille des couleurs permet d'en changer. Les textes restent écrits en français dans le code, entourés de `t('…')` ; leurs traductions sont dans `src/lang/ru.js` et `src/lang/en.js` (clé = le texte français). Un texte sans traduction s'affiche en français.
 - `src/gym/` : le module Salle (programmes dans `programs.js`, séance en cours dans `GymModule.js`, silhouette des muscles dans `Figure.js`).
 
 ## Reprendre tes données de l'ancienne version

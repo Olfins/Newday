@@ -11,6 +11,7 @@ import { gymDone, gymHabitId, parseBackup } from '../store';
 import { RingTile, Rings, Slide } from '../components/Rings';
 import { Bar, Btn, Card, Field, Grid, H, Mu, Row } from '../components/ui';
 import { History } from '../gym/GymModule';
+import { dec, locale, t, tn } from '../i18n';
 
 export default function Progress({ S, T, replace, wide }) {
   return (
@@ -32,7 +33,7 @@ export default function Progress({ S, T, replace, wide }) {
   );
 }
 
-const fr = (n) => n.toFixed(1).replace('.', ',');
+const fr = (n) => dec(n);
 const SLIDES = 3;
 
 // Diapositive 1 : vue d'ensemble en quatre anneaux.
@@ -46,12 +47,12 @@ function Overview({ S, T, wide }) {
   const w = wide ? '25%' : '50%';
   const size = wide ? 128 : 112;
   return (
-    <Slide kicker="Progression" title="Vue d’ensemble" page={1} total={SLIDES} foot={'Au ' + toDate(T).toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' })}>
+    <Slide kicker={t('Progression')} title={t('Vue d’ensemble')} page={1} total={SLIDES} foot={t('Au {d}', { d: toDate(T).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }) })}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        <RingTile width={w} size={size} label="7 jours" sub="habitudes faites" pct={r7} value={r7} unit="%" />
-        <RingTile width={w} size={size} label="30 jours" sub="habitudes faites" pct={r30} value={r30} unit="%" />
-        <RingTile width={w} size={size} label="Série" sub={'record ' + rec + ' j'} pct={rec ? (100 * st) / rec : 0} value={st} unit=" j" color={C.acc} />
-        <RingTile width={w} size={size} label="Humeur" sub={ms.length ? 'moyenne sur 30 j' : 'aucune note sur 30 j'} pct={(100 * avg) / 5} value={ms.length ? fr(avg) : '–'} unit={ms.length ? '/5' : ''} color={C.c3} />
+        <RingTile width={w} size={size} label={t('7 jours')} sub={t('habitudes faites')} pct={r7} value={r7} unit="%" />
+        <RingTile width={w} size={size} label={t('30 jours')} sub={t('habitudes faites')} pct={r30} value={r30} unit="%" />
+        <RingTile width={w} size={size} label={t('Série')} sub={t('record {n} j', { n: rec })} pct={rec ? (100 * st) / rec : 0} value={st} unit={' ' + t('j')} color={C.acc} />
+        <RingTile width={w} size={size} label={t('Humeur')} sub={ms.length ? t('moyenne sur 30 j') : t('aucune note sur 30 j')} pct={(100 * avg) / 5} value={ms.length ? fr(avg) : '–'} unit={ms.length ? '/5' : ''} color={C.c3} />
       </View>
     </Slide>
   );
@@ -60,7 +61,7 @@ function Overview({ S, T, wide }) {
 // Diapositive 2 : un anneau par habitude, sur 30 jours.
 function HabitSlide({ S, T }) {
   return (
-    <Slide kicker="30 derniers jours" title="Tes habitudes" page={2} total={SLIDES} foot="Selon la fréquence voulue de chaque habitude">
+    <Slide kicker={t('30 derniers jours')} title={t('Tes habitudes')} page={2} total={SLIDES} foot={t('Selon la fréquence voulue de chaque habitude')}>
       {S.h.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {S.h.map((h) => {
@@ -68,11 +69,11 @@ function HabitSlide({ S, T }) {
             const r = habitRate(S, T, h);
             return (
               <RingTile key={h.id} width="33.33%" size={84} stroke={8} label={h.n} pct={r} value={r} unit="%"
-                sub={weekly ? 'série ' + weekStreak(S, T, h.id, w) + ' sem.' : 'série ' + streak(S, T, f) + ' j'} />
+                sub={weekly ? t('série {n} sem.', { n: weekStreak(S, T, h.id, w) }) : t('série {n} j', { n: streak(S, T, f) })} />
             );
           })}
         </View>
-      ) : <Mu>Ajoute une habitude pour voir ses statistiques.</Mu>}
+      ) : <Mu>{t('Ajoute une habitude pour voir ses statistiques.')}</Mu>}
     </Slide>
   );
 }
@@ -95,12 +96,12 @@ function WeekSlide({ S, T }) {
   const gdone = days.filter((k) => gymDone(S, k)).length;
   const mdone = days.filter((k) => S.m[k]).length;
   const items = [
-    { label: 'Habitudes', pct: want ? (100 * done) / want : 0, value: done + ' / ' + want, color: C.pri },
-    { label: 'Salle', pct: (100 * gdone) / gw, value: gdone + ' / ' + gw, color: C.acc },
-    { label: 'Humeur notée', pct: d ? (100 * mdone) / d : 0, value: mdone + ' / ' + d + ' j', color: C.c3 },
+    { label: t('Habitudes'), pct: want ? (100 * done) / want : 0, value: done + ' / ' + want, color: C.pri },
+    { label: t('Salle'), pct: (100 * gdone) / gw, value: gdone + ' / ' + gw, color: C.acc },
+    { label: t('Humeur notée'), pct: d ? (100 * mdone) / d : 0, value: mdone + ' / ' + d + ' ' + t('j'), color: C.c3 },
   ];
   return (
-    <Slide kicker={'Semaine du ' + toDate(mon).toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' })} title="Cette semaine" page={3} total={SLIDES} foot="Les jours off ne comptent pas">
+    <Slide kicker={t('Semaine du {d}', { d: toDate(mon).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })} title={t('Cette semaine')} page={3} total={SLIDES} foot={t('Les jours off ne comptent pas')}>
       <Row style={{ gap: 18, alignItems: 'center' }}>
         <Rings items={items} size={140} stroke={12} gap={4} />
         <View style={{ flex: 1, gap: 12 }}>
@@ -131,20 +132,20 @@ const Kpi = ({ n, l }) => (
 function Habits({ S, T }) {
   return (
     <Card>
-      <H>Habitudes · série en cours</H>
-      <Mu>Un jour raté est toléré, deux d’affilée cassent la série. Les jours off ne comptent pas.</Mu>
+      <H>{t('Habitudes · série en cours')}</H>
+      <Mu>{t('Un jour raté est toléré, deux d’affilée cassent la série. Les jours off ne comptent pas.')}</Mu>
       {S.h.map((h) => {
         const w = h.w || 7, weekly = w < 7, f = (k) => has(S, k, h.id);
         const r = habitRate(S, T, h);
         return (
           <View key={h.id} style={{ marginTop: 14 }}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <Text style={{ color: C.tx, flex: 1 }}>{h.n}{weekly ? ' · ' + w + '×/sem.' : ''}</Text>
+              <Text style={{ color: C.tx, flex: 1 }}>{h.n}{weekly ? ' · ' + t('{n}×/sem.', { n: w }) : ''}</Text>
               <Text style={{ color: C.pri, fontWeight: '700' }}>
-                {weekly ? weekStreak(S, T, h.id, w) + ' sem.' : streak(S, T, f) + ' j'}
+                {weekly ? weekStreak(S, T, h.id, w) + ' ' + t('sem.') : streak(S, T, f) + ' ' + t('j')}
               </Text>
             </Row>
-            <Mu style={{ fontSize: 12 }}>record {weekly ? weekBest(S, T, h.id, w) : best(S, T, f)} · {r}% sur 30 jours</Mu>
+            <Mu style={{ fontSize: 12 }}>{t('record {a} · {b}% sur 30 jours', { a: weekly ? weekBest(S, T, h.id, w) : best(S, T, f), b: r })}</Mu>
             <Bar pct={r} style={{ marginTop: 6 }} />
           </View>
         );
@@ -158,7 +159,7 @@ function Heat({ S, T }) {
   const weeks = [...Array(12)].map((_, w) => [...Array(7)].map((_, d) => addDays(start, w * 7 + d)));
   return (
     <Card>
-      <H>Régularité · 12 semaines</H>
+      <H>{t('Régularité · 12 semaines')}</H>
       <Row style={{ gap: 3, marginTop: 8, alignItems: 'flex-start' }}>
         {weeks.map((col, i) => (
           <View key={i} style={{ flex: 1, gap: 3 }}>
@@ -178,7 +179,7 @@ function Heat({ S, T }) {
           </View>
         ))}
       </Row>
-      <Mu style={{ marginTop: 8 }}>Plus la case est colorée, plus tu as validé d’habitudes ce jour-là.</Mu>
+      <Mu style={{ marginTop: 8 }}>{t('Plus la case est colorée, plus tu as validé d’habitudes ce jour-là.')}</Mu>
     </Card>
   );
 }
@@ -192,7 +193,7 @@ function Mood({ S, T }) {
   const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
   return (
     <Card>
-      <H>Humeur · 30 jours</H>
+      <H>{t('Humeur · 30 jours')}</H>
       <View style={{ width: '100%', aspectRatio: 3, marginTop: 8 }}>
         <Svg width="100%" height="100%" viewBox="0 0 300 100">
           {[1, 2, 3, 4, 5].map((m) => (
@@ -206,7 +207,7 @@ function Mood({ S, T }) {
         </Svg>
       </View>
       <Mu style={{ marginTop: 8 }}>
-        {vals.length ? 'Moyenne ' + avg.toFixed(1).replace('.', ',') + '/5' : 'Aucune humeur enregistrée sur 30 jours.'}
+        {vals.length ? t('Moyenne {m}/5', { m: dec(avg) }) : t('Aucune humeur enregistrée sur 30 jours.')}
       </Mu>
     </Card>
   );
@@ -216,7 +217,7 @@ function Links({ S }) {
   const r = moodLinks(S);
   return (
     <Card>
-      <H>Humeur et habitudes</H>
+      <H>{t('Humeur et habitudes')}</H>
       {r.length ? (
         <>
           {r.map((o) => {
@@ -225,16 +226,16 @@ function Links({ S }) {
               <View key={o.h.id} style={{ marginTop: 10 }}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <Text style={{ color: C.tx }}>{o.h.n}</Text>
-                  <Text style={{ color: C.pri, fontWeight: '700' }}>{(diff >= 0 ? '+' : '') + diff.toFixed(1).replace('.', ',')}</Text>
+                  <Text style={{ color: C.pri, fontWeight: '700' }}>{(diff >= 0 ? '+' : '') + dec(diff)}</Text>
                 </Row>
-                <Mu style={{ fontSize: 12 }}>{o.a.toFixed(1)} quand c’est fait · {o.b.toFixed(1)} quand ça ne l’est pas</Mu>
+                <Mu style={{ fontSize: 12 }}>{t('{a} quand c’est fait · {b} quand ça ne l’est pas', { a: dec(o.a), b: dec(o.b) })}</Mu>
               </View>
             );
           })}
-          <Mu style={{ marginTop: 10 }}>Humeur moyenne (sur 5) selon que l’habitude est faite ou non. Ce lien n’est pas une preuve de cause.</Mu>
+          <Mu style={{ marginTop: 10 }}>{t('Humeur moyenne (sur 5) selon que l’habitude est faite ou non. Ce lien n’est pas une preuve de cause.')}</Mu>
         </>
       ) : (
-        <Mu>Il faut au moins 3 jours avec et 3 jours sans chaque habitude, avec une humeur enregistrée.</Mu>
+        <Mu>{t('Il faut au moins 3 jours avec et 3 jours sans chaque habitude, avec une humeur enregistrée.')}</Mu>
       )}
     </Card>
   );
@@ -251,12 +252,12 @@ async function readPicked(asset) {
 // (« Enregistrer dans Fichiers », Notes, mail…). Sinon, le fichier est téléchargé.
 async function saveFile(j) {
   const d = new Date();
-  const name = 'newday-sauvegarde-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json';
+  const name = t('newday-sauvegarde-') + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json';
   const blob = new Blob([j], { type: 'application/json' });
   try {
     const file = new File([blob], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Sauvegarde Newday' });
+      await navigator.share({ files: [file], title: t('Sauvegarde Newday') });
       return 'shared';
     }
   } catch (e) {
@@ -279,65 +280,65 @@ function Backup({ S, replace }) {
 
   const ask = (raw) => {
     try { setPending(parseBackup(raw)); setMsg(''); }
-    catch (e) { setPending(null); setMsg('Ce n’est pas une sauvegarde Newday valide.'); }
+    catch (e) { setPending(null); setMsg(t('Ce n’est pas une sauvegarde Newday valide.')); }
   };
   const saveIt = async () => {
     const j = JSON.stringify(S);
-    if (!web) { setPaste(true); setTxt(j); try { await Clipboard.setStringAsync(j); setMsg('Sauvegarde copiée.'); } catch (e) {} return; }
+    if (!web) { setPaste(true); setTxt(j); try { await Clipboard.setStringAsync(j); setMsg(t('Sauvegarde copiée.')); } catch (e) {} return; }
     try {
       const r = await saveFile(j);
-      if (r === 'shared') setMsg('Sauvegarde prête. Garde-la dans Fichiers, Notes ou un mail.');
-      else if (r === 'downloaded') setMsg('Fichier de sauvegarde téléchargé.');
-    } catch (e) { setMsg('Impossible de créer le fichier. Utilise le copier-coller en dessous.'); setPaste(true); }
+      if (r === 'shared') setMsg(t('Sauvegarde prête. Garde-la dans Fichiers, Notes ou un mail.'));
+      else if (r === 'downloaded') setMsg(t('Fichier de sauvegarde téléchargé.'));
+    } catch (e) { setMsg(t('Impossible de créer le fichier. Utilise le copier-coller en dessous.')); setPaste(true); }
   };
   const openIt = async () => {
     try {
       const res = await DocumentPicker.getDocumentAsync({ type: web ? '.json,application/json,text/plain' : '*/*', copyToCacheDirectory: true });
       if (res.canceled || !res.assets || !res.assets[0]) return;
       ask(await readPicked(res.assets[0]));
-    } catch (e) { setMsg('Fichier illisible.'); }
+    } catch (e) { setMsg(t('Fichier illisible.')); }
   };
   const copyIt = async () => {
     const j = JSON.stringify(S);
     setTxt(j);
-    try { await Clipboard.setStringAsync(j); setMsg('Sauvegarde copiée. Colle-la dans une note ou un mail pour la garder.'); }
-    catch (e) { setMsg('Sélectionne et copie le texte ci-dessus.'); }
+    try { await Clipboard.setStringAsync(j); setMsg(t('Sauvegarde copiée. Colle-la dans une note ou un mail pour la garder.')); }
+    catch (e) { setMsg(t('Sélectionne et copie le texte ci-dessus.')); }
   };
   const days = pending ? Object.keys(pending.d || {}).length : 0;
 
   return (
     <Card>
-      <H>Sauvegarde</H>
-      <Mu>Tes données restent sur cet appareil. Garde une copie pour ne rien perdre, ou pour passer de Safari à l’app sur l’écran d’accueil.</Mu>
+      <H>{t('Sauvegarde')}</H>
+      <Mu>{t('Tes données restent sur cet appareil. Garde une copie pour ne rien perdre, ou pour passer de Safari à l’app sur l’écran d’accueil.')}</Mu>
       <Row style={{ marginTop: 10 }}>
-        <Btn label="Sauvegarder" active onPress={saveIt} style={{ flex: 1 }} />
-        <Btn label="Restaurer" ghost onPress={openIt} style={{ flex: 1 }} />
+        <Btn label={t('Sauvegarder')} active onPress={saveIt} style={{ flex: 1 }} />
+        <Btn label={t('Restaurer')} ghost onPress={openIt} style={{ flex: 1 }} />
       </Row>
       {pending ? (
         <View style={{ marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: C.field }}>
-          <Text style={{ color: C.tx, fontWeight: '700' }}>Remplacer tes données actuelles ?</Text>
+          <Text style={{ color: C.tx, fontWeight: '700' }}>{t('Remplacer tes données actuelles ?')}</Text>
           <Mu style={{ marginTop: 4 }}>
-            Cette sauvegarde contient {pending.h.length} habitude{pending.h.length > 1 ? 's' : ''} et {days} jour{days > 1 ? 's' : ''} suivi{days > 1 ? 's' : ''}. Ce qui est sur cet appareil sera remplacé.
+            {t('Cette sauvegarde contient {a} et {b}. Ce qui est sur cet appareil sera remplacé.', { a: tn(pending.h.length, '{n} habitude', '{n} habitudes'), b: tn(days, '{n} jour suivi', '{n} jours suivis') })}
           </Mu>
           <Row style={{ marginTop: 10 }}>
-            <Btn label="Annuler" ghost onPress={() => setPending(null)} style={{ flex: 1 }} />
-            <Btn label="Remplacer" active onPress={() => { replace(pending); setPending(null); setTxt(''); setMsg('Sauvegarde restaurée.'); }} style={{ flex: 1 }} />
+            <Btn label={t('Annuler')} ghost onPress={() => setPending(null)} style={{ flex: 1 }} />
+            <Btn label={t('Remplacer')} active onPress={() => { replace(pending); setPending(null); setTxt(''); setMsg(t('Sauvegarde restaurée.')); }} style={{ flex: 1 }} />
           </Row>
         </View>
       ) : null}
       {msg ? <Mu style={{ marginTop: 8 }}>{msg}</Mu> : null}
       {paste ? (
         <>
-          <Mu style={{ marginTop: 10 }}>Copier-coller : colle ici une sauvegarde (même de l’ancienne version) pour la restaurer.</Mu>
-          <Field value={txt} onChangeText={setTxt} multiline placeholder="Colle ici une sauvegarde"
+          <Mu style={{ marginTop: 10 }}>{t('Copier-coller : colle ici une sauvegarde (même de l’ancienne version) pour la restaurer.')}</Mu>
+          <Field value={txt} onChangeText={setTxt} multiline placeholder={t('Colle ici une sauvegarde')}
             style={{ minHeight: 90, maxHeight: 160, textAlignVertical: 'top', fontSize: 12 }} />
           <Row style={{ marginTop: 10 }}>
-            <Btn label="Copier mes données" onPress={copyIt} style={{ flex: 1 }} />
-            <Btn label="Restaurer le texte" ghost onPress={() => ask(txt)} style={{ flex: 1 }} />
+            <Btn label={t('Copier mes données')} onPress={copyIt} style={{ flex: 1 }} />
+            <Btn label={t('Restaurer le texte')} ghost onPress={() => ask(txt)} style={{ flex: 1 }} />
           </Row>
         </>
       ) : (
-        <Btn label="Copier-coller à la place" ghost onPress={() => setPaste(true)} style={{ marginTop: 8 }} textStyle={{ fontSize: 13 }} />
+        <Btn label={t('Copier-coller à la place')} ghost onPress={() => setPaste(true)} style={{ marginTop: 8 }} textStyle={{ fontSize: 13 }} />
       )}
     </Card>
   );
@@ -350,14 +351,14 @@ function GymStats({ S, T }) {
   return (
     <View style={{ gap: 14 }}>
       <Card>
-        <H>Salle · 30 jours</H>
+        <H>{t('Salle · 30 jours')}</H>
         <View style={{ flexDirection: 'row', marginTop: 6, justifyContent: 'space-around' }}>
-          <Kpi n={last30.length} l={'séance' + (last30.length > 1 ? 's' : '')} />
-          <Kpi n={mins >= 60 ? Math.floor(mins / 60) + ' h ' + String(mins % 60).padStart(2, '0') : mins + ' min'} l="d’entraînement" />
-          <Kpi n={last30.length ? Math.round(mins / last30.length) : '—'} l="min par séance" />
+          <Kpi n={last30.length} l={tn(last30.length, 'séance', 'séances')} />
+          <Kpi n={mins >= 60 ? Math.floor(mins / 60) + ' ' + t('h') + ' ' + String(mins % 60).padStart(2, '0') : mins + ' ' + t('min')} l={t('d’entraînement')} />
+          <Kpi n={last30.length ? Math.round(mins / last30.length) : '—'} l={t('min par séance')} />
         </View>
       </Card>
-      <History S={S} max={8} title="Historique des séances" />
+      <History S={S} max={8} title={t('Historique des séances')} />
     </View>
   );
 }

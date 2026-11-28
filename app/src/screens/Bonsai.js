@@ -11,6 +11,7 @@ import { PomodoroCard, usePomodoro } from '../bonsai/Pomodoro';
 import { growthOf, healthOf, libraryFill, MAX_SHELVES, shelvesOf, STAGES, stateText, WINDOW } from '../bonsai/growth';
 import { setupOf } from '../bonsai/items';
 import { GAIN, wallet } from '../bonsai/coins';
+import { t, tn } from '../i18n';
 
 export default function Bonsai({ S, update, T, wide, openAdd }) {
   const gr = growthOf(S);
@@ -27,22 +28,22 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
     <Grid wide={wide}>
       <Card hero style={{ padding: 14 }}>
         <Row style={{ justifyContent: 'space-between', marginBottom: 10, paddingHorizontal: 2 }}>
-          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 }}>{STAGES[gr.st].n.toUpperCase()}</Text>
+          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 }}>{t(STAGES[gr.st].n).toUpperCase()}</Text>
           <CoinPill n={coins} bg={C.chip} textColor={C.tx} />
         </Row>
         <Library shelves={shelves} g={gr.g} health={health} setup={setup} />
         <Mu style={{ marginTop: 12, lineHeight: 19, paddingHorizontal: 2 }}>{stateText(health, fill, S.h.length > 0, gr.n)}</Mu>
 
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-          <Stat label="Santé" value={pct(health)} sub="sur 7 jours" />
-          <Stat label="Bibliothèque" value={pct(fill)} sub={'sur ' + WINDOW + ' jours'} />
-          <Stat label="Briques" value={String(gr.n)} sub="habitudes faites" />
+          <Stat label={t('Santé')} value={pct(health)} sub={t('sur {n} jours', { n: 7 })} />
+          <Stat label={t('Bibliothèque')} value={pct(fill)} sub={t('sur {n} jours', { n: WINDOW })} />
+          <Stat label={t('Briques')} value={String(gr.n)} sub={t('habitudes faites')} />
         </View>
 
         <View style={{ marginTop: 14 }}>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Text style={{ color: C.tx, fontWeight: '600', fontSize: 13 }}>{gr.max ? 'Dernière étape atteinte' : 'Vers « ' + STAGES[gr.st + 1].n + ' »'}</Text>
-            <Text style={{ color: C.mu, fontSize: 13, fontVariant: ['tabular-nums'] }}>{gr.max ? gr.n + ' briques' : 'encore ' + gr.left}</Text>
+            <Text style={{ color: C.tx, fontWeight: '600', fontSize: 13 }}>{gr.max ? t('Dernière étape atteinte') : t('Vers « {x} »', { x: t(STAGES[gr.st + 1].n) })}</Text>
+            <Text style={{ color: C.mu, fontSize: 13, fontVariant: ['tabular-nums'] }}>{gr.max ? tn(gr.n, '{n} brique', '{n} briques') : t('encore {n}', { n: gr.left })}</Text>
           </Row>
           <View style={{ height: 6, borderRadius: 3, backgroundColor: C.track, marginTop: 6, overflow: 'hidden' }}>
             <View style={{ width: Math.round(100 * gr.frac) + '%', height: '100%', backgroundColor: C.pri }} />
@@ -52,20 +53,20 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
 
       {refund ? (
         <Card>
-          <H>Le compagnon laisse sa place</H>
-          <Mu style={{ lineHeight: 19 }}>Les {refund} pièces dépensées pour l’ancien compagnon te sont rendues. Elles t’attendent dans la boutique.</Mu>
+          <H>{t('Le compagnon laisse sa place')}</H>
+          <Mu style={{ lineHeight: 19 }}>{t('Les {n} pièces dépensées pour l’ancien compagnon te sont rendues. Elles t’attendent dans la boutique.', { n: refund })}</Mu>
           <Pressable onPress={() => update((s) => { s.tree.refundSeen = 1; })} accessibilityRole="button" style={{ marginTop: 10, alignSelf: 'flex-start' }}>
-            <Text style={{ color: C.pri, fontWeight: '700' }}>Compris</Text>
+            <Text style={{ color: C.pri, fontWeight: '700' }}>{t('Compris')}</Text>
           </Pressable>
         </Card>
       ) : null}
 
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
-          <H style={{ marginBottom: 0 }}>Les étagères</H>
-          <Mu style={{ fontSize: 12 }}>{WINDOW} derniers jours</Mu>
+          <H style={{ marginBottom: 0 }}>{t('Les étagères')}</H>
+          <Mu style={{ fontSize: 12 }}>{t('{n} derniers jours', { n: WINDOW })}</Mu>
         </Row>
-        <Mu style={{ marginTop: 4 }}>Une étagère par habitude. Chaque fois que tu la fais, un livre s’y range ; quand tu la délaisses, il repart.</Mu>
+        <Mu style={{ marginTop: 4 }}>{t('Une étagère par habitude. Chaque fois que tu la fais, un livre s’y range ; quand tu la délaisses, il repart.')}</Mu>
         {shelves.length ? shelves.map((s) => (
           <View key={s.id} style={{ marginTop: 12 }}>
             <Row style={{ justifyContent: 'space-between' }}>
@@ -81,10 +82,10 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
           </View>
         )) : (
           <Pressable onPress={() => openAdd && openAdd('habit')} style={{ marginTop: 10 }}>
-            <Text style={{ color: C.pri, fontWeight: '700' }}>Ajouter une habitude</Text>
+            <Text style={{ color: C.pri, fontWeight: '700' }}>{t('Ajouter une habitude')}</Text>
           </Pressable>
         )}
-        {S.h.length > MAX_SHELVES ? <Mu style={{ fontSize: 12, marginTop: 10 }}>La bibliothèque montre tes {MAX_SHELVES} premières habitudes.</Mu> : null}
+        {S.h.length > MAX_SHELVES ? <Mu style={{ fontSize: 12, marginTop: 10 }}>{t('La bibliothèque montre tes {n} premières habitudes.', { n: MAX_SHELVES })}</Mu> : null}
       </Card>
 
       <Shop S={S} update={update} T={T} g={gr.g} health={health} shelves={shelves} />
@@ -92,17 +93,17 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
       <PomodoroCard S={S} update={update} T={T} timer={timer} />
 
       <Card>
-        <H>Comment ça marche</H>
+        <H>{t('Comment ça marche')}</H>
         <Mu style={{ lineHeight: 20 }}>
-          Chaque habitude cochée est une petite brique : le bonsaï grandit avec leur total et ne rapetisse jamais.{'\n'}
-          Étapes : {STAGES.map((s) => s.n.toLowerCase()).join(', ')}.{'\n'}
-          Sa santé suit tes 7 derniers jours : régulier, le feuillage est dense et vert ; délaissé, il s’éclaircit et perd quelques feuilles.{'\n'}
-          Les étagères se remplissent selon la fréquence voulue de chaque habitude, sur {WINDOW} jours. Les jours off ne comptent pas.
+          {t('Chaque habitude cochée est une petite brique : le bonsaï grandit avec leur total et ne rapetisse jamais.')}{'\n'}
+          {t('Étapes : {x}.', { x: STAGES.map((s) => t(s.n).toLowerCase()).join(', ') })}{'\n'}
+          {t('Sa santé suit tes 7 derniers jours : régulier, le feuillage est dense et vert ; délaissé, il s’éclaircit et perd quelques feuilles.')}{'\n'}
+          {t('Les étagères se remplissent selon la fréquence voulue de chaque habitude, sur {n} jours. Les jours off ne comptent pas.', { n: WINDOW })}
         </Mu>
-        <H style={{ marginTop: 14 }}>Les pièces</H>
+        <H style={{ marginTop: 14 }}>{t('Les pièces')}</H>
         <Mu style={{ lineHeight: 20 }}>
-          Chaque habitude cochée rapporte {GAIN.h} pièces, et {GAIN.all} de plus si tu fais toutes tes habitudes du jour. Une tâche faite : {GAIN.t}. Un rendez-vous ou un cours passé : {GAIN.ev}. Une séance de salle : {GAIN.w}.{'\n'}
-          Décocher retire les pièces du jour ; les jours passés restent acquis.
+          {t('Chaque habitude cochée rapporte {h} pièces, et {all} de plus si tu fais toutes tes habitudes du jour. Une tâche faite : {t}. Un rendez-vous ou un cours passé : {ev}. Une séance de salle : {w}.', GAIN)}{'\n'}
+          {t('Décocher retire les pièces du jour ; les jours passés restent acquis.')}
         </Mu>
       </Card>
     </Grid>

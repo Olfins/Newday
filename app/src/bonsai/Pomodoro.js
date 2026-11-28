@@ -6,6 +6,7 @@ import { Platform, Pressable, Text, Vibration, View } from 'react-native';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { C } from '../theme';
 import { Btn, Card, H, Mu, Row } from '../components/ui';
+import { t, tn } from '../i18n';
 
 export const PRESETS = [
   { w: 25, b: 5, label: '25 / 5' },
@@ -132,24 +133,24 @@ export function PomodoroCard({ S, update, T, timer }) {
   const total = (p.ph === 'break' ? p.b : p.w) * 60000;
   const pct = p.ph === 'idle' ? 0 : Math.min(100, Math.max(0, Math.round(100 * (1 - left / total))));
   const done = (p.days && p.days[T]) || 0;
-  const label = p.ph === 'work' ? 'Au travail' : p.ph === 'break' ? 'Pause' : 'Prêt';
+  const label = t(p.ph === 'work' ? 'Au travail' : p.ph === 'break' ? 'Pause' : 'Prêt');
   const sub = p.ph === 'work'
-    ? 'Une brique de plus. Reste sur une seule chose.'
+    ? t('Une brique de plus. Reste sur une seule chose.')
     : p.ph === 'break'
-      ? BREAK_TEXT[p.scene] || 'Pause.'
-      : 'Lance un temps de travail concentré, puis une courte pause.';
+      ? t(BREAK_TEXT[p.scene] || 'Pause.')
+      : t('Lance un temps de travail concentré, puis une courte pause.');
   const act = (fn) => { unlockAudio(); update((s) => fn(s, Date.now(), T)); };
 
   return (
     <Card>
       <Row style={{ justifyContent: 'space-between' }}>
-        <H>Pomodoro</H>
-        <Mu style={{ fontSize: 12 }}>Aujourd’hui : {done} pomodoro{done > 1 ? 's' : ''}</Mu>
+        <H>{t('Pomodoro')}</H>
+        <Mu style={{ fontSize: 12 }}>{tn(done, 'Aujourd’hui : {n} pomodoro', 'Aujourd’hui : {n} pomodoros')}</Mu>
       </Row>
       <View style={{ alignItems: 'center', marginTop: 6 }}>
         <View style={{ paddingVertical: 4, paddingHorizontal: 12, borderRadius: 999, backgroundColor: p.ph === 'break' ? C.accSoft : p.ph === 'work' ? C.pri : C.field }}>
           <Text style={{ color: p.ph === 'work' ? C.onPri : p.ph === 'break' ? C.acc : C.mu, fontSize: 12, fontWeight: '700', letterSpacing: 0.6 }}>
-            {(label + (p.paused ? ' · en pause' : '')).toUpperCase()}
+            {(label + (p.paused ? ' · ' + t('en pause') : '')).toUpperCase()}
           </Text>
         </View>
         <Text accessibilityRole="timer" style={{ color: C.tx, fontSize: 56, fontWeight: '700', letterSpacing: -1.5, fontVariant: ['tabular-nums'], marginTop: 6 }}>
@@ -168,23 +169,23 @@ export function PomodoroCard({ S, update, T, timer }) {
               const on = p.w === x.w && p.b === x.b;
               return (
                 <Pressable key={x.label} onPress={() => update((s) => setPreset(s, x.w, x.b))} accessibilityRole="button" accessibilityState={{ selected: on }}
-                  accessibilityLabel={x.w + ' minutes de travail, ' + x.b + ' de pause'}
+                  accessibilityLabel={t('{w} minutes de travail, {b} de pause', x)}
                   style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 14, backgroundColor: on ? C.lav2 : C.field, borderWidth: 1, borderColor: on ? C.accLine : 'transparent' }}>
                   <Text style={{ color: on ? C.acc : C.tx, fontWeight: '700' }}>{x.label}</Text>
-                  <Text style={{ color: C.mu, fontSize: 11 }}>min</Text>
+                  <Text style={{ color: C.mu, fontSize: 11 }}>{t('min')}</Text>
                 </Pressable>
               );
             })}
           </Row>
-          <Btn label={done ? 'Encore un pomodoro' : 'Lancer le travail'} active onPress={() => act(startWork)} style={{ marginTop: 12, paddingVertical: 13 }} />
+          <Btn label={t(done ? 'Encore un pomodoro' : 'Lancer le travail')} active onPress={() => act(startWork)} style={{ marginTop: 12, paddingVertical: 13 }} />
         </>
       ) : (
         <>
           <Row style={{ marginTop: 14, gap: 8 }}>
-            <Btn label={p.paused ? 'Reprendre' : 'Mettre en pause'} active onPress={() => act(togglePause)} style={{ flex: 1 }} />
-            <Btn label="Arrêter" ghost onPress={() => act(stopPomo)} style={{ flex: 1 }} />
+            <Btn label={t(p.paused ? 'Reprendre' : 'Mettre en pause')} active onPress={() => act(togglePause)} style={{ flex: 1 }} />
+            <Btn label={t('Arrêter')} ghost onPress={() => act(stopPomo)} style={{ flex: 1 }} />
           </Row>
-          <Btn label={p.ph === 'work' ? 'Prendre la pause maintenant' : 'Retourner au travail'} ghost
+          <Btn label={t(p.ph === 'work' ? 'Prendre la pause maintenant' : 'Retourner au travail')} ghost
             onPress={() => act(p.ph === 'work' ? startBreak : startWork)} style={{ marginTop: 8 }} />
         </>
       )}

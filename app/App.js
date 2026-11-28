@@ -7,6 +7,8 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { C, setTheme, THEME_KEY } from './src/theme';
 import PalettePicker, { PaletteDot } from './src/components/PalettePicker';
+import LangPicker from './src/components/LangPicker';
+import { getLang, LANGS, LANG_KEY, setLang, t } from './src/i18n';
 import { restyle } from './src/components/ui';
 import { today } from './src/dates';
 import { useStore } from './src/store';
@@ -21,6 +23,7 @@ import { bank, earnedCoins, needsBank, GAIN_LABEL } from './src/bonsai/coins';
 import { CalIcon, HomeIcon, PlusIcon, TreeIcon, WeekIcon } from './src/components/icons';
 
 // Quatre onglets : Jour (aujourd'hui), Semaine, Calendrier (avec les progrès), Bonsaï.
+// Les noms sont traduits à l'affichage avec t.
 const TABS = [
   { id: 'day', label: 'Jour', title: 'Aujourd’hui', screen: Today, Icon: HomeIcon },
   { id: 'week', label: 'Semaine', screen: Week, Icon: WeekIcon },
@@ -49,9 +52,18 @@ function Main() {
   // Palette choisie (Nuit, Graphite, Émeraude, Lavande, Rubis), mémorisée sur l'appareil.
   const [theme, setThemeName] = useState(null);
   const [picker, setPicker] = useState(false);
+  // Langue : celle choisie à la main, sinon celle du téléphone.
+  const [lang, setLangState] = useState(null);
+  const [langPicker, setLangPicker] = useState(false);
   useEffect(() => {
     AsyncStorage.getItem(THEME_KEY).then((v) => applyTheme(v || 'nuit')).catch(() => applyTheme('nuit'));
+    AsyncStorage.getItem(LANG_KEY).then((v) => applyLang(v || getLang())).catch(() => applyLang(getLang()));
   }, []);
+  const applyLang = (l) => { setLang(l); setLangState(getLang()); };
+  const chooseLang = (l) => {
+    applyLang(l);
+    AsyncStorage.setItem(LANG_KEY, l).catch(() => {});
+  };
   const applyTheme = (name) => { setTheme(name); restyle(); setThemeName(C.name); };
   const choosePalette = (name) => {
     applyTheme(name);
@@ -75,7 +87,7 @@ function Main() {
       if (!S.coins) {
         const c = JSON.parse(JSON.stringify(S));
         bank(c, T);
-        if (c.coins.past > 0) setRain({ id: Date.now(), n: c.coins.past, label: 'Cadeau de bienvenue' });
+        if (c.coins.past > 0) setRain({ id: Date.now(), n: c.coins.past, label: t('Cadeau de bienvenue') });
       }
       update((s) => bank(s, T));
       return;
@@ -86,20 +98,20 @@ function Main() {
     if (!e || !p || p.T !== T || e.total <= p.total) return;
     let why = null, most = 0;
     Object.keys(e.today).forEach((k) => { const d = e.today[k] - (p.today[k] || 0); if (d > most) { most = d; why = k; } });
-    setRain({ id: Date.now(), n: e.total - p.total, label: why ? GAIN_LABEL[why] : '' });
+    setRain({ id: Date.now(), n: e.total - p.total, label: why ? t(GAIN_LABEL[why]) : '' });
   }, [S, T]);
 
-  if (!S || !theme) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
+  if (!S || !theme || !lang) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
 
-  const current = TABS.find((t) => t.id === tab);
+  const current = TABS.find((x) => x.id === tab);
   const Screen = current.screen;
   const pick = (id) => setTab(id);
-  const title = current.title || current.label;
+  const title = t(current.title || current.label);
   const addDay = tab === 'cal' ? cd : T;
   const addKind = tab === 'week' || tab === 'tree' ? 'habit' : tab === 'cal' ? 'event' : 'todo';
 
   return (
-    <View key={theme} style={{ flex: 1, backgroundColor: C.bg }}>
+    <View key={theme + lang} style={{ flex: 1, backgroundColor: C.bg }}>
       <StatusBar style={C.dark ? 'light' : 'dark'} />
       <ScrollView
         style={{ flex: 1 }}
@@ -114,21 +126,27 @@ function Main() {
         }}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.lav2, alignItems: 'center', justifyContent: 'center' }}>
             <current.Icon size={24} color={C.acc} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 32, fontWeight: '700', letterSpacing: -0.3 }}>{title}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: C.serif, color: C.tx, fontSize: title.length > 9 ? 24 : title.length > 7 ? 27 : 32, fontWeight: '700', letterSpacing: -0.3 }}>{title}</Text>
           </View>
+          {/* Choisir la langue, à côté des couleurs. */}
+          <Pressable onPress={() => setLangPicker(true)} accessibilityRole="button" hitSlop={6}
+            accessibilityLabel={t('Choisir la langue')}
+            style={({ pressed }) => ({ height: 40, minWidth: 40, paddingHorizontal: 8, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card, borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.7 : 1 })}>
+            <Text style={{ color: C.tx, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 }}>{(LANGS.find((x) => x.id === lang) || LANGS[0]).short}</Text>
+          </Pressable>
           {/* Choisir sa palette de couleurs. */}
           <Pressable onPress={() => setPicker(true)} accessibilityRole="button" hitSlop={6}
-            accessibilityLabel="Choisir les couleurs"
+            accessibilityLabel={t('Choisir les couleurs')}
             style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card, borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.7 : 1 })}>
             <PaletteDot name={C.name} size={20} />
           </Pressable>
           {/* Ajouter (tâche, événement, examen, habitude) : en haut, pas dans le menu. */}
-          <Pressable onPress={() => setAdd(addKind)} accessibilityRole="button" accessibilityLabel="Ajouter" hitSlop={6}
+          <Pressable onPress={() => setAdd(addKind)} accessibilityRole="button" accessibilityLabel={t('Ajouter')} hitSlop={6}
             style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.pri, opacity: pressed ? 0.8 : 1 })}>
             <PlusIcon size={20} color={C.onPri} />
           </Pressable>
@@ -147,21 +165,21 @@ function Main() {
               shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
             }}
           >
-            {TABS.map((t) => {
-              const on = t.id === tab;
+            {TABS.map((tb) => {
+              const on = tb.id === tab;
               return (
                 <Pressable
-                  key={t.id}
-                  onPress={() => pick(t.id)}
+                  key={tb.id}
+                  onPress={() => pick(tb.id)}
                   accessibilityRole="tab"
-                  accessibilityLabel={t.label}
+                  accessibilityLabel={t(tb.label)}
                   accessibilityState={{ selected: on }}
                   style={{
                     width: 50, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
                     backgroundColor: on ? 'rgba(255,255,255,0.14)' : 'transparent',
                   }}
                 >
-                  <t.Icon size={21} color={on ? '#FFFFFF' : 'rgba(255,255,255,0.55)'} />
+                  <tb.Icon size={21} color={on ? '#FFFFFF' : 'rgba(255,255,255,0.55)'} />
                   <View style={{ width: 4, height: 4, borderRadius: 2, marginTop: 3, backgroundColor: on ? '#FFFFFF' : 'transparent' }} />
                 </Pressable>
               );
@@ -172,6 +190,7 @@ function Main() {
 
       <GymModule visible={gym} onClose={() => setGym(false)} S={S} update={update} T={T} />
       {rain ? <CoinRain key={rain.id} amount={rain.n} label={rain.label} onDone={() => setRain(null)} /> : null}
+      <LangPicker visible={langPicker} current={lang} onPick={chooseLang} onClose={() => setLangPicker(false)} />
       <PalettePicker visible={picker} current={C.name} onPick={choosePalette} onClose={() => setPicker(false)} />
       <QuickAdd visible={!!add} initial={add || 'todo'} onClose={() => setAdd(null)} update={update} k={addDay} T={T} />
     </View>

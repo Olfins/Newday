@@ -2,6 +2,7 @@
 // Garde les événements des 14 prochains jours, y compris ceux qui se répètent
 // chaque jour ou chaque semaine.
 import { iso, hm } from './dates';
+import { t } from './i18n';
 
 export function parseICS(txt) {
   const now = new Date();
@@ -15,7 +16,7 @@ export function parseICS(txt) {
       return m ? m[1].replace(/\r/g, '').trim() : '';
     };
     const ds = g('DTSTART'), de = g('DTEND'), rr = g('RRULE');
-    const t = g('SUMMARY').replace(/\\,/g, ',').replace(/\\n/g, ' ') || 'Événement';
+    const t = g('SUMMARY').replace(/\\,/g, ',').replace(/\\n/g, ' ') || t('Événement');
     const P = (v) => {
       const m = v.match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?)?(Z)?$/);
       if (!m) return null;

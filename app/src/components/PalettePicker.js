@@ -5,6 +5,7 @@ import { Modal, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { C, PALETTES, PALETTE_ORDER } from '../theme';
 import { CheckIcon } from './icons';
+import { t } from '../i18n';
 
 // Une pastille ronde aux deux couleurs de reflet de la palette.
 export function PaletteDot({ name, size = 22 }) {
@@ -34,20 +35,20 @@ export default function PalettePicker({ visible, current, onPick, onClose }) {
           borderWidth: 1, borderColor: 'rgba(255,255,255,0.10)',
         }}>
           <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.25)', alignSelf: 'center', marginBottom: 14 }} />
-          <Text style={{ fontFamily: C.serif, color: '#FFFFFF', fontSize: 20, fontWeight: '700' }}>Couleurs</Text>
-          <Text style={{ color: 'rgba(235,235,245,0.6)', fontSize: 13, marginTop: 2 }}>Le design reste sombre ; seule la couleur des reflets change.</Text>
+          <Text style={{ fontFamily: C.serif, color: '#FFFFFF', fontSize: 20, fontWeight: '700' }}>{t('Couleurs')}</Text>
+          <Text style={{ color: 'rgba(235,235,245,0.6)', fontSize: 13, marginTop: 2 }}>{t('Le design reste sombre ; seule la couleur des reflets change.')}</Text>
           <View style={{ marginTop: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.06)', overflow: 'hidden' }}>
             {PALETTE_ORDER.map((name, i) => {
               const on = name === current;
               return (
                 <Pressable key={name} onPress={() => { onPick(name); onClose(); }} accessibilityRole="button" accessibilityState={{ selected: on }}
-                  accessibilityLabel={'Palette ' + PALETTES[name].label}
+                  accessibilityLabel={t('Palette {p}', { p: t(PALETTES[name].label) })}
                   style={({ pressed }) => ({
                     flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14,
                     borderTopWidth: i ? 1 : 0, borderTopColor: 'rgba(255,255,255,0.08)', backgroundColor: pressed ? 'rgba(255,255,255,0.06)' : 'transparent',
                   })}>
                   <PaletteDot name={name} size={26} />
-                  <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 16 }}>{PALETTES[name].label}</Text>
+                  <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 16 }}>{t(PALETTES[name].label)}</Text>
                   {on ? <CheckIcon size={18} color="#FFFFFF" width={2.6} /> : null}
                 </Pressable>
               );

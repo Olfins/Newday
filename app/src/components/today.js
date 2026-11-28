@@ -4,7 +4,8 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { C, typeColor, TYPES } from '../theme';
-import { addDays, cap, duration, fmt, hm, letter, LETTERS, minutes, mondayOf, toDate, weekOf } from '../dates';
+import { addDays, cap, duration, fmt, hm, letter, letters, minutes, mondayOf, toDate, weekOf } from '../dates';
+import { t, tn } from '../i18n';
 import { has, visibleTodos } from '../stats';
 import { gymCheckIn, gymCheckOut, gymDone, gymReset, removeEvent, setMood, toggleHabit } from '../store';
 import { AddRow, Btn, Card, H, Icon, Mu, Row } from './ui';
@@ -17,7 +18,7 @@ export function DayPicker({ S, T, cd, setCd }) {
   const days = weekOf(addDays(mondayOf(cd), 7 * off));
   return (
     <Row style={{ gap: 2, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-      <Icon label="‹" onPress={() => setOff(off - 1)} a11y="Semaine précédente" style={{ width: 22 }} />
+      <Icon label="‹" onPress={() => setOff(off - 1)} a11y={t('Semaine précédente')} style={{ width: 22 }} />
       <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between' }}>
         {days.map((k) => {
           const sel = k === cd, isT = k === T;
@@ -47,7 +48,7 @@ export function DayPicker({ S, T, cd, setCd }) {
           );
         })}
       </View>
-      <Icon label="›" onPress={() => setOff(off + 1)} a11y="Semaine suivante" style={{ width: 22 }} />
+      <Icon label="›" onPress={() => setOff(off + 1)} a11y={t('Semaine suivante')} style={{ width: 22 }} />
     </Row>
   );
 }
@@ -60,14 +61,14 @@ export function DayHabits({ S, update, k, dot = 30 }) {
     <Card>
       <Row style={{ justifyContent: 'space-between' }}>
         <View>
-          <H style={{ marginBottom: 0 }}>Habitudes du jour</H>
+          <H style={{ marginBottom: 0 }}>{t('Habitudes du jour')}</H>
           <Text style={{ color: C.mu, fontSize: 12, marginTop: 1 }}>{cap(fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }))}</Text>
         </View>
         <View style={{ paddingVertical: 3, paddingHorizontal: 10, borderRadius: 999, backgroundColor: C.card2, borderWidth: 1, borderColor: C.line }}>
           <Text style={{ color: C.tx, fontSize: 12, fontWeight: '600' }}>{done} / {S.h.length}</Text>
         </View>
       </Row>
-      {!S.h.length ? <Mu style={{ marginTop: 8 }}>Ajoute une habitude avec le bouton +.</Mu> : null}
+      {!S.h.length ? <Mu style={{ marginTop: 8 }}>{t('Ajoute une habitude avec le bouton +.')}</Mu> : null}
       {S.h.map((h) => {
         const on = has(S, k, h.id);
         return (
@@ -100,7 +101,7 @@ export function HabitGrid({ S, update, T, k, dot = 24 }) {
             width: dot + 4, height: 22, alignItems: 'center', justifyContent: 'center', borderRadius: 7,
             borderWidth: 1, borderColor: d === k ? C.pri : 'transparent',
           }}>
-            <Text style={{ fontSize: 11, fontWeight: '600', color: d === k ? C.pri : C.mu }}>{LETTERS[i]}</Text>
+            <Text style={{ fontSize: 11, fontWeight: '600', color: d === k ? C.pri : C.mu }}>{letters()[i]}</Text>
           </View>
         ))}
       </Row>
@@ -132,7 +133,7 @@ export function HabitGrid({ S, update, T, k, dot = 24 }) {
           })}
         </Row>
       ))}
-      {!S.h.length ? <Mu style={{ marginTop: 8 }}>Ajoute une habitude avec le bouton +.</Mu> : null}
+      {!S.h.length ? <Mu style={{ marginTop: 8 }}>{t('Ajoute une habitude avec le bouton +.')}</Mu> : null}
     </Card>
   );
 }
@@ -153,21 +154,21 @@ export function GymCard({ S, update, T, k, style, onOpen }) {
     else update((s) => gymReset(s, k));
   };
   const undo = () => update((s) => gymReset(s, k));
-  const info = state === 'run' ? 'Commencée à ' + S.run.start + ', pas encore validée'
-    : state === 'out' ? (fut ? 'Pas encore' : k === T ? 'Choisis ta séance' : 'Pas de séance')
-    : w ? w.name + ' · ' + w.mins + ' min'
-    : (g && g.i && g.o && duration(g.i, g.o) ? g.i + '–' + g.o + ' · ' + duration(g.i, g.o) : 'Séance validée');
-  const label = k !== T ? (state === 'out' ? 'Valider' : 'Décocher') : state === 'run' ? 'Reprendre' : state === 'out' ? 'Commencer' : 'Ouvrir';
+  const info = state === 'run' ? t('Commencée à {h}, pas encore validée', { h: S.run.start })
+    : state === 'out' ? (fut ? t('Pas encore') : k === T ? t('Choisis ta séance') : t('Pas de séance'))
+    : w ? t(w.name) + ' · ' + w.mins + ' ' + t('min')
+    : (g && g.i && g.o && duration(g.i, g.o) ? g.i + '–' + g.o + ' · ' + duration(g.i, g.o) : t('Séance validée'));
+  const label = t(k !== T ? (state === 'out' ? 'Valider' : 'Décocher') : state === 'run' ? 'Reprendre' : state === 'out' ? 'Commencer' : 'Ouvrir');
   return (
     <Card glow="a" glowOn={on} style={[{ flex: 1, overflow: 'hidden' }, style]}>
       {!C.glass ? <LinearGradient colors={[`rgba(${C.accRgb},0)`, on ? `rgba(${C.accRgb},0.22)` : `rgba(${C.accRgb},0.08)`]}
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '70%' }} pointerEvents="none" /> : null}
-      <Row style={{ gap: 6 }}><DumbbellIcon color={C.glass ? '#FFFFFF' : C.acc} /><H style={{ marginBottom: 0 }}>Salle</H></Row>
+      <Row style={{ gap: 6 }}><DumbbellIcon color={C.glass ? '#FFFFFF' : C.acc} /><H style={{ marginBottom: 0 }}>{t('Salle')}</H></Row>
       <Pressable
         onPress={press}
         disabled={fut}
         accessibilityRole="button"
-        accessibilityLabel={k === T ? 'Ouvrir la salle' : state === 'out' ? 'Valider la salle' : 'Décocher la salle'}
+        accessibilityLabel={t(k === T ? 'Ouvrir la salle' : state === 'out' ? 'Valider la salle' : 'Décocher la salle')}
         style={{
           width: 64, height: 64, borderRadius: 32, alignSelf: 'center', marginTop: 12,
           alignItems: 'center', justifyContent: 'center', borderWidth: 2,
@@ -177,7 +178,7 @@ export function GymCard({ S, update, T, k, style, onOpen }) {
         }}
       >
         {state === 'done' ? <CheckIcon size={30} color={C.glass ? '#FFFFFF' : C.onPri} width={2.6} />
-          : state === 'run' ? <Text style={{ color: C.pri, fontWeight: '700', fontSize: 12 }}>EN COURS</Text>
+          : state === 'run' ? <Text style={{ color: C.pri, fontWeight: '700', fontSize: 12 }}>{t('EN COURS')}</Text>
           : <DumbbellIcon size={26} color={C.glass ? '#FFFFFF' : C.acc} />}
       </Pressable>
       <Text style={{ color: C.mu, fontSize: 12, textAlign: 'center', marginTop: 8 }} numberOfLines={1}>{info}</Text>
@@ -190,9 +191,9 @@ export function GymCard({ S, update, T, k, style, onOpen }) {
         textStyle={{ fontSize: 12 }}
       />
       {k === T && state !== 'out' ? (
-        <Pressable onPress={undo} accessibilityRole="button" accessibilityLabel={state === 'run' ? 'Annuler la séance' : 'Décocher la salle'}
+        <Pressable onPress={undo} accessibilityRole="button" accessibilityLabel={t(state === 'run' ? 'Annuler la séance' : 'Décocher la salle')}
           hitSlop={8} style={{ alignSelf: 'center', marginTop: 6 }}>
-          <Text style={{ color: C.mu, fontSize: 12, textDecorationLine: 'underline' }}>{state === 'run' ? 'Annuler la séance' : 'Décocher'}</Text>
+          <Text style={{ color: C.mu, fontSize: 12, textDecorationLine: 'underline' }}>{t(state === 'run' ? 'Annuler la séance' : 'Décocher')}</Text>
         </Pressable>
       ) : null}
     </Card>
@@ -207,7 +208,7 @@ export function MoodCard({ S, update, T, k, style }) {
     <Card glow="b" glowOn={!!m} style={[{ flex: 1, overflow: 'hidden' }, style]}>
       {!C.glass ? <LinearGradient colors={[`rgba(${C.priRgb},0)`, m ? `rgba(${C.priRgb},0.16)` : `rgba(${C.priRgb},0.06)`]}
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '70%' }} pointerEvents="none" /> : null}
-      <Row style={{ gap: 6 }}><MoodIcon color={C.glass ? '#FFFFFF' : C.acc} /><H style={{ marginBottom: 0 }}>Humeur</H></Row>
+      <Row style={{ gap: 6 }}><MoodIcon color={C.glass ? '#FFFFFF' : C.acc} /><H style={{ marginBottom: 0 }}>{t('Humeur')}</H></Row>
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <MoodPicker value={m} disabled={fut} size={26} onPick={(n) => update((s) => setMood(s, k, n))} />
       </View>
@@ -215,7 +216,7 @@ export function MoodCard({ S, update, T, k, style }) {
         alignSelf: 'center', marginTop: 8, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999,
         borderWidth: 1, borderColor: m ? C.pri : C.line,
       }}>
-        <Text style={{ color: m ? C.pri : C.mu, fontSize: 12, fontWeight: '600' }}>{m ? MOOD_LABELS[m] : 'Comment ça va ?'}</Text>
+        <Text style={{ color: m ? C.pri : C.mu, fontSize: 12, fontWeight: '600' }}>{m ? t(MOOD_LABELS[m]) : t('Comment ça va ?')}</Text>
       </View>
     </Card>
   );
@@ -235,33 +236,33 @@ export function TodoCard({ S, update, T }) {
   return (
     <Card>
       <Row style={{ justifyContent: 'space-between' }}>
-        <H style={{ marginBottom: 0 }}>À faire</H>
+        <H style={{ marginBottom: 0 }}>{t('À faire')}</H>
         <View style={{ paddingVertical: 3, paddingHorizontal: 10, borderRadius: 999, backgroundColor: C.card2, borderWidth: 1, borderColor: C.line }}>
-          <Text style={{ color: C.tx, fontSize: 12, fontWeight: '600' }}>{open} restante{open > 1 ? 's' : ''}</Text>
+          <Text style={{ color: C.tx, fontSize: 12, fontWeight: '600' }}>{tn(open, '{n} restante', '{n} restantes')}</Text>
         </View>
       </Row>
-      {tl.map(({ t, i }) => (
+      {tl.map(({ t: tk, i }) => (
         <Row key={i} style={{ paddingVertical: 8, gap: 10 }}>
-          <View style={{ width: 3, height: 16, borderRadius: 2, backgroundColor: t.x ? C.line : C.todo ? C.todo[i % C.todo.length] : C.pri }} />
-          <Text style={{ flex: 1, color: t.x ? C.mu : C.tx, textDecorationLine: t.x ? 'line-through' : 'none' }}>{t.t}</Text>
-          <Icon label="✕" a11y={'Supprimer ' + t.t} onPress={() => update((s) => s.t.splice(i, 1))} style={{ width: 24, height: 24 }} />
+          <View style={{ width: 3, height: 16, borderRadius: 2, backgroundColor: tk.x ? C.line : C.todo ? C.todo[i % C.todo.length] : C.pri }} />
+          <Text style={{ flex: 1, color: tk.x ? C.mu : C.tx, textDecorationLine: tk.x ? 'line-through' : 'none' }}>{tk.t}</Text>
+          <Icon label="✕" a11y={t('Supprimer {x}', { x: tk.t })} onPress={() => update((s) => s.t.splice(i, 1))} style={{ width: 24, height: 24 }} />
           <Pressable
             onPress={() => update((s) => { s.t[i].x = !s.t[i].x; s.t[i].d = T; })}
             hitSlop={6}
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: !!t.x }}
-            accessibilityLabel={t.t}
+            accessibilityState={{ checked: !!tk.x }}
+            accessibilityLabel={tk.t}
             style={{
               width: 22, height: 22, borderRadius: 11, borderWidth: 1.4, alignItems: 'center', justifyContent: 'center',
-              borderColor: t.x ? C.pri : C.ring, backgroundColor: t.x ? C.pri : 'transparent',
+              borderColor: tk.x ? C.pri : C.ring, backgroundColor: tk.x ? C.pri : 'transparent',
             }}
           >
-            {t.x ? <CheckIcon size={14} color={C.onPri} width={3} /> : null}
+            {tk.x ? <CheckIcon size={14} color={C.onPri} width={3} /> : null}
           </Pressable>
         </Row>
       ))}
-      {!tl.length ? <Mu style={{ marginTop: 8 }}>Rien à faire pour l’instant.</Mu> : null}
-      <AddRow value={v} onChangeText={setV} onAdd={add} placeholder="Ajouter une tâche" />
+      {!tl.length ? <Mu style={{ marginTop: 8 }}>{t('Rien à faire pour l’instant.')}</Mu> : null}
+      <AddRow value={v} onChangeText={setV} onAdd={add} placeholder={t('Ajouter une tâche')} />
     </Card>
   );
 }
@@ -282,34 +283,34 @@ export function NowCard({ S, T, k, onAdd }) {
   let finished = false;
   if (k === T) {
     cur = timed.find((e) => e.e && e.s <= now && now < e.e);
-    if (cur) label = 'MAINTENANT · jusqu’à ' + cur.e;
+    if (cur) label = t('MAINTENANT · jusqu’à {h}', { h: cur.e });
     else {
       cur = timed.find((e) => e.s > now);
-      if (cur) label = 'ENSUITE · à ' + cur.s;
+      if (cur) label = t('ENSUITE · à {h}', { h: cur.s });
       else finished = ev.length > 0;
     }
   } else if (k > T) {
     cur = timed[0] || ev[0];
-    if (cur) label = cur.s ? 'PREMIER · à ' + cur.s : 'TOUTE LA JOURNÉE';
+    if (cur) label = cur.s ? t('PREMIER · à {h}', { h: cur.s }) : t('TOUTE LA JOURNÉE');
   }
   if (!cur && ex.length) return (
-    <Hero label="EXAMEN" title={ex[0].x.n} sub="Examen ce jour-là · bonne chance" />
+    <Hero label={t('EXAMEN')} title={ex[0].x.n} sub={t('Examen ce jour-là · bonne chance')} />
   );
   if (!cur && finished) return (
-    <Hero label="JOURNÉE TERMINÉE" title="Plus rien de prévu" sub={ev.length + ' événement' + (ev.length > 1 ? 's' : '') + ' aujourd’hui. Bonne soirée.'} />
+    <Hero label={t('JOURNÉE TERMINÉE')} title={t('Plus rien de prévu')} sub={tn(ev.length, '{n} événement aujourd’hui. Bonne soirée.', '{n} événements aujourd’hui. Bonne soirée.')} />
   );
   if (!cur) return (
-    <Hero label={k < T ? 'JOURNÉE PASSÉE' : 'JOURNÉE LIBRE'} title={k < T ? 'Plus rien de prévu' : 'Rien de prévu pour l’instant'}
-      sub={k < T ? 'Tu peux encore corriger ce jour ci-dessous.' : 'Ajoute un cours ou un rendez-vous.'} action={k >= T ? onAdd : null} />
+    <Hero label={t(k < T ? 'JOURNÉE PASSÉE' : 'JOURNÉE LIBRE')} title={t(k < T ? 'Plus rien de prévu' : 'Rien de prévu pour l’instant')}
+      sub={t(k < T ? 'Tu peux encore corriger ce jour ci-dessous.' : 'Ajoute un cours ou un rendez-vous.')} action={k >= T ? onAdd : null} />
   );
-  const t = TYPES.find((x) => x.id === (cur.ty || 'au'));
+  const ty = TYPES.find((x) => x.id === (cur.ty || 'au'));
   let pct = null;
   if (k === T && cur.e && cur.s <= now && now < cur.e) pct = (minutes(now) - minutes(cur.s)) / (minutes(cur.e) - minutes(cur.s));
   return (
     <Hero
       label={label}
       title={cur.t}
-      sub={(cur.s ? cur.s + (cur.e ? '–' + cur.e : '') : 'Journée') + (duration(cur.s, cur.e) ? ' · ' + duration(cur.s, cur.e) : '') + ' · ' + t.label}
+      sub={(cur.s ? cur.s + (cur.e ? '–' + cur.e : '') : t('Journée')) + (duration(cur.s, cur.e) ? ' · ' + duration(cur.s, cur.e) : '') + ' · ' + t(ty.label)}
       pct={pct}
     />
   );
@@ -331,7 +332,7 @@ function Hero({ label, title, sub, pct, action }) {
             <View style={{ width: Math.round(pct * 100) + '%', height: '100%', backgroundColor: C.pri }} />
           </View>
         ) : null}
-        {action ? <Btn label="Ajouter un événement" onPress={action} style={{ alignSelf: 'flex-start', marginTop: 14 }} /> : null}
+        {action ? <Btn label={t('Ajouter un événement')} onPress={action} style={{ alignSelf: 'flex-start', marginTop: 14 }} /> : null}
       </LinearGradient>
     </View>
   );
@@ -343,7 +344,7 @@ export function Schedule({ S, update, T, k, onAdd }) {
   const now = hm(new Date());
   const booked = ev.reduce((a, e) => a + (e.s && e.e ? Math.max(0, minutes(e.e) - minutes(e.s)) : 0), 0);
   const bh = Math.floor(booked / 60), bm = booked % 60;
-  const bookedTx = booked ? ' · ' + [bh ? bh + ' h' : '', bm ? bm + ' min' : ''].filter(Boolean).join(' ') + ' réservées' : '';
+  const bookedTx = booked ? ' · ' + t('{d} réservées', { d: [bh ? bh + ' ' + t('h') : '', bm ? bm + ' ' + t('min') : ''].filter(Boolean).join(' ') }) : '';
   const rows = [];
   let lineDone = k !== T;
   ev.forEach((e) => {
@@ -354,36 +355,36 @@ export function Schedule({ S, update, T, k, onAdd }) {
   return (
     <View>
       <Row style={{ justifyContent: 'space-between', marginBottom: 4 }}>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '700' }}>Programme</Text>
-        <Btn label="+ Ajouter" ghost onPress={onAdd} textStyle={{ fontSize: 13 }} style={{ paddingVertical: 6 }} />
+        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '700' }}>{t('Programme')}</Text>
+        <Btn label={'+ ' + t('Ajouter')} ghost onPress={onAdd} textStyle={{ fontSize: 13 }} style={{ paddingVertical: 6 }} />
       </Row>
-      <Mu>{ev.length + ex.length} prévu{ev.length + ex.length > 1 ? 's' : ''}{bookedTx}</Mu>
+      <Mu>{tn(ev.length + ex.length, '{n} prévu', '{n} prévus')}{bookedTx}</Mu>
       <View style={{ marginTop: 8 }}>
         {ex.map((o) => (
-          <ScheduleRow key={'x' + o.i} start="Examen" title={o.x.n} color={C.red} meta="Examen"
+          <ScheduleRow key={'x' + o.i} start={t('Examen')} title={o.x.n} color={C.red} meta={t('Examen')}
             onDelete={() => update((s) => s.x.splice(o.i, 1))} />
         ))}
         {rows.map((r, n) =>
           r.line ? (
             <Row key={'now' + n} style={{ gap: 8, marginVertical: 6 }}>
               <View style={{ width: 8, height: 8, borderRadius: 4, borderWidth: 2, borderColor: C.acc }} />
-              <Text style={{ color: C.acc, fontSize: 12, fontWeight: '700' }}>maintenant {now}</Text>
+              <Text style={{ color: C.acc, fontSize: 12, fontWeight: '700' }}>{t('maintenant {h}', { h: now })}</Text>
               <View style={{ flex: 1, height: 1.5, backgroundColor: C.accLine }} />
             </Row>
           ) : (
             <ScheduleRow
               key={r.e.i}
-              start={r.e.s || 'Journée'}
+              start={r.e.s || t('Journée')}
               end={r.e.e}
               title={r.e.t}
               color={typeColor(r.e.ty)}
-              meta={[duration(r.e.s, r.e.e), (TYPES.find((x) => x.id === (r.e.ty || 'au')) || {}).label].filter(Boolean).join(' · ')}
+              meta={[duration(r.e.s, r.e.e), t((TYPES.find((x) => x.id === (r.e.ty || 'au')) || {}).label)].filter(Boolean).join(' · ')}
               past={k < T || (k === T && (r.e.e || r.e.s) && (r.e.e || r.e.s) <= now)}
               onDelete={() => update((s) => removeEvent(s, k, r.e.i))}
             />
           )
         )}
-        {!ev.length && !ex.length ? <Mu style={{ marginTop: 8 }}>Rien de prévu ce jour-là.</Mu> : null}
+        {!ev.length && !ex.length ? <Mu style={{ marginTop: 8 }}>{t('Rien de prévu ce jour-là.')}</Mu> : null}
       </View>
     </View>
   );
@@ -403,7 +404,7 @@ function ScheduleRow({ start, end, title, color, meta, past, onDelete }) {
           <Text style={{ color: C.mu, fontSize: 12 }}>{meta}</Text>
         </Row>
       </View>
-      <Icon label="✕" a11y={'Supprimer ' + title} onPress={onDelete} style={{ width: 26, height: 26 }} />
+      <Icon label="✕" a11y={t('Supprimer {x}', { x: title })} onPress={onDelete} style={{ width: 26, height: 26 }} />
     </Row>
   );
 }
