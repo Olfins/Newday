@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 import { today } from './dates';
 import { t } from './i18n';
+import { rebank } from './bonsai/coins';
 
 export const KEY = 'lockin.v1';
 
@@ -101,6 +102,10 @@ export function useStore() {
 // ---- Actions (elles modifient la copie reçue) ----
 
 export function toggleHabit(s, k, id) {
+  // Un jour passé déjà compté : la banque de pièces suit la correction.
+  rebank(s, k, () => flipHabit(s, k, id));
+}
+function flipHabit(s, k, id) {
   // L'habitude Salle suit la carte Salle (et inversement).
   if (id === gymHabitId(s)) {
     if (gymDone(s, k)) gymReset(s, k);

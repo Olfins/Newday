@@ -92,7 +92,7 @@ export default function Shop({ S, update, T, g, health, shelves }) {
         })}
       </View>
       <Mu style={{ fontSize: 12, marginTop: 12, lineHeight: 18 }}>
-        {t('Habitude cochée +{h} · Toutes les habitudes du jour +{all} · Tâche faite +{t} · Rendez-vous ou cours passé +{ev} · Séance de salle +{w} · Examen passé +{x}', GAIN)}
+        {t('Habitude cochée +{h} · Toutes les habitudes du jour +{all} · Tâche faite +{t} · Rendez-vous ou cours passé +{ev} · Séance de salle +{w} · Examen passé +{x} · Pomodoro +{p}', GAIN)}
       </Mu>
     </Card>
   );

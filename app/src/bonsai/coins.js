@@ -6,6 +6,9 @@
 //   on ne peut pas gagner deux fois la même habitude).
 // - Chaque jour passé est ensuite « mis à la banque » (s.coins.past) : supprimer une vieille
 //   tâche ou une habitude ne fait jamais perdre de pièces.
+// - Corriger un jour passé (onglet Semaine) ajuste la banque de ce jour-là : cocher fait
+//   gagner les pièces (et tomber la pluie), décocher les retire, comme aujourd'hui.
+// - Chaque pomodoro terminé rapporte aussi des pièces.
 // - Au premier lancement, les jours depuis le début du suivi (s.tree.since) sont comptés : c'est le cadeau de départ.
 import { addDays, hm } from '../dates';
 import { nh } from '../stats';
@@ -17,9 +20,10 @@ export const GAIN = {
   ev: 5, // un rendez-vous ou un cours passé
   x: 15, // un examen passé
   w: 15, // une séance de salle terminée
+  p: 10, // un pomodoro terminé
 };
 export const GAIN_LABEL = {
-  h: 'Habitude', all: 'Journée parfaite', t: 'Tâche faite', ev: 'Rendez-vous passé', x: 'Examen passé', w: 'Séance de salle',
+  h: 'Habitude', all: 'Journée parfaite', t: 'Tâche faite', ev: 'Rendez-vous passé', x: 'Examen passé', w: 'Séance de salle', p: 'Pomodoro',
 };
 
 // Détail des pièces gagnées un jour donné (T = aujourd'hui, now = heure actuelle "HH:MM").
@@ -34,6 +38,7 @@ export function dayParts(S, k, T, now) {
     ev: evs * GAIN.ev,
     x: past ? S.x.filter((x) => x.d === k).length * GAIN.x : 0,
     w: (S.ws || []).filter((w) => w.d === k).length * GAIN.w,
+    p: ((S.pomo && S.pomo.days && S.pomo.days[k]) || 0) * GAIN.p,
   };
 }
 const sum = (p) => Object.values(p).reduce((a, v) => a + v, 0);
@@ -55,6 +60,23 @@ export function bank(s, T) {
   if (!k) return;
   for (; k < T && n < 4000; k = addDays(k, 1), n++) c.past += sum(dayParts(s, k, T, now));
   c.thru = addDays(T, -1);
+}
+
+// Corrige un jour déjà mis à la banque : fn modifie s, et la différence de pièces de ce jour
+// est ajoutée (ou retirée) de la banque. lastPast garde la raison, pour le texte de la pluie.
+let lastPast = null;
+export const takePastWhy = () => { const w = lastPast; lastPast = null; return w; };
+export function rebank(s, k, fn) {
+  const c = s.coins;
+  if (!s.tree || !c || !c.thru || k > c.thru) return fn();
+  const T = addDays(k, 1);
+  const a = dayParts(s, k, T, '');
+  fn();
+  const b = dayParts(s, k, T, '');
+  let why = null, most = 0;
+  Object.keys(b).forEach((x) => { const d = b[x] - (a[x] || 0); if (d > most) { most = d; why = x; } });
+  c.past += sum(b) - sum(a);
+  if (why) lastPast = why;
 }
 
 // Pièces gagnées au total (banque + aujourd'hui), et le détail d'aujourd'hui.
