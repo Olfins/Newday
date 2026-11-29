@@ -102,8 +102,8 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
         </Mu>
         <H style={{ marginTop: 14 }}>{t('Les pièces')}</H>
         <Mu style={{ lineHeight: 20 }}>
-          {t('Chaque habitude cochée rapporte {h} pièces, et {all} de plus si tu fais toutes tes habitudes du jour. Une tâche faite : {t}. Un rendez-vous ou un cours passé : {ev}. Une séance de salle : {w}.', GAIN)}{'\n'}
-          {t('Décocher retire les pièces du jour ; les jours passés restent acquis.')}
+          {t('Chaque habitude cochée rapporte {h} pièces, et {all} de plus si tu fais toutes tes habitudes du jour. Une tâche faite : {t}. Un rendez-vous ou un cours passé : {ev}. Une séance de salle : {w} Un pomodoro terminé : {p}.', GAIN)}{'\n'}
+          {t('Tu peux aussi cocher un jour oublié dans l’onglet Semaine : les pièces tombent pareil. Décocher les retire.')}
         </Mu>
       </Card>
     </Grid>

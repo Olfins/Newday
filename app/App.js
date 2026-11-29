@@ -19,7 +19,7 @@ import Bonsai from './src/screens/Bonsai';
 import QuickAdd from './src/components/QuickAdd';
 import GymModule from './src/gym/GymModule';
 import { CoinRain } from './src/components/Coin';
-import { bank, earnedCoins, needsBank, GAIN_LABEL } from './src/bonsai/coins';
+import { bank, earnedCoins, needsBank, takePastWhy, GAIN_LABEL } from './src/bonsai/coins';
 import { CalIcon, HomeIcon, PlusIcon, TreeIcon, WeekIcon } from './src/components/icons';
 
 // Quatre onglets : Jour (aujourd'hui), Semaine, Calendrier (avec les progrès), Bonsaï.
@@ -98,6 +98,9 @@ function Main() {
     if (!e || !p || p.T !== T || e.total <= p.total) return;
     let why = null, most = 0;
     Object.keys(e.today).forEach((k) => { const d = e.today[k] - (p.today[k] || 0); if (d > most) { most = d; why = k; } });
+    // Rien de neuf aujourd'hui : c'est un jour passé corrigé dans Semaine.
+    const pw = takePastWhy();
+    if (!why) why = pw;
     setRain({ id: Date.now(), n: e.total - p.total, label: why ? t(GAIN_LABEL[why]) : '' });
   }, [S, T]);
 
