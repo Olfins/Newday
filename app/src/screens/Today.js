@@ -12,7 +12,7 @@ import { TreeArt } from '../bonsai/Bonsai';
 import { growthOf } from '../bonsai/growth';
 import { setupOf } from '../bonsai/items';
 import { t, tn } from '../i18n';
-import { DayHabits, GymCard, MoodCard, NowCard, Schedule, TodoCard } from '../components/today';
+import { DayHabits, ExamCountdown, GymCard, MoodCard, NowCard, Schedule, TodoCard } from '../components/today';
 
 async function readPicked(asset) {
   if (asset.file && asset.file.text) return asset.file.text();
@@ -67,6 +67,7 @@ export default function Today({ S, update, T, wide, openAdd, openGym }) {
   const left = (
     <View style={{ gap: 14 }}>
       <NowCard S={S} T={T} k={k} onAdd={() => openAdd('event')} />
+      <ExamCountdown S={S} T={T} />
       <DayHabits S={S} update={update} k={k} />
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
         <GymCard S={S} update={update} T={T} k={k} onOpen={openGym} />
