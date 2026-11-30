@@ -3,7 +3,8 @@
 import React from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Line, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { Bonsai } from './Bonsai';
+import { Bonsai, canopyBox, leafColors } from './Bonsai';
+import { PomoAnim } from './PomoAnim';
 import { palette, shade } from './items';
 
 const VW = 360, VH = 300, FLOOR = 272;
@@ -88,6 +89,34 @@ function TopObject({ id, x, y, pal }) {
       </G>
     );
   }
+  if (id === 'bougie') {
+    return (
+      <G>
+        <Circle cx={x} cy={y - 16} r={22} fill="url(#lamp)" />
+        <Rect x={x - 12} y={y - 2} width={24} height={2} rx={1} fill="#B8923F" />
+        {[[-6, 16], [1, 22], [7, 12]].map(([dx, hh]) => (
+          <G key={dx}>
+            <Rect x={x + dx - 2.5} y={y - 2 - hh} width={5} height={hh} rx={1} fill="#F2EAD8" />
+            <Line x1={x + dx} y1={y - 2 - hh} x2={x + dx} y2={y - 4 - hh} stroke="#2A2420" strokeWidth={0.8} />
+            <Path d={`M${x + dx} ${y - 11 - hh} Q${x + dx + 2.4} ${y - 6 - hh} ${x + dx} ${y - 4 - hh} Q${x + dx - 2.4} ${y - 6 - hh} ${x + dx} ${y - 11 - hh} Z`} fill="#FFC95A" />
+          </G>
+        ))}
+      </G>
+    );
+  }
+  if (id === 'theiere') {
+    return (
+      <G>
+        <Path d={`M${x + 9} ${y - 12} Q${x + 18} ${y - 14} ${x + 19} ${y - 20}`} stroke="#3F5E55" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+        <Path d={`M${x - 10} ${y - 16} Q${x - 17} ${y - 14} ${x - 11} ${y - 7}`} stroke="#3F5E55" strokeWidth={2} fill="none" />
+        <Ellipse cx={x} cy={y - 10} rx={11} ry={9} fill="#4E7268" />
+        <Rect x={x - 6} y={y - 2} width={12} height={2} rx={1} fill="#3F5E55" />
+        <Ellipse cx={x} cy={y - 19} rx={6} ry={2} fill="#3F5E55" />
+        <Circle cx={x} cy={y - 21.5} r={1.6} fill="#B8923F" />
+        <Path d={`M${x - 7} ${y - 12} Q${x - 4} ${y - 16} ${x + 1} ${y - 15}`} stroke="#FFFFFF" strokeWidth={1.2} fill="none" opacity={0.3} />
+      </G>
+    );
+  }
   if (id === 'pendule') {
     return (
       <G>
@@ -131,7 +160,8 @@ function Bookcase({ x, w, rows, items, pal, obj }) {
   );
 }
 
-export default function Library({ shelves, g, health, setup, style }) {
+// pomo : 'work' ou 'break' pendant un pomodoro (animation), bud : la jeune pousse qui grandit (0 à 1).
+export default function Library({ shelves, g, health, setup, style, pomo, bud = 0 }) {
   const pal = palette(setup);
   // Le bonsaï au centre, une bibliothèque de chaque côté. La gauche prend les premières habitudes.
   const half = Math.ceil(shelves.length / 2);
@@ -179,10 +209,21 @@ export default function Library({ shelves, g, health, setup, style }) {
 
         {/* le bonsaï, au centre */}
         <G transform={`translate(${cx} ${FLOOR}) scale(0.9)`}>
-          <Bonsai g={g} health={health} pot={setup.pot} stand={setup.stand} dark={pal.dark} fallen={fallen} />
+          <Bonsai g={g} health={health} pot={setup.pot} stand={setup.stand} dark={pal.dark} fallen={fallen} leaf={setup.leaf} deco={setup.deco} bud={bud} />
         </G>
       </Svg>
+      {pomo ? <LibraryAnim pomo={pomo} g={g} health={health} setup={setup} /> : null}
     </View>
+  );
+}
+
+function LibraryAnim({ pomo, g, health, setup }) {
+  const b = canopyBox(g, setup.stand);
+  const k = 0.9, cx = VW / 2;
+  const col = leafColors(setup.leaf, health);
+  return (
+    <PomoAnim mode={pomo} vb={{ x: 0, y: 0, w: VW }} colors={[col.petals, col.light, col.main]}
+      box={{ x0: cx + k * b.x0, x1: cx + k * b.x1, y0: FLOOR + k * b.y0, y1: FLOOR + k * b.y1 }} yEnd={FLOOR} />
   );
 }
 

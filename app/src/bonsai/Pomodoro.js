@@ -127,7 +127,7 @@ export function usePomodoro(S, update, T, onChange) {
 }
 
 // La carte avec le minuteur et les boutons.
-export function PomodoroCard({ S, update, T, timer }) {
+export function PomodoroCard({ S, update, T, timer, art }) {
   const { p, now } = timer;
   const left = remaining(p, now);
   const total = (p.ph === 'break' ? p.b : p.w) * 60000;
@@ -153,6 +153,7 @@ export function PomodoroCard({ S, update, T, timer }) {
             {(label + (p.paused ? ' · ' + t('en pause') : '')).toUpperCase()}
           </Text>
         </View>
+        {p.ph !== 'idle' && art ? art : null}
         <Text accessibilityRole="timer" style={{ color: C.tx, fontSize: 56, fontWeight: '700', letterSpacing: -1.5, fontVariant: ['tabular-nums'], marginTop: 6 }}>
           {clock(left)}
         </Text>

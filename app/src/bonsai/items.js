@@ -1,4 +1,4 @@
-// Le catalogue de la boutique : pots, sellettes, bibliothèque (bois et murs) et objets.
+// Le catalogue de la boutique : feuillage, pots, accessoires, sellettes, bibliothèque (bois et murs) et objets.
 // Le premier objet de chaque catégorie (sans prix) est celui de base, offert.
 import { C } from '../theme';
 
@@ -9,6 +9,34 @@ export const POTS = {
   ardoise: { label: 'Ardoise', price: 260, shape: 'rect', body: '#3B3F44', dark: '#2B2E32', rim: '#4A4F55' },
   indigo: { label: 'Émail indigo', price: 320, shape: 'round', body: '#2E3F66', dark: '#22304F', rim: '#3B4E7A', glaze: true },
   craquele: { label: 'Crème craquelé', price: 400, shape: 'round', body: '#E3D8C2', dark: '#C9BCA2', rim: '#EEE6D6', crackle: true },
+  laque: { label: 'Laque rouge', price: 280, shape: 'rect', body: '#9E2B25', dark: '#7A1F1B', rim: '#B8372F', glaze: true },
+  turquoise: { label: 'Émail turquoise', price: 300, shape: 'oval', body: '#3E9C9A', dark: '#2E7A78', rim: '#55B3B0', glaze: true },
+  porcelaine: { label: 'Porcelaine bleue', price: 360, shape: 'round', body: '#EEF0F2', dark: '#C9D0D8', rim: '#F7F8FA', band: '#2F4F8F', glaze: true },
+  kintsugi: { label: 'Kintsugi doré', price: 480, shape: 'round', body: '#2A2A2E', dark: '#1C1C1F', rim: '#38383D', crackle: true, crack: '#D4AF37', glaze: true },
+};
+
+// Couleur du feuillage. main / shade / light : le feuillage en pleine santé.
+// petals : ce qui tombe pendant un pomodoro (feuilles ou pétales).
+export const LEAVES = {
+  vert: { label: 'Vert pin', main: '#41703F', shade: '#2A4B2E', light: '#6A9654' },
+  printemps: { label: 'Vert tendre', price: 150, main: '#6FA048', shade: '#4C7834', light: '#9CC56A' },
+  bleu: { label: 'Genévrier bleu', price: 220, main: '#4F7F7A', shade: '#355B58', light: '#7FA9A2' },
+  erable: { label: 'Érable rouge', price: 300, main: '#B2392E', shade: '#7E2620', light: '#D9624A' },
+  ginkgo: { label: 'Ginkgo doré', price: 300, main: '#D4A12A', shade: '#A07A1C', light: '#EDC65A' },
+  sakura: { label: 'Cerisier en fleur', price: 380, main: '#E9A6BC', shade: '#C27891', light: '#F7CFDB', petals: '#F4BCCD' },
+  glycine: { label: 'Glycine', price: 380, main: '#9C86C9', shade: '#6F5C9E', light: '#C3B3E6' },
+  givre: { label: 'Givre d’hiver', price: 450, main: '#C9D6DE', shade: '#93A6B3', light: '#EEF4F7', petals: '#FFFFFF' },
+};
+
+// Petites décorations autour de l'arbre : dans le pot ou sur la sellette.
+export const DECOS = {
+  none: { label: 'Rien' },
+  galets: { label: 'Galets', price: 120 },
+  champignons: { label: 'Champignons', price: 160 },
+  fleurs: { label: 'Fleurs des champs', price: 180 },
+  lanterne: { label: 'Lanterne de pierre', price: 260 },
+  guirlande: { label: 'Guirlande lumineuse', price: 320 },
+  chat: { label: 'Chat endormi', price: 350 },
 };
 
 // h : hauteur de la sellette (le pot est posé dessus).
@@ -41,10 +69,14 @@ export const OBJECTS = {
   lampe: { label: 'Lampe de banquier', price: 180 },
   globe: { label: 'Globe terrestre', price: 220 },
   pendule: { label: 'Pendule', price: 260 },
+  bougie: { label: 'Bougies', price: 140 },
+  theiere: { label: 'Théière', price: 200 },
 };
 
 export const CATS = [
+  { id: 'leaf', label: 'Feuillage', items: LEAVES, base: 'vert' },
   { id: 'pot', label: 'Pots', items: POTS, base: 'terre' },
+  { id: 'deco', label: 'Accessoires', items: DECOS, base: 'none' },
   { id: 'stand', label: 'Sellettes', items: STANDS, base: 'table' },
   { id: 'wood', label: 'Bois', items: WOODS, base: 'base' },
   { id: 'wall', label: 'Murs', items: WALLS, base: 'base' },

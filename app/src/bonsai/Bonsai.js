@@ -3,8 +3,8 @@
 // health : 0 à 1, la santé des 7 derniers jours (densité et couleur du feuillage).
 // Le point (0, 0) est la surface de la terre, au centre du pot ; l'arbre pousse vers le haut.
 import React from 'react';
-import Svg, { Ellipse, G, Line, Path, Rect } from 'react-native-svg';
-import { POTS, STANDS, shade } from './items';
+import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
+import { DECOS, LEAVES, POTS, STANDS, shade } from './items';
 
 const mixHex = (a, b, t) => {
   const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -78,13 +78,37 @@ function trunkAt(H, t) {
   return { x, y, nx: -dy / L, ny: dx / L };
 }
 
-export function Tree({ g = 0.5, health = 0.7 }) {
+// Couleurs du feuillage : la couleur choisie en boutique, qui pâlit vers un jaune sec quand l'arbre est délaissé.
+export function leafColors(leaf, health = 0.8) {
+  const L = LEAVES[leaf] || LEAVES.vert;
   const h = Math.max(0, Math.min(1, health));
-  const col = {
-    main: mixHex('#9A9550', '#41703F', h),
-    shade: mixHex('#6E6A37', '#2A4B2E', h),
-    light: mixHex('#B8B26C', '#6A9654', h),
+  return {
+    main: mixHex('#9A9550', L.main, h),
+    shade: mixHex('#6E6A37', L.shade, h),
+    light: mixHex('#B8B26C', L.light, h),
+    petals: L.petals || mixHex('#B8B26C', L.light, h),
   };
+}
+
+// Petites lumières de la guirlande, posées sur un coussin de feuillage.
+function Lights({ x, y, R }) {
+  const pts = [[-0.7, 0.1], [-0.2, -0.25], [0.35, 0.05], [0.8, -0.1]];
+  return (
+    <G>
+      {pts.map(([a, b], i) => (
+        <G key={i}>
+          <Circle cx={x + a * R} cy={y + b * R} r={2.6} fill="#FFD97A" opacity={0.28} />
+          <Circle cx={x + a * R} cy={y + b * R} r={1.05} fill={i % 2 ? '#FFE9A8' : '#FFC75A'} />
+        </G>
+      ))}
+    </G>
+  );
+}
+
+// bud : 0 à 1, une jeune pousse qui grandit au sommet pendant un temps de travail (pomodoro).
+export function Tree({ g = 0.5, health = 0.7, leaf = 'vert', lights = false, bud = 0 }) {
+  const h = Math.max(0, Math.min(1, health));
+  const col = leafColors(leaf, h);
   const bark = '#6E5240', barkDark = '#4A3628', barkLight = '#957760';
 
   // Graine germée : une tige et deux feuilles, plantées dans la mousse.
@@ -127,6 +151,9 @@ export function Tree({ g = 0.5, health = 0.7 }) {
   });
   const top = trunkAt(H, 1);
   const apexR = (9 + 14 * g) * (0.8 + 0.2 * h);
+  // La jeune pousse du pomodoro : une tige fine qui monte du sommet, puis un petit coussin tendre.
+  const b = Math.max(0, Math.min(1, bud));
+  const budTip = { x: top.x + 6 + 8 * b, y: top.y - apexR * 0.5 - 4 - 12 * b };
 
   // Racines visibles (nebari) qui s'enfoncent dans la mousse.
   const roots = g > 0.3 ? [
@@ -142,7 +169,87 @@ export function Tree({ g = 0.5, health = 0.7 }) {
       <Path d={side(0, 0.32)} stroke={barkDark} strokeWidth={Math.max(0.8, w0 * 0.14)} fill="none" strokeLinecap="round" opacity={0.75} />
       <Path d={side(0, -0.3)} stroke={barkLight} strokeWidth={Math.max(0.6, w0 * 0.09)} fill="none" strokeLinecap="round" opacity={0.7} />
       {branches.map(({ b, ex, ey, R }) => <Pad key={'p' + b.t} x={ex} y={ey} R={R} s={b.s} col={col} />)}
+      {b > 0 ? (
+        <G>
+          <Path d={limb(top.x + 2, top.y - apexR * 0.3, top.x + 8, top.y - apexR * 0.5, budTip.x, budTip.y, 2.2, 0.8)} fill={bark} />
+          <Pad x={budTip.x} y={budTip.y} R={2 + 6 * b} s={1} col={{ main: col.light, shade: col.main, light: mixHex(col.light, '#FFFFFF', 0.35) }} />
+        </G>
+      ) : null}
       <Pad x={top.x} y={top.y - apexR * 0.15} R={apexR} s={1} col={col} />
+      {lights ? (
+        <G>
+          {branches.map(({ b: br, ex, ey, R }) => <Lights key={'l' + br.t} x={ex} y={ey} R={R} />)}
+          <Lights x={top.x} y={top.y - apexR * 0.15} R={apexR} />
+        </G>
+      ) : null}
+    </G>
+  );
+}
+
+// Les accessoires posés dans le pot (sur la mousse). Origine : centre de la terre.
+export function PotDeco({ id, g = 0.5 }) {
+  const { w } = potSize(g);
+  if (id === 'galets') {
+    return (
+      <G>
+        <Ellipse cx={w * 0.26} cy={0.2} rx={3.4} ry={2} fill="#A8A39A" />
+        <Ellipse cx={w * 0.33} cy={0.9} rx={2.6} ry={1.6} fill="#8C8780" />
+        <Ellipse cx={w * 0.21} cy={1.2} rx={2} ry={1.3} fill="#C4BFB5" />
+        <Ellipse cx={-w * 0.3} cy={0.8} rx={3} ry={1.8} fill="#9A958C" />
+        <Ellipse cx={-w * 0.36} cy={0.3} rx={2} ry={1.3} fill="#BDB8AE" />
+      </G>
+    );
+  }
+  if (id === 'champignons') {
+    const one = (x, s, k) => (
+      <G key={k}>
+        <Rect x={x - 0.9 * s} y={-4 * s} width={1.8 * s} height={4.4 * s} rx={0.8} fill="#EFE6D6" />
+        <Path d={`M${x - 3.4 * s} ${-3.6 * s} Q${x} ${-8.6 * s} ${x + 3.4 * s} ${-3.6 * s} Z`} fill="#B8382C" />
+        <Circle cx={x - 1.2 * s} cy={-5.2 * s} r={0.6 * s} fill="#FFF" />
+        <Circle cx={x + 1.3 * s} cy={-4.6 * s} r={0.5 * s} fill="#FFF" />
+      </G>
+    );
+    return <G>{[one(w * 0.28, 1, 0), one(w * 0.35, 0.7, 1), one(-w * 0.33, 0.8, 2)]}</G>;
+  }
+  if (id === 'fleurs') {
+    const one = (x, hh, c, k) => (
+      <G key={k}>
+        <Line x1={x} y1={1} x2={x} y2={-hh} stroke="#5C7A3E" strokeWidth={0.8} />
+        {[0, 72, 144, 216, 288].map((a) => <Circle key={a} cx={x + 1.4 * Math.cos((a * Math.PI) / 180)} cy={-hh + 1.4 * Math.sin((a * Math.PI) / 180)} r={1} fill={c} />)}
+        <Circle cx={x} cy={-hh} r={0.7} fill="#E8B830" />
+      </G>
+    );
+    return <G>{[one(-w * 0.34, 5, '#FFFFFF', 0), one(-w * 0.26, 3.5, '#F4D35E', 1), one(w * 0.27, 4.5, '#FFFFFF', 2), one(w * 0.35, 3, '#C9A8E8', 3)]}</G>;
+  }
+  if (id === 'lanterne') {
+    const x = w * 0.3;
+    return (
+      <G>
+        <Rect x={x - 3.5} y={-2} width={7} height={2.5} rx={0.6} fill="#8A857C" />
+        <Rect x={x - 1.3} y={-7} width={2.6} height={5} fill="#9A958C" />
+        <Rect x={x - 3.6} y={-12} width={7.2} height={5} rx={0.6} fill="#A8A39A" />
+        <Rect x={x - 1.8} y={-11} width={3.6} height={3} fill="#FFD27A" />
+        <Circle cx={x} cy={-9.5} r={5} fill="#FFD27A" opacity={0.18} />
+        <Path d={`M${x - 6} -12 L${x} -16.5 L${x + 6} -12 Z`} fill="#8A857C" />
+        <Circle cx={x} cy={-17.2} r={1} fill="#8A857C" />
+      </G>
+    );
+  }
+  return null;
+}
+
+// Un chat roux qui dort, roulé en boule. Origine : sous le chat, au milieu.
+export function SleepingCat() {
+  return (
+    <G>
+      <Ellipse cx={0} cy={-0.5} rx={13} ry={2} fill="#000" opacity={0.18} />
+      <Path d={`M-11 -1 Q-15 -6 -9 -8 Q-12 -4 -8 -3`} fill="#C9783C" />
+      <Ellipse cx={-1} cy={-6} rx={11} ry={6.2} fill="#D98B48" />
+      <Path d={`M-6 -11 Q-4 -6 -6 -1 M-1 -12 Q1 -7 -1 -0.5 M4 -11.5 Q5.5 -7 4 -1`} stroke="#B8682F" strokeWidth={1.2} fill="none" opacity={0.8} />
+      <Circle cx={8} cy={-5.2} r={4.8} fill="#E09553" />
+      <Path d={`M4.6 -8.4 L5.2 -12.6 L8 -9.6 Z M8.6 -9.8 L11.6 -12.2 L11.8 -7.6 Z`} fill="#E09553" />
+      <Path d={`M6 -5.2 Q7 -4.4 8 -5.2 M9.4 -5.4 Q10.4 -4.6 11.4 -5.4`} stroke="#5A3420" strokeWidth={0.7} fill="none" strokeLinecap="round" />
+      <Path d={`M-10 -1.2 Q-2 1 9 -1.2`} stroke="#C9783C" strokeWidth={3} fill="none" strokeLinecap="round" />
     </G>
   );
 }
@@ -177,6 +284,7 @@ export function Pot({ id = 'terre', g = 0.5 }) {
   } else {
     body = <Path d={`M${x + 3} 2 L${x + w - 3} 2 Q${x + w} ${h * 1.15} ${w * 0.18} ${h + 2} L${-w * 0.18} ${h + 2} Q${x} ${h * 1.15} ${x + 3} 2 Z`} fill={P.body} />;
   }
+  const crack = P.crack || P.dark;
   const bottom = P.shape === 'round' ? h + 2 : h;
   return (
     <G>
@@ -186,8 +294,14 @@ export function Pot({ id = 'terre', g = 0.5 }) {
       {body}
       <Path d={`M${x + 4} ${h * 0.55} L${x + w - 4} ${h * 0.55}`} stroke={P.dark} strokeWidth={0.8} opacity={0.5} />
       {P.glaze ? <Path d={`M${x + 6} 5 L${x + w * 0.35} 5`} stroke="#FFFFFF" strokeWidth={1.6} opacity={0.35} strokeLinecap="round" /> : null}
+      {P.band ? (
+        <G>
+          <Rect x={x + 4} y={h * 0.3} width={w - 8} height={2.2} fill={P.band} opacity={0.9} />
+          {[0.2, 0.35, 0.5, 0.65, 0.8].map((f) => <Circle key={f} cx={x + w * f} cy={h * 0.62} r={1.3} fill={P.band} opacity={0.75} />)}
+        </G>
+      ) : null}
       {P.crackle ? (
-        <G stroke={P.dark} strokeWidth={0.6} fill="none" opacity={0.9}>
+        <G stroke={crack} strokeWidth={P.crack ? 0.9 : 0.6} fill="none" opacity={0.9}>
           <Path d={`M${x + 10} 4 L${x + 16} 9 L${x + 13} 14`} />
           <Path d={`M${x + w * 0.5} 3 L${x + w * 0.46} 8 L${x + w * 0.54} 12`} />
           <Path d={`M${x + w - 14} 5 L${x + w - 20} 10`} />
@@ -267,36 +381,55 @@ export function Stand({ id = 'table', w = 100, dark }) {
 }
 
 // Pot + arbre + sellette, regroupés. Origine : centre du sol sous la sellette.
-export function Bonsai({ g, health, pot, stand, dark, fallen = 0 }) {
+export function Bonsai({ g, health, pot, stand, dark, fallen = 0, leaf = 'vert', deco = 'none', bud = 0 }) {
   const ps = potSize(g);
   const sh = (STANDS[stand] || STANDS.table).h;
   const soil = -sh - ps.h - 3;
+  const sw = Math.max(70, ps.w + 18);
+  const d = DECOS[deco] ? deco : 'none';
   return (
     <G>
       <Ellipse cx={0} cy={0} rx={ps.w * 0.7} ry={4} fill="#000" opacity={0.18} />
-      <G transform={`translate(0 ${-sh})`}><Stand id={stand} w={Math.max(70, ps.w + 18)} dark={dark} /></G>
+      <G transform={`translate(0 ${-sh})`}><Stand id={stand} w={sw} dark={dark} /></G>
       {/* feuilles tombées quand le bonsaï manque d'attention */}
       {[...Array(fallen)].map((_, i) => (
         <Ellipse key={i} cx={(i % 2 ? 1 : -1) * (ps.w * 0.55 + 4 + i * 3)} cy={-sh - 1} rx={2.4} ry={1.1} fill="#A89A5A" transform={`rotate(${i * 37 - 30} ${(i % 2 ? 1 : -1) * (ps.w * 0.55 + 4 + i * 3)} ${-sh - 1})`} />
       ))}
       <G transform={`translate(0 ${soil})`}>
         <Pot id={pot} g={g} />
-        <Tree g={g} health={health} />
+        <Tree g={g} health={health} leaf={leaf} lights={d === 'guirlande'} bud={bud} />
         <PotLip id={pot} g={g} />
         <Moss g={g} />
+        <G transform="scale(1.3)"><PotDeco id={d} g={g} /></G>
       </G>
+      {d === 'chat' ? <G transform={`translate(${-(sw * 0.55 + 16)} 0)`}><SleepingCat /></G> : null}
     </G>
   );
 }
 
-// Le bonsaï seul, dans son propre cadre (aperçus de la boutique, jour off).
-export function TreeArt({ g = 0.55, health = 0.85, pot = 'terre', stand = 'table', size = 120, dark }) {
+// La zone du feuillage, dans le repère de <Bonsai> (origine : sol sous la sellette).
+// Sert à placer les feuilles qui tombent pendant un pomodoro.
+export function canopyBox(g, stand) {
   const sh = (STANDS[stand] || STANDS.table).h;
-  const H = 30 + 118 * Math.pow(g, 0.85) + sh + 34;
-  const W = Math.max(H * 0.95, 140);
+  const soil = -sh - potSize(g).h - 3;
+  const H = g < 0.1 ? 10 + 60 * g : 22 + 118 * Math.pow(g, 0.85);
+  return { x0: -0.42 * H, x1: 0.34 * H, y0: soil - H * 1.02, y1: soil - H * 0.45, stand: -sh };
+}
+
+// Le bonsaï seul, dans son propre cadre (aperçus de la boutique, jour off, pomodoro).
+export const artBox = (g, stand, deco, bud = 0) => {
+  const sh = (STANDS[stand] || STANDS.table).h;
+  const H = 30 + 118 * Math.pow(g, 0.85) + sh + 34 + 14 * bud;
+  let W = Math.max(H * 0.95, 140);
+  if (deco === 'chat') W = Math.max(W, 2 * (Math.max(70, potSize(g).w + 18) * 0.55 + 34));
+  return { H, W };
+};
+
+export function TreeArt({ g = 0.55, health = 0.85, pot = 'terre', stand = 'table', leaf, deco, bud = 0, size = 120, dark }) {
+  const { H, W } = artBox(g, stand, deco, bud);
   return (
-    <Svg width={size} height={size * (H / W)} viewBox={`${-W / 2} ${-H} ${W} ${H + 6}`}>
-      <Bonsai g={g} health={health} pot={pot} stand={stand} dark={dark} />
+    <Svg width={size} height={size * ((H + 6) / W)} viewBox={`${-W / 2} ${-H} ${W} ${H + 6}`}>
+      <Bonsai g={g} health={health} pot={pot} stand={stand} dark={dark} leaf={leaf} deco={deco} bud={bud} />
     </Svg>
   );
 }

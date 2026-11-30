@@ -1,7 +1,7 @@
-// La boutique de l'onglet Bonsaï : pots, sellettes, bois de la bibliothèque, murs et objets,
+// La boutique de l'onglet Bonsaï : feuillage, pots, accessoires, sellettes, bois de la bibliothèque, murs et objets,
 // à acheter avec ses pièces. Le premier de chaque catégorie est offert.
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { C } from '../theme';
 import { Card, H, Mu, Row } from '../components/ui';
 import { Coin, CoinPill } from '../components/Coin';
@@ -12,7 +12,7 @@ import { buy, equip, owns, wallet, GAIN } from './coins';
 import { t } from '../i18n';
 
 export default function Shop({ S, update, T, g, health, shelves }) {
-  const [tab, setTab] = useState('pot');
+  const [tab, setTab] = useState('leaf');
   const [confirm, setConfirm] = useState(null);
   const coins = wallet(S, T);
   const setup = setupOf(S);
@@ -38,16 +38,17 @@ export default function Shop({ S, update, T, g, health, shelves }) {
         <H style={{ marginBottom: 0 }}>{t('Boutique')}</H>
         <CoinPill n={coins} bg={C.accSoft} textColor={C.tx} />
       </Row>
-      <Mu style={{ marginTop: 4 }}>{t('Tes pièces viennent de tes habitudes, tâches et rendez-vous. Elles habillent la pièce, pas l’arbre : lui ne grandit qu’avec tes habitudes.')}</Mu>
+      <Mu style={{ marginTop: 4 }}>{t('Tes pièces viennent de tes habitudes, tâches, rendez-vous et pomodoros. Elles changent les couleurs et le décor, pas la taille de l’arbre : lui ne grandit qu’avec tes habitudes.')}</Mu>
 
-      <View style={{ flexDirection: 'row', gap: 2, padding: 4, marginTop: 12, borderRadius: 999, backgroundColor: C.field, borderWidth: 1, borderColor: C.line }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12, flexGrow: 0 }}
+        contentContainerStyle={{ flexDirection: 'row', gap: 2, padding: 4, borderRadius: 999, backgroundColor: C.field, borderWidth: 1, borderColor: C.line }}>
         {CATS.map((c) => (
           <Pressable key={c.id} onPress={() => { setTab(c.id); setConfirm(null); }} accessibilityRole="tab" accessibilityState={{ selected: tab === c.id }}
-            style={{ flex: 1, paddingVertical: 8, borderRadius: 999, alignItems: 'center', backgroundColor: tab === c.id ? C.pri : 'transparent' }}>
+            style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, alignItems: 'center', backgroundColor: tab === c.id ? C.pri : 'transparent' }}>
             <Text numberOfLines={1} style={{ color: tab === c.id ? C.onPri : C.tx, fontWeight: '600', fontSize: 12 }}>{t(c.label)}</Text>
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
         {items.map((it) => {
@@ -57,15 +58,18 @@ export default function Shop({ S, update, T, g, health, shelves }) {
           const short = !has && coins < it.price;
           const asking = confirm === it.id;
           const look = { ...setup, [tab]: it.k };
-          const preview = tab === 'pot' || tab === 'stand'
-            ? <TreeArt g={Math.max(0.45, g)} health={Math.max(0.7, health)} pot={look.pot} stand={look.stand} size={tab === 'pot' ? 92 : 78} dark={C.dark} />
+          const near = tab === 'pot' || tab === 'leaf' || tab === 'deco';
+          // Pour les accessoires, on zoome sur le pot pour bien les voir.
+          const size = tab === 'deco' ? 160 : near ? 92 : 78;
+          const preview = near || tab === 'stand'
+            ? <View style={{ width: size, flexShrink: 0, marginBottom: tab === 'deco' ? -14 : 0 }}><TreeArt g={Math.max(0.45, g)} health={Math.max(0.85, health)} pot={look.pot} stand={look.stand} leaf={look.leaf} deco={look.deco} size={size} dark={C.dark} /></View>
             : <View style={{ width: 118 }}><Library shelves={shelves} g={g} health={health} setup={look} style={{ borderRadius: 8 }} /></View>;
           let btn, btnOn = false;
           if (!has) { btn = asking ? t('Confirmer ?') : null; btnOn = asking; }
           else { btn = on ? t('Installé') : t('Installer'); btnOn = !on; }
           return (
             <View key={it.id} style={{ flexGrow: 1, flexBasis: 140, maxWidth: '48.5%', borderRadius: 18, backgroundColor: C.card2, borderWidth: 1, borderColor: on ? C.pri : C.line, padding: 10, alignItems: 'center' }}>
-              <View style={{ height: 104, width: '100%', borderRadius: 12, backgroundColor: C.lav3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <View style={{ height: 104, width: '100%', borderRadius: 12, backgroundColor: C.lav3, alignItems: 'center', justifyContent: tab === 'deco' ? 'flex-end' : 'center', overflow: 'hidden' }}>
                 {preview}
                 {on ? (
                   <View style={{ position: 'absolute', top: 6, right: 6, paddingVertical: 2, paddingHorizontal: 7, borderRadius: 999, backgroundColor: C.pri }}>
