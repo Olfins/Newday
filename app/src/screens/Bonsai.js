@@ -7,10 +7,11 @@ import { Card, Grid, H, Mu, Row } from '../components/ui';
 import { CoinPill } from '../components/Coin';
 import Library, { bookColor } from '../bonsai/Library';
 import Shop from '../bonsai/Shop';
-import { PomodoroCard, usePomodoro } from '../bonsai/Pomodoro';
+import { PomodoroCard, remaining, usePomodoro, clock } from '../bonsai/Pomodoro';
 import { growthOf, healthOf, libraryFill, MAX_SHELVES, shelvesOf, STAGES, stateText, WINDOW } from '../bonsai/growth';
 import { setupOf } from '../bonsai/items';
 import { GAIN, wallet } from '../bonsai/coins';
+import { PomoScene } from '../bonsai/PomoAnim';
 import { t, tn } from '../i18n';
 
 export default function Bonsai({ S, update, T, wide, openAdd }) {
@@ -21,6 +22,10 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
   const setup = setupOf(S);
   const coins = wallet(S, T);
   const timer = usePomodoro(S, update, T);
+  // Pendant un pomodoro : une jeune pousse grandit au sommet du bonsaï et des feuilles tombent doucement.
+  const pp = timer.p;
+  const pomo = pp.ph === 'idle' ? null : pp.ph;
+  const bud = pp.ph === 'work' ? Math.max(0, Math.min(1, 1 - remaining(pp, timer.now) / (pp.w * 60000))) : pp.ph === 'break' ? 1 : 0;
   const refund = S.tree && S.tree.refund && !S.tree.refundSeen ? S.tree.refund : 0;
   const pct = (x) => Math.round(100 * x) + ' %';
 
@@ -31,8 +36,15 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
           <Text style={{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 }}>{t(STAGES[gr.st].n).toUpperCase()}</Text>
           <CoinPill n={coins} bg={C.chip} textColor={C.tx} />
         </Row>
-        <Library shelves={shelves} g={gr.g} health={health} setup={setup} />
-        <Mu style={{ marginTop: 12, lineHeight: 19, paddingHorizontal: 2 }}>{stateText(health, fill, S.h.length > 0, gr.n)}</Mu>
+        <Library shelves={shelves} g={gr.g} health={health} setup={setup} pomo={pp.paused ? null : pomo} bud={bud} />
+        {pomo ? (
+          <Text style={{ color: C.acc, fontWeight: '600', fontSize: 13, marginTop: 12, paddingHorizontal: 2 }}>
+            {pp.ph === 'work'
+              ? t('Pomodoro en cours ({x}) : une jeune pousse grandit au sommet.', { x: clock(remaining(pp, timer.now)) })
+              : t('Pause ({x}) : le bonsaï se repose avec toi.', { x: clock(remaining(pp, timer.now)) })}
+          </Text>
+        ) : null}
+        <Mu style={{ marginTop: pomo ? 4 : 12, lineHeight: 19, paddingHorizontal: 2 }}>{stateText(health, fill, S.h.length > 0, gr.n)}</Mu>
 
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
           <Stat label={t('Santé')} value={pct(health)} sub={t('sur {n} jours', { n: 7 })} />
@@ -90,7 +102,8 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
 
       <Shop S={S} update={update} T={T} g={gr.g} health={health} shelves={shelves} />
 
-      <PomodoroCard S={S} update={update} T={T} timer={timer} />
+      <PomodoroCard S={S} update={update} T={T} timer={timer}
+        art={<PomoScene g={gr.g} health={health} setup={setup} pomo={pp.paused ? null : pomo} bud={bud} />} />
 
       <Card>
         <H>{t('Comment ça marche')}</H>

@@ -55,7 +55,7 @@ export default function Today({ S, update, T, wide, openAdd, openGym }) {
       <>
         {summary}
         <Card hero style={{ alignItems: 'center', paddingVertical: 24 }}>
-          <View style={{ marginBottom: 12 }}><TreeArt g={growthOf(S).g} pot={setupOf(S).pot} stand={setupOf(S).stand} size={130} dark={C.dark} /></View>
+          <View style={{ marginBottom: 12 }}><TreeArt g={growthOf(S).g} pot={setupOf(S).pot} stand={setupOf(S).stand} leaf={setupOf(S).leaf} deco={setupOf(S).deco} size={130} dark={C.dark} /></View>
           <Text style={{ fontFamily: C.serif, color: C.pri, fontSize: 30, fontWeight: '300', letterSpacing: 6 }}>{t('REPOS')}</Text>
           <Mu style={{ marginTop: 8, textAlign: 'center' }}>{t('Jour off : il ne compte pas dans tes séries.')}</Mu>
           <Btn label={t('Annuler le jour off')} onPress={() => update((s) => toggleOff(s, k))} style={{ marginTop: 20 }} />
