@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { C, typeColor, TYPES } from '../theme';
-import { addDays, cap, duration, fmt, hm, letter, letters, minutes, mondayOf, toDate, weekOf } from '../dates';
+import { addDays, cap, daysBetween, duration, fmt, hm, letter, letters, minutes, mondayOf, toDate, weekOf } from '../dates';
 import { t, tn } from '../i18n';
 import { has, visibleTodos } from '../stats';
 import { gymCheckIn, gymCheckOut, gymDone, gymReset, removeEvent, setMood, toggleHabit } from '../store';
@@ -335,6 +335,62 @@ function Hero({ label, title, sub, pct, action }) {
         {action ? <Btn label={t('Ajouter un événement')} onPress={action} style={{ alignSelf: 'flex-start', marginTop: 14 }} /> : null}
       </LinearGradient>
     </View>
+  );
+}
+
+// Compte à rebours des examens : le prochain en grand (nombre de jours restants),
+// puis les suivants avec leurs jours restants. N'apparaît que s'il reste des examens à venir.
+export function ExamCountdown({ S, T }) {
+  const next = S.x.filter((x) => x.d >= T).sort((a, b) => a.d.localeCompare(b.d));
+  if (!next.length) return null;
+  const [first, ...rest] = next;
+  const n = daysBetween(T, first.d);
+  const when = (k) => cap(fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }));
+  const left = (d) => (d === 0 ? t('aujourd’hui') : d === 1 ? t('demain') : tn(d, 'dans {n} jour', 'dans {n} jours'));
+  const shown = rest.slice(0, 3);
+  return (
+    <Card style={{ padding: 18 }}>
+      <Row style={{ gap: 6 }}>
+        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.red }} />
+        <Text style={{ color: C.red, fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>
+          {tn(next.length, 'EXAMEN À VENIR', 'EXAMENS À VENIR')}
+        </Text>
+      </Row>
+      <Row style={{ gap: 16, marginTop: 10, alignItems: 'center' }}>
+        <View style={{ alignItems: 'center', minWidth: 64 }}>
+          {n === 0 ? (
+            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 30, fontWeight: '700' }}>{t('Jour J')}</Text>
+          ) : (
+            <>
+              <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 44, fontWeight: '700', letterSpacing: -1, lineHeight: 48 }}>{n}</Text>
+              <Text style={{ color: C.mu, fontSize: 12, fontWeight: '600' }}>{tn(n, 'jour', 'jours')}</Text>
+            </>
+          )}
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '700' }} numberOfLines={2}>{first.n}</Text>
+          <Text style={{ color: C.mu, fontSize: 13, marginTop: 3 }}>
+            {n === 0 ? t('Aujourd’hui · bonne chance') : when(first.d)}
+          </Text>
+        </View>
+      </Row>
+      {shown.length ? (
+        <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: C.line }}>
+          {shown.map((x, i) => (
+            <Row key={x.d + x.n + i} style={{ justifyContent: 'space-between', gap: 10, paddingTop: 9 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: C.tx, fontSize: 14, fontWeight: '500' }} numberOfLines={1}>{x.n}</Text>
+                <Text style={{ color: C.mu, fontSize: 12 }}>{when(x.d)}</Text>
+              </View>
+              <Text style={{ color: C.tx, fontSize: 13, fontWeight: '700' }}>{left(daysBetween(T, x.d))}</Text>
+            </Row>
+          ))}
+          {rest.length > shown.length ? (
+            <Mu style={{ marginTop: 8 }}>{tn(rest.length - shown.length, '+ {n} autre examen', '+ {n} autres examens')}</Mu>
+          ) : null}
+        </View>
+      ) : null}
+    </Card>
   );
 }
 

@@ -446,4 +446,13 @@ export default {
   'Mobilité dos': 'Мобильность спины',
   'Mobilité hanches': 'Мобильность бёдер',
   'Gainage ou abdos léger (option)': 'Планка или лёгкий пресс (по желанию)',
+  // Compte à rebours des examens
+  'EXAMENS À VENIR': ['ЭКЗАМЕН ВПЕРЕДИ', 'ЭКЗАМЕНЫ ВПЕРЕДИ', 'ЭКЗАМЕНЫ ВПЕРЕДИ'],
+  'Jour J': 'Сегодня',
+  'jours': ['день', 'дня', 'дней'],
+  'Aujourd’hui · bonne chance': 'Сегодня · удачи',
+  'aujourd’hui': 'сегодня',
+  'demain': 'завтра',
+  'dans {n} jours': ['через {n} день', 'через {n} дня', 'через {n} дней'],
+  '+ {n} autres examens': ['+ ещё {n} экзамен', '+ ещё {n} экзамена', '+ ещё {n} экзаменов'],
 };

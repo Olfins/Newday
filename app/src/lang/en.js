@@ -446,4 +446,13 @@ export default {
   'Mobilité dos': 'Back mobility',
   'Mobilité hanches': 'Hip mobility',
   'Gainage ou abdos léger (option)': 'Plank or light abs (optional)',
+  // Compte à rebours des examens
+  'EXAMENS À VENIR': ['UPCOMING EXAM', 'UPCOMING EXAMS'],
+  'Jour J': 'Today',
+  'jours': ['day', 'days'],
+  'Aujourd’hui · bonne chance': 'Today · good luck',
+  'aujourd’hui': 'today',
+  'demain': 'tomorrow',
+  'dans {n} jours': ['in {n} day', 'in {n} days'],
+  '+ {n} autres examens': ['+ {n} more exam', '+ {n} more exams'],
 };
