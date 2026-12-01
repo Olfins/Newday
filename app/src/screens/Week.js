@@ -9,6 +9,7 @@ import { addHabit, cycleFreq, gymDone, removeHabit, toggleHabit } from '../store
 import { AddRow, Bar, Btn, Card, Dot, H, Icon, Mu, Row } from '../components/ui';
 import { CheckIcon, DumbbellIcon, Face } from '../components/icons';
 import DayPanel from '../components/DayPanel';
+import { WeekScoreCard } from '../components/discipline';
 
 export default function Week(p) {
   const { S, update, T, wide } = p;
@@ -59,6 +60,8 @@ export default function Week(p) {
         </View>
         <Bar pct={pct} />
       </Card>
+
+      {days[0] <= T ? <WeekScoreCard S={S} T={T} mon={days[0]} /> : null}
 
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>

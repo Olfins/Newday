@@ -12,6 +12,8 @@ import { TreeArt } from '../bonsai/Bonsai';
 import { growthOf } from '../bonsai/growth';
 import { setupOf } from '../bonsai/items';
 import { t, tn } from '../i18n';
+import { ChallengesCard, QuoteCard, ScoreMini, SleepCard, WeekReview } from '../components/discipline';
+import { reviewWeek } from '../score';
 import { DayHabits, ExamCountdown, GymCard, MoodCard, NowCard, Schedule, TodoCard } from '../components/today';
 
 async function readPicked(asset) {
@@ -54,6 +56,7 @@ export default function Today({ S, update, T, wide, openAdd, openGym }) {
     return (
       <>
         {summary}
+        <QuoteCard T={T} />
         <Card hero style={{ alignItems: 'center', paddingVertical: 24 }}>
           <View style={{ marginBottom: 12 }}><TreeArt g={growthOf(S).g} pot={setupOf(S).pot} stand={setupOf(S).stand} leaf={setupOf(S).leaf} deco={setupOf(S).deco} size={130} dark={C.dark} /></View>
           <Text style={{ fontFamily: C.serif, color: C.pri, fontSize: 30, fontWeight: '300', letterSpacing: 6 }}>{t('REPOS')}</Text>
@@ -64,15 +67,23 @@ export default function Today({ S, update, T, wide, openAdd, openGym }) {
     );
   }
 
+  const review = reviewWeek(S, T);
   const left = (
     <View style={{ gap: 14 }}>
+      <QuoteCard T={T} />
       <NowCard S={S} T={T} k={k} onAdd={() => openAdd('event')} />
       <ExamCountdown S={S} T={T} />
+      {review ? <WeekReview S={S} update={update} T={T} mon={review} /> : null}
       <DayHabits S={S} update={update} k={k} />
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
         <GymCard S={S} update={update} T={T} k={k} onOpen={openGym} />
         <MoodCard S={S} update={update} T={T} k={k} />
       </View>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
+        <SleepCard S={S} update={update} T={T} />
+        <ScoreMini S={S} T={T} />
+      </View>
+      <ChallengesCard S={S} update={update} T={T} />
       <TodoCard S={S} update={update} T={T} />
     </View>
   );
