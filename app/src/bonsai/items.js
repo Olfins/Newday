@@ -36,6 +36,7 @@ export const LEAVES = {
   aurore: { label: 'Aurore', ch: 'write', main: '#F08A5D', shade: '#C2563A', light: '#FFC08A', petals: '#FFD1B0' },
   glacier: { label: 'Glacier', ch: 'docu', main: '#7FC8E8', shade: '#4A93B5', light: '#BDE6F7', petals: '#E4F6FF' },
   lune: { label: 'Clair de lune', ch: 'create', main: '#A9B4D6', shade: '#6E7AA3', light: '#DCE3F7', petals: '#F2F5FF' },
+  braise: { label: 'Braise', ch: 'fear', main: '#C4462B', shade: '#7E2A1A', light: '#F2994A', petals: '#FFB36B' },
   or: { label: 'Feuillage d’or', ch: 'lock75', main: '#E6B422', shade: '#A97F12', light: '#FFD966', petals: '#F7D774' },
 };
 

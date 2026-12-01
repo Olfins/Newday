@@ -11,14 +11,15 @@ import { addDays, daysBetween } from './dates';
 import { setPastWhy } from './bonsai/coins';
 
 export const CHALLENGES = [
-  { id: 'nophone', len: 21, name: 'Matin sans téléphone', rule: 'Pas de téléphone pendant la première heure après le réveil : tu gardes ton esprit pour toi.', reward: 'pot:aube', bonus: 200 },
-  { id: 'read', len: 30, name: '10 pages par jour', rule: 'Lire au moins 10 pages d’un livre.', reward: 'pot:encre', bonus: 300 },
-  { id: 'sport', len: 10, name: 'Sport tous les jours', rule: 'Bouger chaque jour, sans exception : séance, course, marche rapide ou repos actif (étirements, mobilité).', reward: 'pot:cuivre', bonus: 150 },
-  { id: 'docu', per: 3, weeks: 4, name: 'Documentaire attentif', rule: 'Regarder un documentaire en entier, téléphone dans une autre pièce, sans rien faire d’autre. Puis noter une idée retenue.', reward: 'leaf:glacier', bonus: 250 },
-  { id: 'write', len: 30, name: 'Journal du soir', rule: 'Quelques lignes chaque soir : ce que j’ai appris, ce que j’ai ressenti, ce que je ferai mieux demain.', reward: 'leaf:aurore', bonus: 300 },
-  { id: 'medit', len: 21, name: 'Dix minutes de silence', rule: 'Dix minutes assis, sans écran ni musique : méditer, prier ou simplement respirer.', reward: 'pot:zen', bonus: 200 },
-  { id: 'learn', per: 5, weeks: 4, name: 'Apprendre une compétence', rule: '30 minutes à apprendre quelque chose de nouveau : une langue, le code, un instrument, le dessin…', reward: 'pot:obsidienne', bonus: 250 },
-  { id: 'create', per: 3, weeks: 6, name: 'Créer chaque semaine', rule: 'Une vraie session de création : écrire, dessiner, filmer, monter, composer. Faire plutôt que regarder.', reward: 'leaf:lune', bonus: 300 },
+  { id: 'nophone', len: 30, name: 'Matin sans téléphone', rule: 'Pas de téléphone pendant la première heure après le réveil, week-end compris : tu gardes ton esprit pour toi.', reward: 'pot:aube', bonus: 300 },
+  { id: 'read', len: 30, name: '20 pages par jour', rule: 'Lire au moins 20 pages d’un livre, chaque jour.', reward: 'pot:encre', bonus: 350 },
+  { id: 'sport', len: 10, name: 'Sport tous les jours', rule: 'Bouger au moins 30 minutes chaque jour, sans exception : séance, course, marche rapide ou repos actif (étirements, mobilité).', reward: 'pot:cuivre', bonus: 200 },
+  { id: 'fear', len: 14, name: 'Sortir de sa zone de confort', rule: 'Chaque jour, une action qui te met mal à l’aise : parler à un inconnu, prendre la parole, appeler au lieu d’écrire, demander de l’aide, dire non…', reward: 'leaf:braise', bonus: 300 },
+  { id: 'docu', per: 3, weeks: 6, name: 'Documentaire attentif', rule: 'Un documentaire en entier, téléphone dans une autre pièce, sans rien faire d’autre. Puis écrire en cinq lignes ce que tu en retiens.', reward: 'leaf:glacier', bonus: 350 },
+  { id: 'write', len: 45, name: 'Journal du soir', rule: 'Une page chaque soir : ce que j’ai appris, ce que j’ai ressenti, ce que je ferai mieux demain.', reward: 'leaf:aurore', bonus: 450 },
+  { id: 'medit', len: 30, name: 'Vingt minutes de silence', rule: 'Vingt minutes assis, sans écran ni musique : méditer, prier ou simplement respirer.', reward: 'pot:zen', bonus: 300 },
+  { id: 'learn', per: 5, weeks: 6, name: 'Apprendre une compétence', rule: 'Une heure à apprendre quelque chose de nouveau et difficile : une langue, le code, un instrument, le dessin…', reward: 'pot:obsidienne', bonus: 400 },
+  { id: 'create', per: 4, weeks: 6, name: 'Créer et montrer', rule: 'Une vraie session de création : écrire, dessiner, filmer, monter, composer. Et chaque semaine, montrer ce que tu as fait à quelqu’un.', reward: 'leaf:lune', bonus: 400 },
   { id: 'lock75', len: 75, name: '75 jours de discipline', rule: 'Toutes tes habitudes du jour et deux pomodoros, sans exception.', reward: 'leaf:or', bonus: 750 },
 ];
 export const MAX_ACTIVE = 3;
