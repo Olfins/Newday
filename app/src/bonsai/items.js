@@ -13,6 +13,11 @@ export const POTS = {
   turquoise: { label: 'Émail turquoise', price: 300, shape: 'oval', body: '#3E9C9A', dark: '#2E7A78', rim: '#55B3B0', glaze: true },
   porcelaine: { label: 'Porcelaine bleue', price: 360, shape: 'round', body: '#EEF0F2', dark: '#C9D0D8', rim: '#F7F8FA', band: '#2F4F8F', glaze: true },
   kintsugi: { label: 'Kintsugi doré', price: 480, shape: 'round', body: '#2A2A2E', dark: '#1C1C1F', rim: '#38383D', crackle: true, crack: '#D4AF37', glaze: true },
+  // Pots spéciaux : pas à vendre, ils se gagnent en réussissant un défi de discipline (ch).
+  zen: { label: 'Pierre zen', ch: 'detox', shape: 'rect', body: '#8C8A84', dark: '#6E6C67', rim: '#A3A19B', crackle: true },
+  aube: { label: 'Émail de l’aube', ch: 'nophone', shape: 'round', body: '#E8A07A', dark: '#C27E5C', rim: '#F2B796', glaze: true },
+  encre: { label: 'Encre et or', ch: 'read', shape: 'round', body: '#1F2A44', dark: '#151D30', rim: '#2B3858', band: '#D4AF37', glaze: true },
+  obsidienne: { label: 'Obsidienne', ch: 'noscroll', shape: 'oval', body: '#15161A', dark: '#0B0B0E', rim: '#2A2B31', glaze: true },
 };
 
 // Couleur du feuillage. main / shade / light : le feuillage en pleine santé.
@@ -26,6 +31,10 @@ export const LEAVES = {
   sakura: { label: 'Cerisier en fleur', price: 380, main: '#E9A6BC', shade: '#C27891', light: '#F7CFDB', petals: '#F4BCCD' },
   glycine: { label: 'Glycine', price: 380, main: '#9C86C9', shade: '#6F5C9E', light: '#C3B3E6' },
   givre: { label: 'Givre d’hiver', price: 450, main: '#C9D6DE', shade: '#93A6B3', light: '#EEF4F7', petals: '#FFFFFF' },
+  // Feuillages spéciaux, gagnés avec les défis de discipline.
+  aurore: { label: 'Aurore', ch: 'wake', main: '#F08A5D', shade: '#C2563A', light: '#FFC08A', petals: '#FFD1B0' },
+  glacier: { label: 'Glacier', ch: 'cold', main: '#7FC8E8', shade: '#4A93B5', light: '#BDE6F7', petals: '#E4F6FF' },
+  or: { label: 'Feuillage d’or', ch: 'lock75', main: '#E6B422', shade: '#A97F12', light: '#FFD966', petals: '#F7D774' },
 };
 
 // Petites décorations autour de l'arbre : dans le pot ou sur la sellette.

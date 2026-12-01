@@ -23,7 +23,7 @@ export const GAIN = {
   p: 10, // un pomodoro terminé
 };
 export const GAIN_LABEL = {
-  h: 'Habitude', all: 'Journée parfaite', t: 'Tâche faite', ev: 'Rendez-vous passé', x: 'Examen passé', w: 'Séance de salle', p: 'Pomodoro',
+  h: 'Habitude', all: 'Journée parfaite', t: 'Tâche faite', ev: 'Rendez-vous passé', x: 'Examen passé', w: 'Séance de salle', p: 'Pomodoro', ch: 'Défi réussi',
 };
 
 // Détail des pièces gagnées un jour donné (T = aujourd'hui, now = heure actuelle "HH:MM").
@@ -66,6 +66,7 @@ export function bank(s, T) {
 // est ajoutée (ou retirée) de la banque. lastPast garde la raison, pour le texte de la pluie.
 let lastPast = null;
 export const takePastWhy = () => { const w = lastPast; lastPast = null; return w; };
+export const setPastWhy = (w) => { lastPast = w; };
 export function rebank(s, k, fn) {
   const c = s.coins;
   if (!s.tree || !c || !c.thru || k > c.thru) return fn();

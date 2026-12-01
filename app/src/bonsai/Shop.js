@@ -10,6 +10,7 @@ import Library from './Library';
 import { CATS, setupOf } from './items';
 import { buy, equip, owns, wallet, GAIN } from './coins';
 import { t } from '../i18n';
+import { challengeOf } from '../challenges';
 
 export default function Shop({ S, update, T, g, health, shelves }) {
   const [tab, setTab] = useState('leaf');
@@ -20,8 +21,9 @@ export default function Shop({ S, update, T, g, health, shelves }) {
   const items = Object.entries(cat.items).map(([k, v]) => ({ k, id: tab + ':' + k, ...v }));
 
   const press = (it) => {
-    const free = !it.price;
+    const free = !it.price && !it.ch;
     const has = free || owns(S, it.id);
+    if (!has && it.ch) return; // objet de défi : il se gagne, il ne s'achète pas
     if (!has) {
       if (coins < it.price) return;
       if (confirm !== it.id) { setConfirm(it.id); return; }
@@ -52,10 +54,12 @@ export default function Shop({ S, update, T, g, health, shelves }) {
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
         {items.map((it) => {
-          const free = !it.price;
+          const free = !it.price && !it.ch;
           const has = free || owns(S, it.id);
           const on = setup[tab] === it.k;
-          const short = !has && coins < it.price;
+          // Objet de défi pas encore gagné : verrouillé, avec le nom du défi.
+          const locked = !has && !!it.ch;
+          const short = !has && !locked && coins < it.price;
           const asking = confirm === it.id;
           const look = { ...setup, [tab]: it.k };
           const near = tab === 'pot' || tab === 'leaf' || tab === 'deco';
@@ -65,7 +69,8 @@ export default function Shop({ S, update, T, g, health, shelves }) {
             ? <View style={{ width: size, flexShrink: 0, marginBottom: tab === 'deco' ? -14 : 0 }}><TreeArt g={Math.max(0.45, g)} health={Math.max(0.85, health)} pot={look.pot} stand={look.stand} leaf={look.leaf} deco={look.deco} size={size} dark={C.dark} /></View>
             : <View style={{ width: 118 }}><Library shelves={shelves} g={g} health={health} setup={look} style={{ borderRadius: 8 }} /></View>;
           let btn, btnOn = false;
-          if (!has) { btn = asking ? t('Confirmer ?') : null; btnOn = asking; }
+          if (locked) btn = t('Défi');
+          else if (!has) { btn = asking ? t('Confirmer ?') : null; btnOn = asking; }
           else { btn = on ? t('Installé') : t('Installer'); btnOn = !on; }
           return (
             <View key={it.id} style={{ flexGrow: 1, flexBasis: 140, maxWidth: '48.5%', borderRadius: 18, backgroundColor: C.card2, borderWidth: 1, borderColor: on ? C.pri : C.line, padding: 10, alignItems: 'center' }}>
@@ -79,15 +84,16 @@ export default function Shop({ S, update, T, g, health, shelves }) {
               </View>
               <Text style={{ color: C.tx, fontWeight: '700', fontSize: 13, marginTop: 8, textAlign: 'center' }} numberOfLines={1}>{t(it.label)}</Text>
               {free ? <Mu style={{ fontSize: 11 }}>{t('Offert')}</Mu> : null}
-              <Pressable onPress={() => press(it)} disabled={short || on} accessibilityRole="button"
-                accessibilityLabel={has ? btn + ' ' + t(it.label) : t('Acheter {x} pour {n} pièces', { x: t(it.label), n: it.price })}
+              {it.ch ? <Mu style={{ fontSize: 11, textAlign: 'center' }} numberOfLines={2}>{has ? t('Gagné avec « {x} »', { x: t(challengeOf(it.ch).name) }) : t('À gagner avec le défi « {x} »', { x: t(challengeOf(it.ch).name) })}</Mu> : null}
+              <Pressable onPress={() => press(it)} disabled={short || on || locked} accessibilityRole="button"
+                accessibilityLabel={has ? btn + ' ' + t(it.label) : locked ? t('À gagner avec le défi « {x} »', { x: t(challengeOf(it.ch).name) }) : t('Acheter {x} pour {n} pièces', { x: t(it.label), n: it.price })}
                 style={({ pressed }) => ({
                   marginTop: 8, alignSelf: 'stretch', flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center',
                   paddingVertical: 8, borderRadius: 999, borderWidth: 1,
                   backgroundColor: btnOn ? C.pri : 'transparent', borderColor: btnOn ? C.pri : C.line,
-                  opacity: short ? 0.45 : pressed ? 0.7 : 1,
+                  opacity: short || locked ? 0.45 : pressed ? 0.7 : 1,
                 })}>
-                {!has && !asking ? <Coin size={15} /> : null}
+                {!has && !asking && !locked ? <Coin size={15} /> : null}
                 <Text style={{ color: btnOn ? C.onPri : C.tx, fontWeight: '700', fontSize: 13 }}>{btn || it.price}</Text>
               </Pressable>
               {short ? <Mu style={{ fontSize: 11, marginTop: 4 }}>{t('Il manque {n}', { n: it.price - coins })}</Mu> : null}
