@@ -546,8 +546,6 @@ export default {
   'Glacier': 'Glacier',
   'Feuillage d’or': 'Golden foliage',
   'Pas de téléphone pendant la première heure après le réveil : tu gardes ton esprit pour toi.': 'No phone for the first hour after waking up: your mind stays your own.',
-  'Sport sans exception': 'Training, no exceptions',
-  'Tes séances de sport chaque semaine, sans en sauter une seule.': 'Your workouts every week, without skipping a single one.',
   'Documentaire attentif': 'Mindful documentary',
   'Regarder un documentaire en entier, téléphone dans une autre pièce, sans rien faire d’autre. Puis noter une idée retenue.': 'Watch a whole documentary, phone in another room, doing nothing else. Then note one idea you kept.',
   'Journal du soir': 'Evening journal',
@@ -567,4 +565,6 @@ export default {
   'Fait hier ? Cocher hier': 'Did it yesterday? Tick yesterday',
   'Des défis pour grandir : lire, apprendre, créer, prendre soin de ton esprit et de ton corps. Tiens jusqu’au bout pour débloquer un pot ou un feuillage spécial pour ton bonsaï.': 'Challenges to grow: read, learn, create, look after your mind and body. See one through to unlock a special pot or foliage for your bonsai.',
   'Coche chaque jour où tu l’as fait ; un oubli se rattrape le lendemain. Un défi « par semaine » demande le nombre de fois voulu avant la fin de chaque semaine, les jours que tu veux. Un jour ou une semaine manqués interrompent le défi : il faut recommencer.': 'Tick each day you did it; a missed tick can be caught up the next day. A “per week” challenge needs the set number of times before the end of each week, on whichever days you like. A missed day or week breaks the challenge and you start over.',
+  'Sport tous les jours': 'Training every day',
+  'Bouger chaque jour, sans exception : séance, course, marche rapide ou repos actif (étirements, mobilité).': 'Move every day, no exceptions: a workout, a run, a brisk walk or active rest (stretching, mobility).',
 };

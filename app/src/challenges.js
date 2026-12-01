@@ -13,7 +13,7 @@ import { setPastWhy } from './bonsai/coins';
 export const CHALLENGES = [
   { id: 'nophone', len: 21, name: 'Matin sans téléphone', rule: 'Pas de téléphone pendant la première heure après le réveil : tu gardes ton esprit pour toi.', reward: 'pot:aube', bonus: 200 },
   { id: 'read', len: 30, name: '10 pages par jour', rule: 'Lire au moins 10 pages d’un livre.', reward: 'pot:encre', bonus: 300 },
-  { id: 'sport', per: 4, weeks: 6, name: 'Sport sans exception', rule: 'Tes séances de sport chaque semaine, sans en sauter une seule.', reward: 'pot:cuivre', bonus: 300 },
+  { id: 'sport', len: 10, name: 'Sport tous les jours', rule: 'Bouger chaque jour, sans exception : séance, course, marche rapide ou repos actif (étirements, mobilité).', reward: 'pot:cuivre', bonus: 150 },
   { id: 'docu', per: 3, weeks: 4, name: 'Documentaire attentif', rule: 'Regarder un documentaire en entier, téléphone dans une autre pièce, sans rien faire d’autre. Puis noter une idée retenue.', reward: 'leaf:glacier', bonus: 250 },
   { id: 'write', len: 30, name: 'Journal du soir', rule: 'Quelques lignes chaque soir : ce que j’ai appris, ce que j’ai ressenti, ce que je ferai mieux demain.', reward: 'leaf:aurore', bonus: 300 },
   { id: 'medit', len: 21, name: 'Dix minutes de silence', rule: 'Dix minutes assis, sans écran ni musique : méditer, prier ou simplement respirer.', reward: 'pot:zen', bonus: 200 },

@@ -546,8 +546,6 @@ export default {
   'Glacier': 'Ледник',
   'Feuillage d’or': 'Золотая листва',
   'Pas de téléphone pendant la première heure après le réveil : tu gardes ton esprit pour toi.': 'Никакого телефона в первый час после пробуждения: твой ум остаётся при тебе.',
-  'Sport sans exception': 'Спорт без исключений',
-  'Tes séances de sport chaque semaine, sans en sauter une seule.': 'Твои тренировки каждую неделю, без единого пропуска.',
   'Documentaire attentif': 'Внимательный документальный фильм',
   'Regarder un documentaire en entier, téléphone dans une autre pièce, sans rien faire d’autre. Puis noter une idée retenue.': 'Посмотреть документальный фильм целиком, телефон в другой комнате, ничего другого не делая. Потом записать одну мысль.',
   'Journal du soir': 'Вечерний дневник',
@@ -567,4 +565,6 @@ export default {
   'Fait hier ? Cocher hier': 'Сделал вчера? Отметить вчера',
   'Des défis pour grandir : lire, apprendre, créer, prendre soin de ton esprit et de ton corps. Tiens jusqu’au bout pour débloquer un pot ou un feuillage spécial pour ton bonsaï.': 'Челленджи, чтобы расти: читать, учиться, творить, заботиться об уме и теле. Дойди до конца, чтобы открыть особый горшок или листву для бонсая.',
   'Coche chaque jour où tu l’as fait ; un oubli se rattrape le lendemain. Un défi « par semaine » demande le nombre de fois voulu avant la fin de chaque semaine, les jours que tu veux. Un jour ou une semaine manqués interrompent le défi : il faut recommencer.': 'Отмечай каждый день, когда сделал; пропуск можно отметить на следующий день. Челлендж «в неделю» требует нужного числа раз до конца каждой недели, в любые дни. Пропущенный день или неделя прерывают челлендж — придётся начать заново.',
+  'Sport tous les jours': 'Спорт каждый день',
+  'Bouger chaque jour, sans exception : séance, course, marche rapide ou repos actif (étirements, mobilité).': 'Двигаться каждый день, без исключений: тренировка, пробежка, быстрая ходьба или активный отдых (растяжка, мобильность).',
 };
