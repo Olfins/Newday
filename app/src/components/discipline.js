@@ -7,7 +7,7 @@ import { addDays, mondayOf, weekNumber } from '../dates';
 import { t, tn, dec } from '../i18n';
 import { quoteOf } from '../quotes';
 import { closeReview, gradeOf, scoreHistory, setSleep, SLEEP_OPTIONS, weekScore } from '../score';
-import { activeOf, CHALLENGES, challengeOf, MAX_ACTIVE, quitChallenge, startChallenge, statusOf, toggleChallenge, wins } from '../challenges';
+import { activeOf, CHALLENGES, challengeOf, isWeekly, MAX_ACTIVE, quitChallenge, startChallenge, statusOf, toggleChallenge, wins } from '../challenges';
 import { LEAVES, POTS } from '../bonsai/items';
 import { Ring } from './Rings';
 import { Btn, Card, H, Mu, Row } from './ui';
@@ -197,7 +197,7 @@ export function ChallengesCard({ S, update, T }) {
     const days = { ...a.days };
     if (days[k]) delete days[k]; else days[k] = 1;
     const st = statusOf({ ...a, days }, T);
-    if (!st.failed && st.n >= st.c.len) setWon(id);
+    if (st.done) setWon(id);
     update((s) => toggleChallenge(s, id, k, T));
   };
   return (
@@ -220,7 +220,7 @@ export function ChallengesCard({ S, update, T }) {
       ) : null}
 
       {!active.length && !open && !won ? (
-        <Mu style={{ marginTop: 8, lineHeight: 18 }}>{t('Engage-toi pour 7 à 75 jours. Coche chaque jour ; tiens jusqu’au bout pour débloquer un pot ou un feuillage spécial pour ton bonsaï.')}</Mu>
+        <Mu style={{ marginTop: 8, lineHeight: 18 }}>{t('Des défis pour grandir : lire, apprendre, créer, prendre soin de ton esprit et de ton corps. Tiens jusqu’au bout pour débloquer un pot ou un feuillage spécial pour ton bonsaï.')}</Mu>
       ) : null}
 
       {active.map((a) => {
@@ -232,12 +232,14 @@ export function ChallengesCard({ S, update, T }) {
               <View style={{ flex: 1 }}>
                 <Text style={{ color: C.tx, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{t(c.name)}</Text>
                 <Mu style={{ fontSize: 12, marginTop: 1 }}>
-                  {st.failed ? t('Interrompu au jour {n}', { n: st.failed }) : t('Jour {d} sur {n}', { d: st.day, n: c.len }) + ' · ' + tn(st.n, '{n} jour tenu', '{n} jours tenus')}
+                  {isWeekly(c)
+                    ? (st.failed ? t('Interrompu en semaine {n}', { n: st.failed }) : t('Semaine {w} sur {n}', { w: st.week, n: c.weeks }) + ' · ' + t('{a}/{b} cette semaine', { a: Math.min(st.thisWeek, c.per), b: c.per }))
+                    : (st.failed ? t('Interrompu au jour {n}', { n: st.failed }) : t('Jour {d} sur {n}', { d: st.day, n: c.len }) + ' · ' + tn(st.n, '{n} jour tenu', '{n} jours tenus'))}
                 </Mu>
               </View>
               {!st.failed ? (
                 <Pressable onPress={() => check(a.id, T)} accessibilityRole="checkbox" accessibilityState={{ checked: st.today }}
-                  accessibilityLabel={t('{x} : tenu aujourd’hui', { x: t(c.name) })} hitSlop={4}
+                  accessibilityLabel={t(isWeekly(c) ? '{x} : fait aujourd’hui' : '{x} : tenu aujourd’hui', { x: t(c.name) })} hitSlop={4}
                   style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center',
                     backgroundColor: st.today ? C.pri : 'transparent', borderWidth: 1.4, borderColor: st.today ? C.pri : C.ring }}>
                   {st.today ? <CheckIcon size={20} color={C.onPri} width={3} /> : null}
@@ -257,7 +259,7 @@ export function ChallengesCard({ S, update, T }) {
               <Row style={{ marginTop: 6, gap: 14, flexWrap: 'wrap' }}>
                 {st.yesterday === false ? (
                   <Pressable onPress={() => check(a.id, yday)} accessibilityRole="button" hitSlop={6}>
-                    <Text style={{ color: C.pri, fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' }}>{t('Oublié hier ? Cocher hier')}</Text>
+                    <Text style={{ color: C.pri, fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' }}>{t(isWeekly(c) ? 'Fait hier ? Cocher hier' : 'Oublié hier ? Cocher hier')}</Text>
                   </Pressable>
                 ) : null}
                 <Pressable onPress={() => { if (quit === a.id) { update((s) => quitChallenge(s, a.id)); setQuit(null); } else setQuit(a.id); }} accessibilityRole="button" hitSlop={6}>
@@ -280,7 +282,7 @@ export function ChallengesCard({ S, update, T }) {
               <View key={c.id} style={{ padding: 12, borderRadius: 18, backgroundColor: C.card2, borderWidth: 1, borderColor: C.line }}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <Text style={{ color: C.tx, fontSize: 15, fontWeight: '700', flex: 1 }} numberOfLines={1}>{t(c.name)}</Text>
-                  <Text style={{ color: C.acc, fontSize: 12, fontWeight: '700' }}>{tn(c.len, '{n} jour', '{n} jours')}</Text>
+                  <Text style={{ color: C.acc, fontSize: 12, fontWeight: '700' }}>{isWeekly(c) ? t('{p}× par semaine · {w} sem.', { p: c.per, w: c.weeks }) : tn(c.len, '{n} jour', '{n} jours')}</Text>
                 </Row>
                 <Mu style={{ marginTop: 4, lineHeight: 18 }}>{t(c.rule)}</Mu>
                 <Row style={{ marginTop: 8, gap: 6, flexWrap: 'wrap' }}>
@@ -295,7 +297,7 @@ export function ChallengesCard({ S, update, T }) {
               </View>
             );
           })}
-          <Mu style={{ fontSize: 11, lineHeight: 16 }}>{t('Coche chaque jour où tu as tenu. Un oubli se rattrape le lendemain ; au-delà, le défi est interrompu et il faut recommencer.')}</Mu>
+          <Mu style={{ fontSize: 11, lineHeight: 16 }}>{t('Coche chaque jour où tu l’as fait ; un oubli se rattrape le lendemain. Un défi « par semaine » demande le nombre de fois voulu avant la fin de chaque semaine, les jours que tu veux. Un jour ou une semaine manqués interrompent le défi : il faut recommencer.')}</Mu>
         </View>
       ) : null}
     </Card>
