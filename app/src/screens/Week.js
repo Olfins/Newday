@@ -9,6 +9,7 @@ import { addHabit, cycleFreq, gymDone, removeHabit, toggleHabit } from '../store
 import { AddRow, Bar, Btn, Card, Dot, H, Icon, Mu, Row } from '../components/ui';
 import { CheckIcon, DumbbellIcon, Face } from '../components/icons';
 import DayPanel from '../components/DayPanel';
+import HabitName from '../components/HabitName';
 import { WeekScoreCard } from '../components/discipline';
 
 export default function Week(p) {
@@ -18,6 +19,7 @@ export default function Week(p) {
   const [sel, setSel] = useState(null);
   const [name, setName] = useState('');
   const [edit, setEdit] = useState(false);
+  const [ren, setRen] = useState(null); // habitude en cours de renommage
   const days = weekOf(addDays(mondayOf(T), 7 * off));
   const past = days.filter((k) => k <= T && !S.off[k]);
   const tot = S.h.length * past.length;
@@ -81,7 +83,7 @@ export default function Week(p) {
               <View style={{ flex: 1, paddingRight: 4 }}>
                 <Row style={{ gap: 4 }}>
                   {edit ? <Icon label="✕" a11y={t('Supprimer {x}', { x: h.n })} onPress={() => update((s) => removeHabit(s, h.id))} style={{ width: 22, height: 22 }} /> : null}
-                  <Text style={{ color: C.tx, flex: 1 }} numberOfLines={1}>{h.n}</Text>
+                  <HabitName h={h} update={update} editing={ren === h.id} setEditing={(b) => setRen(b ? h.id : null)} textStyle={{ color: C.tx }} />
                 </Row>
                 <Pressable onPress={() => update((s) => cycleFreq(s, h.id))} accessibilityRole="button"
                   accessibilityLabel={t('Changer la fréquence de {x}', { x: h.n })}>
