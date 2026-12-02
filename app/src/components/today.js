@@ -11,6 +11,7 @@ import { gymCheckIn, gymCheckOut, gymDone, gymReset, removeEvent, setMood, toggl
 import { AddRow, Btn, Card, H, Icon, Mu, Row } from './ui';
 import { MoodPicker } from './bits';
 import { CheckIcon, DumbbellIcon, MoodIcon, MOOD_LABELS } from './icons';
+import HabitName from './HabitName';
 
 // ---------- Sélecteur de jour (grands chiffres) ----------
 export function DayPicker({ S, T, cd, setCd }) {
@@ -56,6 +57,7 @@ export function DayPicker({ S, T, cd, setCd }) {
 // ---------- Grille des habitudes de la semaine ----------
 // Habitudes d'un seul jour (l'écran Jour) : une ligne par habitude, un rond à cocher.
 export function DayHabits({ S, update, k, dot = 30 }) {
+  const [ren, setRen] = useState(null); // habitude en cours de renommage
   const done = S.h.filter((h) => has(S, k, h.id)).length;
   return (
     <Card>
@@ -71,18 +73,21 @@ export function DayHabits({ S, update, k, dot = 30 }) {
       {!S.h.length ? <Mu style={{ marginTop: 8 }}>{t('Ajoute une habitude avec le bouton +.')}</Mu> : null}
       {S.h.map((h) => {
         const on = has(S, k, h.id);
+        const toggle = () => update((s) => toggleHabit(s, k, h.id));
+        const editing = ren === h.id;
+        const Wrap = editing ? View : Pressable;
         return (
-          <Pressable key={h.id} onPress={() => update((s) => toggleHabit(s, k, h.id))}
-            accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={h.n}
-            style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line }}>
-            <Text style={{ flex: 1, color: on ? C.mu : C.tx, fontSize: 15, textDecorationLine: on ? 'line-through' : 'none' }} numberOfLines={1}>{h.n}</Text>
-            <View style={{
+          <Wrap key={h.id} {...(editing ? {} : { onPress: toggle, accessibilityRole: 'checkbox', accessibilityState: { checked: on }, accessibilityLabel: h.n })}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line }}>
+            <HabitName h={h} update={update} editing={editing} setEditing={(b) => setRen(b ? h.id : null)}
+              textStyle={{ color: on ? C.mu : C.tx, fontSize: 15, textDecorationLine: on ? 'line-through' : 'none' }} />
+            {editing ? null : <View style={{
               width: dot, height: dot, borderRadius: dot / 2, alignItems: 'center', justifyContent: 'center',
               backgroundColor: on ? C.pri : 'transparent', borderWidth: 1.4, borderColor: on ? C.pri : C.ring,
             }}>
               {on ? <CheckIcon size={dot * 0.6} color={C.onPri} width={3} /> : null}
-            </View>
-          </Pressable>
+            </View>}
+          </Wrap>
         );
       })}
     </Card>

@@ -122,6 +122,12 @@ export function addHabit(s, name) {
   s.h.push({ id: 'h' + Date.now(), n: name, e: '' });
 }
 
+// Renomme une habitude. Les jours cochés et les séries restent : ils suivent l'id, pas le nom.
+export function renameHabit(s, id, name) {
+  const h = s.h.find((x) => x.id === id);
+  if (h && name) h.n = name;
+}
+
 export function removeHabit(s, id) {
   s.h = s.h.filter((h) => h.id !== id);
 }
