@@ -20,6 +20,12 @@ export const CHALLENGES = [
   { id: 'medit', len: 30, name: 'Vingt minutes de silence', rule: 'Vingt minutes assis, sans écran ni musique : méditer, prier ou simplement respirer.', reward: 'pot:zen', bonus: 300 },
   { id: 'learn', per: 5, weeks: 6, name: 'Apprendre une compétence', rule: 'Une heure à apprendre quelque chose de nouveau et difficile : une langue, le code, un instrument, le dessin…', reward: 'pot:obsidienne', bonus: 400 },
   { id: 'create', per: 4, weeks: 6, name: 'Créer et montrer', rule: 'Une vraie session de création : écrire, dessiner, filmer, monter, composer. Et chaque semaine, montrer ce que tu as fait à quelqu’un.', reward: 'leaf:lune', bonus: 400 },
+  { id: 'thanks', len: 30, name: 'Gratitude', rule: 'Chaque soir, écrire trois choses précises pour lesquelles tu es reconnaissant, et pourquoi.', reward: 'pot:lin', bonus: 300 },
+  { id: 'kind', len: 30, name: 'Une bonne action par jour', rule: 'Aider, rendre service ou faire plaisir à quelqu’un sans rien attendre en retour, et sans t’en vanter.', reward: 'leaf:olivier', bonus: 350 },
+  { id: 'nocomplain', len: 21, name: 'Zéro plainte', rule: 'Pas de plainte, de critique ni de médisance de la journée. Si ça t’échappe, transforme-la en solution.', reward: 'pot:jade', bonus: 300 },
+  { id: 'virtue', per: 5, weeks: 6, name: 'Une vertu par semaine', rule: 'Chaque semaine une vertu (patience, honnêteté, courage, humilité, tempérance…). Le soir, note comment tu l’as pratiquée ou ratée.', reward: 'leaf:pourpre', bonus: 400 },
+  { id: 'people', per: 2, weeks: 6, name: 'Les gens qui comptent', rule: 'Appeler ou voir un proche pour une vraie conversation : écouter vraiment, téléphone loin de la table.', reward: 'pot:nuit', bonus: 250 },
+  { id: 'sabbath', per: 1, weeks: 6, name: 'Sabbat numérique', rule: 'Un jour entier par semaine sans réseaux ni écrans de loisir : lire, marcher, voir du monde, penser.', reward: 'leaf:saule', bonus: 250 },
   { id: 'lock75', len: 75, name: '75 jours de discipline', rule: 'Toutes tes habitudes du jour et deux pomodoros, sans exception.', reward: 'leaf:or', bonus: 750 },
 ];
 export const MAX_ACTIVE = 3;
