@@ -12,6 +12,7 @@ import { getLang, LANGS, LANG_KEY, setLang, t } from './src/i18n';
 import { restyle } from './src/components/ui';
 import { today } from './src/dates';
 import { useStore } from './src/store';
+import { useReminders } from './src/reminders';
 import Today from './src/screens/Today';
 import Week from './src/screens/Week';
 import Calendar from './src/screens/Calendar';
@@ -104,6 +105,9 @@ function Main() {
     setRain({ id: Date.now(), n: e.total - p.total, label: why ? t(GAIN_LABEL[why]) : '' });
   }, [S, T]);
 
+  // Rappels (habitudes, examens, pomodoro) : reprogrammés quand les données changent.
+  const rem = useReminders(S, lang);
+
   if (!S || !theme || !lang) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
 
   const current = TABS.find((x) => x.id === tab);
@@ -154,7 +158,7 @@ function Main() {
             <PlusIcon size={20} color={C.onPri} />
           </Pressable>
         </View>
-        <Screen S={S} update={update} replace={replace} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openGym={() => setGym(true)} />
+        <Screen S={S} update={update} replace={replace} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openGym={() => setGym(true)} rem={rem} />
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 16, alignItems: 'center' }} pointerEvents="box-none">
