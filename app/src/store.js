@@ -86,14 +86,22 @@ export function useStore() {
     setS((prev) => {
       const n = JSON.parse(JSON.stringify(prev));
       fn(n);
+      // Heure de la modification, pour la synchronisation entre appareils.
+      // Toujours après la précédente, même si l'horloge de l'appareil retarde.
+      n.u = Math.max(Date.now(), (prev.u || 0) + 1);
       write(n);
       return n;
     });
   }, []);
 
-  const replace = useCallback((n) => {
-    write(n);
-    setS(n);
+  // replace(n) : restaure une sauvegarde (elle devient la version la plus récente).
+  // replace(n, true) : données venues de la synchronisation, on garde leur heure.
+  const replace = useCallback((n, keepStamp) => {
+    setS((prev) => {
+      const m = keepStamp ? n : { ...n, u: Math.max(Date.now(), ((prev && prev.u) || 0) + 1) };
+      write(m);
+      return m;
+    });
   }, []);
 
   return { S, update, replace };

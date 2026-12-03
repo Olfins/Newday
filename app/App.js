@@ -12,6 +12,8 @@ import { getLang, LANGS, LANG_KEY, setLang, t } from './src/i18n';
 import { restyle } from './src/components/ui';
 import { today } from './src/dates';
 import { useStore } from './src/store';
+import { useSync } from './src/sync';
+import { Conflict } from './src/components/SyncCard';
 import Today from './src/screens/Today';
 import Week from './src/screens/Week';
 import Calendar from './src/screens/Calendar';
@@ -41,6 +43,7 @@ export default function App() {
 
 function Main() {
   const { S, update, replace } = useStore();
+  const sync = useSync(S, replace); // synchro entre appareils (Gist GitHub), si elle est activée
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const wide = width >= 860; // tablette ou ordinateur : deux colonnes
@@ -154,7 +157,9 @@ function Main() {
             <PlusIcon size={20} color={C.onPri} />
           </Pressable>
         </View>
-        <Screen S={S} update={update} replace={replace} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openGym={() => setGym(true)} />
+        {/* Conflit de synchro : visible sur tous les onglets jusqu'au choix. */}
+        <Conflict sync={sync} />
+        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openGym={() => setGym(true)} />
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 16, alignItems: 'center' }} pointerEvents="box-none">

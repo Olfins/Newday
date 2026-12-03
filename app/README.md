@@ -30,7 +30,8 @@ npx expo start --web
 - `App.js` : l'en-tête, les onglets et le choix de l'écran.
 - `src/screens/` : les écrans des 4 onglets : Jour (aujourd'hui), Semaine, Calendrier (avec les progrès en anneaux façon diapositives, dans `Progress.js`) et Bonsaï.
 - `src/components/` : les morceaux réutilisés (cartes, boutons, détail d'un jour, agenda).
-- `src/store.js` : les données et leur enregistrement sur l'appareil.
+- `src/store.js` : les données et leur enregistrement sur l'appareil (chaque modification note son heure dans `u`).
+- `src/sync.js` et `src/components/SyncCard.js` : la synchronisation entre appareils avec un Gist GitHub secret (voir plus bas).
 - `src/stats.js` : le calcul des séries, records et pourcentages.
 - `src/ics.js` : l'import d'un agenda au format `.ics`.
 - `src/theme.js` : les couleurs (design sombre « Verre » façon widgets iOS) et les palettes d'accent au choix (Nuit, Graphite, Émeraude, Lavande, Rubis), choisies avec `src/components/PalettePicker.js`.
@@ -47,6 +48,18 @@ npx expo start --web
 
 Dans l'ancienne app : onglet **Progrès**, carte **Sauvegarde**, bouton **Générer**.
 Colle le texte obtenu dans la carte **Sauvegarde** de la nouvelle app (onglet **Calendrier**, tout en bas), puis **Restaurer**.
+
+## Synchroniser téléphone et ordinateur
+
+Onglet **Calendrier**, tout en bas, carte **Synchronisation**. C'est gratuit et passe par ton compte GitHub :
+
+1. Bouton **Comment faire ?**, puis **Créer une clé sur GitHub**. Choisis « No expiration », laisse seulement la case `gist`, puis **Generate token**.
+2. Colle la clé (`ghp_…`) dans la carte et touche **Activer la synchro**. L'app crée un Gist secret `newday.json` avec tes données.
+3. Sur l'autre appareil, colle la même clé. L'app retrouve le Gist et récupère les données.
+
+Ensuite, chaque changement part tout seul quelques secondes après, et l'app regarde l'autre appareil à l'ouverture, au retour sur l'app et toutes les 2 minutes.
+Si les deux appareils ont changé sans se synchroniser (par exemple hors connexion), l'app demande lesquelles garder.
+La clé reste sur l'appareil ; elle ne donne accès qu'à tes Gists. Le Gist secret n'est pas listé publiquement, mais toute personne qui aurait son lien pourrait le lire.
 
 ## Mettre le site en ligne
 
