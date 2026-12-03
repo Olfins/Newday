@@ -1,5 +1,5 @@
 // Écran "Progrès" : diapositives en anneaux, séries, régularité, humeur et sauvegarde.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, Platform } from 'react-native';
 import Svg, { Line, Path, Circle, Text as SvgText } from 'react-native-svg';
 import * as Clipboard from 'expo-clipboard';
@@ -11,9 +11,11 @@ import { gymDone, gymHabitId, parseBackup } from '../store';
 import { RingTile, Rings, Slide } from '../components/Rings';
 import { Bar, Btn, Card, Field, Grid, H, Mu, Row } from '../components/ui';
 import { History } from '../gym/GymModule';
+import SyncCard from '../components/SyncCard';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { dec, locale, t, tn } from '../i18n';
 
-export default function Progress({ S, T, replace, wide }) {
+export default function Progress({ S, T, replace, sync, wide }) {
   return (
     <>
       <Overview S={S} T={T} wide={wide} />
@@ -28,6 +30,7 @@ export default function Progress({ S, T, replace, wide }) {
         <Mood S={S} T={T} />
         <Links S={S} />
         <Backup S={S} replace={replace} />
+        <SyncCard sync={sync} />
       </Grid>
     </>
   );
@@ -271,12 +274,25 @@ async function saveFile(j) {
   return 'downloaded';
 }
 
+const LAST_KEY = 'newday.lastBackup';
+
+// « Dernière sauvegarde : il y a 3 jours », pour penser à en refaire une.
+function lastLine(ms) {
+  if (!ms) return t('Pas encore de sauvegarde depuis cet appareil.');
+  const days = Math.floor((Date.now() - ms) / 86400000);
+  if (days < 1) return t('Dernière sauvegarde : aujourd’hui.');
+  return tn(days, 'Dernière sauvegarde : il y a {n} jour.', 'Dernière sauvegarde : il y a {n} jours.') + (days >= 30 ? ' ' + t('Pense à en refaire une.') : '');
+}
+
 function Backup({ S, replace }) {
   const [txt, setTxt] = useState('');
   const [msg, setMsg] = useState('');
   const [paste, setPaste] = useState(false);
   const [pending, setPending] = useState(null); // sauvegarde lue, en attente de confirmation
+  const [last, setLast] = useState(null); // date de la dernière sauvegarde faite sur cet appareil
   const web = Platform.OS === 'web';
+  useEffect(() => { AsyncStorage.getItem(LAST_KEY).then((v) => setLast(v ? Number(v) : 0)).catch(() => setLast(0)); }, []);
+  const saved = () => { const n = Date.now(); setLast(n); AsyncStorage.setItem(LAST_KEY, String(n)).catch(() => {}); };
 
   const ask = (raw) => {
     try { setPending(parseBackup(raw)); setMsg(''); }
@@ -284,11 +300,11 @@ function Backup({ S, replace }) {
   };
   const saveIt = async () => {
     const j = JSON.stringify(S);
-    if (!web) { setPaste(true); setTxt(j); try { await Clipboard.setStringAsync(j); setMsg(t('Sauvegarde copiée.')); } catch (e) {} return; }
+    if (!web) { setPaste(true); setTxt(j); try { await Clipboard.setStringAsync(j); setMsg(t('Sauvegarde copiée.')); saved(); } catch (e) {} return; }
     try {
       const r = await saveFile(j);
-      if (r === 'shared') setMsg(t('Sauvegarde prête. Garde-la dans Fichiers, Notes ou un mail.'));
-      else if (r === 'downloaded') setMsg(t('Fichier de sauvegarde téléchargé.'));
+      if (r === 'shared') { setMsg(t('Sauvegarde prête. Garde-la dans Fichiers, Notes ou un mail.')); saved(); }
+      else if (r === 'downloaded') { setMsg(t('Fichier de sauvegarde téléchargé.')); saved(); }
     } catch (e) { setMsg(t('Impossible de créer le fichier. Utilise le copier-coller en dessous.')); setPaste(true); }
   };
   const openIt = async () => {
@@ -301,7 +317,7 @@ function Backup({ S, replace }) {
   const copyIt = async () => {
     const j = JSON.stringify(S);
     setTxt(j);
-    try { await Clipboard.setStringAsync(j); setMsg(t('Sauvegarde copiée. Colle-la dans une note ou un mail pour la garder.')); }
+    try { await Clipboard.setStringAsync(j); setMsg(t('Sauvegarde copiée. Colle-la dans une note ou un mail pour la garder.')); saved(); }
     catch (e) { setMsg(t('Sélectionne et copie le texte ci-dessus.')); }
   };
   const days = pending ? Object.keys(pending.d || {}).length : 0;
@@ -310,6 +326,7 @@ function Backup({ S, replace }) {
     <Card>
       <H>{t('Sauvegarde')}</H>
       <Mu>{t('Tes données restent sur cet appareil. Garde une copie pour ne rien perdre, ou pour passer de Safari à l’app sur l’écran d’accueil.')}</Mu>
+      {last !== null ? <Mu style={{ marginTop: 6 }}>{lastLine(last)}</Mu> : null}
       <Row style={{ marginTop: 10 }}>
         <Btn label={t('Sauvegarder')} active onPress={saveIt} style={{ flex: 1 }} />
         <Btn label={t('Restaurer')} ghost onPress={openIt} style={{ flex: 1 }} />

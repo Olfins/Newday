@@ -16,3 +16,5 @@ GitHub Pages republie le site en une ou deux minutes.
 
 Les données restent dans ton navigateur, sous le même nom que dans l'ancienne version.
 En ouvrant le nouveau site sur le même téléphone et le même navigateur, tu retrouves tes habitudes, ton humeur, tes tâches et ton agenda.
+
+Pour retrouver les mêmes données sur ton téléphone et ton ordinateur, active la carte **Synchronisation** (onglet Calendrier, tout en bas). Voir [app/README.md](app/README.md#synchroniser-téléphone-et-ordinateur).
