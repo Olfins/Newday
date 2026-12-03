@@ -14,6 +14,7 @@ import { today } from './src/dates';
 import { useStore } from './src/store';
 import { useSync } from './src/sync';
 import { Conflict } from './src/components/SyncCard';
+import { useReminders } from './src/reminders';
 import Today from './src/screens/Today';
 import Week from './src/screens/Week';
 import Calendar from './src/screens/Calendar';
@@ -107,6 +108,9 @@ function Main() {
     setRain({ id: Date.now(), n: e.total - p.total, label: why ? t(GAIN_LABEL[why]) : '' });
   }, [S, T]);
 
+  // Rappels (habitudes, examens, pomodoro) : reprogrammés quand les données changent.
+  const rem = useReminders(S, lang);
+
   if (!S || !theme || !lang) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
 
   const current = TABS.find((x) => x.id === tab);
@@ -159,7 +163,7 @@ function Main() {
         </View>
         {/* Conflit de synchro : visible sur tous les onglets jusqu'au choix. */}
         <Conflict sync={sync} />
-        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openGym={() => setGym(true)} />
+        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openGym={() => setGym(true)} rem={rem} />
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 16, alignItems: 'center' }} pointerEvents="box-none">

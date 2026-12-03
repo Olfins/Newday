@@ -8,6 +8,7 @@ import { pc } from '../stats';
 import { Btn, Card, Grid, Icon, Mu, Row, H } from '../components/ui';
 import DayPanel from '../components/DayPanel';
 import Progress from './Progress';
+import RemindersCard from '../components/RemindersCard';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -57,6 +58,7 @@ export default function Calendar(p) {
     {/* Progrès et analyse générale, sous le calendrier. */}
     <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 24, fontWeight: '700', marginTop: 10 }}>{t('Progrès et analyse')}</Text>
     <Progress {...p} />
+    <RemindersCard rem={p.rem} />
     </>
   );
 }

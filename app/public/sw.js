@@ -31,3 +31,12 @@ self.addEventListener('fetch', (e) => {
     return res;
   }).catch(() => caches.match(req).then((hit) => hit || caches.match('/Newday/'))));
 });
+// Toucher un rappel ouvre Newday (ou revient sur la fenêtre déjà ouverte).
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const open = list.find((c) => c.url.startsWith(self.location.origin + '/Newday/'));
+    if (open) return open.focus();
+    return self.clients.openWindow('/Newday/');
+  }));
+});
