@@ -20,6 +20,9 @@ export default {
   'Émeraude': 'Emerald',
   'Lavande': 'Lavender',
   'Rubis': 'Ruby',
+  'Prestige': 'Prestige',
+  'Design de luxe': 'Luxury design',
+  'Noir onyx, émeraude et or champagne': 'Onyx black, emerald and champagne gold',
   'Cadeau de bienvenue': 'Welcome gift',
 
   // Units

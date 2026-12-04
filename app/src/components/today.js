@@ -168,7 +168,7 @@ export function GymCard({ S, update, T, k, style, onOpen }) {
     <Card glow="a" glowOn={on} style={[{ flex: 1, overflow: 'hidden' }, style]}>
       {!C.glass ? <LinearGradient colors={[`rgba(${C.accRgb},0)`, on ? `rgba(${C.accRgb},0.22)` : `rgba(${C.accRgb},0.08)`]}
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '70%' }} pointerEvents="none" /> : null}
-      <Row style={{ gap: 6 }}><DumbbellIcon color={C.glass ? '#FFFFFF' : C.acc} /><H style={{ marginBottom: 0 }}>{t('Salle')}</H></Row>
+      <Row style={{ gap: 6 }}><DumbbellIcon color={C.glass ? C.hi : C.acc} /><H style={{ marginBottom: 0 }}>{t('Salle')}</H></Row>
       <Pressable
         onPress={press}
         disabled={fut}
@@ -177,14 +177,14 @@ export function GymCard({ S, update, T, k, style, onOpen }) {
         style={{
           width: 64, height: 64, borderRadius: 32, alignSelf: 'center', marginTop: 12,
           alignItems: 'center', justifyContent: 'center', borderWidth: 2,
-          borderColor: C.glass ? 'rgba(255,255,255,0.85)' : on ? C.pri : C.accLine,
-          backgroundColor: C.glass ? 'rgba(255,255,255,0.08)' : state === 'done' ? C.pri : C.accSoft,
+          borderColor: C.glass ? `rgba(${C.hiRgb},0.85)` : on ? C.pri : C.accLine,
+          backgroundColor: C.glass ? `rgba(${C.hiRgb},0.08)` : state === 'done' ? C.pri : C.accSoft,
           opacity: fut ? 0.35 : 1,
         }}
       >
-        {state === 'done' ? <CheckIcon size={30} color={C.glass ? '#FFFFFF' : C.onPri} width={2.6} />
+        {state === 'done' ? <CheckIcon size={30} color={C.glass ? C.hi : C.onPri} width={2.6} />
           : state === 'run' ? <Text style={{ color: C.pri, fontWeight: '700', fontSize: 12 }}>{t('EN COURS')}</Text>
-          : <DumbbellIcon size={26} color={C.glass ? '#FFFFFF' : C.acc} />}
+          : <DumbbellIcon size={26} color={C.glass ? C.hi : C.acc} />}
       </Pressable>
       <Text style={{ color: C.mu, fontSize: 12, textAlign: 'center', marginTop: 8 }} numberOfLines={1}>{info}</Text>
       <Btn
@@ -213,7 +213,7 @@ export function MoodCard({ S, update, T, k, style }) {
     <Card glow="b" glowOn={!!m} style={[{ flex: 1, overflow: 'hidden' }, style]}>
       {!C.glass ? <LinearGradient colors={[`rgba(${C.priRgb},0)`, m ? `rgba(${C.priRgb},0.16)` : `rgba(${C.priRgb},0.06)`]}
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '70%' }} pointerEvents="none" /> : null}
-      <Row style={{ gap: 6 }}><MoodIcon color={C.glass ? '#FFFFFF' : C.acc} /><H style={{ marginBottom: 0 }}>{t('Humeur')}</H></Row>
+      <Row style={{ gap: 6 }}><MoodIcon color={C.glass ? C.hi : C.acc} /><H style={{ marginBottom: 0 }}>{t('Humeur')}</H></Row>
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <MoodPicker value={m} disabled={fut} size={26} onPick={(n) => update((s) => setMood(s, k, n))} />
       </View>

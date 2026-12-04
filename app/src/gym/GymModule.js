@@ -118,7 +118,7 @@ function Home({ S, update, T, onClose, insets }) {
                 style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 14, borderRadius: 20, backgroundColor: on ? C.pri : C.card, borderWidth: 1, borderColor: on ? C.pri : C.line }}>
                 <Bars n={a.energy} color={on ? C.onPri : C.tx} />
                 <Text style={{ color: on ? C.onPri : C.tx, fontWeight: '600' }}>{t(a.name)}</Text>
-                <Text style={{ color: on ? 'rgba(255,255,255,0.75)' : C.mu, fontSize: 12 }}>{tPlan(a.duration)}</Text>
+                <Text style={{ color: on ? C.onPri : C.mu, opacity: on ? 0.75 : 1, fontSize: 12 }}>{tPlan(a.duration)}</Text>
               </Pressable>
             );
           })}
@@ -452,7 +452,7 @@ function RestBar({ timer, insets }) {
           <View style={{ width: pct + '%', height: '100%', backgroundColor: C.lav1 }} />
         </View>
         <Row>
-          <Text style={{ flex: 1, color: timer.fin ? C.lav1 : '#FFFFFF', fontSize: 34, fontWeight: '300', fontVariant: ['tabular-nums'] }}>
+          <Text style={{ flex: 1, color: timer.fin ? C.lav1 : C.luxe ? C.hi : '#FFFFFF', fontSize: 34, fontWeight: '300', fontVariant: ['tabular-nums'] }}>
             {timer.end ? mmss(left) : timer.fin ? t('Go !') : t('Repos')}
           </Text>
           <DarkBtn label={'−15 ' + t('s')} onPress={() => timer.add(-15)} />

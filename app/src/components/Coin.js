@@ -1,32 +1,39 @@
 // La pièce en chrome (gravée d'une feuille) et la pluie de pièces qui tombe quand on en gagne.
-// Les pièces sont argentées (chrome) dans tous les designs.
+// Les pièces sont argentées (chrome), sauf dans le design « Prestige » où elles sont en or.
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
+import { C } from '../theme';
+
+// Teintes de la pièce : chrome (rebord, face, gravure) ou or pour « Prestige ».
+const CHROME = { rim: ['#FFFFFF', '#8E959E', '#E9ECEF', '#5E656E'], face: ['#F4F6F8', '#B9C0C8', '#8A929B', '#D9DEE3'], ring: '#7A828B', leaf: '#6E767F', vein: '#E4E8EC' };
+const GOLD = { rim: ['#FFF4D2', '#A9822F', '#F3DC9A', '#6E521C'], face: ['#FBEBBE', '#D9B566', '#B48A3A', '#EDD28C'], ring: '#8E6A28', leaf: '#86642A', vein: '#FFF1C8' };
 
 // Pièce en chrome : dégradés argentés, reflet net et feuille gravée.
 export function Coin({ size = 18 }) {
+  const k = C.luxe ? GOLD : CHROME;
+  const id = C.luxe ? 'gold' : 'chrome';
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Defs>
-        <LinearGradient id="chromeRim" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#FFFFFF" />
-          <Stop offset="0.35" stopColor="#8E959E" />
-          <Stop offset="0.6" stopColor="#E9ECEF" />
-          <Stop offset="1" stopColor="#5E656E" />
+        <LinearGradient id={id + 'Rim'} x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor={k.rim[0]} />
+          <Stop offset="0.35" stopColor={k.rim[1]} />
+          <Stop offset="0.6" stopColor={k.rim[2]} />
+          <Stop offset="1" stopColor={k.rim[3]} />
         </LinearGradient>
-        <LinearGradient id="chromeFace" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#F4F6F8" />
-          <Stop offset="0.48" stopColor="#B9C0C8" />
-          <Stop offset="0.52" stopColor="#8A929B" />
-          <Stop offset="1" stopColor="#D9DEE3" />
+        <LinearGradient id={id + 'Face'} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={k.face[0]} />
+          <Stop offset="0.48" stopColor={k.face[1]} />
+          <Stop offset="0.52" stopColor={k.face[2]} />
+          <Stop offset="1" stopColor={k.face[3]} />
         </LinearGradient>
       </Defs>
-      <Circle cx="12" cy="12" r="11.2" fill="url(#chromeRim)" />
-      <Circle cx="12" cy="12" r="9.4" fill="url(#chromeFace)" />
-      <Circle cx="12" cy="12" r="7.4" fill="none" stroke="#7A828B" strokeWidth="0.8" opacity="0.8" />
-      <Path d="M8 15.8c0-4 2.6-6.6 7.6-7.2-.3 5-2.9 7.6-6.6 7.6-.4 0-.7-.1-1-.4z" fill="#6E767F" />
-      <Path d="M8.6 15.6l4.6-4.6" stroke="#E4E8EC" strokeWidth="0.9" strokeLinecap="round" />
+      <Circle cx="12" cy="12" r="11.2" fill={`url(#${id}Rim)`} />
+      <Circle cx="12" cy="12" r="9.4" fill={`url(#${id}Face)`} />
+      <Circle cx="12" cy="12" r="7.4" fill="none" stroke={k.ring} strokeWidth="0.8" opacity="0.8" />
+      <Path d="M8 15.8c0-4 2.6-6.6 7.6-7.2-.3 5-2.9 7.6-6.6 7.6-.4 0-.7-.1-1-.4z" fill={k.leaf} />
+      <Path d="M8.6 15.6l4.6-4.6" stroke={k.vein} strokeWidth="0.9" strokeLinecap="round" />
       <Ellipse cx="8.2" cy="6.4" rx="3" ry="1.1" fill="#FFFFFF" opacity="0.85" transform="rotate(-35 8.2 6.4)" />
     </Svg>
   );
@@ -89,10 +96,10 @@ export function CoinRain({ amount, label, onDone }) {
         position: 'absolute', top: 70, alignSelf: 'center',
         opacity: pill, transform: [{ scale: pill.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
       }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, backgroundColor: '#1C1C1E', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, backgroundColor: C.sheet, borderWidth: 1, borderColor: C.luxe ? C.accLine : 'rgba(255,255,255,0.14)', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
           <Coin size={22} />
-          <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800' }}>+{amount}</Text>
-          {label ? <Text style={{ color: 'rgba(235,235,245,0.7)', fontSize: 14, fontWeight: '600' }}>{label}</Text> : null}
+          <Text style={{ color: C.luxe ? C.hi : '#FFFFFF', fontSize: 17, fontWeight: '800' }}>+{amount}</Text>
+          {label ? <Text style={{ color: C.mu, fontSize: 14, fontWeight: '600' }}>{label}</Text> : null}
         </View>
       </Animated.View>
     </View>

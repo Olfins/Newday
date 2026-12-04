@@ -13,8 +13,13 @@ export const Card = ({ children, style, hero, glow, glowOn = true }) => {
   const rgb = glow === 'a' ? C.glowA : glow === 'b' ? C.glowB : null;
   return (
     <View style={[s.card, hero && s.hero, { overflow: 'hidden' }, style]}>
-      <LinearGradient colors={['rgba(255,255,255,0.11)', 'rgba(255,255,255,0.03)', 'rgba(255,255,255,0.015)']} locations={[0, 0.45, 1]}
+      <LinearGradient colors={C.sheen} locations={[0, 0.45, 1]}
         style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} pointerEvents="none" />
+      {/* « Prestige » : un filet d'or qui s'allume au centre du haut de la carte. */}
+      {C.luxe ? (
+        <LinearGradient colors={[`rgba(${C.hiRgb},0)`, `rgba(${C.hiRgb},${hero ? 0.9 : 0.55})`, `rgba(${C.hiRgb},0)`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+          style={{ position: 'absolute', left: '12%', right: '12%', top: 0, height: 1 }} pointerEvents="none" />
+      ) : null}
       {rgb ? (
         <Svg pointerEvents="none" width="100%" height="85%" preserveAspectRatio="none" viewBox="0 0 100 100" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
           <Defs>
@@ -151,10 +156,11 @@ const makeStyles = () => ({
     padding: 16,
     borderWidth: 1,
     borderColor: C.line,
+    ...(C.luxe ? { shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 10 } } : null),
     ...(C.glass ? { backdropFilter: 'blur(24px) saturate(160%)', WebkitBackdropFilter: 'blur(24px) saturate(160%)' } : null),
   },
-  hero: { borderColor: C.glass ? 'rgba(255,255,255,0.16)' : C.accLine },
-  h: { color: C.tx, fontSize: 17, fontWeight: '700', fontFamily: C.serif, marginBottom: 4 },
+  hero: { borderColor: C.glass ? C.heroLine : C.accLine },
+  h: { color: C.tx, fontSize: C.luxe ? 18 : 17, fontWeight: C.luxe ? '600' : '700', fontFamily: C.serif, marginBottom: 4, ...(C.luxe ? { letterSpacing: 0.2 } : null) },
   mu: { color: C.mu, fontSize: 13 },
   tx: { color: C.tx, fontSize: 15 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
