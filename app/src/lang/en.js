@@ -21,6 +21,8 @@ export default {
   'Lavande': 'Lavender',
   'Rubis': 'Ruby',
   'Prestige': 'Prestige',
+  'Chrome': 'Chrome',
+  'Noir graphite et chrome poli': 'Graphite black and polished chrome',
   'Design de luxe': 'Luxury design',
   'Noir onyx, émeraude et or champagne': 'Onyx black, emerald and champagne gold',
   'Cadeau de bienvenue': 'Welcome gift',

@@ -11,8 +11,8 @@ const GOLD = { rim: ['#FFF4D2', '#A9822F', '#F3DC9A', '#6E521C'], face: ['#FBEBB
 
 // Pièce en chrome : dégradés argentés, reflet net et feuille gravée.
 export function Coin({ size = 18 }) {
-  const k = C.luxe ? GOLD : CHROME;
-  const id = C.luxe ? 'gold' : 'chrome';
+  const k = C.coin === 'gold' ? GOLD : CHROME;
+  const id = C.coin === 'gold' ? 'gold' : 'chrome';
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Defs>
