@@ -76,7 +76,7 @@ const EMOJI = ['', '😞', '😕', '😐', '🙂', '😊'];
 export function Face({ level, size = 28, on }) {
   if (C.emoji) {
     return (
-      <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 1.5 : 0, borderColor: '#FFFFFF' }}>
+      <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 1.5 : 0, borderColor: C.hi }}>
         <Text style={{ fontSize: size * (on ? 0.66 : 0.76), lineHeight: size, textAlign: 'center' }}>{EMOJI[level]}</Text>
       </View>
     );

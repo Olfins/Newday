@@ -20,6 +20,9 @@ export default {
   'Émeraude': 'Изумруд',
   'Lavande': 'Лаванда',
   'Rubis': 'Рубин',
+  'Prestige': 'Престиж',
+  'Design de luxe': 'Люкс-оформление',
+  'Noir onyx, émeraude et or champagne': 'Чёрный оникс, изумруд и шампанское золото',
   'Cadeau de bienvenue': 'Подарок для начала',
 
   // Unités

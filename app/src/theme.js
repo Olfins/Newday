@@ -1,6 +1,6 @@
 // Couleurs et tailles utilisées partout dans l'app.
-// Un seul design, « Verre » : widgets iOS sombres, sobres et épurés.
-// On choisit seulement sa palette d'accent (Nuit, Graphite, Émeraude, Lavande, Rubis),
+// Design de base « Verre » : widgets iOS sombres, sobres et épurés.
+// On choisit sa palette d'accent (Nuit, Graphite, Émeraude, Lavande, Rubis) ou le design de luxe « Prestige »,
 // mémorisée sur l'appareil. La palette colore les reflets des cartes, les touches et les anneaux.
 import { Platform } from 'react-native';
 
@@ -44,7 +44,48 @@ export const THEMES = {
     todo: ['#FFD60A', '#FF9F0A', '#30D158', '#64D2FF', '#BF5AF2'],
     emoji: true,
     serif: sf,
+    // Jetons communs (le design « Prestige » les remplace) :
+    hi: '#FFFFFF', // icônes et coches mises en avant
+    hiRgb: '255,255,255',
+    sheet: '#1C1C1E', // fond des fenêtres en bas de l'écran
+    sheen: ['rgba(255,255,255,0.11)', 'rgba(255,255,255,0.03)', 'rgba(255,255,255,0.015)'], // reflet de verre des cartes
+    heroLine: 'rgba(255,255,255,0.16)',
+    luxe: false,
   },
+};
+
+// Police à empattements fine pour « Prestige » (Didot sur iPhone, Playfair Display sur le web).
+const luxeSerif = Platform.select({ ios: 'Didot', android: 'serif', default: '"Playfair Display", Didot, "Bodoni 72", "Bodoni MT", Georgia, serif' });
+
+// « Prestige » : un design de luxe. Noir onyx teinté d'émeraude, filets et touches d'or champagne,
+// texte ivoire, titres en Didot. Remplace aussi les couleurs de base du design « Verre ».
+const PRESTIGE = {
+  luxe: true,
+  bg: '#040706',
+  card: '#0B1411',
+  card2: 'rgba(222,190,120,0.07)',
+  field: 'rgba(222,190,120,0.06)',
+  line: 'rgba(222,190,120,0.16)',
+  track: 'rgba(222,190,120,0.10)',
+  ring: 'rgba(222,190,120,0.42)',
+  tx: '#F6EEDC',
+  mu: 'rgba(236,222,190,0.56)',
+  pri: '#D9B970', // or champagne
+  priRgb: '217,185,112',
+  onPri: '#16110A',
+  accSoft: 'rgba(222,190,120,0.08)',
+  accLine: 'rgba(222,190,120,0.30)',
+  lav3: '#060B09',
+  chip: 'rgba(222,190,120,0.10)',
+  bar: 'rgba(8,15,12,0.84)',
+  barLine: 'rgba(222,190,120,0.26)',
+  red: '#E5675A',
+  hi: '#E9CF8E',
+  hiRgb: '233,207,142',
+  sheet: '#0A1310',
+  sheen: ['rgba(233,207,142,0.07)', 'rgba(30,110,80,0.035)', 'rgba(30,110,80,0.0)'],
+  heroLine: 'rgba(233,207,142,0.34)',
+  serif: luxeSerif,
 };
 
 // Les couleurs du design en cours. Toute l'app lit cet objet ; setTheme le remplit.
@@ -55,15 +96,19 @@ export const PALETTES = {
   graphite: { label: 'Graphite', glowA: '142,142,160', glowB: '210,210,220', acc: '#D1D1D6', accRgb: '209,209,214', c3: '#8E8E93', lav1: '#2A2A2E', lav2: '#18181B', todo: ['#F2F2F7', '#C7C7CC', '#AEAEB2', '#8E8E93', '#636366'] },
   emeraude: { label: 'Émeraude', glowA: '0,170,120', glowB: '48,209,88', acc: '#5DE08A', accRgb: '93,224,138', c3: '#63E6E2', lav1: '#123A2E', lav2: '#0D1F1A', todo: ['#30D158', '#63E6BE', '#64D2FF', '#FFD60A', '#A2845E'] },
   lavande: { label: 'Lavande', glowA: '94,92,230', glowB: '191,90,242', acc: '#C98BFF', accRgb: '201,139,255', c3: '#8E8CFF', lav1: '#2A2156', lav2: '#16122C', todo: ['#BF5AF2', '#7D7AFF', '#FF6482', '#64D2FF', '#FFD60A'] },
+  prestige: { label: 'Prestige', base: PRESTIGE, glowA: '18,128,92', glowB: '214,168,74', acc: '#E9CF8E', accRgb: '233,207,142', c3: '#5FC7A0', lav1: '#123B2D', lav2: '#0A1F18', todo: ['#E9CF8E', '#C9A25A', '#5FC7A0', '#2E8B6A', '#F3E6C4'] },
   rubis: { label: 'Rubis', glowA: '200,30,70', glowB: '255,110,64', acc: '#FF7A8A', accRgb: '255,122,138', c3: '#FF9F0A', lav1: '#4A1424', lav2: '#220B12', todo: ['#FF453A', '#FF9F0A', '#FFD60A', '#FF6482', '#BF5AF2'] },
 };
 export const PALETTE_ORDER = ['nuit', 'graphite', 'emeraude', 'lavande', 'rubis'];
+// Les designs complets (couleurs de base, police et reflets différents), proposés à part.
+export const DESIGN_ORDER = ['prestige'];
 
 // Les couleurs en cours. Toute l'app lit cet objet ; setTheme le remplit.
 export const C = { ...THEMES.glass, ...PALETTES.nuit, name: 'nuit' };
 export function setTheme(name) {
   const t = PALETTES[name] ? name : 'nuit';
-  Object.assign(C, THEMES.glass, PALETTES[t], { name: t });
+  const { base, ...p } = PALETTES[t];
+  Object.assign(C, THEMES.glass, base || {}, p, { name: t });
 }
 export const THEME_KEY = 'newday.palette';
 

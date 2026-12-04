@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { C, setTheme, THEME_KEY } from './src/theme';
@@ -80,6 +81,13 @@ function Main() {
     let m = document.querySelector('meta[name="theme-color"]');
     if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
     m.content = C.bg;
+    // « Prestige » : la police Playfair Display (titres), chargée une seule fois.
+    if (C.luxe && !document.getElementById('nd-luxe-font')) {
+      const l = document.createElement('link');
+      l.id = 'nd-luxe-font'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap';
+      document.head.appendChild(l);
+    }
   }, [theme]);
 
   // Pièces : on met les jours passés à la banque, puis on fait pleuvoir des pièces quand on en gagne.
@@ -123,6 +131,15 @@ function Main() {
   return (
     <View key={theme + lang} style={{ flex: 1, backgroundColor: C.bg }}>
       <StatusBar style={C.dark ? 'light' : 'dark'} />
+      {/* « Prestige » : une lueur émeraude en haut de l'écran et un voile d'or très léger en bas. */}
+      {C.luxe ? (
+        <>
+          <LinearGradient colors={['rgba(18,92,66,0.38)', 'rgba(10,40,30,0.12)', 'rgba(4,7,6,0)']} locations={[0, 0.45, 1]}
+            style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 420 }} pointerEvents="none" />
+          <LinearGradient colors={['rgba(217,185,112,0)', 'rgba(217,185,112,0.06)']}
+            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 260 }} pointerEvents="none" />
+        </>
+      ) : null}
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -137,11 +154,13 @@ function Main() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.lav2, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.lav2, alignItems: 'center', justifyContent: 'center', ...(C.luxe ? { borderWidth: 1, borderColor: C.accLine } : null) }}>
             <current.Icon size={24} color={C.acc} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={{ fontFamily: C.serif, color: C.tx, fontSize: title.length > 9 ? 24 : title.length > 7 ? 27 : 32, fontWeight: '700', letterSpacing: -0.3 }}>{title}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: C.serif, color: C.tx, fontSize: title.length > 9 ? 24 : title.length > 7 ? 27 : 32, fontWeight: C.luxe ? '600' : '700', letterSpacing: C.luxe ? 0.2 : -0.3 }}>{title}</Text>
+            {/* « Prestige » : un petit filet d'or sous le titre. */}
+            {C.luxe ? <LinearGradient colors={[C.hi, `rgba(${C.hiRgb},0)`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 72, height: 1, marginTop: 4 }} /> : null}
           </View>
           {/* Choisir la langue, à côté des couleurs. */}
           <Pressable onPress={() => setLangPicker(true)} accessibilityRole="button" hitSlop={6}
@@ -174,7 +193,7 @@ function Main() {
               flexDirection: 'row', gap: 4, padding: 6, borderRadius: 999,
               backgroundColor: C.bar, borderWidth: 1, borderColor: C.barLine,
               backdropFilter: 'blur(20px) saturate(160%)', WebkitBackdropFilter: 'blur(20px) saturate(160%)',
-              shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
+              shadowColor: '#000', shadowOpacity: C.luxe ? 0.5 : 0.2, shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
             }}
           >
             {TABS.map((tb) => {
@@ -188,11 +207,11 @@ function Main() {
                   accessibilityState={{ selected: on }}
                   style={{
                     width: 50, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
-                    backgroundColor: on ? 'rgba(255,255,255,0.14)' : 'transparent',
+                    backgroundColor: on ? `rgba(${C.hiRgb},0.14)` : 'transparent',
                   }}
                 >
-                  <tb.Icon size={21} color={on ? '#FFFFFF' : 'rgba(255,255,255,0.55)'} />
-                  <View style={{ width: 4, height: 4, borderRadius: 2, marginTop: 3, backgroundColor: on ? '#FFFFFF' : 'transparent' }} />
+                  <tb.Icon size={21} color={on ? C.hi : C.luxe ? 'rgba(236,222,190,0.5)' : 'rgba(255,255,255,0.55)'} />
+                  <View style={{ width: 4, height: 4, borderRadius: 2, marginTop: 3, backgroundColor: on ? C.hi : 'transparent' }} />
                 </Pressable>
               );
             })}

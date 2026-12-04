@@ -117,8 +117,8 @@ export function palette(setup) {
   const gl = C.glass;
   return {
     dark,
-    wall: wl.color || (gl ? '#0E0E10' : dark ? '#1B1714' : '#E8DDC8'),
-    wall2: wl.color ? shade(wl.color, -10) : gl ? '#17171B' : dark ? '#15120F' : '#DED1B8',
+    wall: wl.color || (C.luxe ? '#0A1713' : gl ? '#0E0E10' : dark ? '#1B1714' : '#E8DDC8'),
+    wall2: wl.color ? shade(wl.color, -10) : C.luxe ? '#0F211B' : gl ? '#17171B' : dark ? '#15120F' : '#DED1B8',
     stripes: setup.wall === 'raye',
     lambris: setup.wall === 'lambris',
     floor: gl ? '#161412' : dark ? '#221B16' : '#B99B72',
@@ -126,7 +126,7 @@ export function palette(setup) {
     wood: w.wood || (dark ? '#4A3423' : '#9C7A52'),
     back: w.back || (dark ? '#2A1D14' : '#6E5236'),
     edge: w.edge || (dark ? '#5C412D' : '#B08C61'),
-    glow: gl ? '#FFD9A0' : dark ? '#C9A66B' : '#FFF6DC',
+    glow: C.luxe ? '#F0D69A' : gl ? '#FFD9A0' : dark ? '#C9A66B' : '#FFF6DC',
     glowA: gl ? 0.2 : dark ? 0.16 : 0.75,
     gold: dark ? '#C9A66B' : '#C8A24E',
     books: dark
