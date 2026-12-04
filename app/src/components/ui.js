@@ -15,7 +15,7 @@ export const Card = ({ children, style, hero, glow, glowOn = true }) => {
     <View style={[s.card, hero && s.hero, { overflow: 'hidden' }, style]}>
       <LinearGradient colors={C.sheen} locations={[0, 0.45, 1]}
         style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} pointerEvents="none" />
-      {/* « Prestige » : un filet d'or qui s'allume au centre du haut de la carte. */}
+      {/* Designs de luxe : un filet (or ou chrome) qui s'allume au centre du haut de la carte. */}
       {C.luxe ? (
         <LinearGradient colors={[`rgba(${C.hiRgb},0)`, `rgba(${C.hiRgb},${hero ? 0.9 : 0.55})`, `rgba(${C.hiRgb},0)`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
           style={{ position: 'absolute', left: '12%', right: '12%', top: 0, height: 1 }} pointerEvents="none" />
@@ -36,6 +36,12 @@ export const Card = ({ children, style, hero, glow, glowOn = true }) => {
     </View>
   );
 };
+
+// « Chrome » : un fond en chrome poli (dégradé argenté en diagonale) pour les coches et boutons actifs.
+export const Metal = ({ radius = 0 }) => (C.metal ? (
+  <LinearGradient colors={C.metal} locations={[0, 0.3, 0.52, 0.78, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+    style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: radius }} pointerEvents="none" />
+) : null);
 
 export const H = ({ children, style }) => <Text style={[s.h, style]}>{children}</Text>;
 export const Mu = ({ children, style }) => <Text style={[s.mu, style]}>{children}</Text>;
@@ -60,6 +66,7 @@ export function Btn({ label, onPress, active, ghost, disabled, style, textStyle,
         style,
       ]}
     >
+      {active ? <Metal radius={999} /> : null}
       <Text style={[s.btnTx, active && s.btnTxOn, textStyle]}>{label}</Text>
     </Pressable>
   );
@@ -83,6 +90,7 @@ export function Dot({ on, today, onPress, disabled, size = 28, a11y }) {
         disabled && { opacity: 0.25 },
       ]}
     >
+      {on ? <Metal radius={size / 2} /> : null}
       {on ? <Text style={[s.dotTx, { fontSize: size * 0.5 }]}>✓</Text> : null}
     </Pressable>
   );
@@ -109,6 +117,7 @@ export function Icon({ label, onPress, a11y, gold, style }) {
       hitSlop={8}
       style={({ pressed }) => [s.icon, gold && s.iconGold, pressed && { opacity: 0.6 }, style]}
     >
+      {gold ? <Metal radius={14} /> : null}
       <Text style={[s.iconTx, gold && { color: C.onPri }]}>{label}</Text>
     </Pressable>
   );
@@ -160,7 +169,7 @@ const makeStyles = () => ({
     ...(C.glass ? { backdropFilter: 'blur(24px) saturate(160%)', WebkitBackdropFilter: 'blur(24px) saturate(160%)' } : null),
   },
   hero: { borderColor: C.glass ? C.heroLine : C.accLine },
-  h: { color: C.tx, fontSize: C.luxe ? 18 : 17, fontWeight: C.luxe ? '600' : '700', fontFamily: C.serif, marginBottom: 4, ...(C.luxe ? { letterSpacing: 0.2 } : null) },
+  h: { color: C.tx, fontSize: C.luxe ? 18 : 17, fontWeight: C.luxe ? (C.metal ? '500' : '600') : '700', fontFamily: C.serif, marginBottom: 4, ...(C.luxe ? { letterSpacing: 0.2 } : null) },
   mu: { color: C.mu, fontSize: 13 },
   tx: { color: C.tx, fontSize: 15 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },

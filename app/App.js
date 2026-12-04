@@ -10,7 +10,7 @@ import { C, setTheme, THEME_KEY } from './src/theme';
 import PalettePicker, { PaletteDot } from './src/components/PalettePicker';
 import LangPicker from './src/components/LangPicker';
 import { getLang, LANGS, LANG_KEY, setLang, t } from './src/i18n';
-import { restyle } from './src/components/ui';
+import { Metal, restyle } from './src/components/ui';
 import { today } from './src/dates';
 import { useStore } from './src/store';
 import { useSync } from './src/sync';
@@ -81,11 +81,11 @@ function Main() {
     let m = document.querySelector('meta[name="theme-color"]');
     if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
     m.content = C.bg;
-    // « Prestige » : la police Playfair Display (titres), chargée une seule fois.
-    if (C.luxe && !document.getElementById('nd-luxe-font')) {
+    // Designs de luxe : la police des titres (Playfair Display, Jost), chargée une seule fois.
+    if (C.font && !document.getElementById('nd-font-' + C.font.id)) {
       const l = document.createElement('link');
-      l.id = 'nd-luxe-font'; l.rel = 'stylesheet';
-      l.href = 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap';
+      l.id = 'nd-font-' + C.font.id; l.rel = 'stylesheet';
+      l.href = C.font.url;
       document.head.appendChild(l);
     }
   }, [theme]);
@@ -131,12 +131,12 @@ function Main() {
   return (
     <View key={theme + lang} style={{ flex: 1, backgroundColor: C.bg }}>
       <StatusBar style={C.dark ? 'light' : 'dark'} />
-      {/* « Prestige » : une lueur émeraude en haut de l'écran et un voile d'or très léger en bas. */}
+      {/* Designs de luxe : une lueur colorée en haut de l'écran et un voile très léger en bas. */}
       {C.luxe ? (
         <>
-          <LinearGradient colors={['rgba(18,92,66,0.38)', 'rgba(10,40,30,0.12)', 'rgba(4,7,6,0)']} locations={[0, 0.45, 1]}
+          <LinearGradient colors={C.bgTop} locations={[0, 0.45, 1]}
             style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 420 }} pointerEvents="none" />
-          <LinearGradient colors={['rgba(217,185,112,0)', 'rgba(217,185,112,0.06)']}
+          <LinearGradient colors={['rgba(0,0,0,0)', C.bgBottom]}
             style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 260 }} pointerEvents="none" />
         </>
       ) : null}
@@ -158,9 +158,9 @@ function Main() {
             <current.Icon size={24} color={C.acc} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={{ fontFamily: C.serif, color: C.tx, fontSize: title.length > 9 ? 24 : title.length > 7 ? 27 : 32, fontWeight: C.luxe ? '600' : '700', letterSpacing: C.luxe ? 0.2 : -0.3 }}>{title}</Text>
-            {/* « Prestige » : un petit filet d'or sous le titre. */}
-            {C.luxe ? <LinearGradient colors={[C.hi, `rgba(${C.hiRgb},0)`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 72, height: 1, marginTop: 4 }} /> : null}
+            <Text numberOfLines={1} style={{ fontFamily: C.serif, color: C.tx, fontSize: C.metal ? (title.length > 9 ? 19 : title.length > 7 ? 23 : 28) : title.length > 9 ? 24 : title.length > 7 ? 27 : 32, fontWeight: C.titleW, letterSpacing: C.metal ? 1.2 : C.luxe ? 0.2 : -0.3 }}>{C.metal ? title.toUpperCase() : title}</Text>
+            {/* Designs de luxe : un petit filet (or ou chrome) sous le titre. */}
+            {C.luxe ? <LinearGradient colors={C.metal ? [...C.metal, `rgba(${C.hiRgb},0)`] : [C.hi, `rgba(${C.hiRgb},0)`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 72, height: 1, marginTop: 4 }} /> : null}
           </View>
           {/* Choisir la langue, à côté des couleurs. */}
           <Pressable onPress={() => setLangPicker(true)} accessibilityRole="button" hitSlop={6}
@@ -177,7 +177,8 @@ function Main() {
           {/* Ajouter (tâche, événement, examen, habitude) : en haut, pas dans le menu. */}
           <Pressable onPress={() => setAdd(addKind)} accessibilityRole="button" accessibilityLabel={t('Ajouter')} hitSlop={6}
             style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.pri, opacity: pressed ? 0.8 : 1 })}>
-            <PlusIcon size={20} color={C.onPri} />
+            <Metal radius={20} />
+            <View><PlusIcon size={20} color={C.onPri} /></View>
           </Pressable>
         </View>
         {/* Conflit de synchro : visible sur tous les onglets jusqu'au choix. */}
@@ -210,7 +211,7 @@ function Main() {
                     backgroundColor: on ? `rgba(${C.hiRgb},0.14)` : 'transparent',
                   }}
                 >
-                  <tb.Icon size={21} color={on ? C.hi : C.luxe ? 'rgba(236,222,190,0.5)' : 'rgba(255,255,255,0.55)'} />
+                  <tb.Icon size={21} color={on ? C.hi : C.tabOff} />
                   <View style={{ width: 4, height: 4, borderRadius: 2, marginTop: 3, backgroundColor: on ? C.hi : 'transparent' }} />
                 </Pressable>
               );

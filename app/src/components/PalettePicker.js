@@ -20,7 +20,7 @@ export function PaletteDot({ name, size = 22 }) {
         </LinearGradient>
       </Defs>
       <Circle cx="12" cy="12" r="10.5" fill={`url(#${id})`} />
-      <Circle cx="12" cy="12" r="10.5" fill="none" stroke={p.base ? '#E9CF8E' : 'rgba(255,255,255,0.35)'} strokeWidth={p.base ? 1.4 : 1} />
+      <Circle cx="12" cy="12" r="10.5" fill="none" stroke={p.base ? p.base.hi : 'rgba(255,255,255,0.35)'} strokeWidth={p.base ? 1.4 : 1} />
     </Svg>
   );
 }
@@ -50,7 +50,7 @@ export default function PalettePicker({ visible, current, onPick, onClose }) {
 // Une liste de palettes, façon réglages iPhone.
 function Group({ names, current, onPick, onClose, sub }) {
   return (
-    <View style={{ marginTop: sub ? 8 : 14, borderRadius: 16, backgroundColor: C.luxe ? 'rgba(222,190,120,0.06)' : 'rgba(255,255,255,0.06)', overflow: 'hidden' }}>
+    <View style={{ marginTop: sub ? 8 : 14, borderRadius: 16, backgroundColor: C.rowBg, overflow: 'hidden' }}>
       {names.map((name, i) => {
         const on = name === current;
         return (
@@ -63,7 +63,7 @@ function Group({ names, current, onPick, onClose, sub }) {
             <PaletteDot name={name} size={26} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: C.tx, fontSize: 16 }}>{t(PALETTES[name].label)}</Text>
-              {sub ? <Text style={{ color: C.mu, fontSize: 12, marginTop: 1 }}>{t('Noir onyx, émeraude et or champagne')}</Text> : null}
+              {sub && PALETTES[name].base ? <Text style={{ color: C.mu, fontSize: 12, marginTop: 1 }}>{t(PALETTES[name].base.luxeSub)}</Text> : null}
             </View>
             {on ? <CheckIcon size={18} color={C.hi} width={2.6} /> : null}
           </Pressable>
