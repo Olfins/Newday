@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { C } from '../theme';
 import { t } from '../i18n';
+import { SnowCap } from './Snow';
 
 // Carte. En design « Verre », un léger reflet de verre dépoli éclaire le haut de la carte.
 // glow : 'a' (reflet bleu) ou 'b' (reflet ambre) en bas de la carte, comme les widgets iOS.
@@ -15,6 +16,8 @@ export const Card = ({ children, style, hero, glow, glowOn = true }) => {
     <View style={[s.card, hero && s.hero, { overflow: 'hidden' }, style]}>
       <LinearGradient colors={C.sheen} locations={[0, 0.45, 1]}
         style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} pointerEvents="none" />
+      {/* « Noël » : un peu de neige posée sur le haut de la carte. */}
+      {C.snow ? <SnowCap /> : null}
       {/* Designs de luxe : un filet (or ou chrome) qui s'allume au centre du haut de la carte. */}
       {C.luxe ? (
         <LinearGradient colors={[`rgba(${C.hiRgb},0)`, `rgba(${C.hiRgb},${hero ? 0.9 : 0.55})`, `rgba(${C.hiRgb},0)`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}

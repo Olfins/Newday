@@ -3,7 +3,7 @@
 import React from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
-import { C, DESIGN_ORDER, PALETTES, PALETTE_ORDER } from '../theme';
+import { C, DESIGN_ORDER, PALETTES, PALETTE_ORDER, SEASON_ORDER } from '../theme';
 import { CheckIcon } from './icons';
 import { t } from '../i18n';
 
@@ -41,6 +41,9 @@ export default function PalettePicker({ visible, current, onPick, onClose }) {
           {/* Les designs complets : couleurs de base, police et reflets différents. */}
           <Text style={{ color: C.mu, fontSize: 12, fontWeight: '600', letterSpacing: 1.2, textTransform: 'uppercase', marginTop: 18, marginLeft: 4 }}>{t('Design de luxe')}</Text>
           <Group names={DESIGN_ORDER} current={current} onPick={onPick} onClose={onClose} sub />
+          {/* Les thèmes de saison (Noël, avec la neige). */}
+          <Text style={{ color: C.mu, fontSize: 12, fontWeight: '600', letterSpacing: 1.2, textTransform: 'uppercase', marginTop: 18, marginLeft: 4 }}>{t('Thème de saison')}</Text>
+          <Group names={SEASON_ORDER} current={current} onPick={onPick} onClose={onClose} sub />
         </Pressable>
       </Pressable>
     </Modal>
