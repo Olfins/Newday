@@ -5,6 +5,7 @@
 import React from 'react';
 import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 import { DECOS, LEAVES, POTS, STANDS, shade } from './items';
+import { C } from '../theme';
 
 const mixHex = (a, b, t) => {
   const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -46,6 +47,18 @@ function Pad({ x, y, R, s, col }) {
       <Ellipse cx={x + s * R * 0.45} cy={y - R * 0.02} rx={R * 0.8} ry={R * 0.44} fill={col.main} />
       <Ellipse cx={x} cy={y - R * 0.22} rx={R * 0.9} ry={R * 0.42} fill={col.main} />
       <Ellipse cx={x - s * R * 0.15} cy={y - R * 0.38} rx={R * 0.55} ry={R * 0.2} fill={col.light} opacity={0.85} />
+    </G>
+  );
+}
+
+// « Noël » : un peu de neige posée sur le dessus d'un coussin de feuillage.
+function SnowPad({ x, y, R, s }) {
+  return (
+    <G>
+      <Ellipse cx={x - s * R * 0.1} cy={y - R * 0.42} rx={R * 0.82} ry={R * 0.19} fill="#EEF4FA" />
+      <Ellipse cx={x + s * R * 0.5} cy={y - R * 0.22} rx={R * 0.42} ry={R * 0.13} fill="#E4ECF4" />
+      <Ellipse cx={x - s * R * 0.62} cy={y - R * 0.2} rx={R * 0.36} ry={R * 0.12} fill="#E4ECF4" />
+      <Ellipse cx={x - s * R * 0.25} cy={y - R * 0.5} rx={R * 0.4} ry={R * 0.08} fill="#FFFFFF" />
     </G>
   );
 }
@@ -120,6 +133,7 @@ export function Tree({ g = 0.5, health = 0.7, leaf = 'vert', lights = false, bud
         <Path d={`M0 2 Q${-H * 0.15} ${-H * 0.5} 0 ${-H}`} stroke="#5C7A3E" strokeWidth={1.6 + 6 * g} fill="none" strokeLinecap="round" />
         <Ellipse cx={-leaf * 0.7} cy={-H - 1} rx={leaf} ry={leaf * 0.42} fill={col.main} transform={`rotate(-24 ${-leaf * 0.7} ${-H - 1})`} />
         <Ellipse cx={leaf * 0.7} cy={-H - 2} rx={leaf * 0.9} ry={leaf * 0.38} fill={col.light} transform={`rotate(22 ${leaf * 0.7} ${-H - 2})`} />
+        {C.snow ? <Ellipse cx={-leaf * 0.75} cy={-H - 1 - leaf * 0.32} rx={leaf * 0.55} ry={leaf * 0.16} fill="#EEF4FA" transform={`rotate(-24 ${-leaf * 0.7} ${-H - 1})`} /> : null}
       </G>
     );
   }
@@ -176,6 +190,12 @@ export function Tree({ g = 0.5, health = 0.7, leaf = 'vert', lights = false, bud
         </G>
       ) : null}
       <Pad x={top.x} y={top.y - apexR * 0.15} R={apexR} s={1} col={col} />
+      {C.snow ? (
+        <G>
+          {branches.map(({ b: br, ex, ey, R }) => <SnowPad key={'s' + br.t} x={ex} y={ey} R={R} s={br.s} />)}
+          <SnowPad x={top.x} y={top.y - apexR * 0.15} R={apexR} s={1} />
+        </G>
+      ) : null}
       {lights ? (
         <G>
           {branches.map(({ b: br, ex, ey, R }) => <Lights key={'l' + br.t} x={ex} y={ey} R={R} />)}
@@ -401,8 +421,31 @@ export function Bonsai({ g, health, pot, stand, dark, fallen = 0, leaf = 'vert',
         <PotLip id={pot} g={g} />
         <Moss g={g} />
         <G transform="scale(1.3)"><PotDeco id={d} g={g} /></G>
+        {C.snow ? <PotSnow g={g} /> : null}
       </G>
+      {C.snow ? (
+        <G>
+          {/* « Noël » : de la neige sur la sellette et un petit tas au pied. */}
+          <Ellipse cx={-sw * 0.28} cy={-sh - 0.6} rx={sw * 0.16} ry={1.6} fill="#EEF4FA" />
+          <Ellipse cx={sw * 0.33} cy={-sh - 0.5} rx={sw * 0.12} ry={1.4} fill="#E4ECF4" />
+          <Ellipse cx={ps.w * 0.5} cy={-0.6} rx={ps.w * 0.3} ry={2.6} fill="#E8EFF6" opacity={0.9} />
+          <Ellipse cx={-ps.w * 0.55} cy={-0.4} rx={ps.w * 0.2} ry={2} fill="#E8EFF6" opacity={0.85} />
+        </G>
+      ) : null}
       {d === 'chat' ? <G transform={`translate(${-(sw * 0.55 + 16)} 0)`}><SleepingCat /></G> : null}
+    </G>
+  );
+}
+
+// « Noël » : de la neige sur la mousse et sur le bord du pot. Origine : centre de la terre.
+function PotSnow({ g = 0.5 }) {
+  const { w } = potSize(g);
+  return (
+    <G>
+      <Ellipse cx={-w * 0.22} cy={-0.4} rx={w * 0.16} ry={1.8} fill="#EEF4FA" />
+      <Ellipse cx={w * 0.2} cy={-0.2} rx={w * 0.13} ry={1.6} fill="#E4ECF4" />
+      <Rect x={-w / 2 - 2} y={-1.8} width={w * 0.38} height={2} rx={1} fill="#F4F8FC" />
+      <Rect x={w * 0.12} y={-1.6} width={w * 0.34} height={1.8} rx={0.9} fill="#F4F8FC" />
     </G>
   );
 }

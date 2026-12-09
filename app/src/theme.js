@@ -1,6 +1,7 @@
 // Couleurs et tailles utilisées partout dans l'app.
 // Design de base « Verre » : widgets iOS sombres, sobres et épurés.
-// On choisit sa palette d'accent (Nuit, Graphite, Émeraude, Lavande, Rubis) ou un design de luxe (« Prestige », « Chrome »),
+// On choisit sa palette d'accent (Nuit, Graphite, Émeraude, Lavande, Rubis) ou un design de luxe (« Prestige », « Chrome »)
+// ou le thème de saison « Noël »,
 // mémorisée sur l'appareil. La palette colore les reflets des cartes, les touches et les anneaux.
 import { Platform } from 'react-native';
 
@@ -57,6 +58,7 @@ export const THEMES = {
     rowBg: 'rgba(255,255,255,0.06)',
     coin: 'chrome',
     room: null,
+    snow: false, // neige qui tombe (« Noël »)
   },
 };
 
@@ -147,6 +149,48 @@ const CHROME = {
   luxeSub: 'Noir graphite et chrome poli',
 };
 
+// « Noël » : un thème de saison. Nuit de sapin vert profond, touches rouge baie et or,
+// texte blanc neige, titres en Playfair Display / Didot. snow : la neige tombe sur toute l'app,
+// se pose en haut des cartes et sur le bonsaï.
+const NOEL = {
+  luxe: true,
+  snow: true,
+  bg: '#040A08',
+  card: '#0C1612',
+  card2: 'rgba(240,248,255,0.07)',
+  field: 'rgba(240,248,255,0.06)',
+  line: 'rgba(240,248,255,0.14)',
+  track: 'rgba(240,248,255,0.10)',
+  ring: 'rgba(240,248,255,0.40)',
+  tx: '#F7FAFC',
+  mu: 'rgba(225,235,240,0.58)',
+  pri: '#C7363F', // rouge baie de houx
+  priRgb: '199,54,63',
+  onPri: '#FFFFFF',
+  accSoft: 'rgba(240,210,140,0.08)',
+  accLine: 'rgba(240,210,140,0.30)',
+  lav3: '#060D0A',
+  chip: 'rgba(240,248,255,0.10)',
+  bar: 'rgba(8,18,14,0.84)',
+  barLine: 'rgba(240,210,140,0.26)',
+  red: '#FF6B6B',
+  hi: '#F2D58A', // or des guirlandes
+  hiRgb: '242,213,138',
+  sheet: '#0B1511',
+  sheen: ['rgba(255,255,255,0.08)', 'rgba(40,120,80,0.035)', 'rgba(40,120,80,0)'],
+  heroLine: 'rgba(242,213,138,0.34)',
+  serif: luxeSerif,
+  titleW: '600',
+  font: { id: 'playfair', url: 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap' },
+  bgTop: ['rgba(20,90,60,0.40)', 'rgba(120,20,30,0.10)', 'rgba(4,10,8,0)'], // lueur de sapin en haut
+  bgBottom: 'rgba(255,255,255,0.07)', // voile de neige en bas
+  tabOff: 'rgba(225,235,240,0.5)',
+  rowBg: 'rgba(240,248,255,0.06)',
+  coin: 'gold',
+  room: { wall: '#0B1A14', wall2: '#10241C', glow: '#FFD99A' },
+  luxeSub: 'Sapin, rouge et or, sous la neige',
+};
+
 // Les couleurs du design en cours. Toute l'app lit cet objet ; setTheme le remplit.
 // Les palettes d'accent. glowA : reflet de la carte Salle ; glowB : reflet de la carte Humeur ;
 // acc : petites touches (titres en capitales) ; c3 : troisième anneau ; todo : barres des tâches.
@@ -157,11 +201,14 @@ export const PALETTES = {
   lavande: { label: 'Lavande', glowA: '94,92,230', glowB: '191,90,242', acc: '#C98BFF', accRgb: '201,139,255', c3: '#8E8CFF', lav1: '#2A2156', lav2: '#16122C', todo: ['#BF5AF2', '#7D7AFF', '#FF6482', '#64D2FF', '#FFD60A'] },
   chrome: { label: 'Chrome', base: CHROME, glowA: '96,128,176', glowB: '196,204,216', acc: '#C9D2DE', accRgb: '201,210,222', c3: '#8FA6C4', lav1: '#262B34', lav2: '#15181D', todo: ['#F2F4F7', '#C4CAD2', '#8FA6C4', '#8A929C', '#5E6670'] },
   prestige: { label: 'Prestige', base: PRESTIGE, glowA: '18,128,92', glowB: '214,168,74', acc: '#E9CF8E', accRgb: '233,207,142', c3: '#5FC7A0', lav1: '#123B2D', lav2: '#0A1F18', todo: ['#E9CF8E', '#C9A25A', '#5FC7A0', '#2E8B6A', '#F3E6C4'] },
+  noel: { label: 'Noël', base: NOEL, glowA: '199,54,63', glowB: '30,140,80', acc: '#F2D58A', accRgb: '242,213,138', c3: '#6FD39A', lav1: '#3A1218', lav2: '#1A0B0E', todo: ['#F2D58A', '#C7363F', '#6FD39A', '#FFFFFF', '#2E8B5A'] },
   rubis: { label: 'Rubis', glowA: '200,30,70', glowB: '255,110,64', acc: '#FF7A8A', accRgb: '255,122,138', c3: '#FF9F0A', lav1: '#4A1424', lav2: '#220B12', todo: ['#FF453A', '#FF9F0A', '#FFD60A', '#FF6482', '#BF5AF2'] },
 };
 export const PALETTE_ORDER = ['nuit', 'graphite', 'emeraude', 'lavande', 'rubis'];
 // Les designs complets (couleurs de base, police et reflets différents), proposés à part.
 export const DESIGN_ORDER = ['prestige', 'chrome'];
+// Les thèmes de saison (Noël : neige qui tombe sur toute l'app et sur le bonsaï).
+export const SEASON_ORDER = ['noel'];
 
 // Les couleurs en cours. Toute l'app lit cet objet ; setTheme le remplit.
 export const C = { ...THEMES.glass, ...PALETTES.nuit, name: 'nuit' };

@@ -23,6 +23,7 @@ import Bonsai from './src/screens/Bonsai';
 import QuickAdd from './src/components/QuickAdd';
 import GymModule from './src/gym/GymModule';
 import { CoinRain } from './src/components/Coin';
+import Snow from './src/components/Snow';
 import { bank, earnedCoins, needsBank, takePastWhy, GAIN_LABEL } from './src/bonsai/coins';
 import { CalIcon, HomeIcon, PlusIcon, TreeIcon, WeekIcon } from './src/components/icons';
 
@@ -220,6 +221,8 @@ function Main() {
         </View>
       </View>
 
+      {/* « Noël » : la neige tombe doucement sur toute l'app. */}
+      {C.snow ? <Snow /> : null}
       <GymModule visible={gym} onClose={() => setGym(false)} S={S} update={update} T={T} />
       {rain ? <CoinRain key={rain.id} amount={rain.n} label={rain.label} onDone={() => setRain(null)} /> : null}
       <LangPicker visible={langPicker} current={lang} onPick={chooseLang} onClose={() => setLangPicker(false)} />
