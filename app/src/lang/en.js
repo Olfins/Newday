@@ -23,6 +23,8 @@ export default {
   'Prestige': 'Prestige',
   'Chrome': 'Chrome',
   'Noir graphite et chrome poli': 'Graphite black and polished chrome',
+  'Cognac': 'Cognac',
+  'Cuir cognac, ambre, crème et or': 'Cognac leather, amber, cream and gold',
   'Design de luxe': 'Luxury design',
   'Noir onyx, émeraude et or champagne': 'Onyx black, emerald and champagne gold',
   'Cadeau de bienvenue': 'Welcome gift',

@@ -23,6 +23,8 @@ export default {
   'Prestige': 'Престиж',
   'Chrome': 'Хром',
   'Noir graphite et chrome poli': 'Чёрный графит и полированный хром',
+  'Cognac': 'Коньяк',
+  'Cuir cognac, ambre, crème et or': 'Коньячная кожа, янтарь, крем и золото',
   'Design de luxe': 'Люкс-оформление',
   'Noir onyx, émeraude et or champagne': 'Чёрный оникс, изумруд и шампанское золото',
   'Cadeau de bienvenue': 'Подарок для начала',

@@ -1,6 +1,6 @@
 // Couleurs et tailles utilisées partout dans l'app.
 // Design de base « Verre » : widgets iOS sombres, sobres et épurés.
-// On choisit sa palette d'accent (Nuit, Graphite, Émeraude, Lavande, Rubis) ou un design de luxe (« Prestige », « Chrome »),
+// On choisit sa palette d'accent (Nuit, Graphite, Émeraude, Lavande, Rubis) ou un design de luxe (« Prestige », « Chrome », « Cognac »),
 // mémorisée sur l'appareil. La palette colore les reflets des cartes, les touches et les anneaux.
 import { Platform } from 'react-native';
 
@@ -147,6 +147,49 @@ const CHROME = {
   luxeSub: 'Noir graphite et chrome poli',
 };
 
+// Police à empattements classique pour « Cognac » (Baskerville sur iPhone, Cormorant Garamond sur le web).
+const cognacSerif = Platform.select({ ios: 'Baskerville', android: 'serif', default: '"Cormorant Garamond", Baskerville, Garamond, Georgia, serif' });
+
+// « Cognac » : un design de luxe chaleureux, façon cuir et vieux bar. Brun espresso profond,
+// touches cognac et ambre, texte crème, filets dorés, titres en Baskerville / Cormorant Garamond.
+const COGNAC = {
+  luxe: true,
+  bg: '#0B0705',
+  card: '#1A100B',
+  card2: 'rgba(214,150,84,0.08)',
+  field: 'rgba(214,150,84,0.07)',
+  line: 'rgba(214,160,100,0.18)',
+  track: 'rgba(214,150,84,0.12)',
+  ring: 'rgba(222,170,100,0.45)',
+  tx: '#F6EADB',
+  mu: 'rgba(240,218,190,0.58)',
+  pri: '#C8823E', // cuir cognac
+  priRgb: '200,130,62',
+  onPri: '#1A0E06',
+  accSoft: 'rgba(214,150,84,0.10)',
+  accLine: 'rgba(214,150,84,0.34)',
+  lav3: '#0E0806',
+  chip: 'rgba(214,150,84,0.12)',
+  bar: 'rgba(22,13,9,0.86)',
+  barLine: 'rgba(222,178,112,0.28)',
+  red: '#E0604E',
+  hi: '#E6BD78', // or ambré
+  hiRgb: '230,189,120',
+  sheet: '#170E0A',
+  sheen: ['rgba(230,189,120,0.08)', 'rgba(160,82,30,0.04)', 'rgba(160,82,30,0)'],
+  heroLine: 'rgba(230,189,120,0.36)',
+  serif: cognacSerif,
+  titleW: '600',
+  font: { id: 'cormorant', url: 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap' },
+  bgTop: ['rgba(168,84,28,0.40)', 'rgba(90,42,16,0.14)', 'rgba(11,7,5,0)'], // lueur cognac en haut
+  bgBottom: 'rgba(230,189,120,0.06)', // voile d'ambre en bas
+  tabOff: 'rgba(240,218,190,0.5)',
+  rowBg: 'rgba(214,150,84,0.07)',
+  coin: 'gold',
+  room: { wall: '#1C100A', wall2: '#24150D', glow: '#F2C47E' },
+  luxeSub: 'Cuir cognac, ambre, crème et or',
+};
+
 // Les couleurs du design en cours. Toute l'app lit cet objet ; setTheme le remplit.
 // Les palettes d'accent. glowA : reflet de la carte Salle ; glowB : reflet de la carte Humeur ;
 // acc : petites touches (titres en capitales) ; c3 : troisième anneau ; todo : barres des tâches.
@@ -157,11 +200,12 @@ export const PALETTES = {
   lavande: { label: 'Lavande', glowA: '94,92,230', glowB: '191,90,242', acc: '#C98BFF', accRgb: '201,139,255', c3: '#8E8CFF', lav1: '#2A2156', lav2: '#16122C', todo: ['#BF5AF2', '#7D7AFF', '#FF6482', '#64D2FF', '#FFD60A'] },
   chrome: { label: 'Chrome', base: CHROME, glowA: '96,128,176', glowB: '196,204,216', acc: '#C9D2DE', accRgb: '201,210,222', c3: '#8FA6C4', lav1: '#262B34', lav2: '#15181D', todo: ['#F2F4F7', '#C4CAD2', '#8FA6C4', '#8A929C', '#5E6670'] },
   prestige: { label: 'Prestige', base: PRESTIGE, glowA: '18,128,92', glowB: '214,168,74', acc: '#E9CF8E', accRgb: '233,207,142', c3: '#5FC7A0', lav1: '#123B2D', lav2: '#0A1F18', todo: ['#E9CF8E', '#C9A25A', '#5FC7A0', '#2E8B6A', '#F3E6C4'] },
+  cognac: { label: 'Cognac', base: COGNAC, glowA: '176,92,32', glowB: '230,170,90', acc: '#E6BD78', accRgb: '230,189,120', c3: '#D9925A', lav1: '#3A2214', lav2: '#1E120B', todo: ['#E6BD78', '#C8823E', '#9C5A2C', '#F3E2C6', '#7A8F5A'] },
   rubis: { label: 'Rubis', glowA: '200,30,70', glowB: '255,110,64', acc: '#FF7A8A', accRgb: '255,122,138', c3: '#FF9F0A', lav1: '#4A1424', lav2: '#220B12', todo: ['#FF453A', '#FF9F0A', '#FFD60A', '#FF6482', '#BF5AF2'] },
 };
 export const PALETTE_ORDER = ['nuit', 'graphite', 'emeraude', 'lavande', 'rubis'];
 // Les designs complets (couleurs de base, police et reflets différents), proposés à part.
-export const DESIGN_ORDER = ['prestige', 'chrome'];
+export const DESIGN_ORDER = ['prestige', 'chrome', 'cognac'];
 
 // Les couleurs en cours. Toute l'app lit cet objet ; setTheme le remplit.
 export const C = { ...THEMES.glass, ...PALETTES.nuit, name: 'nuit' };
