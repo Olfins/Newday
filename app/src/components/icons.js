@@ -58,6 +58,10 @@ export const TreeIcon = ({ size = 22, color = C.tx }) => (
 export const PlusIcon = ({ size = 22, color = C.tx }) => (
   <Svg {...base(size, color)}><Line x1="12" y1="5" x2="12" y2="19" /><Line x1="5" y1="12" x2="19" y2="12" /></Svg>
 );
+// Flèche vers le bas (pour ouvrir/fermer un bloc).
+export const ChevronIcon = ({ size = 18, color = C.tx }) => (
+  <Svg {...base(size, color)}><Path d="M6 9l6 6 6-6" /></Svg>
+);
 export const CheckIcon = ({ size = 22, color = C.tx, width = 2.4 }) => (
   <Svg {...base(size, color)} strokeWidth={width}><Path d="M5 12.5l4.5 4.5L19 7.5" /></Svg>
 );
