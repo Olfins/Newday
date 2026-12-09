@@ -315,6 +315,9 @@ export default {
 
   // Boutique
   'Boutique': 'Магазин',
+  'Ouvrir la boutique': 'Открыть магазин',
+  'Fermer la boutique': 'Закрыть магазин',
+  'Appuie pour ouvrir la boutique.': 'Нажми, чтобы открыть магазин.',
   'Pots': 'Горшки',
   'Sellettes': 'Подставки',
   'Bois': 'Дерево',

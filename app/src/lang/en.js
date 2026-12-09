@@ -315,6 +315,9 @@ export default {
 
   // Shop
   'Boutique': 'Shop',
+  'Ouvrir la boutique': 'Open the shop',
+  'Fermer la boutique': 'Close the shop',
+  'Appuie pour ouvrir la boutique.': 'Tap to open the shop.',
   'Pots': 'Pots',
   'Sellettes': 'Stands',
   'Bois': 'Wood',
