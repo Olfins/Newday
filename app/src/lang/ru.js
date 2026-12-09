@@ -23,6 +23,8 @@ export default {
   'Prestige': 'Престиж',
   'Chrome': 'Хром',
   'Noir graphite et chrome poli': 'Чёрный графит и полированный хром',
+  'Cognac': 'Коньяк',
+  'Cuir cognac, ambre, crème et or': 'Коньячная кожа, янтарь, крем и золото',
   'Noël': 'Рождество',
   'Thème de saison': 'Сезонная тема',
   'Sapin, rouge et or, sous la neige': 'Ель, красный и золото под снегом',
@@ -318,6 +320,9 @@ export default {
 
   // Boutique
   'Boutique': 'Магазин',
+  'Ouvrir la boutique': 'Открыть магазин',
+  'Fermer la boutique': 'Закрыть магазин',
+  'Appuie pour ouvrir la boutique.': 'Нажми, чтобы открыть магазин.',
   'Pots': 'Горшки',
   'Sellettes': 'Подставки',
   'Bois': 'Дерево',

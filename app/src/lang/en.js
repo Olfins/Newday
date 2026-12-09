@@ -23,6 +23,8 @@ export default {
   'Prestige': 'Prestige',
   'Chrome': 'Chrome',
   'Noir graphite et chrome poli': 'Graphite black and polished chrome',
+  'Cognac': 'Cognac',
+  'Cuir cognac, ambre, crème et or': 'Cognac leather, amber, cream and gold',
   'Noël': 'Christmas',
   'Thème de saison': 'Seasonal theme',
   'Sapin, rouge et or, sous la neige': 'Pine, red and gold, under the snow',
@@ -318,6 +320,9 @@ export default {
 
   // Shop
   'Boutique': 'Shop',
+  'Ouvrir la boutique': 'Open the shop',
+  'Fermer la boutique': 'Close the shop',
+  'Appuie pour ouvrir la boutique.': 'Tap to open the shop.',
   'Pots': 'Pots',
   'Sellettes': 'Stands',
   'Bois': 'Wood',
