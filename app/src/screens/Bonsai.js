@@ -33,7 +33,9 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
     <Grid wide={wide}>
       <Card hero style={{ padding: 14 }}>
         <Row style={{ justifyContent: 'space-between', marginBottom: 10, paddingHorizontal: 2 }}>
-          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 }}>{t(STAGES[gr.st].n).toUpperCase()}</Text>
+          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 }}>
+            {t(STAGES[gr.st].n).toUpperCase()}<Text style={{ color: C.mu, fontWeight: '600' }}>{'  ·  ' + t('Étape {a} sur {b}', { a: gr.st + 1, b: STAGES.length })}</Text>
+          </Text>
           <CoinPill n={coins} bg={C.chip} textColor={C.tx} />
         </Row>
         <Library shelves={shelves} g={gr.g} health={health} setup={setup} pomo={pp.paused ? null : pomo} bud={bud} />
@@ -44,7 +46,10 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
               : t('Pause ({x}) : le bonsaï se repose avec toi.', { x: clock(remaining(pp, timer.now)) })}
           </Text>
         ) : null}
-        <Mu style={{ marginTop: pomo ? 4 : 12, lineHeight: 19, paddingHorizontal: 2 }}>{stateText(health, fill, S.h.length > 0, gr.n)}</Mu>
+        {/* L'état du moment, comme la légende d'une estampe. */}
+        <Text style={{ marginTop: pomo ? 6 : 14, paddingHorizontal: 2, fontFamily: C.serif, fontStyle: 'italic', color: C.tx, fontSize: 15, lineHeight: 22, opacity: 0.92 }}>
+          {stateText(health, fill, S.h.length > 0, gr.n)}
+        </Text>
 
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
           <Stat label={t('Santé')} value={pct(health)} sub={t('sur {n} jours', { n: 7 })} />
@@ -57,8 +62,23 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
             <Text style={{ color: C.tx, fontWeight: '600', fontSize: 13 }}>{gr.max ? t('Dernière étape atteinte') : t('Vers « {x} »', { x: t(STAGES[gr.st + 1].n) })}</Text>
             <Text style={{ color: C.mu, fontSize: 13, fontVariant: ['tabular-nums'] }}>{gr.max ? tn(gr.n, '{n} brique', '{n} briques') : t('encore {n}', { n: gr.left })}</Text>
           </Row>
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: C.track, marginTop: 6, overflow: 'hidden' }}>
-            <View style={{ width: Math.round(100 * gr.frac) + '%', height: '100%', backgroundColor: C.pri }} />
+          {/* Le chemin des étapes : un jalon par étape, rempli jusqu'à l'endroit où tu en es. */}
+          <View accessible accessibilityRole="progressbar" accessibilityLabel={t('Étape {a} sur {b}', { a: gr.st + 1, b: STAGES.length }) + ', ' + t(STAGES[gr.st].n)}
+            accessibilityValue={{ min: 0, max: 100, now: Math.round(100 * gr.g) }}
+            style={{ marginTop: 10, height: 16, justifyContent: 'center', marginHorizontal: 5 }}>
+            <View style={{ height: 2, borderRadius: 1, backgroundColor: C.track }} />
+            <View style={{ position: 'absolute', left: 0, height: 2, borderRadius: 1, width: Math.round(100 * gr.g) + '%', backgroundColor: C.pri }} />
+            {STAGES.map((s, i) => {
+              const done = i <= gr.st, cur = i === gr.st, d = cur ? 14 : 8;
+              return (
+                <View key={i} style={{
+                  position: 'absolute', left: `${(100 * i) / (STAGES.length - 1)}%`, marginLeft: -d / 2,
+                  width: d, height: d, borderRadius: d / 2, backgroundColor: done ? C.pri : C.card,
+                  borderWidth: cur ? 3 : 1.5, borderColor: cur ? C.card : done ? C.pri : C.ring,
+                  ...(cur ? { shadowColor: C.pri, shadowOpacity: 0.6, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } } : null),
+                }} />
+              );
+            })}
           </View>
         </View>
       </Card>

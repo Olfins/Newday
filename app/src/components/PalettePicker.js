@@ -3,13 +3,13 @@
 import React from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
-import { C, DESIGN_ORDER, PALETTES, PALETTE_ORDER, SEASON_ORDER } from '../theme';
+import { C, DEFAULT_THEME, DESIGN_ORDER, PALETTES, SEASON_ORDER } from '../theme';
 import { CheckIcon } from './icons';
 import { t } from '../i18n';
 
 // Une pastille ronde aux deux couleurs de reflet de la palette.
 export function PaletteDot({ name, size = 22 }) {
-  const p = PALETTES[name] || PALETTES.nuit;
+  const p = PALETTES[name] || PALETTES[DEFAULT_THEME];
   const id = 'pd' + name;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -32,14 +32,11 @@ export default function PalettePicker({ visible, current, onPick, onClose }) {
         <Pressable onPress={() => {}} style={{
           width: '100%', maxWidth: 520, margin: 0, padding: 20, paddingBottom: 34,
           borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: C.sheet,
-          borderWidth: 1, borderColor: C.luxe ? C.accLine : 'rgba(255,255,255,0.10)',
+          borderWidth: 1, borderColor: C.accLine,
         }}>
-          <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.25)', alignSelf: 'center', marginBottom: 14 }} />
+          <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: C.ring, alignSelf: 'center', marginBottom: 14 }} />
           <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '700' }}>{t('Couleurs')}</Text>
-          <Text style={{ color: C.mu, fontSize: 13, marginTop: 2 }}>{t('Le design reste sombre ; seule la couleur des reflets change.')}</Text>
-          <Group names={PALETTE_ORDER} current={current} onPick={onPick} onClose={onClose} />
-          {/* Les designs complets : couleurs de base, police et reflets différents. */}
-          <Text style={{ color: C.mu, fontSize: 12, fontWeight: '600', letterSpacing: 1.2, textTransform: 'uppercase', marginTop: 18, marginLeft: 4 }}>{t('Design de luxe')}</Text>
+          {/* Les designs : couleurs de base, police et reflets différents (sans titre de section). */}
           <Group names={DESIGN_ORDER} current={current} onPick={onPick} onClose={onClose} sub />
           {/* Les thèmes de saison (Noël, avec la neige). */}
           <Text style={{ color: C.mu, fontSize: 12, fontWeight: '600', letterSpacing: 1.2, textTransform: 'uppercase', marginTop: 18, marginLeft: 4 }}>{t('Thème de saison')}</Text>
@@ -61,7 +58,7 @@ function Group({ names, current, onPick, onClose, sub }) {
             accessibilityLabel={t('Palette {p}', { p: t(PALETTES[name].label) })}
             style={({ pressed }) => ({
               flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14,
-              borderTopWidth: i ? 1 : 0, borderTopColor: 'rgba(255,255,255,0.08)', backgroundColor: pressed ? 'rgba(255,255,255,0.06)' : 'transparent',
+              borderTopWidth: i ? 1 : 0, borderTopColor: C.line, backgroundColor: pressed ? C.rowBg : 'transparent',
             })}>
             <PaletteDot name={name} size={26} />
             <View style={{ flex: 1 }}>

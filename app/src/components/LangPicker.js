@@ -12,12 +12,12 @@ export default function LangPicker({ visible, current, onPick, onClose }) {
         <Pressable onPress={() => {}} style={{
           width: '100%', maxWidth: 520, margin: 0, padding: 20, paddingBottom: 34,
           borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: C.sheet,
-          borderWidth: 1, borderColor: C.luxe ? C.accLine : 'rgba(255,255,255,0.10)',
+          borderWidth: 1, borderColor: C.accLine,
         }}>
-          <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.25)', alignSelf: 'center', marginBottom: 14 }} />
+          <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: C.ring, alignSelf: 'center', marginBottom: 14 }} />
           <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '700' }}>{t('Langue')}</Text>
           <Text style={{ color: C.mu, fontSize: 13, marginTop: 2 }}>{t('Tes habitudes et tes notes ne changent pas.')}</Text>
-          <View style={{ marginTop: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.06)', overflow: 'hidden' }}>
+          <View style={{ marginTop: 14, borderRadius: 16, backgroundColor: C.rowBg, overflow: 'hidden' }}>
             {LANGS.map((l, i) => {
               const on = l.id === current;
               return (
@@ -25,9 +25,9 @@ export default function LangPicker({ visible, current, onPick, onClose }) {
                   accessibilityLabel={l.label}
                   style={({ pressed }) => ({
                     flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14,
-                    borderTopWidth: i ? 1 : 0, borderTopColor: 'rgba(255,255,255,0.08)', backgroundColor: pressed ? 'rgba(255,255,255,0.06)' : 'transparent',
+                    borderTopWidth: i ? 1 : 0, borderTopColor: C.line, backgroundColor: pressed ? C.rowBg : 'transparent',
                   })}>
-                  <View style={{ width: 32, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.10)' }}>
+                  <View style={{ width: 32, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.chip }}>
                     <Text style={{ color: C.tx, fontSize: 12, fontWeight: '700' }}>{l.short}</Text>
                   </View>
                   <Text style={{ flex: 1, color: C.tx, fontSize: 16 }}>{l.label}</Text>

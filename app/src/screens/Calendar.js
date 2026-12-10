@@ -1,11 +1,11 @@
 // Écran "Calendrier" : vue du mois, le détail du jour choisi, puis les progrès et l'analyse générale.
 import React, { useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
-import { C, accA, typeColor } from '../theme';
+import { C, accA } from '../theme';
 import { cap, letters, toDate } from '../dates';
-import { locale, t } from '../i18n';
+import { locale, t, tn } from '../i18n';
 import { pc } from '../stats';
-import { Btn, Card, Grid, Icon, Mu, Row, H } from '../components/ui';
+import { Btn, Card, Grid, Icon, Mu, Row, H, TypeLegend, TypeMark } from '../components/ui';
 import DayPanel from '../components/DayPanel';
 import Progress from './Progress';
 import RemindersCard from '../components/RemindersCard';
@@ -51,6 +51,8 @@ export default function Calendar(p) {
             k ? <DayCell key={k} S={S} k={k} T={T} sel={k === cd} onPress={() => setCd(k === cd ? T : k)} /> : <View key={'e' + i} style={{ width: '14.2857%' }} />
           )}
         </View>
+        {/* Légende : la forme et la couleur de chaque type d'événement. */}
+        <TypeLegend style={{ marginTop: 10 }} />
         <Mu style={{ marginTop: 10, fontSize: 12 }}>{t('Plus la case est colorée, plus tu as validé d’habitudes. Le chiffre est ton humeur, les points tes événements. Touche un autre jour pour voir son détail.')}</Mu>
       </Card>
       {cd !== T ? <DayPanel {...p} k={cd} onBack={() => setCd(T)} /> : null}
@@ -68,12 +70,21 @@ function DayCell({ S, k, T, sel, onPress }) {
   const types = (S.ev[k] || []).map((e) => e.ty || 'au');
   if (S.x.some((x) => x.d === k)) types.push('ex');
   const dots = [...new Set(types)].slice(0, 3);
+  // VoiceOver lit tout ce que la case montre par la couleur : habitudes, humeur, jour off, événements.
+  const said = [
+    toDate(k).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }),
+    k <= T && !S.off[k] ? t('Habitudes : {p} %', { p: Math.round(pc(S, k) * 100) }) : null,
+    m ? t('Humeur : {m}', { m }) : null,
+    S.off[k] ? t('Jour off') : null,
+    types.length ? tn(types.length, '{n} événement', '{n} événements') : null,
+  ].filter(Boolean).join(', ');
   return (
     <View style={{ width: '14.2857%', padding: 2 }}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={toDate(k).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })}
+        accessibilityState={{ selected: sel }}
+        accessibilityLabel={said}
         style={{
           aspectRatio: 1,
           borderRadius: 10,
@@ -87,7 +98,7 @@ function DayCell({ S, k, T, sel, onPress }) {
         <Text style={{ fontSize: 11, color: k === T ? C.pri : C.tx, fontWeight: k === T ? '800' : '400' }}>{+k.slice(8)}</Text>
         <Text style={{ fontSize: 11, color: C.tx, textAlign: 'center' }}>{m ? String(m) : S.off[k] ? t('off') : ''}</Text>
         <Row style={{ gap: 2, justifyContent: 'center', minHeight: 5 }}>
-          {dots.map((t) => <View key={t} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: typeColor(t) }} />)}
+          {dots.map((ty) => <TypeMark key={ty} ty={ty} size={6} />)}
         </Row>
       </Pressable>
     </View>

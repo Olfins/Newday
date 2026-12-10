@@ -2,6 +2,8 @@
 // en se balançant un peu. Posée par-dessus l'écran, elle ne bloque jamais les touches.
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Platform, View, useWindowDimensions } from 'react-native';
+import { useReduceMotion } from '../motion';
+import { C } from '../theme';
 
 const native = Platform.OS !== 'web';
 
@@ -23,13 +25,14 @@ function Flake({ x, size, dur, phase, sway, opacity, h }) {
   return (
     <Animated.View style={{
       position: 'absolute', left: x, top: 0, width: size, height: size, borderRadius: size / 2,
-      backgroundColor: '#FFFFFF', opacity, transform: [{ translateY }, { translateX }],
+      backgroundColor: C.snowFlake, opacity, transform: [{ translateY }, { translateX }],
     }} />
   );
 }
 
 export default function Snow({ count = 34 }) {
   const { width, height } = useWindowDimensions();
+  const still = useReduceMotion();
   const flakes = useMemo(() => Array.from({ length: count }, (_, i) => {
     const near = Math.random() < 0.3; // quelques flocons plus gros, plus proches, plus rapides
     return {
@@ -42,6 +45,8 @@ export default function Snow({ count = 34 }) {
       opacity: near ? 0.75 : 0.4 + Math.random() * 0.3,
     };
   }), [width, count]);
+  // « Réduire les animations » activé : pas de neige qui tombe (la neige posée sur les cartes reste).
+  if (still) return null;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 40, overflow: 'hidden' }}>
       {flakes.map((f) => <Flake key={f.id + '-' + width} {...f} h={height} />)}
@@ -53,14 +58,13 @@ export default function Snow({ count = 34 }) {
 export function SnowCap() {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 10 }}>
-      <View style={{ height: 3, backgroundColor: SNOW }} />
+      <View style={{ height: 3, backgroundColor: C.snowCap }} />
       <View style={{ flexDirection: 'row', marginTop: -1, paddingHorizontal: 6 }}>
         {BUMPS.map((b, i) => (
-          <View key={i} style={{ flex: b, height: 2 + b * 4, borderBottomLeftRadius: 10, borderBottomRightRadius: 10, backgroundColor: SNOW }} />
+          <View key={i} style={{ flex: b, height: 2 + b * 4, borderBottomLeftRadius: 10, borderBottomRightRadius: 10, backgroundColor: C.snowCap }} />
         ))}
       </View>
     </View>
   );
 }
-const SNOW = 'rgba(244,248,252,0.88)';
 const BUMPS = [1.2, 0.7, 1, 1.4, 0.8, 1.1, 0.6, 1.3, 0.9, 1.2];

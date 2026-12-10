@@ -165,7 +165,7 @@ export function WeekScoreCard({ S, T, mon }) {
           const cur = w.mon === mon;
           return (
             <View key={w.mon} style={{ flex: 1, alignItems: 'center' }}>
-              <Text style={{ color: cur ? C.tx : C.mu, fontSize: 10, fontVariant: ['tabular-nums'] }}>{w.score == null ? '' : w.score}</Text>
+              <Text style={{ color: cur ? C.tx : C.mu, fontSize: 11, fontVariant: ['tabular-nums'] }}>{w.score == null ? '' : w.score}</Text>
               <View style={{ width: '100%', height: Math.max(3, Math.round(0.5 * (w.score || 0))), borderRadius: 4, marginTop: 2,
                 backgroundColor: cur ? `rgb(${C.accRgb})` : C.track }} />
             </View>

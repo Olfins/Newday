@@ -1,4 +1,4 @@
-// Le catalogue de la boutique : feuillage, pots, accessoires, sellettes, bibliothèque (bois et murs) et objets.
+// Le catalogue de la boutique : feuillage, paysages de la fenêtre, pots, accessoires, sellettes, bibliothèque (bois et murs) et objets.
 // Le premier objet de chaque catégorie (sans prix) est celui de base, offert.
 import { C } from '../theme';
 
@@ -91,8 +91,21 @@ export const OBJECTS = {
   theiere: { label: 'Théière', price: 200 },
 };
 
+// Le paysage vu par la fenêtre de la pièce (jour, crépuscule ou nuit selon l'heure du téléphone).
+export const LANDS = {
+  jardin: { label: 'Jardin japonais' },
+  foret: { label: 'Forêt', price: 50 },
+  ferme: { label: 'Ferme', price: 50 },
+  montagne: { label: 'Montagnes', price: 50 },
+  mer: { label: 'Bord de mer', price: 50 },
+  chine: { label: 'Chine', price: 50 },
+  noel: { label: 'Village de Noël', price: 50 },
+  ville: { label: 'Grande ville', price: 50 },
+};
+
 export const CATS = [
   { id: 'leaf', label: 'Feuillage', items: LEAVES, base: 'vert' },
+  { id: 'land', label: 'Paysages', items: LANDS, base: 'jardin' },
   { id: 'pot', label: 'Pots', items: POTS, base: 'terre' },
   { id: 'deco', label: 'Accessoires', items: DECOS, base: 'none' },
   { id: 'stand', label: 'Sellettes', items: STANDS, base: 'table' },
@@ -114,7 +127,7 @@ export function palette(setup) {
   const dark = C.dark;
   const w = WOODS[setup.wood] || {};
   const wl = WALLS[setup.wall] || {};
-  const gl = C.glass;
+  const gl = C.glass && C.dark; // en mode clair, la pièce prend les couleurs claires
   return {
     dark,
     wall: wl.color || (C.room ? C.room.wall : gl ? '#0E0E10' : dark ? '#1B1714' : '#E8DDC8'),

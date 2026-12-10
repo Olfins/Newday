@@ -1,7 +1,6 @@
 // Couleurs et tailles utilisées partout dans l'app.
 // Design de base « Verre » : widgets iOS sombres, sobres et épurés.
-// On choisit sa palette d'accent (Nuit, Graphite, Émeraude, Lavande, Rubis) ou un design de luxe (« Prestige », « Chrome », « Cognac »)
-// ou le thème de saison « Noël »,
+// On choisit un design (« Prestige », « Chrome », « Cognac ») ou le thème de saison « Noël »,
 // mémorisée sur l'appareil. La palette colore les reflets des cartes, les touches et les anneaux.
 import { Platform } from 'react-native';
 
@@ -75,7 +74,7 @@ const PRESTIGE = {
   field: 'rgba(222,190,120,0.06)',
   line: 'rgba(222,190,120,0.16)',
   track: 'rgba(222,190,120,0.10)',
-  ring: 'rgba(222,190,120,0.42)',
+  ring: 'rgba(222,190,120,0.52)', // contour des ronds à cocher : 3,6:1 (0,42 donnait 2,8:1, sous le minimum de 3:1)
   tx: '#F6EEDC',
   mu: 'rgba(236,222,190,0.56)',
   pri: '#D9B970', // or champagne
@@ -121,7 +120,7 @@ const CHROME = {
   track: 'rgba(210,218,230,0.10)',
   ring: 'rgba(210,218,230,0.42)',
   tx: '#F3F5F8',
-  mu: 'rgba(206,213,224,0.56)',
+  mu: 'rgba(206,213,224,0.62)', // 5,5:1 sur les cartes (0,56 donnait 4,7:1, trop juste avec le reflet des cartes)
   pri: '#D5DAE1', // argent
   priRgb: '213,218,225',
   onPri: '#0B0C0E',
@@ -204,7 +203,7 @@ const COGNAC = {
   field: 'rgba(214,150,84,0.07)',
   line: 'rgba(214,160,100,0.18)',
   track: 'rgba(214,150,84,0.12)',
-  ring: 'rgba(222,170,100,0.45)',
+  ring: 'rgba(222,170,100,0.55)', // contour des ronds à cocher : 3,5:1 (0,45 donnait 2,7:1, sous le minimum de 3:1)
   tx: '#F6EADB',
   mu: 'rgba(240,218,190,0.58)',
   pri: '#C8823E', // cuir cognac
@@ -238,39 +237,41 @@ const COGNAC = {
 // Les palettes d'accent. glowA : reflet de la carte Salle ; glowB : reflet de la carte Humeur ;
 // acc : petites touches (titres en capitales) ; c3 : troisième anneau ; todo : barres des tâches.
 export const PALETTES = {
-  nuit: { label: 'Nuit', glowA: '10,96,255', glowB: '255,149,0', acc: '#FFB340', accRgb: '255,179,64', c3: '#64D2FF', lav1: '#1B2B52', lav2: '#11182A', todo: ['#FFD60A', '#FF9F0A', '#30D158', '#64D2FF', '#BF5AF2'] },
-  graphite: { label: 'Graphite', glowA: '142,142,160', glowB: '210,210,220', acc: '#D1D1D6', accRgb: '209,209,214', c3: '#8E8E93', lav1: '#2A2A2E', lav2: '#18181B', todo: ['#F2F2F7', '#C7C7CC', '#AEAEB2', '#8E8E93', '#636366'] },
-  emeraude: { label: 'Émeraude', glowA: '0,170,120', glowB: '48,209,88', acc: '#5DE08A', accRgb: '93,224,138', c3: '#63E6E2', lav1: '#123A2E', lav2: '#0D1F1A', todo: ['#30D158', '#63E6BE', '#64D2FF', '#FFD60A', '#A2845E'] },
-  lavande: { label: 'Lavande', glowA: '94,92,230', glowB: '191,90,242', acc: '#C98BFF', accRgb: '201,139,255', c3: '#8E8CFF', lav1: '#2A2156', lav2: '#16122C', todo: ['#BF5AF2', '#7D7AFF', '#FF6482', '#64D2FF', '#FFD60A'] },
   chrome: { label: 'Chrome', base: CHROME, glowA: '96,128,176', glowB: '196,204,216', acc: '#C9D2DE', accRgb: '201,210,222', c3: '#8FA6C4', lav1: '#262B34', lav2: '#15181D', todo: ['#F2F4F7', '#C4CAD2', '#8FA6C4', '#8A929C', '#5E6670'] },
   prestige: { label: 'Prestige', base: PRESTIGE, glowA: '18,128,92', glowB: '214,168,74', acc: '#E9CF8E', accRgb: '233,207,142', c3: '#5FC7A0', lav1: '#123B2D', lav2: '#0A1F18', todo: ['#E9CF8E', '#C9A25A', '#5FC7A0', '#2E8B6A', '#F3E6C4'] },
   cognac: { label: 'Cognac', base: COGNAC, glowA: '176,92,32', glowB: '230,170,90', acc: '#E6BD78', accRgb: '230,189,120', c3: '#D9925A', lav1: '#3A2214', lav2: '#1E120B', todo: ['#E6BD78', '#C8823E', '#9C5A2C', '#F3E2C6', '#7A8F5A'] },
   noel: { label: 'Noël', base: NOEL, glowA: '199,54,63', glowB: '30,140,80', acc: '#F2D58A', accRgb: '242,213,138', c3: '#6FD39A', lav1: '#3A1218', lav2: '#1A0B0E', todo: ['#F2D58A', '#C7363F', '#6FD39A', '#FFFFFF', '#2E8B5A'] },
-  rubis: { label: 'Rubis', glowA: '200,30,70', glowB: '255,110,64', acc: '#FF7A8A', accRgb: '255,122,138', c3: '#FF9F0A', lav1: '#4A1424', lav2: '#220B12', todo: ['#FF453A', '#FF9F0A', '#FFD60A', '#FF6482', '#BF5AF2'] },
 };
-export const PALETTE_ORDER = ['nuit', 'graphite', 'emeraude', 'lavande', 'rubis'];
-// Les designs complets (couleurs de base, police et reflets différents), proposés à part.
+// Les designs proposés (couleurs de base, police et reflets différents).
+// Les anciennes palettes de couleurs (Nuit, Graphite, Émeraude, Lavande, Rubis) ont été retirées :
+// un appareil qui en avait choisi une passe au design par défaut, Prestige.
 export const DESIGN_ORDER = ['prestige', 'chrome', 'cognac'];
 // Les thèmes de saison (Noël : neige qui tombe sur toute l'app et sur le bonsaï).
 export const SEASON_ORDER = ['noel'];
+export const DEFAULT_THEME = 'prestige';
 
 // Les couleurs en cours. Toute l'app lit cet objet ; setTheme le remplit.
-export const C = { ...THEMES.glass, ...PALETTES.nuit, name: 'nuit' };
+// L'app reste toujours sombre (pas de mode clair).
+export const C = {};
 export function setTheme(name) {
-  const t = PALETTES[name] ? name : 'nuit';
+  const t = PALETTES[name] ? name : DEFAULT_THEME;
   const { base, ...p } = PALETTES[t];
-  Object.assign(C, THEMES.glass, base || {}, p, { name: t });
+  Object.assign(C, THEMES.glass, base || {}, p, { snowFlake: '#FFFFFF', snowCap: 'rgba(244,248,252,0.88)', name: t });
 }
+setTheme(DEFAULT_THEME);
 export const THEME_KEY = 'newday.palette';
 
 // Intensité de la couleur principale (0 à 1) pour les cases de calendrier et de régularité.
 export const accA = (a) => `rgba(${C.priRgb},${Math.max(0, Math.min(1, a)).toFixed(2)})`;
 
-// Couleur de chaque type d'événement de l'agenda (le nom est traduit à l'affichage avec t).
+// Couleur et forme de chaque type d'événement de l'agenda (le nom est traduit à l'affichage avec t).
+// La forme double la couleur, pour qu'on reconnaisse le type sans voir les couleurs.
+// Les couleurs ont au moins 3:1 de contraste sur les cartes de tous les designs.
 export const TYPES = [
-  { id: 'cours', label: 'Cours', color: '#2F6B52' },
-  { id: 'rdv', label: 'RDV', color: '#B8862F' },
-  { id: 'ex', label: 'Examen', color: '#B4483A' },
-  { id: 'au', label: 'Autre', color: '#4F7596' },
+  { id: 'cours', label: 'Cours', color: '#3D8A66', shape: 'circle' },
+  { id: 'rdv', label: 'RDV', color: '#B8862F', shape: 'square' },
+  { id: 'ex', label: 'Examen', color: '#C84B3C', shape: 'diamond' },
+  { id: 'au', label: 'Autre', color: '#5B84AA', shape: 'ring' },
 ];
+export const typeOf = (t) => TYPES.find((x) => x.id === t) || TYPES[3];
 export const typeColor = (t) => (TYPES.find((x) => x.id === t) || TYPES[3]).color;

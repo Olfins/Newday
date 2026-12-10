@@ -20,7 +20,7 @@ export function MoodPicker({ value, onPick, disabled, size = 34 }) {
           accessibilityRole="button"
           accessibilityState={{ selected: value === n }}
           accessibilityLabel={t('Humeur : {m}', { m: t(MOOD_LABELS[n]) })}
-          style={{ opacity: disabled ? 0.3 : 1, transform: [{ scale: value === n ? 1.12 : 1 }] }}
+          style={{ opacity: disabled ? 0.4 : 1, transform: [{ scale: value === n ? 1.12 : 1 }] }}
         >
           <Face level={n} size={size} on={value === n} />
         </Pressable>

@@ -3,12 +3,12 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { C, typeColor, TYPES } from '../theme';
+import { C, TYPES } from '../theme';
 import { addDays, cap, daysBetween, duration, fmt, hm, letter, letters, minutes, mondayOf, toDate, weekOf } from '../dates';
 import { t, tn } from '../i18n';
 import { has, visibleTodos } from '../stats';
 import { gymCheckIn, gymCheckOut, gymDone, gymReset, removeEvent, setMood, toggleHabit } from '../store';
-import { AddRow, Btn, Card, H, Icon, Mu, Row } from './ui';
+import { AddRow, Btn, Card, DeleteBtn, H, Icon, Mu, Row, TypeMark } from './ui';
 import { MoodPicker } from './bits';
 import { CheckIcon, DumbbellIcon, MoodIcon, MOOD_LABELS } from './icons';
 import HabitName from './HabitName';
@@ -128,7 +128,7 @@ export function HabitGrid({ S, update, T, k, dot = 24 }) {
                     width: dot, height: dot, borderRadius: dot / 2, alignItems: 'center', justifyContent: 'center',
                     backgroundColor: on ? C.pri : 'transparent',
                     borderWidth: 1.4, borderColor: on ? C.pri : d === T ? C.accLine : C.ring,
-                    opacity: fut ? 0.25 : 1,
+                    opacity: fut ? 0.4 : 1,
                   }}
                 >
                   {on ? <CheckIcon size={dot * 0.62} color={C.onPri} width={3} /> : null}
@@ -179,7 +179,7 @@ export function GymCard({ S, update, T, k, style, onOpen }) {
           alignItems: 'center', justifyContent: 'center', borderWidth: 2,
           borderColor: C.glass ? `rgba(${C.hiRgb},0.85)` : on ? C.pri : C.accLine,
           backgroundColor: C.glass ? `rgba(${C.hiRgb},0.08)` : state === 'done' ? C.pri : C.accSoft,
-          opacity: fut ? 0.35 : 1,
+          opacity: fut ? 0.4 : 1,
         }}
       >
         {state === 'done' ? <CheckIcon size={30} color={C.glass ? C.hi : C.onPri} width={2.6} />
@@ -422,7 +422,7 @@ export function Schedule({ S, update, T, k, onAdd }) {
       <Mu>{tn(ev.length + ex.length, '{n} prévu', '{n} prévus')}{bookedTx}</Mu>
       <View style={{ marginTop: 8 }}>
         {ex.map((o) => (
-          <ScheduleRow key={'x' + o.i} start={t('Examen')} title={o.x.n} color={C.red} meta={t('Examen')}
+          <ScheduleRow key={'x' + o.i} start={t('Examen')} title={o.x.n} ty="ex" meta={t('Examen')}
             onDelete={() => update((s) => s.x.splice(o.i, 1))} />
         ))}
         {rows.map((r, n) =>
@@ -438,7 +438,7 @@ export function Schedule({ S, update, T, k, onAdd }) {
               start={r.e.s || t('Journée')}
               end={r.e.e}
               title={r.e.t}
-              color={typeColor(r.e.ty)}
+              ty={r.e.ty || 'au'}
               meta={[duration(r.e.s, r.e.e), t((TYPES.find((x) => x.id === (r.e.ty || 'au')) || {}).label)].filter(Boolean).join(' · ')}
               past={k < T || (k === T && (r.e.e || r.e.s) && (r.e.e || r.e.s) <= now)}
               onDelete={() => update((s) => removeEvent(s, k, r.e.i))}
@@ -451,21 +451,22 @@ export function Schedule({ S, update, T, k, onAdd }) {
   );
 }
 
-function ScheduleRow({ start, end, title, color, meta, past, onDelete }) {
+function ScheduleRow({ start, end, title, ty, meta, past, onDelete }) {
   return (
-    <Row style={{ paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.line, gap: 14, opacity: past ? 0.5 : 1, alignItems: 'flex-start' }}>
+    // Passé : le texte passe en gris (au lieu d'une ligne à moitié transparente, dont le texte gris tombait à 2,6:1 de contraste).
+    <Row style={{ paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.line, gap: 14, alignItems: 'flex-start' }}>
       <View style={{ width: 54 }}>
-        <Text style={{ color: C.tx, fontWeight: '700', fontSize: 15 }}>{start}</Text>
+        <Text style={{ color: past ? C.mu : C.tx, fontWeight: '700', fontSize: 15 }}>{start}</Text>
         {end ? <Text style={{ color: C.mu, fontSize: 12 }}>{end}</Text> : null}
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: C.tx, fontSize: 15, fontWeight: '500' }}>{title}</Text>
+        <Text style={{ color: past ? C.mu : C.tx, fontSize: 15, fontWeight: '500' }}>{title}</Text>
         <Row style={{ gap: 6, marginTop: 3 }}>
-          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
+          <TypeMark ty={ty} size={8} />
           <Text style={{ color: C.mu, fontSize: 12 }}>{meta}</Text>
         </Row>
       </View>
-      <Icon label="✕" a11y={t('Supprimer {x}', { x: title })} onPress={onDelete} style={{ width: 26, height: 26 }} />
+      <DeleteBtn title={title} onDelete={onDelete} />
     </Row>
   );
 }

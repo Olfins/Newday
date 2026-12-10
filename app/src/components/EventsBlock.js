@@ -1,14 +1,14 @@
 // Liste des événements d'un jour + formulaire pour en ajouter.
 import React, { useState } from 'react';
 import { View, Text, Switch } from 'react-native';
-import { C, TYPES, typeColor } from '../theme';
+import { C, TYPES } from '../theme';
 import { hm } from '../dates';
 import { TimeField, nextHour, plusHour } from './pickers';
 import { addEvent, addExam, removeEvent } from '../store';
-import { AddRow, Btn, Field, Icon, Mu, Row } from './ui';
+import { AddRow, Btn, DeleteBtn, Field, Mu, Row, TypeMark } from './ui';
 import { t } from '../i18n';
 
-function Line({ when, title, color, onDelete, now }) {
+function Line({ when, title, ty, onDelete, now }) {
   return (
     <Row
       style={{
@@ -21,9 +21,10 @@ function Line({ when, title, color, onDelete, now }) {
       }}
     >
       <Text style={{ color: C.pri, fontWeight: '700', fontSize: 13, minWidth: 86 }}>{when}</Text>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+      <TypeMark ty={ty} />
       <Text style={{ color: C.tx, flex: 1 }}>{title}</Text>
-      <Icon label="✕" onPress={onDelete} a11y={t('Supprimer {x}', { x: title })} />
+      {/* Suppression en deux temps (✕ puis « Supprimer »). */}
+      <DeleteBtn title={title} onDelete={onDelete} />
     </Row>
   );
 }
@@ -57,7 +58,7 @@ export default function EventsBlock({ S, update, k, T }) {
   return (
     <View style={{ marginTop: 8 }}>
       {exams.map((o) => (
-        <Line key={'x' + o.i} when={t('Examen')} title={o.x.n} color={C.red}
+        <Line key={'x' + o.i} when={t('Examen')} title={o.x.n} ty="ex"
           onDelete={() => update((s) => s.x.splice(o.i, 1))} />
       ))}
       {events.map(({ e, i }) => (
@@ -65,7 +66,7 @@ export default function EventsBlock({ S, update, k, T }) {
           key={i}
           when={e.s ? e.s + (e.e ? '–' + e.e : '') : t('Journée')}
           title={e.t}
-          color={typeColor(e.ty)}
+          ty={e.ty || 'au'}
           now={k === T && e.s && e.e && e.s <= nowHM && nowHM < e.e}
           onDelete={() => update((s) => removeEvent(s, k, i))}
         />
@@ -95,6 +96,7 @@ export default function EventsBlock({ S, update, k, T }) {
           <Switch
             value={weekly}
             onValueChange={setWeekly}
+            accessibilityLabel={t('Chaque semaine (15 semaines)')}
             trackColor={{ false: C.line, true: C.accLine }}
             thumbColor={weekly ? C.pri : '#FFFFFF'}
             activeThumbColor={C.pri}

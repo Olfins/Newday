@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
 import { C } from '../theme';
+import { announce, useReduceMotion } from '../motion';
 
 // Teintes de la pièce : chrome (rebord, face, gravure) ou or pour « Prestige ».
 const CHROME = { rim: ['#FFFFFF', '#8E959E', '#E9ECEF', '#5E656E'], face: ['#F4F6F8', '#B9C0C8', '#8A929B', '#D9DEE3'], ring: '#7A828B', leaf: '#6E767F', vein: '#E4E8EC' };
@@ -72,6 +73,7 @@ function Falling({ x, delay, dur, h, size, onDone }) {
 export function CoinRain({ amount, label, onDone }) {
   const { width, height } = useWindowDimensions();
   const pill = useRef(new Animated.Value(0)).current;
+  const still = useReduceMotion();
   const coins = useMemo(() => {
     const n = Math.max(5, Math.min(16, Math.round(amount / 4)));
     return Array.from({ length: n }, (_, i) => ({
@@ -83,6 +85,8 @@ export function CoinRain({ amount, label, onDone }) {
     }));
   }, []);
   useEffect(() => {
+    // VoiceOver / TalkBack lit le gain, qui sinon ne se voit qu'à l'écran.
+    announce('+' + amount + (label ? ', ' + label : ''));
     Animated.sequence([
       Animated.spring(pill, { toValue: 1, friction: 6, useNativeDriver: false }),
       Animated.delay(1600),
@@ -91,7 +95,8 @@ export function CoinRain({ amount, label, onDone }) {
   }, []);
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 50, overflow: 'hidden' }}>
-      {coins.map((c) => <Falling key={c.id} {...c} h={height * 0.85} />)}
+      {/* « Réduire les animations » activé : seule la pastille du gain s'affiche, sans pluie de pièces. */}
+      {still ? null : coins.map((c) => <Falling key={c.id} {...c} h={height * 0.85} />)}
       <Animated.View style={{
         position: 'absolute', top: 70, alignSelf: 'center',
         opacity: pill, transform: [{ scale: pill.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],

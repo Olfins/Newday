@@ -386,7 +386,7 @@ function Run({ S, update, T, run, onClose, insets }) {
         <Mu style={{ fontSize: 12 }}>{t('Touche le nom d’un exercice pour noter tes séries et ta charge.')}</Mu>
 
         <Row>
-          <Switch value={auto} onValueChange={(v) => update((s) => (s.gymAuto = v))} trackColor={{ false: C.line, true: C.accLine }}
+          <Switch value={auto} onValueChange={(v) => update((s) => (s.gymAuto = v))} accessibilityLabel={t('Lancer le repos en cochant un exercice')} trackColor={{ false: C.line, true: C.accLine }}
             thumbColor={auto ? C.pri : '#FFFFFF'} activeThumbColor={C.pri} />
           <Mu style={{ flex: 1 }}>{t('Lancer le repos en cochant un exercice')}</Mu>
         </Row>
@@ -446,13 +446,13 @@ function RestBar({ timer, insets }) {
     <View style={{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 12, alignItems: 'center' }} pointerEvents="box-none">
       <View style={{
         width: '100%', maxWidth: 536, borderRadius: 26, padding: 14, backgroundColor: C.bar,
-        shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 8 },
+        shadowColor: '#000', shadowOpacity: C.dark ? 0.25 : 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: 8 },
       }}>
-        <View style={{ height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden', marginBottom: 8 }}>
+        <View style={{ height: 3, borderRadius: 2, backgroundColor: C.track, overflow: 'hidden', marginBottom: 8 }}>
           <View style={{ width: pct + '%', height: '100%', backgroundColor: C.lav1 }} />
         </View>
         <Row>
-          <Text style={{ flex: 1, color: timer.fin ? C.lav1 : C.luxe ? C.hi : '#FFFFFF', fontSize: 34, fontWeight: '300', fontVariant: ['tabular-nums'] }}>
+          <Text style={{ flex: 1, color: timer.fin ? C.lav1 : C.luxe ? C.hi : C.tx, fontSize: 34, fontWeight: '300', fontVariant: ['tabular-nums'] }}>
             {timer.end ? mmss(left) : timer.fin ? t('Go !') : t('Repos')}
           </Text>
           <DarkBtn label={'−15 ' + t('s')} onPress={() => timer.add(-15)} />
@@ -469,7 +469,7 @@ function RestBar({ timer, insets }) {
 
 const DarkBtn = ({ label, onPress, style }) => (
   <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-    style={({ pressed }) => [{ paddingVertical: 8, paddingHorizontal: 11, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', opacity: pressed ? 0.7 : 1 }, style]}>
-    <Text style={{ color: '#FFFFFF', fontSize: 13, fontVariant: ['tabular-nums'] }}>{label}</Text>
+    style={({ pressed }) => [{ paddingVertical: 8, paddingHorizontal: 11, borderRadius: 999, backgroundColor: C.chip, alignItems: 'center', opacity: pressed ? 0.7 : 1 }, style]}>
+    <Text style={{ color: C.tx, fontSize: 13, fontVariant: ['tabular-nums'] }}>{label}</Text>
   </Pressable>
 );

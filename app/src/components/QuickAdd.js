@@ -56,7 +56,7 @@ export default function QuickAdd({ visible, onClose, update, k, T, initial = 'to
           <View style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 999, backgroundColor: C.bg, marginTop: 12 }}>
             {KINDS.map((x) => (
               <Pressable key={x.id} onPress={() => { setKind(x.id); setErr(''); }}
-                accessibilityRole="tab" accessibilityState={{ selected: kind === x.id }}
+                accessibilityRole="button" accessibilityLabel={t(x.label)} accessibilityState={{ selected: kind === x.id }}
                 style={{ flex: 1, paddingVertical: 8, borderRadius: 999, alignItems: 'center', backgroundColor: kind === x.id ? C.pri : 'transparent' }}>
                 <Text numberOfLines={1} style={{ color: kind === x.id ? C.onPri : C.mu, fontWeight: '600', fontSize: 13 }}>{t(x.label)}</Text>
               </Pressable>
@@ -95,7 +95,7 @@ export default function QuickAdd({ visible, onClose, update, k, T, initial = 'to
           ) : null}
           {kind === 'event' ? (
             <Row style={{ marginTop: 12 }}>
-              <Switch value={weekly} onValueChange={setWeekly} trackColor={{ false: C.line, true: C.accLine }}
+              <Switch value={weekly} onValueChange={setWeekly} accessibilityLabel={t('Chaque semaine (15 semaines)')} trackColor={{ false: C.line, true: C.accLine }}
                 thumbColor={weekly ? C.pri : '#FFFFFF'} activeThumbColor={C.pri} />
               <Mu>{t('Chaque semaine (15 semaines)')}</Mu>
             </Row>

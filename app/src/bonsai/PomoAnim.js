@@ -4,8 +4,9 @@
 // C'est une couche posée par-dessus le dessin (Views animées), pour ne pas redessiner tout le SVG.
 // Si le téléphone demande de réduire les animations, rien ne bouge.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, View } from 'react-native';
+import { Animated, Easing, Platform, View } from 'react-native';
 import { C } from '../theme';
+import { useReduceMotion } from '../motion';
 import { artBox, canopyBox, leafColors, TreeArt } from './Bonsai';
 
 const native = Platform.OS !== 'web';
@@ -16,20 +17,6 @@ const rnd = (i, k) => {
   return x - Math.floor(x);
 };
 
-function useReduceMotion() {
-  const [r, setR] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    try {
-      const p = AccessibilityInfo.isReduceMotionEnabled && AccessibilityInfo.isReduceMotionEnabled();
-      if (p && p.then) p.then((v) => alive && setR(!!v)).catch(() => {});
-    } catch (e) {}
-    let sub;
-    try { sub = AccessibilityInfo.addEventListener && AccessibilityInfo.addEventListener('reduceMotionChanged', (v) => setR(!!v)); } catch (e) {}
-    return () => { alive = false; try { sub && sub.remove && sub.remove(); } catch (e) {} };
-  }, []);
-  return r;
-}
 
 function Particle({ i, mode, start, fall, color, scale }) {
   const v = useRef(new Animated.Value(0)).current;
@@ -109,7 +96,7 @@ export function PomoScene({ g, health, setup, pomo, bud, size = 150 }) {
   const col = leafColors(setup.leaf, health);
   return (
     <View style={{ width: size, marginTop: 8 }}>
-      <TreeArt g={g} health={health} pot={setup.pot} stand={setup.stand} leaf={setup.leaf} deco={setup.deco} bud={bud} size={size} dark={C.dark} />
+      <TreeArt g={g} health={health} pot={setup.pot} stand={setup.stand} leaf={setup.leaf} deco={setup.deco} bud={bud} size={size} dark={C.dark} enso />
       <PomoAnim mode={pomo} vb={{ x: -W / 2, y: -H, w: W }} box={b} yEnd={0} colors={[col.petals, col.light, col.main]} n={7} />
     </View>
   );

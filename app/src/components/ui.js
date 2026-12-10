@@ -3,7 +3,7 @@ import React from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { C } from '../theme';
+import { C, TYPES, typeOf } from '../theme';
 import { t } from '../i18n';
 import { SnowCap } from './Snow';
 
@@ -27,8 +27,9 @@ export const Card = ({ children, style, hero, glow, glowOn = true }) => {
         <Svg pointerEvents="none" width="100%" height="85%" preserveAspectRatio="none" viewBox="0 0 100 100" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
           <Defs>
             <RadialGradient id={'glow' + glow + (glowOn ? 1 : 0)} cx="50%" cy="100%" r="100%" fx="50%" fy="100%">
-              <Stop offset="0" stopColor={`rgb(${rgb})`} stopOpacity={glowOn ? 0.9 : 0.45} />
-              <Stop offset="0.5" stopColor={`rgb(${rgb})`} stopOpacity={glowOn ? 0.32 : 0.14} />
+              {/* En mode clair, le reflet est bien plus léger pour que le texte foncé reste lisible. */}
+              <Stop offset="0" stopColor={`rgb(${rgb})`} stopOpacity={(glowOn ? 0.9 : 0.45) * (C.dark ? 1 : 0.3)} />
+              <Stop offset="0.5" stopColor={`rgb(${rgb})`} stopOpacity={(glowOn ? 0.32 : 0.14) * (C.dark ? 1 : 0.3)} />
               <Stop offset="1" stopColor={`rgb(${rgb})`} stopOpacity={0} />
             </RadialGradient>
           </Defs>
@@ -60,11 +61,12 @@ export function Btn({ label, onPress, active, ghost, disabled, style, textStyle,
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={a11y || label}
+      hitSlop={6} // zone de toucher d'au moins 44 pt, sans changer la taille du bouton
       style={({ pressed }) => [
         s.btn,
         ghost && s.ghost,
         active && s.btnOn,
-        disabled && { opacity: 0.35 },
+        disabled && { opacity: 0.4 }, // 40 % : un élément inactif s'efface sans faire « fantôme »
         pressed && { opacity: 0.7 },
         style,
       ]}
@@ -84,13 +86,13 @@ export function Dot({ on, today, onPress, disabled, size = 28, a11y }) {
       accessibilityRole="checkbox"
       accessibilityState={{ checked: !!on, disabled: !!disabled }}
       accessibilityLabel={a11y}
-      hitSlop={4}
+      hitSlop={8} // zone de toucher de 44 pt autour du rond de 28
       style={[
         s.dot,
         { width: size, height: size, borderRadius: size / 2 },
         on && s.dotOn,
         today && !on && { borderColor: C.pri },
-        disabled && { opacity: 0.25 },
+        disabled && { opacity: 0.4 },
       ]}
     >
       {on ? <Metal radius={size / 2} /> : null}
@@ -122,6 +124,52 @@ export function Icon({ label, onPress, a11y, gold, style }) {
     >
       {gold ? <Metal radius={14} /> : null}
       <Text style={[s.iconTx, gold && { color: C.onPri }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+// Marque d'un type d'événement : rond (cours), carré (RDV), losange (examen), anneau (autre).
+export function TypeMark({ ty, size = 8 }) {
+  const x = typeOf(ty);
+  const base = { width: size, height: size };
+  if (x.shape === 'square') return <View style={[base, { borderRadius: size * 0.2, backgroundColor: x.color }]} />;
+  if (x.shape === 'diamond') {
+    const d = size * 0.78; // un carré tourné à 45° : même encombrement que les autres marques
+    return <View style={[base, { alignItems: 'center', justifyContent: 'center' }]}><View style={{ width: d, height: d, borderRadius: size * 0.1, backgroundColor: x.color, transform: [{ rotate: '45deg' }] }} /></View>;
+  }
+  if (x.shape === 'ring') return <View style={[base, { borderRadius: size / 2, borderWidth: Math.max(1.5, size * 0.25), borderColor: x.color }]} />;
+  return <View style={[base, { borderRadius: size / 2, backgroundColor: x.color }]} />;
+}
+
+// Légende des types d'événements (forme, couleur et nom).
+export function TypeLegend({ style }) {
+  return (
+    <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }, style]}>
+      {TYPES.map((x) => (
+        <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <TypeMark ty={x.id} size={9} />
+          <Text style={{ color: C.mu, fontSize: 12 }}>{t(x.label)}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// Bouton ✕ qui supprime en deux temps : le premier toucher le change en « Supprimer » (rouge),
+// le deuxième supprime. Sans deuxième toucher, il redevient ✕ au bout de 4 secondes.
+export function DeleteBtn({ title, onDelete, style }) {
+  const [ask, setAsk] = React.useState(false);
+  React.useEffect(() => {
+    if (!ask) return;
+    const id = setTimeout(() => setAsk(false), 4000);
+    return () => clearTimeout(id);
+  }, [ask]);
+  const a11y = t('Supprimer {x}', { x: title });
+  if (!ask) return <Icon label="✕" onPress={() => setAsk(true)} a11y={a11y} style={style} />;
+  return (
+    <Pressable onPress={onDelete} accessibilityRole="button" accessibilityLabel={a11y} hitSlop={8}
+      style={({ pressed }) => ({ minHeight: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: 'center', backgroundColor: C.red, opacity: pressed ? 0.7 : 1 })}>
+      <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>{t('Supprimer')}</Text>
     </Pressable>
   );
 }
@@ -168,12 +216,12 @@ const makeStyles = () => ({
     padding: 16,
     borderWidth: 1,
     borderColor: C.line,
-    ...(C.luxe ? { shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 10 } } : null),
+    ...(C.luxe ? { shadowColor: '#000', shadowOpacity: C.dark ? 0.45 : 0.07, shadowRadius: 18, shadowOffset: { width: 0, height: 10 } } : null),
     ...(C.glass ? { backdropFilter: 'blur(24px) saturate(160%)', WebkitBackdropFilter: 'blur(24px) saturate(160%)' } : null),
   },
   hero: { borderColor: C.glass ? C.heroLine : C.accLine },
   h: { color: C.tx, fontSize: C.luxe ? 18 : 17, fontWeight: C.luxe ? (C.metal ? '500' : '600') : '700', fontFamily: C.serif, marginBottom: 4, ...(C.luxe ? { letterSpacing: 0.2 } : null) },
-  mu: { color: C.mu, fontSize: 13 },
+  mu: { color: C.mu, fontSize: 13, lineHeight: 19 }, // interligne 1,5 pour les textes d'explication
   tx: { color: C.tx, fontSize: 15 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   btn: {

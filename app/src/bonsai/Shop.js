@@ -1,4 +1,4 @@
-// La boutique de l'onglet Bonsaï : feuillage, pots, accessoires, sellettes, bois de la bibliothèque, murs et objets,
+// La boutique de l'onglet Bonsaï : feuillage, paysages de la fenêtre, pots, accessoires, sellettes, bois de la bibliothèque, murs et objets,
 // à acheter avec ses pièces. Le premier de chaque catégorie est offert.
 // Fermée par défaut pour ne pas prendre de place : on appuie sur l'en-tête pour l'ouvrir.
 import React, { useState } from 'react';
@@ -9,6 +9,7 @@ import { ChevronIcon } from '../components/icons';
 import { Coin, CoinPill } from '../components/Coin';
 import { TreeArt } from './Bonsai';
 import Library from './Library';
+import { LandscapeArt, phaseNow } from './Window';
 import { CATS, setupOf } from './items';
 import { buy, equip, owns, wallet, GAIN } from './coins';
 import { t } from '../i18n';
@@ -19,6 +20,7 @@ export default function Shop({ S, update, T, g, health, shelves }) {
   const [tab, setTab] = useState('leaf');
   const [confirm, setConfirm] = useState(null);
   const coins = wallet(S, T);
+  const phase = phaseNow(); // les aperçus de paysage montrent le ciel de l'heure actuelle
   const setup = setupOf(S);
   const cat = CATS.find((c) => c.id === tab);
   const items = Object.entries(cat.items).map(([k, v]) => ({ k, id: tab + ':' + k, ...v }));
@@ -77,9 +79,11 @@ export default function Shop({ S, update, T, g, health, shelves }) {
           const near = tab === 'pot' || tab === 'leaf' || tab === 'deco';
           // Pour les accessoires, on zoome sur le pot pour bien les voir.
           const size = tab === 'deco' ? 160 : near ? 92 : 78;
-          const preview = near || tab === 'stand'
-            ? <View style={{ width: size, flexShrink: 0, marginBottom: tab === 'deco' ? -14 : 0 }}><TreeArt g={Math.max(0.45, g)} health={Math.max(0.85, health)} pot={look.pot} stand={look.stand} leaf={look.leaf} deco={look.deco} size={size} dark={C.dark} /></View>
-            : <View style={{ width: 118 }}><Library shelves={shelves} g={g} health={health} setup={look} style={{ borderRadius: 8 }} /></View>;
+          const preview = tab === 'land'
+            ? <LandscapeArt id={it.k} phase={phase} width={56} />
+            : near || tab === 'stand'
+            ? <View style={{ width: size, flexShrink: 0, marginBottom: tab === 'deco' ? -14 : 0 }}><TreeArt g={Math.max(0.45, g)} health={Math.max(0.85, health)} pot={look.pot} stand={look.stand} leaf={look.leaf} deco={look.deco} size={size} dark={C.dark} enso={tab !== 'deco'} /></View>
+            : <View style={{ width: 118 }}><Library shelves={shelves} g={g} health={health} setup={look} style={{ borderRadius: 8 }} still /></View>;
           let btn, btnOn = false;
           if (locked) btn = t('Défi');
           else if (!has) { btn = asking ? t('Confirmer ?') : null; btnOn = asking; }
@@ -90,7 +94,7 @@ export default function Shop({ S, update, T, g, health, shelves }) {
                 {preview}
                 {on ? (
                   <View style={{ position: 'absolute', top: 6, right: 6, paddingVertical: 2, paddingHorizontal: 7, borderRadius: 999, backgroundColor: C.pri }}>
-                    <Text style={{ color: C.onPri, fontSize: 10, fontWeight: '700' }}>{t('INSTALLÉ')}</Text>
+                    <Text style={{ color: C.onPri, fontSize: 11, fontWeight: '700' }}>{t('INSTALLÉ')}</Text>
                   </View>
                 ) : null}
               </View>

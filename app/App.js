@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { C, setTheme, THEME_KEY } from './src/theme';
+import { C, DEFAULT_THEME, setTheme, THEME_KEY } from './src/theme';
 import PalettePicker, { PaletteDot } from './src/components/PalettePicker';
 import LangPicker from './src/components/LangPicker';
 import { getLang, LANGS, LANG_KEY, setLang, t } from './src/i18n';
@@ -55,14 +55,14 @@ function Main() {
   const [cd, setCd] = useState(T); // jour sélectionné
   const [add, setAdd] = useState(null); // type d'ajout ouvert avec le bouton +
   const [gym, setGym] = useState(false); // module Salle ouvert
-  // Palette choisie (Nuit, Graphite, Émeraude, Lavande, Rubis), mémorisée sur l'appareil.
+  // Design choisi (Prestige, Chrome, Cognac ou Noël), mémorisé sur l'appareil.
   const [theme, setThemeName] = useState(null);
   const [picker, setPicker] = useState(false);
   // Langue : celle choisie à la main, sinon celle du téléphone.
   const [lang, setLangState] = useState(null);
   const [langPicker, setLangPicker] = useState(false);
   useEffect(() => {
-    AsyncStorage.getItem(THEME_KEY).then((v) => applyTheme(v || 'nuit')).catch(() => applyTheme('nuit'));
+    AsyncStorage.getItem(THEME_KEY).then((v) => applyTheme(v || DEFAULT_THEME)).catch(() => applyTheme(DEFAULT_THEME));
     AsyncStorage.getItem(LANG_KEY).then((v) => applyLang(v || getLang())).catch(() => applyLang(getLang()));
   }, []);
   const applyLang = (l) => { setLang(l); setLangState(getLang()); };
@@ -70,6 +70,7 @@ function Main() {
     applyLang(l);
     AsyncStorage.setItem(LANG_KEY, l).catch(() => {});
   };
+  // L'app reste toujours sombre : c'est son identité (pas de mode clair).
   const applyTheme = (name) => { setTheme(name); restyle(); setThemeName(C.name); };
   const choosePalette = (name) => {
     applyTheme(name);
@@ -137,7 +138,7 @@ function Main() {
         <>
           <LinearGradient colors={C.bgTop} locations={[0, 0.45, 1]}
             style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 420 }} pointerEvents="none" />
-          <LinearGradient colors={['rgba(0,0,0,0)', C.bgBottom]}
+          <LinearGradient colors={[`rgba(${C.hiRgb},0)`, C.bgBottom]}
             style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 260 }} pointerEvents="none" />
         </>
       ) : null}
@@ -159,7 +160,7 @@ function Main() {
             <current.Icon size={24} color={C.acc} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={{ fontFamily: C.serif, color: C.tx, fontSize: C.metal ? (title.length > 9 ? 19 : title.length > 7 ? 23 : 28) : title.length > 9 ? 24 : title.length > 7 ? 27 : 32, fontWeight: C.titleW, letterSpacing: C.metal ? 1.2 : C.luxe ? 0.2 : -0.3 }}>{C.metal ? title.toUpperCase() : title}</Text>
+            <Text numberOfLines={1} accessibilityRole="header" style={{ fontFamily: C.serif, color: C.tx, fontSize: C.metal ? (title.length > 9 ? 19 : title.length > 7 ? 23 : 28) : title.length > 9 ? 24 : title.length > 7 ? 27 : 32, fontWeight: C.titleW, letterSpacing: C.metal ? 1.2 : C.luxe ? 0.2 : -0.3 }}>{C.metal ? title.toUpperCase() : title}</Text>
             {/* Designs de luxe : un petit filet (or ou chrome) sous le titre. */}
             {C.luxe ? <LinearGradient colors={C.metal ? [...C.metal, `rgba(${C.hiRgb},0)`] : [C.hi, `rgba(${C.hiRgb},0)`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 72, height: 1, marginTop: 4 }} /> : null}
           </View>
@@ -195,7 +196,7 @@ function Main() {
               flexDirection: 'row', gap: 4, padding: 6, borderRadius: 999,
               backgroundColor: C.bar, borderWidth: 1, borderColor: C.barLine,
               backdropFilter: 'blur(20px) saturate(160%)', WebkitBackdropFilter: 'blur(20px) saturate(160%)',
-              shadowColor: '#000', shadowOpacity: C.luxe ? 0.5 : 0.2, shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
+              shadowColor: '#000', shadowOpacity: C.dark ? 0.5 : 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
             }}
           >
             {TABS.map((tb) => {
@@ -208,12 +209,14 @@ function Main() {
                   accessibilityLabel={t(tb.label)}
                   accessibilityState={{ selected: on }}
                   style={{
-                    width: 50, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
+                    width: 76, minHeight: 50, paddingVertical: 5, borderRadius: 25, alignItems: 'center', justifyContent: 'center',
                     backgroundColor: on ? `rgba(${C.hiRgb},0.14)` : 'transparent',
                   }}
                 >
                   <tb.Icon size={21} color={on ? C.hi : C.tabOff} />
-                  <View style={{ width: 4, height: 4, borderRadius: 2, marginTop: 3, backgroundColor: on ? C.hi : 'transparent' }} />
+                  {/* Nom de l'onglet sous l'icône, comme sur iPhone. */}
+                  <Text numberOfLines={1} maxFontSizeMultiplier={1.4}
+                    style={{ marginTop: 2, fontSize: 11, fontWeight: on ? '700' : '500', color: on ? C.hi : C.tabOff }}>{t(tb.label)}</Text>
                 </Pressable>
               );
             })}

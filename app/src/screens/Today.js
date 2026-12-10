@@ -58,7 +58,7 @@ export default function Today({ S, update, T, wide, openAdd, openGym }) {
         {summary}
         <QuoteCard T={T} />
         <Card hero style={{ alignItems: 'center', paddingVertical: 24 }}>
-          <View style={{ marginBottom: 12 }}><TreeArt g={growthOf(S).g} pot={setupOf(S).pot} stand={setupOf(S).stand} leaf={setupOf(S).leaf} deco={setupOf(S).deco} size={130} dark={C.dark} /></View>
+          <View style={{ marginBottom: 12 }}><TreeArt g={growthOf(S).g} pot={setupOf(S).pot} stand={setupOf(S).stand} leaf={setupOf(S).leaf} deco={setupOf(S).deco} size={130} dark={C.dark} enso /></View>
           <Text style={{ fontFamily: C.serif, color: C.pri, fontSize: 30, fontWeight: '300', letterSpacing: 6 }}>{t('REPOS')}</Text>
           <Mu style={{ marginTop: 8, textAlign: 'center' }}>{t('Jour off : il ne compte pas dans tes séries.')}</Mu>
           <Btn label={t('Annuler le jour off')} onPress={() => update((s) => toggleOff(s, k))} style={{ marginTop: 20 }} />
@@ -68,13 +68,16 @@ export default function Today({ S, update, T, wide, openAdd, openGym }) {
   }
 
   const review = reviewWeek(S, T);
+  // Ordre : d'abord ce qu'on coche dans la journée (habitudes, tâches), puis ce qui se passe
+  // (événement en cours, examens), puis le suivi (salle, humeur, sommeil, score, défis),
+  // et la pensée du jour pour finir.
   const left = (
     <View style={{ gap: 14 }}>
-      <QuoteCard T={T} />
+      <DayHabits S={S} update={update} k={k} />
+      <TodoCard S={S} update={update} T={T} />
       <NowCard S={S} T={T} k={k} onAdd={() => openAdd('event')} />
       <ExamCountdown S={S} T={T} />
       {review ? <WeekReview S={S} update={update} T={T} mon={review} /> : null}
-      <DayHabits S={S} update={update} k={k} />
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
         <GymCard S={S} update={update} T={T} k={k} onOpen={openGym} />
         <MoodCard S={S} update={update} T={T} k={k} />
@@ -84,7 +87,7 @@ export default function Today({ S, update, T, wide, openAdd, openGym }) {
         <ScoreMini S={S} T={T} />
       </View>
       <ChallengesCard S={S} update={update} T={T} />
-      <TodoCard S={S} update={update} T={T} />
+      <QuoteCard T={T} />
     </View>
   );
   const right = (
