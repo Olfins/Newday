@@ -23,7 +23,7 @@ import Bonsai from './src/screens/Bonsai';
 import QuickAdd from './src/components/QuickAdd';
 import GymModule from './src/gym/GymModule';
 import { CoinRain } from './src/components/Coin';
-import Snow from './src/components/Snow';
+import Snow, { TabSnow } from './src/components/Snow';
 import { bank, earnedCoins, needsBank, takePastWhy, GAIN_LABEL } from './src/bonsai/coins';
 import { CalIcon, HomeIcon, PlusIcon, TreeIcon, WeekIcon } from './src/components/icons';
 
@@ -142,6 +142,8 @@ function Main() {
             style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 260 }} pointerEvents="none" />
         </>
       ) : null}
+      {/* « Noël » : les petits flocons lointains tombent derrière les cartes. */}
+      {C.snow ? <Snow layer="far" /> : null}
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -188,7 +190,9 @@ function Main() {
         <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openGym={() => setGym(true)} rem={rem} />
       </ScrollView>
 
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 16, alignItems: 'center' }} pointerEvents="box-none">
+      {/* « Noël » : les gros flocons et les cristaux tombent devant les cartes, mais derrière la barre d'onglets. */}
+      {C.snow ? <Snow layer="near" /> : null}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 16, alignItems: 'center', zIndex: 50 }} pointerEvents="box-none">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View
             accessibilityRole="tablist"
@@ -199,6 +203,8 @@ function Main() {
               shadowColor: '#000', shadowOpacity: C.dark ? 0.5 : 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
             }}
           >
+            {/* « Noël » : de la neige posée sur la barre. */}
+            {C.snow ? <TabSnow /> : null}
             {TABS.map((tb) => {
               const on = tb.id === tab;
               return (
@@ -224,8 +230,6 @@ function Main() {
         </View>
       </View>
 
-      {/* « Noël » : la neige tombe doucement sur toute l'app. */}
-      {C.snow ? <Snow /> : null}
       <GymModule visible={gym} onClose={() => setGym(false)} S={S} update={update} T={T} />
       {rain ? <CoinRain key={rain.id} amount={rain.n} label={rain.label} onDone={() => setRain(null)} /> : null}
       <LangPicker visible={langPicker} current={lang} onPick={chooseLang} onClose={() => setLangPicker(false)} />

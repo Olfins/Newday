@@ -16,8 +16,8 @@ export const Card = ({ children, style, hero, glow, glowOn = true }) => {
     <View style={[s.card, hero && s.hero, { overflow: 'hidden' }, style]}>
       <LinearGradient colors={C.sheen} locations={[0, 0.45, 1]}
         style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} pointerEvents="none" />
-      {/* « Noël » : un peu de neige posée sur le haut de la carte. */}
-      {C.snow ? <SnowCap /> : null}
+      {/* « Noël » : une congère posée sur le haut de la carte, différente sur chaque carte. */}
+      {C.snow ? <SnowCap hero={hero} /> : null}
       {/* Designs de luxe : un filet (or ou chrome) qui s'allume au centre du haut de la carte. */}
       {C.luxe ? (
         <LinearGradient colors={[`rgba(${C.hiRgb},0)`, `rgba(${C.hiRgb},${hero ? 0.9 : 0.55})`, `rgba(${C.hiRgb},0)`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
