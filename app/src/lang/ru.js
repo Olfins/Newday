@@ -680,4 +680,22 @@ export default {
   'Grande ville': 'Большой город',
   'Fenêtre : {x}. Touche pour voir une petite animation.': 'Окно: {x}. Нажми, чтобы увидеть анимацию.',
   '{n} événements': ['{n} событие', '{n} события', '{n} событий'],
+
+  // Напоминания о задачах (колокольчик)
+  'Tâche à faire': 'Задача',
+  'Rappel pour {x}': 'Напоминание: {x}',
+  'Premier rappel': 'Первое напоминание',
+  'Dans 30 min': 'Через 30 мин',
+  'Dans 1 h': 'Через 1 ч',
+  'Dans 3 h': 'Через 3 ч',
+  'Demain 9 h': 'Завтра в 9:00',
+  'Répéter jusqu’à ce que ce soit fait': 'Повторять, пока не сделано',
+  'Une fois': 'Один раз',
+  'Toutes les heures': 'Каждый час',
+  'Toutes les 2 h': 'Каждые 2 ч',
+  'Toutes les 4 h': 'Каждые 4 ч',
+  'Rappel passé': 'Напоминание прошло',
+  'Prochain rappel : {d}{h}': 'Следующее напоминание: {d}{h}',
+  'Retirer le rappel': 'Убрать напоминание',
+  'Les répétitions se taisent entre 22 h et 8 h.': 'С 22:00 до 8:00 повторы не беспокоят.',
 };

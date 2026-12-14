@@ -680,4 +680,22 @@ export default {
   'Grande ville': 'Big city',
   'Fenêtre : {x}. Touche pour voir une petite animation.': 'Window: {x}. Tap to see a little animation.',
   '{n} événements': ['{n} event', '{n} events'],
+
+  // Task reminders (bell)
+  'Tâche à faire': 'Task to do',
+  'Rappel pour {x}': 'Reminder for {x}',
+  'Premier rappel': 'First reminder',
+  'Dans 30 min': 'In 30 min',
+  'Dans 1 h': 'In 1 h',
+  'Dans 3 h': 'In 3 h',
+  'Demain 9 h': 'Tomorrow 9 am',
+  'Répéter jusqu’à ce que ce soit fait': 'Repeat until it’s done',
+  'Une fois': 'Once',
+  'Toutes les heures': 'Every hour',
+  'Toutes les 2 h': 'Every 2 h',
+  'Toutes les 4 h': 'Every 4 h',
+  'Rappel passé': 'Reminder passed',
+  'Prochain rappel : {d}{h}': 'Next reminder: {d}{h}',
+  'Retirer le rappel': 'Remove reminder',
+  'Les répétitions se taisent entre 22 h et 8 h.': 'Repeats stay quiet between 10 pm and 8 am.',
 };

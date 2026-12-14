@@ -55,7 +55,14 @@ export const TreeIcon = ({ size = 22, color = C.tx }) => (
     <Path d="M6.5 17h11l-1.2 3.5H7.7z" />
   </Svg>
 );
-export const PlusIcon = ({ size = 22, color = C.tx }) => (
+// Clochette des rappels de tâches : pleine quand un rappel est programmé.
+export const BellIcon = ({ size = 18, color = C.tx, filled }) => (
+  <Svg {...base(size, color)}>
+    <Path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" fill={filled ? color : 'none'} />
+    <Path d="M10 20.5a2 2 0 0 0 4 0" />
+  </Svg>
+);
+export const PlusIcon =({ size = 22, color = C.tx }) => (
   <Svg {...base(size, color)}><Line x1="12" y1="5" x2="12" y2="19" /><Line x1="5" y1="12" x2="19" y2="12" /></Svg>
 );
 // Flèche vers le bas (pour ouvrir/fermer un bloc).

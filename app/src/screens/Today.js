@@ -22,7 +22,7 @@ async function readPicked(asset) {
   return r.text();
 }
 
-export default function Today({ S, update, T, wide, openAdd, openGym }) {
+export default function Today({ S, update, T, wide, openAdd, openGym, rem }) {
   const [msg, setMsg] = useState('');
   const k = T;
   const tl = visibleTodos(S, T);
@@ -74,7 +74,7 @@ export default function Today({ S, update, T, wide, openAdd, openGym }) {
   const left = (
     <View style={{ gap: 14 }}>
       <DayHabits S={S} update={update} k={k} />
-      <TodoCard S={S} update={update} T={T} />
+      <TodoCard S={S} update={update} T={T} rem={rem} />
       <NowCard S={S} T={T} k={k} onAdd={() => openAdd('event')} />
       <ExamCountdown S={S} T={T} />
       {review ? <WeekReview S={S} update={update} T={T} mon={review} /> : null}

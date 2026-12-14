@@ -10,7 +10,7 @@ import { has, visibleTodos } from '../stats';
 import { gymCheckIn, gymCheckOut, gymDone, gymReset, removeEvent, setMood, toggleHabit } from '../store';
 import { AddRow, Btn, Card, DeleteBtn, H, Icon, Mu, Row, TypeMark } from './ui';
 import { MoodPicker } from './bits';
-import { CheckIcon, DumbbellIcon, MoodIcon, MOOD_LABELS } from './icons';
+import { BellIcon, CheckIcon, DumbbellIcon, MoodIcon, MOOD_LABELS } from './icons';
 import HabitName from './HabitName';
 
 // ---------- Sélecteur de jour (grands chiffres) ----------
@@ -228,8 +228,79 @@ export function MoodCard({ S, update, T, k, style }) {
 }
 
 // ---------- Tâches ----------
-export function TodoCard({ S, update, T }) {
+// Clochette : premier rappel, puis répétition tant que la tâche n'est pas cochée.
+const R_START = [
+  { label: 'Dans 30 min', at: () => Date.now() + 30 * 60000 },
+  { label: 'Dans 1 h', at: () => Date.now() + 60 * 60000 },
+  { label: 'Dans 3 h', at: () => Date.now() + 180 * 60000 },
+  { label: 'Demain 9 h', at: () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d.getTime(); } },
+];
+const R_EVERY = [
+  { label: 'Une fois', ev: 0 },
+  { label: 'Toutes les heures', ev: 60 },
+  { label: 'Toutes les 2 h', ev: 120 },
+  { label: 'Toutes les 4 h', ev: 240 },
+];
+const pad2 = (n) => String(n).padStart(2, '0');
+function nextLabel(r) {
+  const now = Date.now();
+  let w = r.at;
+  if (w <= now && r.ev) w += Math.ceil((now - w) / (r.ev * 60000)) * r.ev * 60000;
+  if (w <= now) return t('Rappel passé');
+  const d = new Date(w);
+  const day = new Date(now).toDateString() === d.toDateString() ? '' : t('demain') + ' ';
+  return t('Prochain rappel : {d}{h}', { d: day, h: pad2(d.getHours()) + ':' + pad2(d.getMinutes()) });
+}
+
+function Chip({ label, sel, onPress }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!sel }}
+      style={{ paddingVertical: 6, paddingHorizontal: 11, borderRadius: 999, backgroundColor: sel ? C.lav2 : C.field, borderWidth: 1, borderColor: sel ? C.accLine : 'transparent' }}>
+      <Text style={{ color: sel ? C.acc : C.tx, fontWeight: '700', fontSize: 12 }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function ReminderPanel({ tk, i, update, rem, onClose }) {
+  const [msg, setMsg] = useState('');
+  const r = tk.r;
+  const ensure = async () => {
+    if (!rem || (rem.cfg && rem.cfg.on && rem.perm === 'granted')) return;
+    const p = await rem.enable(true);
+    if (p === 'denied') setMsg(t('Les notifications sont bloquées. Autorise-les pour Newday dans les réglages du téléphone (ou du navigateur).'));
+    else if (p === 'unsupported') setMsg(t('Cet appareil ne propose pas les notifications.'));
+  };
+  const setR = (o) => { update((s) => { s.t[i].r = { ev: 120, ...(s.t[i].r || {}), ...o }; }); ensure(); };
+  return (
+    <View style={{ marginLeft: 13, marginBottom: 8, padding: 10, borderRadius: 12, backgroundColor: C.card2, borderWidth: 1, borderColor: C.line }}>
+      <Mu style={{ fontSize: 12, marginBottom: 6 }}>{t('Premier rappel')}</Mu>
+      <Row style={{ gap: 6, flexWrap: 'wrap' }}>
+        {R_START.map((o) => <Chip key={o.label} label={t(o.label)} onPress={() => setR({ at: o.at() })} />)}
+      </Row>
+      <Mu style={{ fontSize: 12, marginTop: 10, marginBottom: 6 }}>{t('Répéter jusqu’à ce que ce soit fait')}</Mu>
+      <Row style={{ gap: 6, flexWrap: 'wrap' }}>
+        {R_EVERY.map((o) => (
+          <Chip key={o.ev} label={t(o.label)} sel={r ? (r.ev || 0) === o.ev : o.ev === 120}
+            onPress={() => setR({ ev: o.ev, at: r && r.at ? r.at : Date.now() + 60 * 60000 })} />
+        ))}
+      </Row>
+      {r ? (
+        <Row style={{ marginTop: 10, justifyContent: 'space-between' }}>
+          <Text style={{ color: C.acc, fontSize: 12, fontWeight: '600' }}>{nextLabel(r)}</Text>
+          <Pressable onPress={() => { update((s) => { delete s.t[i].r; }); onClose(); }} accessibilityRole="button">
+            <Text style={{ color: C.red, fontSize: 12, fontWeight: '600' }}>{t('Retirer le rappel')}</Text>
+          </Pressable>
+        </Row>
+      ) : null}
+      {r && (r.ev || 0) > 0 ? <Mu style={{ fontSize: 11, marginTop: 4 }}>{t('Les répétitions se taisent entre 22 h et 8 h.')}</Mu> : null}
+      {msg ? <Text style={{ color: C.red, fontSize: 12, marginTop: 8 }}>{msg}</Text> : null}
+    </View>
+  );
+}
+
+export function TodoCard({ S, update, T, rem }) {
   const [v, setV] = useState('');
+  const [bell, setBell] = useState(null);
   const tl = visibleTodos(S, T);
   const open = tl.filter((o) => !o.t.x).length;
   const add = () => {
@@ -247,9 +318,17 @@ export function TodoCard({ S, update, T }) {
         </View>
       </Row>
       {tl.map(({ t: tk, i }) => (
-        <Row key={i} style={{ paddingVertical: 8, gap: 10 }}>
+        <React.Fragment key={i}>
+        <Row style={{ paddingVertical: 8, gap: 10 }}>
           <View style={{ width: 3, height: 16, borderRadius: 2, backgroundColor: tk.x ? C.line : C.todo ? C.todo[i % C.todo.length] : C.pri }} />
           <Text style={{ flex: 1, color: tk.x ? C.mu : C.tx, textDecorationLine: tk.x ? 'line-through' : 'none' }}>{tk.t}</Text>
+          {!tk.x ? (
+            <Pressable onPress={() => setBell((b) => (b === i ? null : i))} hitSlop={6} accessibilityRole="button"
+              accessibilityLabel={t('Rappel pour {x}', { x: tk.t })}
+              style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
+              <BellIcon size={17} color={tk.r ? C.acc : C.mu} filled={!!tk.r} />
+            </Pressable>
+          ) : null}
           <Icon label="✕" a11y={t('Supprimer {x}', { x: tk.t })} onPress={() => update((s) => s.t.splice(i, 1))} style={{ width: 24, height: 24 }} />
           <Pressable
             onPress={() => update((s) => { s.t[i].x = !s.t[i].x; s.t[i].d = T; })}
@@ -265,6 +344,8 @@ export function TodoCard({ S, update, T }) {
             {tk.x ? <CheckIcon size={14} color={C.onPri} width={3} /> : null}
           </Pressable>
         </Row>
+        {bell === i && !tk.x ? <ReminderPanel tk={tk} i={i} update={update} rem={rem} onClose={() => setBell(null)} /> : null}
+        </React.Fragment>
       ))}
       {!tl.length ? <Mu style={{ marginTop: 8 }}>{t('Rien à faire pour l’instant.')}</Mu> : null}
       <AddRow value={v} onChangeText={setV} onAdd={add} placeholder={t('Ajouter une tâche')} />

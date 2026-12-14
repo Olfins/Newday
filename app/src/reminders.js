@@ -28,6 +28,9 @@ export const DEFAULTS = {
 const HABIT_DAYS = 7; // on programme les rappels d'habitudes pour la semaine qui vient
 const EXAM_HORIZON = 60; // et ceux des examens pour les deux mois qui viennent
 const MAX = 60; // un iPhone garde au plus 64 rappels programmés
+const TASK_HORIZON = 2 * 24 * 3600000; // rappels de tâches : les 48 heures qui viennent
+const TASK_MAX = 12; // au plus 12 rappels programmés par tâche
+const QUIET = [8, 22]; // les répétitions se taisent la nuit
 
 const at = (k, hm) => new Date(k + 'T' + (hm || '09:00') + ':00').getTime();
 const names = (hs) => {
@@ -80,6 +83,24 @@ export function plan(S, cfg, now = Date.now()) {
       });
     });
   }
+
+  // Tâches avec une clochette : premier rappel à r.at, puis toutes les r.ev minutes
+  // tant que la tâche n'est pas cochée (les répétitions seulement entre 8 h et 22 h).
+  (S.t || []).forEach((tk, i) => {
+    const r = tk.r;
+    if (!r || !r.at || tk.x) return;
+    const step = (r.ev || 0) * 60000;
+    let when = r.at;
+    if (when <= now && step) when += Math.ceil((now - when) / step) * step;
+    for (let n = 0; n < TASK_MAX && when < now + TASK_HORIZON; when += step) {
+      const h = new Date(when).getHours();
+      if (when > now && (when === r.at || (h >= QUIET[0] && h < QUIET[1]))) {
+        out.push({ id: 'tk-' + i + '-' + when, at: when, title: t('Tâche à faire'), body: tk.t });
+        n++;
+      }
+      if (!step) break;
+    }
+  });
 
   const p = S.pomo;
   if (cfg.pomo && p && (p.ph === 'work' || p.ph === 'break') && !p.paused && p.end > now) {
