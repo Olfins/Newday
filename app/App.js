@@ -1,7 +1,7 @@
 // Point d'entrée de l'app : charge les données, affiche l'en-tête, l'écran choisi
 // et la barre d'onglets flottante (4 onglets).
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { getLang, LANG_KEY, setLang, t } from './src/i18n';
 import { Metal, restyle } from './src/components/ui';
 import { today } from './src/dates';
 import { useStore } from './src/store';
+import { DEMO_TODAY, useDemoStore } from './src/demoYear';
 import { useSync } from './src/sync';
 import { Conflict } from './src/components/SyncCard';
 import { useReminders } from './src/reminders';
@@ -38,6 +39,9 @@ const TABS = [
   { id: 'tree', label: 'Bonsaï', screen: Bonsai, Icon: TreeIcon },
 ];
 
+// En développement sur le web, http://localhost:8081/?annee ouvre une année d'exemple (src/demoYear.js).
+const DEMO = typeof __DEV__ !== 'undefined' && __DEV__ && Platform.OS === 'web' && typeof location !== 'undefined' && /[?&]annee\b/.test(location.search);
+
 export default function App() {
   return (
     <SafeAreaProvider>
@@ -47,13 +51,15 @@ export default function App() {
 }
 
 function Main() {
-  const { S, update, replace } = useStore();
-  const sync = useSync(S, replace); // synchro entre appareils (Gist GitHub), si elle est activée
+  const real = useStore();
+  const demo = useDemoStore(DEMO);
+  const { S, update, replace } = DEMO ? demo : real;
+  const sync = useSync(DEMO ? null : S, replace); // synchro entre appareils (Gist GitHub), si elle est activée
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const wide = width >= 860; // tablette ou ordinateur : deux colonnes
   const [tab, setTab] = useState('day');
-  const T = today();
+  const T = DEMO ? DEMO_TODAY : today();
   const [cd, setCd] = useState(T); // jour sélectionné
   const [add, setAdd] = useState(null); // type d'ajout ouvert avec le bouton +
   const [gym, setGym] = useState(false); // module Salle ouvert

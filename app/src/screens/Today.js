@@ -12,6 +12,7 @@ import { setupOf } from '../bonsai/items';
 import { t } from '../i18n';
 import { ChallengesCard, QuoteCard, ScoreMini, SleepCard } from '../components/discipline';
 import WeekRecap, { RecapInvite } from '../components/WeekRecap';
+import YearRecap, { invitedYear, YearInvite } from '../components/YearRecap';
 import { reviewWeek } from '../score';
 import BackupBanner from '../components/BackupBanner';
 import { dayOrder, rows } from '../layout';
@@ -19,6 +20,7 @@ import { DayHabits, ExamCountdown, GymCard, MoodCard, NowCard, Schedule, TodoCar
 
 export default function Today({ S, update, T, wide, openAdd, openGym, openSettings, rem, sync }) {
   const [recap, setRecap] = useState(null); // lundi de la semaine dont le bilan est ouvert
+  const [yearOpen, setYearOpen] = useState(false); // récap de l'année ouvert
   const k = T;
   const tl = visibleTodos(S, T);
   const habitsDone = S.h.filter((h) => has(S, k, h.id)).length;
@@ -76,7 +78,14 @@ export default function Today({ S, update, T, wide, openAdd, openGym, openSettin
   // Sur grand écran, le programme reste dans la colonne de droite.
   const sched = wide ? shown.filter((c) => c.id === 'schedule') : [];
   const main = wide ? shown.filter((c) => c.id !== 'schedule') : shown;
-  const left = <View style={{ gap: 14 }}>{draw(main)}</View>;
+  // Autour du Nouvel An (26 décembre – 15 janvier) : le récap de l'année, en haut de l'écran.
+  const year = invitedYear(S, T);
+  const left = (
+    <View style={{ gap: 14 }}>
+      {year ? <YearInvite S={S} update={update} T={T} year={year} onOpen={() => setYearOpen(true)} /> : null}
+      {draw(main)}
+    </View>
+  );
   const right = (
     <View style={{ gap: 10 }}>
       {draw(sched)}
@@ -102,6 +111,7 @@ export default function Today({ S, update, T, wide, openAdd, openGym, openSettin
         </>
       )}
       <WeekRecap visible={!!recap} mon={recap} onClose={() => setRecap(null)} S={S} T={T} />
+      <YearRecap visible={yearOpen && !!year} year={year} onClose={() => setYearOpen(false)} S={S} T={T} />
     </>
   );
 }

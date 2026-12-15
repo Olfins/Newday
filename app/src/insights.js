@@ -21,10 +21,10 @@ function link(id, unit, yes, no) {
   return { id, unit, a, b, gap, dir: a > b ? 1 : -1 };
 }
 
-// end : dernier jour pris en compte ; opts : { gym(S, k) }.
-export function insights(S, end, { gym }) {
+// end : dernier jour pris en compte ; opts : { gym(S, k), window (en jours, 28 par défaut) }.
+export function insights(S, end, { gym, window = WINDOW }) {
   const days = [];
-  for (let i = 0; i < WINDOW; i++) { const k = plusDays(end, -i); if (!S.off[k]) days.push(k); }
+  for (let i = 0; i < window; i++) { const k = plusDays(end, -i); if (!S.off[k]) days.push(k); }
   const sl = S.sl || {}, m = S.m || {};
   const ids = new Set(S.h.map((h) => h.id));
   const pc = (k) => (S.d[k] || []).filter((id) => ids.has(id)).length / S.h.length;
