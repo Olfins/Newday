@@ -43,6 +43,7 @@ npx expo start --web
 - `src/components/Rings.js` : les anneaux de statistiques et les diapositives de l'onglet Calendrier.
 - `src/i18n.js` : les langues (français, russe, anglais). L'app suit la langue du téléphone, et le bouton FR / RU / EN à côté de la pastille des couleurs permet d'en changer. Les textes restent écrits en français dans le code, entourés de `t('…')` ; leurs traductions sont dans `src/lang/ru.js` et `src/lang/en.js` (clé = le texte français). Un texte sans traduction s'affiche en français.
 - `src/reminders.js` : les rappels (habitudes pas encore cochées, examens qui approchent, fin du pomodoro, tâches avec une clochette) et leurs réglages, gardés sur l'appareil (clé `newday.notif`). La carte de réglages est `src/components/RemindersCard.js`, en bas de l'onglet Calendrier. Sur iPhone et Android, `src/notify.native.js` programme de vraies notifications (expo-notifications) qui arrivent même app fermée. Sur le site, `src/notify.web.js` les envoie tant que la page reste ouverte : le web ne sait pas programmer une notification à l'avance sans serveur. Sur iPhone, le site doit être ajouté à l'écran d'accueil pour avoir les notifications.
+- `src/components/Settings.js` : la page Réglages (roue dentée en haut à droite) : design et langue, agenda (`AgendaCard.js`), rappels (`RemindersCard.js`), synchronisation (`SyncCard.js`) et sauvegarde (`BackupCard.js`).
 - `src/backup.js` : la sauvegarde (fichier ou menu Partager, date de la dernière sauvegarde) et la demande de stockage persistant au navigateur. `src/nudge.js` décide quand l'écran Jour affiche le rappel de sauvegarde (`src/components/BackupBanner.js`) : sans synchro, après 14 jours sans sauvegarde, « Plus tard » le cache 7 jours. Sur iPhone dans Safari, le même endroit conseille d'ajouter Newday à l'écran d'accueil.
 - Tests : `npm test` (règles pures, dans `scripts/*.test.mjs`).
 - `src/gym/` : le module Salle (programmes dans `programs.js`, séance en cours dans `GymModule.js`, silhouette des muscles dans `Figure.js`).
@@ -50,11 +51,11 @@ npx expo start --web
 ## Reprendre tes données de l'ancienne version
 
 Dans l'ancienne app : onglet **Progrès**, carte **Sauvegarde**, bouton **Générer**.
-Colle le texte obtenu dans la carte **Sauvegarde** de la nouvelle app (onglet **Calendrier**, tout en bas), puis **Restaurer**.
+Colle le texte obtenu dans la carte **Sauvegarde** de la nouvelle app (roue dentée ⚙ en haut à droite, page **Réglages**), puis **Restaurer**.
 
 ## Synchroniser téléphone et ordinateur
 
-Onglet **Calendrier**, tout en bas, carte **Synchronisation**. C'est gratuit et passe par ton compte GitHub :
+Roue dentée ⚙ en haut à droite, page **Réglages**, carte **Synchronisation**. C'est gratuit et passe par ton compte GitHub :
 
 1. Bouton **Comment faire ?**, puis **Créer une clé sur GitHub**. Choisis « No expiration », laisse seulement la case `gist`, puis **Generate token**.
 2. Colle la clé (`ghp_…`) dans la carte et touche **Activer la synchro**. L'app crée un Gist secret `newday.json` avec tes données.

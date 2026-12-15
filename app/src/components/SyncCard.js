@@ -1,4 +1,4 @@
-// Carte « Synchronisation » (onglet Calendrier, en bas) et bandeau de choix en cas de conflit.
+// Carte « Synchronisation » (page Réglages) et bandeau de choix en cas de conflit.
 import React, { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { C } from '../theme';

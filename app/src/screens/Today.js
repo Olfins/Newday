@@ -1,51 +1,26 @@
 // Écran "Jour" : la journée d'aujourd'hui avec ses habitudes, la salle, l'humeur, les tâches et le programme.
 // Les autres jours se corrigent dans Semaine ou Calendrier.
-import React, { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
-import * as DocumentPicker from 'expo-document-picker';
+import React from 'react';
+import { Text, View } from 'react-native';
 import { C } from '../theme';
 import { has, visibleTodos } from '../stats';
 import { toggleOff } from '../store';
-import { parseICS, mergeICS } from '../ics';
 import { Btn, Card, Mu, Row } from '../components/ui';
 import { TreeArt } from '../bonsai/Bonsai';
 import { growthOf } from '../bonsai/growth';
 import { setupOf } from '../bonsai/items';
-import { t, tn } from '../i18n';
+import { t } from '../i18n';
 import { ChallengesCard, QuoteCard, ScoreMini, SleepCard, WeekReview } from '../components/discipline';
 import { reviewWeek } from '../score';
 import BackupBanner from '../components/BackupBanner';
 import { DayHabits, ExamCountdown, GymCard, MoodCard, NowCard, Schedule, TodoCard } from '../components/today';
 
-async function readPicked(asset) {
-  if (asset.file && asset.file.text) return asset.file.text();
-  const r = await fetch(asset.uri);
-  return r.text();
-}
-
 export default function Today({ S, update, T, wide, openAdd, openGym, rem, sync }) {
-  const [msg, setMsg] = useState('');
   const k = T;
   const tl = visibleTodos(S, T);
   const habitsDone = S.h.filter((h) => has(S, k, h.id)).length;
   const todosDone = tl.filter((o) => o.t.x).length;
   const total = S.h.length + tl.length;
-
-  const importICS = async () => {
-    try {
-      const res = await DocumentPicker.getDocumentAsync({
-        type: Platform.OS === 'web' ? '.ics,text/calendar' : ['text/calendar', '*/*'],
-        copyToCacheDirectory: true,
-      });
-      if (res.canceled || !res.assets || !res.assets[0]) return;
-      const found = parseICS(await readPicked(res.assets[0]));
-      const n = Object.values(found).reduce((a, v) => a + v.length, 0);
-      update((s) => mergeICS(s, T, found));
-      setMsg(tn(n, 'Agenda importé : {n} événement sur 14 jours.', 'Agenda importé : {n} événements sur 14 jours.'));
-    } catch (e) {
-      setMsg(t('Fichier .ics illisible.'));
-    }
-  };
 
   const summary = (
     <Row style={{ gap: 10 }}>
@@ -100,10 +75,8 @@ export default function Today({ S, update, T, wide, openAdd, openGym, rem, sync 
         <View style={{ padding: 2 }}><Schedule S={S} update={update} T={T} k={k} onAdd={() => openAdd('event')} /></View>
       )}
       <Row style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
-        <Btn label={t('Importer un agenda (.ics)')} ghost onPress={importICS} textStyle={{ fontSize: 13 }} />
         <Btn label={t('Jour off')} ghost onPress={() => update((s) => toggleOff(s, k))} textStyle={{ fontSize: 13 }} />
       </Row>
-      {msg ? <Mu style={{ textAlign: 'center' }}>{msg}</Mu> : null}
     </View>
   );
 

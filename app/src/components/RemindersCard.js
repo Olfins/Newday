@@ -1,4 +1,4 @@
-// La carte « Rappels » (onglet Calendrier, en bas) : choisir quels rappels recevoir et à quelle heure.
+// La carte « Rappels » (page Réglages) : choisir quels rappels recevoir et à quelle heure.
 import React, { useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { C } from '../theme';

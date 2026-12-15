@@ -704,6 +704,16 @@ export default {
   'Ta dernière sauvegarde date de {n} jours.': ['Your last backup was {n} day ago.', 'Your last backup was {n} days ago.'],
   'Garde une copie pour ne rien perdre si le navigateur efface ses données. Avec la synchro, plus besoin d’y penser.': 'Keep a copy so you lose nothing if the browser clears its data. With sync on, you don’t need to think about it.',
   'Plus tard': 'Later',
-  'Impossible de créer le fichier. Utilise la carte Sauvegarde, en bas de l’onglet Calendrier.': 'Couldn’t create the file. Use the Backup card at the bottom of the Calendar tab.',
+  'Impossible de créer le fichier. Utilise la carte Sauvegarde, dans Réglages (roue dentée en haut).': 'Couldn’t create the file. Use the Backup card in Settings (gear at the top).',
   'Ajoute Newday à l’écran d’accueil pour que Safari n’efface pas tes données : Partager, puis « Sur l’écran d’accueil ».': 'Add Newday to your Home Screen so Safari doesn’t erase your data: Share, then “Add to Home Screen”.',
+
+  // Settings page
+  'Réglages': 'Settings',
+  'OK': 'Done',
+  'Apparence': 'Appearance',
+  'Design': 'Design',
+  'Organisation': 'Planning',
+  'Tes données': 'Your data',
+  'Agenda': 'Calendar',
+  'Importe les 14 prochains jours d’un agenda exporté au format .ics (Google, Outlook, iCloud).': 'Import the next 14 days of a calendar exported as an .ics file (Google, Outlook, iCloud).',
 };

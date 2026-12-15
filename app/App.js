@@ -7,9 +7,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { C, DEFAULT_THEME, setTheme, THEME_KEY } from './src/theme';
-import PalettePicker, { PaletteDot } from './src/components/PalettePicker';
-import LangPicker from './src/components/LangPicker';
-import { getLang, LANGS, LANG_KEY, setLang, t } from './src/i18n';
+import Settings from './src/components/Settings';
+import { getLang, LANG_KEY, setLang, t } from './src/i18n';
 import { Metal, restyle } from './src/components/ui';
 import { today } from './src/dates';
 import { useStore } from './src/store';
@@ -26,7 +25,7 @@ import GymModule from './src/gym/GymModule';
 import { CoinRain } from './src/components/Coin';
 import Snow, { TabSnow } from './src/components/Snow';
 import { bank, earnedCoins, needsBank, takePastWhy, GAIN_LABEL } from './src/bonsai/coins';
-import { CalIcon, HomeIcon, PlusIcon, TreeIcon, WeekIcon } from './src/components/icons';
+import { CalIcon, GearIcon, HomeIcon, PlusIcon, TreeIcon, WeekIcon } from './src/components/icons';
 
 // Quatre onglets : Jour (aujourd'hui), Semaine, Calendrier (avec les progrès), Bonsaï.
 // Les noms sont traduits à l'affichage avec t.
@@ -58,10 +57,9 @@ function Main() {
   const [gym, setGym] = useState(false); // module Salle ouvert
   // Design choisi (Prestige, Chrome, Cognac ou Noël), mémorisé sur l'appareil.
   const [theme, setThemeName] = useState(null);
-  const [picker, setPicker] = useState(false);
+  const [settings, setSettings] = useState(false); // page Réglages ouverte
   // Langue : celle choisie à la main, sinon celle du téléphone.
   const [lang, setLangState] = useState(null);
-  const [langPicker, setLangPicker] = useState(false);
   useEffect(() => {
     askPersist(); // le navigateur garde les données de Newday même quand la place manque
     AsyncStorage.getItem(THEME_KEY).then((v) => applyTheme(v || DEFAULT_THEME)).catch(() => applyTheme(DEFAULT_THEME));
@@ -168,17 +166,11 @@ function Main() {
             {/* Designs de luxe : un petit filet (or ou chrome) sous le titre. */}
             {C.luxe ? <LinearGradient colors={C.metal ? [...C.metal, `rgba(${C.hiRgb},0)`] : [C.hi, `rgba(${C.hiRgb},0)`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 72, height: 1, marginTop: 4 }} /> : null}
           </View>
-          {/* Choisir la langue, à côté des couleurs. */}
-          <Pressable onPress={() => setLangPicker(true)} accessibilityRole="button" hitSlop={6}
-            accessibilityLabel={t('Choisir la langue')}
-            style={({ pressed }) => ({ height: 40, minWidth: 40, paddingHorizontal: 8, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card, borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.7 : 1 })}>
-            <Text style={{ color: C.tx, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 }}>{(LANGS.find((x) => x.id === lang) || LANGS[0]).short}</Text>
-          </Pressable>
-          {/* Choisir sa palette de couleurs. */}
-          <Pressable onPress={() => setPicker(true)} accessibilityRole="button" hitSlop={6}
-            accessibilityLabel={t('Choisir les couleurs')}
+          {/* Réglages : design, langue, agenda, rappels, synchro, sauvegarde. */}
+          <Pressable onPress={() => setSettings(true)} accessibilityRole="button" hitSlop={6}
+            accessibilityLabel={t('Réglages')}
             style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card, borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.7 : 1 })}>
-            <PaletteDot name={C.name} size={20} />
+            <GearIcon size={20} color={C.tx} />
           </Pressable>
           {/* Ajouter (tâche, événement, examen, habitude) : en haut, pas dans le menu. */}
           <Pressable onPress={() => setAdd(addKind)} accessibilityRole="button" accessibilityLabel={t('Ajouter')} hitSlop={6}
@@ -234,8 +226,8 @@ function Main() {
 
       <GymModule visible={gym} onClose={() => setGym(false)} S={S} update={update} T={T} />
       {rain ? <CoinRain key={rain.id} amount={rain.n} label={rain.label} onDone={() => setRain(null)} /> : null}
-      <LangPicker visible={langPicker} current={lang} onPick={chooseLang} onClose={() => setLangPicker(false)} />
-      <PalettePicker visible={picker} current={C.name} onPick={choosePalette} onClose={() => setPicker(false)} />
+      <Settings visible={settings} onClose={() => setSettings(false)} S={S} update={update} replace={replace} T={T} sync={sync} rem={rem}
+        theme={C.name} lang={lang} onPalette={choosePalette} onLang={chooseLang} />
       <QuickAdd visible={!!add} initial={add || 'todo'} onClose={() => setAdd(null)} update={update} k={addDay} T={T} />
     </View>
   );

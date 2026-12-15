@@ -1,21 +1,17 @@
-// Écran "Progrès" : diapositives en anneaux, séries, régularité, humeur et sauvegarde.
-import React, { useEffect, useState } from 'react';
-import { View, Text, Platform } from 'react-native';
+// Écran "Progrès" : diapositives en anneaux, séries, régularité et humeur.
+import React from 'react';
+import { View, Text } from 'react-native';
 import Svg, { Line, Path, Circle, Text as SvgText } from 'react-native-svg';
-import * as Clipboard from 'expo-clipboard';
-import * as DocumentPicker from 'expo-document-picker';
 import { C, accA } from '../theme';
 import { addDays, mondayOf, toDate } from '../dates';
 import { best, habitRate, has, moodLinks, nh, pc, rate, streak, weekBest, weekStreak } from '../stats';
-import { gymDone, gymHabitId, parseBackup } from '../store';
+import { gymDone, gymHabitId } from '../store';
 import { RingTile, Rings, Slide } from '../components/Rings';
-import { Bar, Btn, Card, Field, Grid, H, Mu, Row } from '../components/ui';
+import { Bar, Card, Grid, H, Mu, Row } from '../components/ui';
 import { History } from '../gym/GymModule';
-import SyncCard from '../components/SyncCard';
-import { getLast, markSaved, saveFile } from '../backup';
 import { dec, locale, t, tn } from '../i18n';
 
-export default function Progress({ S, T, replace, sync, wide }) {
+export default function Progress({ S, T, wide }) {
   return (
     <>
       <Overview S={S} T={T} wide={wide} />
@@ -29,8 +25,6 @@ export default function Progress({ S, T, replace, sync, wide }) {
         <Heat S={S} T={T} />
         <Mood S={S} T={T} />
         <Links S={S} />
-        <Backup S={S} replace={replace} />
-        <SyncCard sync={sync} />
       </Grid>
     </>
   );
@@ -241,116 +235,5 @@ function Links({ S }) {
         <Mu>{t('Il faut au moins 3 jours avec et 3 jours sans chaque habitude, avec une humeur enregistrée.')}</Mu>
       )}
     </Card>
-  );
-}
-
-// Lit un fichier choisi avec le sélecteur (web ou téléphone).
-async function readPicked(asset) {
-  if (asset.file && asset.file.text) return asset.file.text();
-  const r = await fetch(asset.uri);
-  return r.text();
-}
-
-// « Dernière sauvegarde : il y a 3 jours », pour penser à en refaire une.
-function lastLine(ms) {
-  if (!ms) return t('Pas encore de sauvegarde depuis cet appareil.');
-  const days = Math.floor((Date.now() - ms) / 86400000);
-  if (days < 1) return t('Dernière sauvegarde : aujourd’hui.');
-  return tn(days, 'Dernière sauvegarde : il y a {n} jour.', 'Dernière sauvegarde : il y a {n} jours.') + (days >= 30 ? ' ' + t('Pense à en refaire une.') : '');
-}
-
-function Backup({ S, replace }) {
-  const [txt, setTxt] = useState('');
-  const [msg, setMsg] = useState('');
-  const [paste, setPaste] = useState(false);
-  const [pending, setPending] = useState(null); // sauvegarde lue, en attente de confirmation
-  const [last, setLast] = useState(null); // date de la dernière sauvegarde faite sur cet appareil
-  const web = Platform.OS === 'web';
-  useEffect(() => { getLast().then(setLast); }, []);
-  const saved = () => { markSaved().then(setLast); };
-
-  const ask = (raw) => {
-    try { setPending(parseBackup(raw)); setMsg(''); }
-    catch (e) { setPending(null); setMsg(t('Ce n’est pas une sauvegarde Newday valide.')); }
-  };
-  const saveIt = async () => {
-    const j = JSON.stringify(S);
-    if (!web) { setPaste(true); setTxt(j); try { await Clipboard.setStringAsync(j); setMsg(t('Sauvegarde copiée.')); saved(); } catch (e) {} return; }
-    try {
-      const r = await saveFile(j);
-      if (r === 'shared') { setMsg(t('Sauvegarde prête. Garde-la dans Fichiers, Notes ou un mail.')); saved(); }
-      else if (r === 'downloaded') { setMsg(t('Fichier de sauvegarde téléchargé.')); saved(); }
-    } catch (e) { setMsg(t('Impossible de créer le fichier. Utilise le copier-coller en dessous.')); setPaste(true); }
-  };
-  const openIt = async () => {
-    try {
-      const res = await DocumentPicker.getDocumentAsync({ type: web ? '.json,application/json,text/plain' : '*/*', copyToCacheDirectory: true });
-      if (res.canceled || !res.assets || !res.assets[0]) return;
-      ask(await readPicked(res.assets[0]));
-    } catch (e) { setMsg(t('Fichier illisible.')); }
-  };
-  const copyIt = async () => {
-    const j = JSON.stringify(S);
-    setTxt(j);
-    try { await Clipboard.setStringAsync(j); setMsg(t('Sauvegarde copiée. Colle-la dans une note ou un mail pour la garder.')); saved(); }
-    catch (e) { setMsg(t('Sélectionne et copie le texte ci-dessus.')); }
-  };
-  const days = pending ? Object.keys(pending.d || {}).length : 0;
-
-  return (
-    <Card>
-      <H>{t('Sauvegarde')}</H>
-      <Mu>{t('Tes données restent sur cet appareil. Garde une copie pour ne rien perdre, ou pour passer de Safari à l’app sur l’écran d’accueil.')}</Mu>
-      {last !== null ? <Mu style={{ marginTop: 6 }}>{lastLine(last)}</Mu> : null}
-      <Row style={{ marginTop: 10 }}>
-        <Btn label={t('Sauvegarder')} active onPress={saveIt} style={{ flex: 1 }} />
-        <Btn label={t('Restaurer')} ghost onPress={openIt} style={{ flex: 1 }} />
-      </Row>
-      {pending ? (
-        <View style={{ marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: C.field }}>
-          <Text style={{ color: C.tx, fontWeight: '700' }}>{t('Remplacer tes données actuelles ?')}</Text>
-          <Mu style={{ marginTop: 4 }}>
-            {t('Cette sauvegarde contient {a} et {b}. Ce qui est sur cet appareil sera remplacé.', { a: tn(pending.h.length, '{n} habitude', '{n} habitudes'), b: tn(days, '{n} jour suivi', '{n} jours suivis') })}
-          </Mu>
-          <Row style={{ marginTop: 10 }}>
-            <Btn label={t('Annuler')} ghost onPress={() => setPending(null)} style={{ flex: 1 }} />
-            <Btn label={t('Remplacer')} active onPress={() => { replace(pending); setPending(null); setTxt(''); setMsg(t('Sauvegarde restaurée.')); }} style={{ flex: 1 }} />
-          </Row>
-        </View>
-      ) : null}
-      {msg ? <Mu style={{ marginTop: 8 }}>{msg}</Mu> : null}
-      {paste ? (
-        <>
-          <Mu style={{ marginTop: 10 }}>{t('Copier-coller : colle ici une sauvegarde (même de l’ancienne version) pour la restaurer.')}</Mu>
-          <Field value={txt} onChangeText={setTxt} multiline placeholder={t('Colle ici une sauvegarde')}
-            style={{ minHeight: 90, maxHeight: 160, textAlignVertical: 'top', fontSize: 12 }} />
-          <Row style={{ marginTop: 10 }}>
-            <Btn label={t('Copier mes données')} onPress={copyIt} style={{ flex: 1 }} />
-            <Btn label={t('Restaurer le texte')} ghost onPress={() => ask(txt)} style={{ flex: 1 }} />
-          </Row>
-        </>
-      ) : (
-        <Btn label={t('Copier-coller à la place')} ghost onPress={() => setPaste(true)} style={{ marginTop: 8 }} textStyle={{ fontSize: 13 }} />
-      )}
-    </Card>
-  );
-}
-
-function GymStats({ S, T }) {
-  const from = addDays(T, -29);
-  const last30 = S.ws.filter((w) => w.d >= from && w.d <= T);
-  const mins = last30.reduce((a, w) => a + (w.mins || 0), 0);
-  return (
-    <View style={{ gap: 14 }}>
-      <Card>
-        <H>{t('Salle · 30 jours')}</H>
-        <View style={{ flexDirection: 'row', marginTop: 6, justifyContent: 'space-around' }}>
-          <Kpi n={last30.length} l={tn(last30.length, 'séance', 'séances')} />
-          <Kpi n={mins >= 60 ? Math.floor(mins / 60) + ' ' + t('h') + ' ' + String(mins % 60).padStart(2, '0') : mins + ' ' + t('min')} l={t('d’entraînement')} />
-          <Kpi n={last30.length ? Math.round(mins / last30.length) : '—'} l={t('min par séance')} />
-        </View>
-      </Card>
-      <History S={S} max={8} title={t('Historique des séances')} />
-    </View>
   );
 }

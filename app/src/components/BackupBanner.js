@@ -48,7 +48,7 @@ export default function BackupBanner({ S, sync }) {
       const last = await markSaved();
       setSt((s) => ({ ...s, last }));
     } catch (e) {
-      setMsg(t('Impossible de créer le fichier. Utilise la carte Sauvegarde, en bas de l’onglet Calendrier.'));
+      setMsg(t('Impossible de créer le fichier. Utilise la carte Sauvegarde, dans Réglages (roue dentée en haut).'));
     }
   };
   const closeIos = () => { AsyncStorage.setItem(IOS_KEY, '1').catch(() => {}); setSt((s) => ({ ...s, ios: false })); };

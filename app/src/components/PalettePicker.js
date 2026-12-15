@@ -47,14 +47,14 @@ export default function PalettePicker({ visible, current, onPick, onClose }) {
   );
 }
 
-// Une liste de palettes, façon réglages iPhone.
-function Group({ names, current, onPick, onClose, sub }) {
+// Une liste de palettes, façon réglages iPhone (aussi utilisée dans Réglages).
+export function Group({ names, current, onPick, onClose, sub }) {
   return (
     <View style={{ marginTop: sub ? 8 : 14, borderRadius: 16, backgroundColor: C.rowBg, overflow: 'hidden' }}>
       {names.map((name, i) => {
         const on = name === current;
         return (
-          <Pressable key={name} onPress={() => { onPick(name); onClose(); }} accessibilityRole="button" accessibilityState={{ selected: on }}
+          <Pressable key={name} onPress={() => { onPick(name); onClose && onClose(); }} accessibilityRole="button" accessibilityState={{ selected: on }}
             accessibilityLabel={t('Palette {p}', { p: t(PALETTES[name].label) })}
             style={({ pressed }) => ({
               flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14,
