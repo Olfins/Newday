@@ -106,7 +106,7 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
                 <View style={{ width: 6, height: 18, borderRadius: 1.5, backgroundColor: bookColor(setup, s.i) }} />
                 <Text style={{ color: C.tx, flex: 1 }} numberOfLines={1}>{s.name}</Text>
               </Row>
-              <Text style={{ color: C.mu, fontSize: 13, fontVariant: ['tabular-nums'] }}>{Math.min(s.done, s.want)} / {s.want}</Text>
+              <Text style={{ color: C.mu, fontSize: 13, fontVariant: ['tabular-nums'] }}>{s.rest ? t('En vacances') : Math.min(s.done, s.want) + ' / ' + s.want}</Text>
             </Row>
             <View style={{ height: 4, borderRadius: 2, backgroundColor: C.track, marginTop: 6, marginLeft: 16, overflow: 'hidden' }}>
               <View style={{ width: Math.round(100 * s.fill) + '%', height: '100%', backgroundColor: C.pri }} />

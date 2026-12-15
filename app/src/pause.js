@@ -39,3 +39,18 @@ export function dayPc(S, k) {
   const done = S.d[k] || [];
   return live.filter((h) => done.includes(h.id)).length / live.length;
 }
+
+// Moyenne des parts du jour sur une liste de jours, sans les jours où tout est en vacances.
+// null si aucun jour ne compte.
+export function avgPc(S, ks) {
+  const v = ks.map((k) => dayPc(S, k)).filter((x) => x != null);
+  return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null;
+}
+
+// Une étagère de la bibliothèque sur une liste de jours : l'objectif ne compte que les jours hors vacances.
+// rest : en vacances toute la période (l'étagère n'entre pas dans le remplissage de la bibliothèque).
+export function shelfOf(S, h, ks) {
+  const done = ks.filter((k) => (S.d[k] || []).includes(h.id)).length;
+  const want = weekWant(S, h, ks);
+  return { done, want, fill: want ? Math.min(1, done / want) : 0, rest: !want };
+}

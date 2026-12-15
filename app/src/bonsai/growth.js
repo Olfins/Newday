@@ -5,8 +5,8 @@
 //   que tu la fais (sur les 14 derniers jours) et se vide quand tu la délaisses.
 // - Les jours off ne comptent pas.
 import { addDays } from '../dates';
-import { has, pc } from '../stats';
 import { t } from '../i18n';
+import { avgPc, shelfOf } from '../pause';
 
 export const STAGES = [
   { n: 'Graine germée', at: 0 },
@@ -46,26 +46,28 @@ function lastDays(S, T, n) {
 
 // Santé de 0 à 1 : moyenne des 7 derniers jours. Aujourd'hui ne compte que s'il fait monter la moyenne
 // (le matin, rien n'est encore coché : l'arbre ne doit pas avoir l'air malade pour autant).
+// Les jours où toutes les habitudes sont en vacances ne comptent pas (src/pause.js).
 export function healthOf(S, T) {
   if (!S.h.length || !bricks(S)) return 0.7; // tout juste planté : il part en bonne santé
-  const avg = (ks) => (ks.length ? ks.reduce((a, k) => a + pc(S, k), 0) / ks.length : 0);
-  const withToday = avg(lastDays(S, T, 7));
-  const without = avg(lastDays(S, addDays(T, -1), 7));
-  return Math.max(withToday, without);
+  const withToday = avgPc(S, lastDays(S, T, 7));
+  const without = avgPc(S, lastDays(S, addDays(T, -1), 7));
+  if (withToday == null && without == null) return 0.7; // tout est en vacances : il se repose
+  return Math.max(withToday || 0, without || 0);
 }
 
 // Une étagère par habitude (au plus MAX_SHELVES). fill de 0 à 1 selon ce qui est attendu
 // (une habitude 3 fois par semaine est pleine avec 6 fois en 14 jours).
 export function shelvesOf(S, T) {
   const ks = lastDays(S, T, WINDOW);
-  return S.h.slice(0, MAX_SHELVES).map((h, i) => {
-    const done = ks.filter((k) => has(S, k, h.id)).length;
-    const want = Math.max(1, Math.round((ks.length * (h.w || 7)) / 7));
-    return { id: h.id, name: h.n, i, done, want, fill: Math.min(1, done / want) };
-  });
+  // Une habitude en vacances vise seulement ses jours actifs ; en vacances tout le temps : rest.
+  return S.h.slice(0, MAX_SHELVES).map((h, i) => ({ id: h.id, name: h.n, i, ...shelfOf(S, h, ks) }));
 }
 
-export const libraryFill = (shelves) => (shelves.length ? shelves.reduce((a, s) => a + s.fill, 0) / shelves.length : 0);
+// Remplissage moyen, sans les étagères des habitudes en vacances toute la période.
+export const libraryFill = (shelves) => {
+  const on = shelves.filter((s) => !s.rest);
+  return on.length ? on.reduce((a, s) => a + s.fill, 0) / on.length : 0;
+};
 
 // Une phrase sobre sur l'état du moment (traduite).
 export function stateText(health, fill, hasHabits, n) {

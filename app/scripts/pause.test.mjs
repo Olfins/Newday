@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isPaused, pausedNow, counts, liveHabits, togglePause, weekWant, dayPc } from '../src/pause.js';
+import { isPaused, pausedNow, counts, liveHabits, togglePause, weekWant, dayPc, avgPc, shelfOf } from '../src/pause.js';
 
 const base = () => ({ h: [{ id: 'a', n: 'Lire' }, { id: 'b', n: 'Courir', w: 3 }], d: {}, off: {} });
 
@@ -76,4 +76,22 @@ test('la part du jour ne compte que les habitudes actives, et vaut null quand to
   S.h[0].p = [['2026-12-01', null]];
   assert.equal(dayPc(S, '2026-12-11'), null);
   assert.equal(dayPc({ h: [], d: {} }, '2026-12-11'), null);
+});
+
+test('la santé du bonsaï ignore les jours où tout est en vacances', () => {
+  const S = base();
+  S.d['2026-12-10'] = ['a', 'b'];
+  S.h.forEach((h) => (h.p = [['2026-12-11', null]]));
+  assert.equal(avgPc(S, ['2026-12-10', '2026-12-11', '2026-12-12']), 1);
+  assert.equal(avgPc(S, ['2026-12-11', '2026-12-12']), null);
+});
+
+test('une étagère de la bibliothèque vise seulement les jours hors vacances', () => {
+  const S = base();
+  const ks = Array.from({ length: 14 }, (_, i) => '2026-12-' + String(i + 1).padStart(2, '0'));
+  S.h[0].p = [['2026-12-01', '2026-12-11']]; // 10 jours de vacances sur 14
+  ['2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14'].forEach((k) => (S.d[k] = ['a']));
+  assert.deepEqual(shelfOf(S, S.h[0], ks), { done: 4, want: 4, fill: 1, rest: false });
+  S.h[1].p = [['2026-11-01', null]]; // en vacances toute la période
+  assert.deepEqual(shelfOf(S, S.h[1], ks), { done: 0, want: 0, fill: 0, rest: true });
 });
