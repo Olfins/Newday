@@ -12,7 +12,7 @@ export function Ring({ pct, size = 110, stroke = 10, value, unit, color, a11y })
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={a11y}>
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
-        <G rotation={-90} origin={`${size / 2}, ${size / 2}`}>
+        <G transform={`rotate(-90 ${size / 2} ${size / 2})`}>
           <Circle cx={size / 2} cy={size / 2} r={r} stroke={C.track} strokeWidth={stroke} fill="none" />
           {p > 0 ? (
             <Circle cx={size / 2} cy={size / 2} r={r} stroke={color || C.pri} strokeWidth={stroke} fill="none"
@@ -32,7 +32,7 @@ export function Ring({ pct, size = 110, stroke = 10, value, unit, color, a11y })
 export function Rings({ items, size = 150, stroke = 11, gap = 4 }) {
   return (
     <Svg width={size} height={size}>
-      <G rotation={-90} origin={`${size / 2}, ${size / 2}`}>
+      <G transform={`rotate(-90 ${size / 2} ${size / 2})`}>
         {items.map((it, i) => {
           const r = size / 2 - stroke / 2 - i * (stroke + gap);
           const L = 2 * Math.PI * r;

@@ -237,3 +237,22 @@ function Links({ S }) {
     </Card>
   );
 }
+
+function GymStats({ S, T }) {
+  const from = addDays(T, -29);
+  const last30 = S.ws.filter((w) => w.d >= from && w.d <= T);
+  const mins = last30.reduce((a, w) => a + (w.mins || 0), 0);
+  return (
+    <View style={{ gap: 14 }}>
+      <Card>
+        <H>{t('Salle · 30 jours')}</H>
+        <View style={{ flexDirection: 'row', marginTop: 6, justifyContent: 'space-around' }}>
+          <Kpi n={last30.length} l={tn(last30.length, 'séance', 'séances')} />
+          <Kpi n={mins >= 60 ? Math.floor(mins / 60) + ' ' + t('h') + ' ' + String(mins % 60).padStart(2, '0') : mins + ' ' + t('min')} l={t('d’entraînement')} />
+          <Kpi n={last30.length ? Math.round(mins / last30.length) : '—'} l={t('min par séance')} />
+        </View>
+      </Card>
+      <History S={S} max={8} title={t('Historique des séances')} />
+    </View>
+  );
+}

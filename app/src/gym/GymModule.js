@@ -246,8 +246,8 @@ export function History({ S, max = 5, title }) {
   return (
     <Card>
       <Text style={{ color: C.tx, fontSize: 16, fontWeight: '700' }}>{title}</Text>
-      {list.length ? list.map((w) => (
-        <Row key={w.id} style={{ paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.line, marginTop: 6, alignItems: 'flex-start' }}>
+      {list.length ? list.map((w, i) => (
+        <Row key={w.id || 'w' + i} style={{ paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.line, marginTop: 6, alignItems: 'flex-start' }}>
           <View style={{ width: 70 }}>
             <Text style={{ color: C.tx, fontWeight: '600' }}>{cap(fmt(w.d, { weekday: 'short', day: 'numeric' }))}</Text>
             <Mu style={{ fontSize: 12 }}>{w.mins} {t('min')}</Mu>
