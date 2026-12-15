@@ -16,6 +16,7 @@ import { useSync } from './src/sync';
 import { Conflict } from './src/components/SyncCard';
 import { useReminders } from './src/reminders';
 import { askPersist } from './src/backup';
+import { useAgenda } from './src/agenda';
 import Today from './src/screens/Today';
 import Week from './src/screens/Week';
 import Calendar from './src/screens/Calendar';
@@ -120,6 +121,8 @@ function Main() {
 
   // Rappels (habitudes, examens, pomodoro) : reprogrammés quand les données changent.
   const rem = useReminders(S, lang);
+  // Agenda par abonnement : relu au démarrage et au retour sur l'app.
+  const agenda = useAgenda(S, update);
 
   if (!S || !theme || !lang) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
 
@@ -226,7 +229,7 @@ function Main() {
 
       <GymModule visible={gym} onClose={() => setGym(false)} S={S} update={update} T={T} />
       {rain ? <CoinRain key={rain.id} amount={rain.n} label={rain.label} onDone={() => setRain(null)} /> : null}
-      <Settings visible={!!settings} focus={settings} onClose={() => setSettings(false)} S={S} update={update} replace={replace} T={T} sync={sync} rem={rem}
+      <Settings visible={!!settings} focus={settings} onClose={() => setSettings(false)} S={S} update={update} replace={replace} T={T} sync={sync} rem={rem} agenda={agenda}
         theme={C.name} lang={lang} onPalette={choosePalette} onLang={chooseLang} />
       <QuickAdd visible={!!add} initial={add || 'todo'} onClose={() => setAdd(null)} update={update} k={addDay} T={T} />
     </View>

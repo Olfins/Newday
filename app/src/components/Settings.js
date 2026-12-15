@@ -24,7 +24,7 @@ export function SectionTitle({ children }) {
   );
 }
 
-export default function Settings({ visible, focus, onClose, S, update, replace, T, sync, rem, theme, lang, onPalette, onLang }) {
+export default function Settings({ visible, focus, onClose, S, update, replace, T, sync, rem, agenda, theme, lang, onPalette, onLang }) {
   const day = (
     <>
       <SectionTitle>{t('Écran Jour')}</SectionTitle>
@@ -58,7 +58,7 @@ export default function Settings({ visible, focus, onClose, S, update, replace, 
           {focus !== 'day' ? day : null}
 
           <SectionTitle>{t('Organisation')}</SectionTitle>
-          <AgendaCard update={update} T={T} />
+          <AgendaCard update={update} T={T} agenda={agenda} />
           <RemindersCard rem={rem} />
 
           <SectionTitle>{t('Tes données')}</SectionTitle>

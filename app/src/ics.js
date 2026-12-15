@@ -16,7 +16,7 @@ export function parseICS(txt) {
       return m ? m[1].replace(/\r/g, '').trim() : '';
     };
     const ds = g('DTSTART'), de = g('DTEND'), rr = g('RRULE');
-    const t = g('SUMMARY').replace(/\\,/g, ',').replace(/\\n/g, ' ') || t('Événement');
+    const title = g('SUMMARY').replace(/\\,/g, ',').replace(/\\n/g, ' ') || t('Événement');
     const P = (v) => {
       const m = v.match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?)?(Z)?$/);
       if (!m) return null;
@@ -44,7 +44,7 @@ export function parseICS(txt) {
           }
         }
       }
-      if (ok) (out[k] = out[k] || []).push({ s: a.all ? '' : hm(a.d), e: a.all || !z ? '' : hm(z.d), t, ty: 'au', src: 'ics' });
+      if (ok) (out[k] = out[k] || []).push({ s: a.all ? '' : hm(a.d), e: a.all || !z ? '' : hm(z.d), t: title, ty: 'au', src: 'ics' });
     }
   });
   return out;
