@@ -60,7 +60,7 @@ Roue dentée ⚙ en haut à droite, page **Réglages**, carte **Synchronisation*
 
 1. Bouton **Comment faire ?**, puis **Créer une clé sur GitHub**. Choisis « No expiration », laisse seulement la case `gist`, puis **Generate token**.
 2. Colle la clé (`ghp_…`) dans la carte et touche **Activer la synchro**. L'app crée un Gist secret `newday.json` avec tes données.
-3. Sur l'autre appareil, colle la même clé. L'app retrouve le Gist et récupère les données.
+3. Pour ajouter un autre appareil : dans Réglages, carte Synchronisation, touche **Ajouter un appareil** et scanne le QR code avec l'appareil photo de l'autre appareil (ou copie le lien et colle-le dans sa carte Synchronisation). Le lien contient la clé après `#sync=` (jamais envoyé au serveur) ; l'app l'efface de l'adresse dès qu'elle l'a lu (`src/synclink.js`). Coller la même clé à la main marche toujours.
 
 Ensuite, chaque changement part tout seul quelques secondes après, et l'app regarde l'autre appareil à l'ouverture, au retour sur l'app et toutes les 2 minutes.
 Si les deux appareils ont changé sans se synchroniser (par exemple hors connexion), l'app demande lesquelles garder.

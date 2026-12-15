@@ -12,6 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { normalize } from './store';
+import { syncLink, tokenFrom } from './synclink';
 
 export const SYNC_KEY = 'newday.sync';
 const FILE = 'newday.json';
@@ -19,6 +20,18 @@ const API = 'https://api.github.com';
 export const TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&description=Newday';
 const EVERY = 2 * 60 * 1000; // vérifie l'autre appareil toutes les 2 minutes
 const AFTER_EDIT = 4000; // envoie 4 s après la dernière modification
+// Adresse du site, pour le lien « Ajouter un appareil » (sur le web : l'adresse où tourne l'app).
+const SITE = 'https://olfins.github.io/Newday/';
+const siteBase = () => (Platform.OS === 'web' && typeof location !== 'undefined' ? location.origin + location.pathname : SITE);
+
+// Lien de synchro ouvert (QR code scanné) : on lit la clé après #sync= et on l'efface tout de suite
+// de l'adresse, pour qu'elle ne reste pas dans l'historique.
+function takeLinkToken() {
+  if (Platform.OS !== 'web' || typeof location === 'undefined' || !location.hash.includes('sync=')) return null;
+  const tok = tokenFrom(location.hash);
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  return tok || null;
+}
 
 class SyncError extends Error {
   constructor(code) { super(code); this.code = code; }
@@ -97,6 +110,8 @@ export function useSync(S, replace) {
   const sRef = useRef(S);
   const cfgRef = useRef(cfg);
   const busy = useRef(false);
+  const linkTok = useRef(undefined);
+  if (linkTok.current === undefined) linkTok.current = takeLinkToken();
   sRef.current = S;
   cfgRef.current = cfg;
 
@@ -166,7 +181,7 @@ export function useSync(S, replace) {
 
   // Première connexion de cet appareil avec une clé.
   const connect = async (token) => {
-    token = (token || '').trim();
+    token = tokenFrom(token);
     if (!token) return;
     busy.current = true;
     setStatus('busy');
@@ -221,6 +236,14 @@ export function useSync(S, replace) {
     }
   };
 
+  // Ouvert avec un lien de synchro : on connecte cet appareil (s'il ne l'est pas déjà).
+  useEffect(() => {
+    if (!ready || !S || !linkTok.current) return;
+    const tok = linkTok.current;
+    linkTok.current = null;
+    if (!cfgRef.current) connect(tok);
+  }, [ready, !!S]);
+
   const disconnect = () => { setConflict(null); setStatus('idle'); setErr(''); save(null); };
 
   // Au démarrage, au retour sur l'app et régulièrement : on regarde l'autre appareil.
@@ -253,6 +276,7 @@ export function useSync(S, replace) {
     status,
     err,
     at: cfg && cfg.at,
+    link: cfg && cfg.token ? syncLink(siteBase(), cfg.token) : null, // pour « Ajouter un appareil »
     conflict,
     connect,
     sync,

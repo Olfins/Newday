@@ -729,4 +729,16 @@ export default {
   'Descendre {x}': 'Ниже: {x}',
   'Revenir à l’ordre d’origine': 'Вернуть исходный порядок',
   'Personnaliser cet écran': 'Настроить этот экран',
+
+  // Синхронизация: добавить устройство
+  'Déjà activée sur un autre appareil ? Dans ses Réglages, touche « Ajouter un appareil » et scanne le QR code, ou colle ici le lien copié.': 'Уже включено на другом устройстве? В его Настройках нажми «Добавить устройство» и отсканируй QR-код или вставь сюда скопированную ссылку.',
+  'Colle ta clé GitHub (ghp_…) ou un lien de synchro': 'Вставь ключ GitHub (ghp_…) или ссылку синхронизации',
+  'Ajouter un appareil': 'Добавить устройство',
+  'Lien copié. Colle-le dans la carte Synchronisation de l’autre appareil.': 'Ссылка скопирована. Вставь её в карточку «Синхронизация» на другом устройстве.',
+  'Impossible de copier le lien.': 'Не удалось скопировать ссылку.',
+  'Scanne ce code avec l’appareil photo de l’autre appareil : Newday s’ouvre et se synchronise tout seul.': 'Отсканируй код камерой другого устройства: Newday откроется и синхронизируется сам.',
+  'Sur iPhone, si Newday est sur l’écran d’accueil, copie plutôt le lien et colle-le dans ses Réglages : l’appareil photo ouvre Safari, pas l’app.': 'На iPhone, если Newday на экране «Домой», лучше скопируй ссылку и вставь её в Настройках приложения: камера открывает Safari, а не приложение.',
+  'Ce code donne accès à tes données : ne le montre qu’à toi.': 'Этот код открывает доступ к твоим данным: никому его не показывай.',
+  'Copier le lien': 'Копировать ссылку',
+  'Masquer': 'Скрыть',
 };

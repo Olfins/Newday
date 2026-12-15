@@ -5,6 +5,8 @@ import { C } from '../theme';
 import { locale, t, tn } from '../i18n';
 import { TOKEN_URL } from '../sync';
 import { Btn, Card, Field, H, Mu, Row } from './ui';
+import * as Clipboard from 'expo-clipboard';
+import QRCode from './QRCode';
 
 const ERR = {
   offline: 'Pas de connexion. Nouvel essai plus tard.',
@@ -43,7 +45,8 @@ export default function SyncCard({ sync }) {
         ) : (
           <Btn label={t('Comment faire ?')} ghost onPress={() => setHelp(true)} style={{ marginTop: 8 }} textStyle={{ fontSize: 13 }} />
         )}
-        <Field value={key} onChangeText={setKey} placeholder={t('Colle ta clé GitHub (ghp_…)')} secureTextEntry autoCapitalize="none" autoCorrect={false}
+        <Mu style={{ marginTop: 10, fontSize: 12 }}>{t('Déjà activée sur un autre appareil ? Dans ses Réglages, touche « Ajouter un appareil » et scanne le QR code, ou colle ici le lien copié.')}</Mu>
+        <Field value={key} onChangeText={setKey} placeholder={t('Colle ta clé GitHub (ghp_…) ou un lien de synchro')} secureTextEntry autoCapitalize="none" autoCorrect={false}
           style={{ marginTop: 10 }} />
         <Btn label={busy ? t('Connexion…') : t('Activer la synchro')} active disabled={busy || !key.trim()} onPress={() => sync.connect(key).then(() => setKey(''))} style={{ marginTop: 10 }} />
         {err ? <Mu style={{ marginTop: 8 }}>{err}</Mu> : null}
@@ -64,7 +67,38 @@ export default function SyncCard({ sync }) {
         <Btn label={t('Synchroniser')} onPress={sync.sync} disabled={busy || !!sync.conflict} style={{ flex: 1 }} />
         <Btn label={t('Arrêter la synchro')} ghost onPress={sync.disconnect} style={{ flex: 1 }} />
       </Row>
+      {sync.link ? <AddDevice link={sync.link} /> : null}
     </Card>
+  );
+}
+
+// « Ajouter un appareil » : un QR code à scanner avec l'appareil photo de l'autre appareil,
+// ou le lien à copier. Le lien contient la clé : on ne le montre qu'à la demande.
+function AddDevice({ link }) {
+  const [open, setOpen] = useState(false);
+  const [msg, setMsg] = useState('');
+  if (!open) return <Btn label={t('Ajouter un appareil')} ghost onPress={() => setOpen(true)} style={{ marginTop: 8 }} textStyle={{ fontSize: 13 }} />;
+  const copy = async () => {
+    try { await Clipboard.setStringAsync(link); setMsg(t('Lien copié. Colle-le dans la carte Synchronisation de l’autre appareil.')); }
+    catch (e) { setMsg(t('Impossible de copier le lien.')); }
+  };
+  return (
+    <View style={{ marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: C.field, alignItems: 'center' }}>
+      <Text style={{ color: C.tx, fontWeight: '700', alignSelf: 'flex-start' }}>{t('Ajouter un appareil')}</Text>
+      <Mu style={{ marginTop: 4, marginBottom: 12, alignSelf: 'flex-start' }}>
+        {t('Scanne ce code avec l’appareil photo de l’autre appareil : Newday s’ouvre et se synchronise tout seul.')}
+      </Mu>
+      <View style={{ borderRadius: 12, overflow: 'hidden' }}><QRCode value={link} size={200} /></View>
+      <Mu style={{ marginTop: 12, fontSize: 12, alignSelf: 'flex-start' }}>
+        {t('Sur iPhone, si Newday est sur l’écran d’accueil, copie plutôt le lien et colle-le dans ses Réglages : l’appareil photo ouvre Safari, pas l’app.')}
+      </Mu>
+      <Mu style={{ marginTop: 6, fontSize: 12, alignSelf: 'flex-start' }}>{t('Ce code donne accès à tes données : ne le montre qu’à toi.')}</Mu>
+      <Row style={{ marginTop: 10, alignSelf: 'stretch' }}>
+        <Btn label={t('Copier le lien')} onPress={copy} style={{ flex: 1 }} />
+        <Btn label={t('Masquer')} ghost onPress={() => { setOpen(false); setMsg(''); }} style={{ flex: 1 }} />
+      </Row>
+      {msg ? <Mu style={{ marginTop: 8, alignSelf: 'flex-start' }}>{msg}</Mu> : null}
+    </View>
   );
 }
 

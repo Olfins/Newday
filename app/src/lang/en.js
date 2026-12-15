@@ -729,4 +729,16 @@ export default {
   'Descendre {x}': 'Move {x} down',
   'Revenir à l’ordre d’origine': 'Restore the original order',
   'Personnaliser cet écran': 'Customize this screen',
+
+  // Sync: add a device
+  'Déjà activée sur un autre appareil ? Dans ses Réglages, touche « Ajouter un appareil » et scanne le QR code, ou colle ici le lien copié.': 'Already on with another device? In its Settings, tap “Add a device” and scan the QR code, or paste the copied link here.',
+  'Colle ta clé GitHub (ghp_…) ou un lien de synchro': 'Paste your GitHub key (ghp_…) or a sync link',
+  'Ajouter un appareil': 'Add a device',
+  'Lien copié. Colle-le dans la carte Synchronisation de l’autre appareil.': 'Link copied. Paste it into the Sync card on the other device.',
+  'Impossible de copier le lien.': 'Couldn’t copy the link.',
+  'Scanne ce code avec l’appareil photo de l’autre appareil : Newday s’ouvre et se synchronise tout seul.': 'Scan this code with the other device’s camera: Newday opens and syncs by itself.',
+  'Sur iPhone, si Newday est sur l’écran d’accueil, copie plutôt le lien et colle-le dans ses Réglages : l’appareil photo ouvre Safari, pas l’app.': 'On iPhone, if Newday is on the Home Screen, copy the link instead and paste it in its Settings: the camera opens Safari, not the app.',
+  'Ce code donne accès à tes données : ne le montre qu’à toi.': 'This code gives access to your data: keep it to yourself.',
+  'Copier le lien': 'Copy link',
+  'Masquer': 'Hide',
 };
