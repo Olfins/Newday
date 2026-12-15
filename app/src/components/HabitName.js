@@ -1,5 +1,6 @@
 // Nom d'une habitude, suivi d'un bouton « ⋯ » qui ouvre deux icônes : crayon (renommer)
-// et poubelle rouge (supprimer).
+// et poubelle rouge (supprimer), avec entre les deux un parasol (mettre en vacances / reprendre,
+// voir src/pause.js) quand T, la date du jour, est donné.
 // Le renommage garde l'historique : les jours cochés et les séries suivent l'id, pas le nom.
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -7,8 +8,9 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { C } from '../theme';
 import { t } from '../i18n';
 import { removeHabit, renameHabit } from '../store';
+import { pausedNow, togglePause } from '../pause';
 import { Field, Row } from './ui';
-import { CheckIcon } from './icons';
+import { CheckIcon, UmbrellaIcon } from './icons';
 
 export const DotsIcon = ({ size = 16, color = C.mu }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
@@ -29,14 +31,15 @@ const TrashIcon = ({ size = 16, color = '#FFFFFF' }) => (
 );
 
 // Bouton rond avec une icône (le nom n'est lu que par les lecteurs d'écran).
-const IconBtn = ({ children, onPress, a11y, danger }) => (
+const IconBtn = ({ children, onPress, a11y, danger, on }) => (
   <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={a11y}
-    style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: danger ? C.red : C.field, opacity: pressed ? 0.7 : 1 })}>
+    style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: danger ? C.red : on ? C.acc : C.field, opacity: pressed ? 0.7 : 1 })}>
     {children}
   </Pressable>
 );
-// h : l'habitude ; textStyle : le style du nom ; editing / setEditing : l'habitude en cours de renommage.
-export default function HabitName({ h, update, textStyle, editing, setEditing }) {
+// h : l'habitude ; textStyle : le style du nom ; editing / setEditing : l'habitude en cours de renommage ;
+// T : aujourd'hui (date à laquelle commence ou s'arrête la pause).
+export default function HabitName({ h, update, textStyle, editing, setEditing, T }) {
   const [v, setV] = useState(h.n);
   const [menu, setMenu] = useState(false); // les choix Renommer / Supprimer sont ouverts
   useEffect(() => {
@@ -68,6 +71,12 @@ export default function HabitName({ h, update, textStyle, editing, setEditing })
       {menu ? (
         <Row style={{ marginLeft: 8, gap: 6 }}>
           <IconBtn a11y={t('Renommer {x}', { x: h.n })} onPress={() => { setMenu(false); setV(h.n); setEditing(true); }}><PencilIcon size={15} /></IconBtn>
+          {T ? (
+            <IconBtn on={pausedNow(h, T)} a11y={pausedNow(h, T) ? t('Reprendre {x}', { x: h.n }) : t('Mettre {x} en vacances', { x: h.n })}
+              onPress={() => { setMenu(false); update((s) => togglePause(s, h.id, T)); }}>
+              <UmbrellaIcon size={16} color={pausedNow(h, T) ? C.onPri : C.tx} />
+            </IconBtn>
+          ) : null}
           <IconBtn a11y={t('Supprimer {x}', { x: h.n })} danger onPress={() => update((s) => removeHabit(s, h.id))}><TrashIcon size={15} /></IconBtn>
           <Pressable onPress={() => setMenu(false)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Fermer')}
             style={({ pressed }) => ({ padding: 4, opacity: pressed ? 0.5 : 0.8 })}>

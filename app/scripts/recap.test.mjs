@@ -62,3 +62,13 @@ test('le bonsaï change d étape pendant la semaine', () => {
   assert.equal(r.after, 1);
   assert.equal(r.total, 11);
 });
+
+test('une habitude en vacances vise seulement ses jours actifs, et ne fait pas baisser la santé', () => {
+  const S = base();
+  S.h[0].p = [['2026-12-07', '2026-12-11']]; // « Lire » en vacances du lundi au jeudi
+  ['2026-12-11', '2026-12-12', '2026-12-13'].forEach((k) => (S.d[k] = ['a']));
+  S.h[1].p = [['2026-12-01', null]]; // « Courir » en vacances toute la semaine
+  const r = weekRecap(S, MON, SUN, opts);
+  assert.deepEqual(r.shelves.map((x) => [x.id, x.done, x.want]), [['a', 3, 3]]);
+  assert.equal(r.health, 1); // les jours où tout est en vacances ne comptent pas
+});

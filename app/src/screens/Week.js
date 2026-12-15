@@ -7,7 +7,8 @@ import { dec, t, tn } from '../i18n';
 import { has, nh, pc, weekCount } from '../stats';
 import { addHabit, cycleFreq, gymDone, toggleHabit } from '../store';
 import { AddRow, Bar, Btn, Card, Dot, H, Icon, Mu, Row } from '../components/ui';
-import { CheckIcon, DumbbellIcon, Face } from '../components/icons';
+import { CheckIcon, DumbbellIcon, Face, UmbrellaIcon } from '../components/icons';
+import { isPaused, liveHabits } from '../pause';
 import DayPanel from '../components/DayPanel';
 import HabitName from '../components/HabitName';
 import { WeekScoreCard } from '../components/discipline';
@@ -24,7 +25,7 @@ export default function Week(p) {
   const [recap, setRecap] = useState(false); // bilan de la semaine affichée ouvert
   const days = weekOf(addDays(mondayOf(T), 7 * off));
   const past = days.filter((k) => k <= T && !S.off[k]);
-  const tot = S.h.length * past.length;
+  const tot = past.reduce((a, k) => a + liveHabits(S, k).length, 0); // les habitudes en vacances ne comptent pas
   const done = past.reduce((a, k) => a + nh(S, k), 0);
   const pct = tot ? Math.round((done / tot) * 100) : 0;
   const moods = days.map((k) => S.m[k]).filter(Boolean);
@@ -88,7 +89,7 @@ export default function Week(p) {
             <Row key={h.id} style={{ marginTop: 10, gap: 2 }}>
               <View style={{ flex: 1, paddingRight: 4 }}>
                 <Row style={{ gap: 4 }}>
-                  <HabitName h={h} update={update} editing={ren === h.id} setEditing={(b) => setRen(b ? h.id : null)} textStyle={{ color: C.tx }} />
+                  <HabitName h={h} update={update} editing={ren === h.id} setEditing={(b) => setRen(b ? h.id : null)} textStyle={{ color: C.tx }} T={T} />
                 </Row>
                 <Pressable onPress={() => update((s) => cycleFreq(s, h.id))} accessibilityRole="button"
                   accessibilityLabel={t('Changer la fréquence de {x}', { x: h.n })}>
@@ -99,8 +100,15 @@ export default function Week(p) {
               </View>
               {days.map((k) => (
                 <View key={k} style={{ width: 30, alignItems: 'center' }}>
-                  <Dot on={has(S, k, h.id)} today={k === T} disabled={k > T} size={26}
-                    a11y={h.n + ', ' + fmt(k, { weekday: 'long' })} onPress={() => update((s) => toggleHabit(s, k, h.id))} />
+                  {isPaused(h, k) && !has(S, k, h.id) ? (
+                    <View style={{ width: 26, height: 26, alignItems: 'center', justifyContent: 'center', opacity: k > T ? 0.4 : 0.8 }}
+                      accessible accessibilityLabel={t('{x}, en vacances', { x: h.n + ', ' + fmt(k, { weekday: 'long' }) })}>
+                      <UmbrellaIcon size={14} color={C.mu} />
+                    </View>
+                  ) : (
+                    <Dot on={has(S, k, h.id)} today={k === T} disabled={k > T} size={26}
+                      a11y={h.n + ', ' + fmt(k, { weekday: 'long' })} onPress={() => update((s) => toggleHabit(s, k, h.id))} />
+                  )}
                 </View>
               ))}
             </Row>

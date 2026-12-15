@@ -12,6 +12,7 @@
 // - Au premier lancement, les jours depuis le début du suivi (s.tree.since) sont comptés : c'est le cadeau de départ.
 import { addDays, hm } from '../dates';
 import { nh } from '../stats';
+import { perfectDay } from '../pause';
 
 export const GAIN = {
   h: 5, // une habitude cochée
@@ -33,7 +34,7 @@ export function dayParts(S, k, T, now) {
   const evs = (S.ev[k] || []).filter((e) => { const end = e.e || e.s; return past || (end && end <= now); }).length;
   return {
     h: n * GAIN.h,
-    all: S.h.length && n >= S.h.length ? GAIN.all : 0,
+    all: perfectDay(S, k) ? GAIN.all : 0, // les habitudes en vacances ne comptent pas (src/pause.js)
     t: S.t.filter((t) => t.x && t.d === k).length * GAIN.t,
     ev: evs * GAIN.ev,
     x: past ? S.x.filter((x) => x.d === k).length * GAIN.x : 0,

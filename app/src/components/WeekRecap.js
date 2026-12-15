@@ -32,7 +32,7 @@ const Legend = ({ children, style }) => (
 );
 
 // Une feuille de bonsaï, pour marquer chaque remarque.
-function Leaf({ size = 20, color, vein }) {
+export function Leaf({ size = 20, color, vein }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path d="M4 20C4 10 10 4 20 4c0 10-6 16-16 16z" fill={color} />
@@ -66,7 +66,7 @@ function Shelf({ s, i, pal }) {
 }
 
 // Phrase d'une remarque.
-function sentence(o) {
+export function sentence(o) {
   const v = Math.round(o.gap * 10) / 10;
   const x = o.unit === 'pct' ? Math.round(o.gap * 100) : Number.isInteger(v) ? String(v) : dec(v);
   const up = o.dir > 0;

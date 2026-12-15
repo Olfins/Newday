@@ -84,6 +84,13 @@ export const DumbbellIcon = ({ size = 18, color = C.pri }) => (
     <Line x1="7" y1="12" x2="17" y2="12" /><Rect x="3" y="8" width="4" height="8" rx="1.5" /><Rect x="17" y="8" width="4" height="8" rx="1.5" />
   </Svg>
 );
+// Parasol de plage planté dans le sable : une habitude en vacances.
+export const UmbrellaIcon = ({ size = 16, color = C.tx }) => (
+  <Svg {...base(size, color)}>
+    <Path d="M3 11.5a9 7.5 0 0 1 18 0q-2.25-1.8-4.5 0q-2.25-1.8-4.5 0q-2.25-1.8-4.5 0q-2.25-1.8-4.5 0z" />
+    <Path d="M12 4v-1" /><Path d="M12 11.5l1.6 8.5" /><Path d="M7.5 20.5h10" />
+  </Svg>
+);
 export const MoodIcon = ({ size = 18, color = C.pri }) => (
   <Svg {...base(size, color)}><Circle cx="12" cy="12" r="8.5" /><Path d="M9 14.6q3 2.6 6 0" /><Circle cx="9.3" cy="10.2" r=".7" /><Circle cx="14.7" cy="10.2" r=".7" /></Svg>
 );
