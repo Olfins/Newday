@@ -57,7 +57,7 @@ function Main() {
   const [gym, setGym] = useState(false); // module Salle ouvert
   // Design choisi (Prestige, Chrome, Cognac ou Noël), mémorisé sur l'appareil.
   const [theme, setThemeName] = useState(null);
-  const [settings, setSettings] = useState(false); // page Réglages ouverte
+  const [settings, setSettings] = useState(false); // page Réglages ouverte (true, ou 'day' pour commencer par l'écran Jour)
   // Langue : celle choisie à la main, sinon celle du téléphone.
   const [lang, setLangState] = useState(null);
   useEffect(() => {
@@ -181,7 +181,7 @@ function Main() {
         </View>
         {/* Conflit de synchro : visible sur tous les onglets jusqu'au choix. */}
         <Conflict sync={sync} />
-        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openGym={() => setGym(true)} rem={rem} />
+        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openGym={() => setGym(true)} openSettings={() => setSettings('day')} rem={rem} />
       </ScrollView>
 
       {/* « Noël » : les gros flocons et les cristaux tombent devant les cartes, mais derrière la barre d'onglets. */}
@@ -226,7 +226,7 @@ function Main() {
 
       <GymModule visible={gym} onClose={() => setGym(false)} S={S} update={update} T={T} />
       {rain ? <CoinRain key={rain.id} amount={rain.n} label={rain.label} onDone={() => setRain(null)} /> : null}
-      <Settings visible={settings} onClose={() => setSettings(false)} S={S} update={update} replace={replace} T={T} sync={sync} rem={rem}
+      <Settings visible={!!settings} focus={settings} onClose={() => setSettings(false)} S={S} update={update} replace={replace} T={T} sync={sync} rem={rem}
         theme={C.name} lang={lang} onPalette={choosePalette} onLang={chooseLang} />
       <QuickAdd visible={!!add} initial={add || 'todo'} onClose={() => setAdd(null)} update={update} k={addDay} T={T} />
     </View>

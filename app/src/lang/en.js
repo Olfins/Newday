@@ -716,4 +716,17 @@ export default {
   'Tes données': 'Your data',
   'Agenda': 'Calendar',
   'Importe les 14 prochains jours d’un agenda exporté au format .ics (Google, Outlook, iCloud).': 'Import the next 14 days of a calendar exported as an .ics file (Google, Outlook, iCloud).',
+
+  // Day screen layout
+  'Maintenant': 'Right now',
+  'Examens': 'Exams',
+  'Bilan de la semaine': 'Weekly review',
+  'Pensée du jour': 'Thought of the day',
+  'Écran Jour': 'Day screen',
+  'Choisis les cartes affichées et leur ordre. Masquer une carte ne supprime rien.': 'Choose which cards to show and their order. Hiding a card deletes nothing.',
+  'Afficher {x}': 'Show {x}',
+  'Monter {x}': 'Move {x} up',
+  'Descendre {x}': 'Move {x} down',
+  'Revenir à l’ordre d’origine': 'Restore the original order',
+  'Personnaliser cet écran': 'Customize this screen',
 };

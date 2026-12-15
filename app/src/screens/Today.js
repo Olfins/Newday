@@ -13,9 +13,10 @@ import { t } from '../i18n';
 import { ChallengesCard, QuoteCard, ScoreMini, SleepCard, WeekReview } from '../components/discipline';
 import { reviewWeek } from '../score';
 import BackupBanner from '../components/BackupBanner';
+import { dayOrder, rows } from '../layout';
 import { DayHabits, ExamCountdown, GymCard, MoodCard, NowCard, Schedule, TodoCard } from '../components/today';
 
-export default function Today({ S, update, T, wide, openAdd, openGym, rem, sync }) {
+export default function Today({ S, update, T, wide, openAdd, openGym, openSettings, rem, sync }) {
   const k = T;
   const tl = visibleTodos(S, T);
   const habitsDone = S.h.filter((h) => has(S, k, h.id)).length;
@@ -45,41 +46,44 @@ export default function Today({ S, update, T, wide, openAdd, openGym, rem, sync 
   }
 
   const review = reviewWeek(S, T);
-  // Ordre : d'abord ce qu'on coche dans la journée (habitudes, tâches), puis ce qui se passe
-  // (événement en cours, examens), puis le suivi (salle, humeur, sommeil, score, défis),
-  // et la pensée du jour pour finir.
-  const left = (
-    <View style={{ gap: 14 }}>
-      <DayHabits S={S} update={update} k={k} />
-      <TodoCard S={S} update={update} T={T} rem={rem} />
-      <NowCard S={S} T={T} k={k} onAdd={() => openAdd('event')} />
-      <ExamCountdown S={S} T={T} />
-      {review ? <WeekReview S={S} update={update} T={T} mon={review} /> : null}
-      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
-        <GymCard S={S} update={update} T={T} k={k} onOpen={openGym} />
-        <MoodCard S={S} update={update} T={T} k={k} />
-      </View>
-      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
-        <SleepCard S={S} update={update} T={T} />
-        <ScoreMini S={S} T={T} />
-      </View>
-      <ChallengesCard S={S} update={update} T={T} />
-      <QuoteCard T={T} />
+  // Les cartes, dans l'ordre choisi dans Réglages > Écran Jour (par défaut : ce qu'on coche,
+  // puis ce qui se passe, puis le suivi, et la pensée du jour pour finir). Voir src/layout.js.
+  const card = {
+    habits: () => <DayHabits S={S} update={update} k={k} />,
+    todo: () => <TodoCard S={S} update={update} T={T} rem={rem} />,
+    now: () => <NowCard S={S} T={T} k={k} onAdd={() => openAdd('event')} />,
+    exams: () => <ExamCountdown S={S} T={T} />,
+    review: () => (review ? <WeekReview S={S} update={update} T={T} mon={review} /> : null),
+    gym: () => <GymCard S={S} update={update} T={T} k={k} onOpen={openGym} />,
+    mood: () => <MoodCard S={S} update={update} T={T} k={k} />,
+    sleep: () => <SleepCard S={S} update={update} T={T} />,
+    score: () => <ScoreMini S={S} T={T} />,
+    challenges: () => <ChallengesCard S={S} update={update} T={T} />,
+    quote: () => <QuoteCard T={T} />,
+    schedule: () => (wide
+      ? <Card><Schedule S={S} update={update} T={T} k={k} onAdd={() => openAdd('event')} /></Card>
+      : <View style={{ padding: 2 }}><Schedule S={S} update={update} T={T} k={k} onAdd={() => openAdd('event')} /></View>),
+  };
+  const shown = dayOrder(S.lay).filter((c) => !c.hide && (c.id !== 'review' || review));
+  const draw = (list) => rows(list).map((r) => (r.length === 2 ? (
+    <View key={r[0].id} style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
+      {card[r[0].id]()}
+      {card[r[1].id]()}
     </View>
-  );
+  ) : <React.Fragment key={r[0].id}>{card[r[0].id]()}</React.Fragment>));
+  // Sur grand écran, le programme reste dans la colonne de droite.
+  const sched = wide ? shown.filter((c) => c.id === 'schedule') : [];
+  const main = wide ? shown.filter((c) => c.id !== 'schedule') : shown;
+  const left = <View style={{ gap: 14 }}>{draw(main)}</View>;
   const right = (
     <View style={{ gap: 10 }}>
-      {wide ? (
-        <Card><Schedule S={S} update={update} T={T} k={k} onAdd={() => openAdd('event')} /></Card>
-      ) : (
-        <View style={{ padding: 2 }}><Schedule S={S} update={update} T={T} k={k} onAdd={() => openAdd('event')} /></View>
-      )}
+      {draw(sched)}
       <Row style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
         <Btn label={t('Jour off')} ghost onPress={() => update((s) => toggleOff(s, k))} textStyle={{ fontSize: 13 }} />
+        <Btn label={t('Personnaliser cet écran')} ghost onPress={openSettings} textStyle={{ fontSize: 13 }} />
       </Row>
     </View>
   );
-
   return (
     <>
       <BackupBanner S={S} sync={sync} />

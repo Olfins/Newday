@@ -1,6 +1,7 @@
 // La page « Réglages » (roue dentée en haut à droite) : tout ce qui se règle une fois,
 // regroupé au même endroit. Apparence (design, langue), écran Jour, agenda, rappels,
-// synchronisation et sauvegarde.
+// synchronisation et sauvegarde. Ouverte depuis « Personnaliser cet écran » (focus = 'day'),
+// elle commence par l'écran Jour.
 import React from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +14,7 @@ import RemindersCard from './RemindersCard';
 import SyncCard from './SyncCard';
 import BackupCard from './BackupCard';
 import AgendaCard from './AgendaCard';
+import DayLayoutCard from './DayLayoutCard';
 
 export function SectionTitle({ children }) {
   return (
@@ -22,7 +24,13 @@ export function SectionTitle({ children }) {
   );
 }
 
-export default function Settings({ visible, onClose, S, update, replace, T, sync, rem, theme, lang, onPalette, onLang, children }) {
+export default function Settings({ visible, focus, onClose, S, update, replace, T, sync, rem, theme, lang, onPalette, onLang }) {
+  const day = (
+    <>
+      <SectionTitle>{t('Écran Jour')}</SectionTitle>
+      <DayLayoutCard S={S} update={update} />
+    </>
+  );
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
@@ -36,6 +44,7 @@ export default function Settings({ visible, onClose, S, update, replace, T, sync
         </Row>
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 4, paddingBottom: 40 + insets.bottom, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' }}
           keyboardShouldPersistTaps="handled">
+          {focus === 'day' ? day : null}
           <SectionTitle>{t('Apparence')}</SectionTitle>
           <Card>
             <Text style={{ color: C.tx, fontSize: 15, fontWeight: '700' }}>{t('Design')}</Text>
@@ -46,7 +55,7 @@ export default function Settings({ visible, onClose, S, update, replace, T, sync
             <LangList current={lang} onPick={onLang} />
           </Card>
 
-          {children}
+          {focus !== 'day' ? day : null}
 
           <SectionTitle>{t('Organisation')}</SectionTitle>
           <AgendaCard update={update} T={T} />

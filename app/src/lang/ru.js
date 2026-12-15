@@ -716,4 +716,17 @@ export default {
   'Tes données': 'Твои данные',
   'Agenda': 'Календарь',
   'Importe les 14 prochains jours d’un agenda exporté au format .ics (Google, Outlook, iCloud).': 'Импортируй ближайшие 14 дней из календаря в формате .ics (Google, Outlook, iCloud).',
+
+  // Раскладка экрана «День»
+  'Maintenant': 'Сейчас',
+  'Examens': 'Экзамены',
+  'Bilan de la semaine': 'Итоги недели',
+  'Pensée du jour': 'Мысль дня',
+  'Écran Jour': 'Экран «День»',
+  'Choisis les cartes affichées et leur ordre. Masquer une carte ne supprime rien.': 'Выбери, какие карточки показывать и в каком порядке. Скрытие карточки ничего не удаляет.',
+  'Afficher {x}': 'Показывать: {x}',
+  'Monter {x}': 'Выше: {x}',
+  'Descendre {x}': 'Ниже: {x}',
+  'Revenir à l’ordre d’origine': 'Вернуть исходный порядок',
+  'Personnaliser cet écran': 'Настроить этот экран',
 };
