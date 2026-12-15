@@ -765,4 +765,15 @@ export default {
   'S’abonner': 'Subscribe',
   'Sur le site, Google, Outlook et iCloud refusent souvent d’être lus par une page web. Si c’est le cas, importe un fichier .ics ci-dessous.': 'On the website, Google, Outlook and iCloud often refuse to be read by a web page. If so, import an .ics file below.',
   'Ou importe une fois un fichier .ics exporté de ton agenda (14 prochains jours).': 'Or import an .ics file exported from your calendar once (next 14 days).',
+
+  // Welcome tour
+  'Bienvenue dans Newday': 'Welcome to Newday',
+  'Chaque jour, coche tes habitudes, note tes tâches, ton humeur et ton sommeil. L’écran Jour réunit tout ce qui compte aujourd’hui.': 'Each day, tick off your habits and note your tasks, mood and sleep. The Day screen gathers everything that matters today.',
+  'Fais pousser ton bonsaï': 'Grow your bonsai',
+  'Chaque habitude cochée te rapporte des pièces. Ton bonsaï grandit avec ta régularité, et la boutique t’attend pour le décorer.': 'Every habit you tick earns coins. Your bonsai grows with your consistency, and the shop is waiting for you to decorate it.',
+  'Tout se règle ici': 'Everything is set here',
+  'La roue dentée en haut à droite : design, langue, rappels, agenda, synchronisation entre appareils et sauvegarde.': 'The gear at the top right: design, language, reminders, calendar, sync between devices and backup.',
+  'Passer': 'Skip',
+  'C’est parti': 'Let’s go',
+  'Suivant': 'Next',
 };

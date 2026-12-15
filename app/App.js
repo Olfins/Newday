@@ -8,6 +8,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { C, DEFAULT_THEME, setTheme, THEME_KEY } from './src/theme';
 import Settings from './src/components/Settings';
+import Intro from './src/components/Intro';
 import { getLang, LANG_KEY, setLang, t } from './src/i18n';
 import { Metal, restyle } from './src/components/ui';
 import { today } from './src/dates';
@@ -229,6 +230,7 @@ function Main() {
 
       <GymModule visible={gym} onClose={() => setGym(false)} S={S} update={update} T={T} />
       {rain ? <CoinRain key={rain.id} amount={rain.n} label={rain.label} onDone={() => setRain(null)} /> : null}
+      <Intro S={S} />
       <Settings visible={!!settings} focus={settings} onClose={() => setSettings(false)} S={S} update={update} replace={replace} T={T} sync={sync} rem={rem} agenda={agenda}
         theme={C.name} lang={lang} onPalette={choosePalette} onLang={chooseLang} />
       <QuickAdd visible={!!add} initial={add || 'todo'} onClose={() => setAdd(null)} update={update} k={addDay} T={T} />

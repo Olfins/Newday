@@ -765,4 +765,15 @@ export default {
   'S’abonner': 'Подписаться',
   'Sur le site, Google, Outlook et iCloud refusent souvent d’être lus par une page web. Si c’est le cas, importe un fichier .ics ci-dessous.': 'На сайте Google, Outlook и iCloud часто не дают странице себя прочитать. Тогда импортируй файл .ics ниже.',
   'Ou importe une fois un fichier .ics exporté de ton agenda (14 prochains jours).': 'Или один раз импортируй файл .ics из календаря (ближайшие 14 дней).',
+
+  // Приветственный тур
+  'Bienvenue dans Newday': 'Добро пожаловать в Newday',
+  'Chaque jour, coche tes habitudes, note tes tâches, ton humeur et ton sommeil. L’écran Jour réunit tout ce qui compte aujourd’hui.': 'Каждый день отмечай привычки, записывай задачи, настроение и сон. Экран «День» собирает всё важное на сегодня.',
+  'Fais pousser ton bonsaï': 'Вырасти свой бонсай',
+  'Chaque habitude cochée te rapporte des pièces. Ton bonsaï grandit avec ta régularité, et la boutique t’attend pour le décorer.': 'Каждая отмеченная привычка приносит монеты. Бонсай растёт вместе с твоей регулярностью, а в магазине можно его украсить.',
+  'Tout se règle ici': 'Все настройки здесь',
+  'La roue dentée en haut à droite : design, langue, rappels, agenda, synchronisation entre appareils et sauvegarde.': 'Шестерёнка справа вверху: дизайн, язык, напоминания, календарь, синхронизация между устройствами и резервная копия.',
+  'Passer': 'Пропустить',
+  'C’est parti': 'Начнём',
+  'Suivant': 'Далее',
 };
