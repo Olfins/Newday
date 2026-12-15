@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { today } from './dates';
 import { t } from './i18n';
 import { rebank } from './bonsai/coins';
+import { withIds } from './tasks';
 
 export const KEY = 'lockin.v1';
 
@@ -34,7 +35,7 @@ export function normalize(o) {
   s.h = Array.isArray(s.h) ? s.h : [];
   s.d = s.d || {};
   s.m = s.m || {};
-  s.t = Array.isArray(s.t) ? s.t : [];
+  s.t = withIds(Array.isArray(s.t) ? s.t : []);
   s.ev = s.ev || {};
   s.off = s.off || {};
   s.x = Array.isArray(s.x) ? s.x : [];

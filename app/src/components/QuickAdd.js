@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Switch, T
 import { C, TYPES } from '../theme';
 import { DateField, TimeField, nextHour, plusHour } from './pickers';
 import { addEvent, addExam, addHabit } from '../store';
+import { newTask } from '../tasks';
 import { Btn, Field, Mu, Row } from './ui';
 import { t } from '../i18n';
 
@@ -33,7 +34,7 @@ export default function QuickAdd({ visible, onClose, update, k, T, initial = 'to
   const save = () => {
     const n = name.trim();
     if (!n) return setErr(t('Écris un intitulé.'));
-    if (kind === 'todo') update((s) => s.t.push({ t: n, x: false, d: T }));
+    if (kind === 'todo') update((s) => s.t.push(newTask(n, T)));
     else if (kind === 'habit') update((s) => addHabit(s, n));
     else if (kind === 'exam') update((s) => addExam(s, n, kd));
     else {

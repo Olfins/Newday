@@ -95,7 +95,7 @@ export function plan(S, cfg, now = Date.now()) {
     for (let n = 0; n < TASK_MAX && when < now + TASK_HORIZON; when += step) {
       const h = new Date(when).getHours();
       if (when > now && (when === r.at || (h >= QUIET[0] && h < QUIET[1]))) {
-        out.push({ id: 'tk-' + i + '-' + when, at: when, title: t('Tâche à faire'), body: tk.t });
+        out.push({ id: 'tk-' + (tk.id || i) + '-' + when, at: when, title: t('Tâche à faire'), body: tk.t });
         n++;
       }
       if (!step) break;
