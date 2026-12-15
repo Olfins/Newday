@@ -780,4 +780,8 @@ export default {
   // Relais Newday
   'Sur le site, ton agenda est lu par le relais Newday, qui ne garde rien.': 'On the website, your calendar is read through the Newday relay, which keeps nothing.',
   'Les rappels arrivent même Newday fermé. Leur texte passe par le relais Newday, qui l’efface une fois envoyé.': 'Reminders arrive even when Newday is closed. Their text goes through the Newday relay, which deletes it once sent.',
+
+  // Menu d'une habitude
+  'Renommer': 'Rename',
+  'Options de {x}': 'Options for {x}',
 };
