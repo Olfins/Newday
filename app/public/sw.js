@@ -31,6 +31,18 @@ self.addEventListener('fetch', (e) => {
     return res;
   }).catch(() => caches.match(req).then((hit) => hit || caches.match('/Newday/'))));
 });
+// Rappel envoyé par le relais Newday (Web Push), même quand la page est fermée.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) {}
+  e.waitUntil(self.registration.showNotification(d.title || 'Newday', {
+    body: d.body || '',
+    tag: 'newday-' + (d.id || 'push'),
+    icon: '/Newday/icon-192.png',
+    badge: '/Newday/icon-192.png',
+    data: { url: '/Newday/' },
+  }));
+});
 // Toucher un rappel ouvre Newday (ou revient sur la fenêtre déjà ouverte).
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

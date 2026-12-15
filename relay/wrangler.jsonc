@@ -1,0 +1,17 @@
+// Relais Newday. Déploiement : dans ce dossier, « npx wrangler deploy ».
+// La clé privée des notifications (VAPID_JWK) est un secret Cloudflare, jamais dans le dépôt.
+{
+  "name": "newday-relay",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "newday-relay", "database_id": "c1b8eed0-593f-4b48-8e02-3e49f33d3516" }
+  ],
+  "vars": {
+    "VAPID_PUBLIC": "BNNq9QMmyteGJOAUzNJcpZDRxfyY2LTBBpZKlCgkW34q0ZZdAPWMpz6HF1Csb0WTZgMWTVfP-yPErNMfDX5X5s0"
+  },
+  "observability": { "enabled": false }
+}

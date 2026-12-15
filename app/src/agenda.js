@@ -3,22 +3,27 @@
 // les données comme un import .ics (14 jours, remplacés à chaque lecture), donc ils se
 // synchronisent avec les autres appareils.
 // Relu au démarrage et au retour sur l'app, au plus une fois par heure (src/calurl.js).
-// Sur le site, beaucoup d'agendas refusent d'être lus par une page web : on le dit clairement.
+// Sur le site, Google, Outlook et iCloud refusent d'être lus par une page web : on passe par le\r
+// relais Newday (src/relay.js), qui lit l'agenda et le renvoie sans rien garder.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { parseICS, mergeICS } from './ics';
 import { calUrl, due } from './calurl';
 import { today } from './dates';
+import { viaRelay, relayErr } from './relay';
 
 export const AGENDA_KEY = 'newday.agenda'; // { url, at, n }
 
 async function readCal(url) {
+  const via = Platform.OS === 'web' ? viaRelay(url) : url;
   let r;
-  try { r = await fetch(url, { cache: 'no-store' }); }
-  // Sur le web, une erreur réseau ici veut presque toujours dire que l'agenda refuse les pages web.
-  catch (e) { throw new Error(Platform.OS === 'web' ? 'blocked' : 'offline'); }
-  if (!r.ok) throw new Error(r.status === 404 || r.status === 401 || r.status === 403 ? 'gone' : 'server');
+  try { r = await fetch(via, { cache: 'no-store' }); }
+  catch (e) { throw new Error('offline'); }
+  if (!r.ok) {
+    if (via !== url) throw new Error(relayErr(r.status));
+    throw new Error(r.status === 404 || r.status === 401 || r.status === 403 ? 'gone' : 'server');
+  }
   const txt = await r.text();
   if (!txt.includes('BEGIN:VCALENDAR')) throw new Error('notcal');
   return txt;

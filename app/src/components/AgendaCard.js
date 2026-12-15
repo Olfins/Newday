@@ -10,7 +10,6 @@ import { locale, t, tn } from '../i18n';
 
 const ERR = {
   url: 'Ce n’est pas un lien d’agenda. Il commence par https:// ou webcal://.',
-  blocked: 'Ton agenda refuse d’être lu par un site web. L’abonnement marche dans l’app installée ; ici, utilise l’import d’un fichier .ics.',
   offline: 'Pas de connexion. Nouvel essai plus tard.',
   gone: 'Ce lien ne marche plus. Recopie le lien secret de ton agenda.',
   notcal: 'Ce lien ne renvoie pas un agenda au format iCal.',
@@ -78,7 +77,7 @@ export default function AgendaCard({ update, T, agenda }) {
           <Btn label={busy ? t('Lecture…') : t('S’abonner')} active disabled={busy || !link.trim()} onPress={() => agenda.subscribe(link).then((ok) => { if (ok) setLink(''); })} style={{ marginTop: 10 }} />
           {err ? <Mu style={{ marginTop: 8 }}>{err}</Mu> : null}
           {Platform.OS === 'web' ? (
-            <Mu style={{ fontSize: 12, marginTop: 8 }}>{t('Sur le site, Google, Outlook et iCloud refusent souvent d’être lus par une page web. Si c’est le cas, importe un fichier .ics ci-dessous.')}</Mu>
+            <Mu style={{ fontSize: 12, marginTop: 8 }}>{t('Sur le site, ton agenda est lu par le relais Newday, qui ne garde rien.')}</Mu>
           ) : null}
         </>
       ) : null}

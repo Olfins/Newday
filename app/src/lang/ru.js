@@ -776,4 +776,8 @@ export default {
   'Passer': 'Пропустить',
   'C’est parti': 'Начнём',
   'Suivant': 'Далее',
+
+  // Relais Newday
+  'Sur le site, ton agenda est lu par le relais Newday, qui ne garde rien.': 'На сайте календарь читается через ретранслятор Newday, который ничего не сохраняет.',
+  'Les rappels arrivent même Newday fermé. Leur texte passe par le relais Newday, qui l’efface une fois envoyé.': 'Напоминания приходят, даже когда Newday закрыт. Их текст проходит через ретранслятор Newday, который удаляет его после отправки.',
 };

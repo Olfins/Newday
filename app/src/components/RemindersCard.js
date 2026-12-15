@@ -1,6 +1,6 @@
 // La carte « Rappels » (page Réglages) : choisir quels rappels recevoir et à quelle heure.
 import React, { useState } from 'react';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, Switch, Text, View } from 'react-native';
 import { C } from '../theme';
 import { EXAM_DAYS } from '../reminders';
 import { Btn, Card, H, Mu, Row } from './ui';
@@ -90,6 +90,10 @@ export default function RemindersCard({ rem }) {
           {!info.background ? (
             <Mu style={{ fontSize: 12, marginTop: 12 }}>
               {t('Sur le site, les rappels arrivent tant que Newday reste ouvert (même en arrière-plan). Avec l’app installée via Expo, ils arrivent aussi app fermée.')}
+            </Mu>
+          ) : Platform.OS === 'web' ? (
+            <Mu style={{ fontSize: 12, marginTop: 12 }}>
+              {t('Les rappels arrivent même Newday fermé. Leur texte passe par le relais Newday, qui l’efface une fois envoyé.')}
             </Mu>
           ) : null}
           <Btn label={t('Envoyer un rappel test')} ghost onPress={() => test()} style={{ marginTop: 12, alignSelf: 'flex-start' }} textStyle={{ fontSize: 13 }} />
