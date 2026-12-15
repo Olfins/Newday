@@ -1,11 +1,11 @@
-// Nom d'une habitude, suivi (après un espace) d'un petit crayon pour la renommer.
+// Nom d'une habitude, suivi (après un espace) d'un petit crayon pour la renommer et d'une\n// poubelle pour la supprimer (en deux temps : poubelle, puis « Supprimer »).
 // Le renommage garde l'historique : les jours cochés et les séries suivent l'id, pas le nom.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { C } from '../theme';
 import { t } from '../i18n';
-import { renameHabit } from '../store';
+import { removeHabit, renameHabit } from '../store';
 import { Field, Row } from './ui';
 import { CheckIcon } from './icons';
 
@@ -16,8 +16,20 @@ export const PencilIcon = ({ size = 16, color = C.mu }) => (
 );
 
 // h : l'habitude ; textStyle : le style du nom ; editing / setEditing : l'habitude en cours de renommage.
+export const TrashIcon = ({ size = 16, color = C.mu }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M4 7h16" /><Path d="M9 7V4h6v3" /><Path d="M6 7l1 13h10l1-13" /><Path d="M10 11v6M14 11v6" />
+  </Svg>
+);
+
 export default function HabitName({ h, update, textStyle, editing, setEditing }) {
   const [v, setV] = useState(h.n);
+  const [ask, setAsk] = useState(false); // poubelle touchée une fois : on attend la confirmation
+  useEffect(() => {
+    if (!ask) return;
+    const id = setTimeout(() => setAsk(false), 4000);
+    return () => clearTimeout(id);
+  }, [ask]);
   if (editing) {
     const save = () => {
       const n = v.trim();
@@ -44,6 +56,19 @@ export default function HabitName({ h, update, textStyle, editing, setEditing })
         style={({ pressed }) => ({ marginLeft: 14, padding: 4, opacity: pressed ? 0.5 : 0.8 })}>
         <PencilIcon size={15} />
       </Pressable>
+      {ask ? (
+        <Pressable onPress={() => update((s) => removeHabit(s, h.id))} hitSlop={8}
+          accessibilityRole="button" accessibilityLabel={t('Supprimer {x}', { x: h.n })}
+          style={({ pressed }) => ({ marginLeft: 8, minHeight: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: 'center', backgroundColor: C.red, opacity: pressed ? 0.7 : 1 })}>
+          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>{t('Supprimer')}</Text>
+        </Pressable>
+      ) : (
+        <Pressable onPress={() => setAsk(true)} hitSlop={10}
+          accessibilityRole="button" accessibilityLabel={t('Supprimer {x}', { x: h.n })}
+          style={({ pressed }) => ({ marginLeft: 8, padding: 4, opacity: pressed ? 0.5 : 0.8 })}>
+          <TrashIcon size={15} />
+        </Pressable>
+      )}
       <View style={{ flex: 1 }} />
     </Row>
   );

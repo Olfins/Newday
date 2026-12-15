@@ -5,7 +5,7 @@ import { C } from '../theme';
 import { addDays, cap, fmt, letters, mondayOf, toDate, weekNumber, weekOf } from '../dates';
 import { dec, t, tn } from '../i18n';
 import { has, nh, pc, weekCount } from '../stats';
-import { addHabit, cycleFreq, gymDone, removeHabit, toggleHabit } from '../store';
+import { addHabit, cycleFreq, gymDone, toggleHabit } from '../store';
 import { AddRow, Bar, Btn, Card, Dot, H, Icon, Mu, Row } from '../components/ui';
 import { CheckIcon, DumbbellIcon, Face } from '../components/icons';
 import DayPanel from '../components/DayPanel';
@@ -82,7 +82,6 @@ export default function Week(p) {
             <Row key={h.id} style={{ marginTop: 10, gap: 2 }}>
               <View style={{ flex: 1, paddingRight: 4 }}>
                 <Row style={{ gap: 4 }}>
-                  {edit ? <Icon label="✕" a11y={t('Supprimer {x}', { x: h.n })} onPress={() => update((s) => removeHabit(s, h.id))} style={{ width: 22, height: 22 }} /> : null}
                   <HabitName h={h} update={update} editing={ren === h.id} setEditing={(b) => setRen(b ? h.id : null)} textStyle={{ color: C.tx }} />
                 </Row>
                 <Pressable onPress={() => update((s) => cycleFreq(s, h.id))} accessibilityRole="button"
