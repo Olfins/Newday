@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { isPaused, pausedNow, counts, liveHabits, togglePause, weekWant } from '../src/pause.js';
+
+const base = () => ({ h: [{ id: 'a', n: 'Lire' }, { id: 'b', n: 'Courir', w: 3 }], d: {}, off: {} });
+
+test('une habitude sans pause n’est jamais en vacances (anciennes sauvegardes)', () => {
+  assert.equal(isPaused({ id: 'a' }, '2026-12-10'), false);
+});
+
+test('la fin d’une pause est exclue : le jour de la reprise est un jour normal', () => {
+  const h = { id: 'a', p: [['2026-12-10', '2026-12-14']] };
+  assert.equal(isPaused(h, '2026-12-09'), false);
+  assert.equal(isPaused(h, '2026-12-10'), true);
+  assert.equal(isPaused(h, '2026-12-13'), true);
+  assert.equal(isPaused(h, '2026-12-14'), false);
+});
+
+test('une pause en cours n’a pas de fin', () => {
+  const h = { id: 'a', p: [['2026-12-10', null]] };
+  assert.equal(isPaused(h, '2026-12-31'), true);
+  assert.equal(pausedNow(h, '2026-12-31'), true);
+  assert.equal(pausedNow({ id: 'a', p: [['2026-12-10', '2026-12-14']] }, '2026-12-20'), false);
+});
+
+test('le parasol met en pause, reprend, puis remet en pause', () => {
+  const s = base();
+  togglePause(s, 'a', '2026-12-10');
+  assert.deepEqual(s.h[0].p, [['2026-12-10', null]]);
+  togglePause(s, 'a', '2026-12-14');
+  assert.deepEqual(s.h[0].p, [['2026-12-10', '2026-12-14']]);
+  togglePause(s, 'a', '2026-12-20');
+  assert.deepEqual(s.h[0].p, [['2026-12-10', '2026-12-14'], ['2026-12-20', null]]);
+});
+
+test('pause et reprise le même jour ne laissent aucune trace', () => {
+  const s = base();
+  togglePause(s, 'a', '2026-12-10');
+  togglePause(s, 'a', '2026-12-10');
+  assert.equal((s.h[0].p || []).length, 0);
+  assert.equal(isPaused(s.h[0], '2026-12-10'), false);
+});
+
+test('une habitude en pause mais cochée ce jour-là compte quand même', () => {
+  const S = base();
+  S.h[0].p = [['2026-12-10', null]];
+  S.d['2026-12-10'] = ['a'];
+  assert.equal(counts(S, S.h[0], '2026-12-10'), true);
+  assert.equal(counts(S, S.h[0], '2026-12-11'), false);
+  assert.deepEqual(liveHabits(S, '2026-12-11').map((h) => h.id), ['b']);
+});
+
+test('toutes les habitudes en pause : aucune habitude ne compte', () => {
+  const S = base();
+  S.h.forEach((h) => (h.p = [['2026-12-01', null]]));
+  assert.deepEqual(liveHabits(S, '2026-12-10'), []);
+});
+
+test('l’objectif d’une habitude suit les jours où elle n’est pas en pause', () => {
+  const S = base();
+  const week = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'];
+  assert.equal(weekWant(S, S.h[1], week), 3);
+  S.h[1].p = [['2026-12-07', '2026-12-11']]; // 4 jours sur 7 en pause
+  assert.equal(weekWant(S, S.h[1], week), 1);
+  S.h[1].p = [['2026-12-01', null]];
+  assert.equal(weekWant(S, S.h[1], week), 0);
+  assert.equal(weekWant(S, S.h[0], week), 7);
+});
