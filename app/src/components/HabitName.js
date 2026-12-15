@@ -1,8 +1,9 @@
-// Nom d'une habitude, suivi d'un bouton « ⋯ » qui ouvre deux choix : Renommer ou Supprimer.
+// Nom d'une habitude, suivi d'un bouton « ⋯ » qui ouvre deux icônes : crayon (renommer)
+// et poubelle rouge (supprimer).
 // Le renommage garde l'historique : les jours cochés et les séries suivent l'id, pas le nom.
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { C } from '../theme';
 import { t } from '../i18n';
 import { removeHabit, renameHabit } from '../store';
@@ -15,13 +16,25 @@ export const DotsIcon = ({ size = 16, color = C.mu }) => (
   </Svg>
 );
 
-const Pill = ({ label, onPress, a11y, danger }) => (
-  <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={a11y || label}
-    style={({ pressed }) => ({ minHeight: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: 'center', backgroundColor: danger ? C.red : C.field, opacity: pressed ? 0.7 : 1 })}>
-    <Text style={{ color: danger ? '#FFFFFF' : C.tx, fontSize: 12, fontWeight: '700' }}>{label}</Text>
-  </Pressable>
+const PencilIcon = ({ size = 16, color = C.tx }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z" /><Path d="M14.5 5.5l3 3" />
+  </Svg>
 );
 
+const TrashIcon = ({ size = 16, color = '#FFFFFF' }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M4 7h16" /><Path d="M9 7V4h6v3" /><Path d="M6 7l1 13h10l1-13" /><Path d="M10 11v6M14 11v6" />
+  </Svg>
+);
+
+// Bouton rond avec une icône (le nom n'est lu que par les lecteurs d'écran).
+const IconBtn = ({ children, onPress, a11y, danger }) => (
+  <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={a11y}
+    style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: danger ? C.red : C.field, opacity: pressed ? 0.7 : 1 })}>
+    {children}
+  </Pressable>
+);
 // h : l'habitude ; textStyle : le style du nom ; editing / setEditing : l'habitude en cours de renommage.
 export default function HabitName({ h, update, textStyle, editing, setEditing }) {
   const [v, setV] = useState(h.n);
@@ -54,8 +67,8 @@ export default function HabitName({ h, update, textStyle, editing, setEditing })
       <Text style={[{ flexShrink: 1 }, textStyle]} numberOfLines={1}>{h.n}</Text>
       {menu ? (
         <Row style={{ marginLeft: 8, gap: 6 }}>
-          <Pill label={t('Renommer')} a11y={t('Renommer {x}', { x: h.n })} onPress={() => { setMenu(false); setV(h.n); setEditing(true); }} />
-          <Pill label={t('Supprimer')} a11y={t('Supprimer {x}', { x: h.n })} danger onPress={() => update((s) => removeHabit(s, h.id))} />
+          <IconBtn a11y={t('Renommer {x}', { x: h.n })} onPress={() => { setMenu(false); setV(h.n); setEditing(true); }}><PencilIcon size={15} /></IconBtn>
+          <IconBtn a11y={t('Supprimer {x}', { x: h.n })} danger onPress={() => update((s) => removeHabit(s, h.id))}><TrashIcon size={15} /></IconBtn>
           <Pressable onPress={() => setMenu(false)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Fermer')}
             style={({ pressed }) => ({ padding: 4, opacity: pressed ? 0.5 : 0.8 })}>
             <Text style={{ color: C.mu, fontSize: 14, fontWeight: '700' }}>✕</Text>
