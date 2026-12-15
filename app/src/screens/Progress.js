@@ -12,7 +12,7 @@ import { RingTile, Rings, Slide } from '../components/Rings';
 import { Bar, Btn, Card, Field, Grid, H, Mu, Row } from '../components/ui';
 import { History } from '../gym/GymModule';
 import SyncCard from '../components/SyncCard';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getLast, markSaved, saveFile } from '../backup';
 import { dec, locale, t, tn } from '../i18n';
 
 export default function Progress({ S, T, replace, sync, wide }) {
@@ -251,31 +251,6 @@ async function readPicked(asset) {
   return r.text();
 }
 
-// Enregistre la sauvegarde dans un fichier. Sur iPhone, ouvre le menu Partager
-// (« Enregistrer dans Fichiers », Notes, mail…). Sinon, le fichier est téléchargé.
-async function saveFile(j) {
-  const d = new Date();
-  const name = t('newday-sauvegarde-') + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json';
-  const blob = new Blob([j], { type: 'application/json' });
-  try {
-    const file = new File([blob], name, { type: 'application/json' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: t('Sauvegarde Newday') });
-      return 'shared';
-    }
-  } catch (e) {
-    if (e && e.name === 'AbortError') return 'cancel';
-  }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-  return 'downloaded';
-}
-
-const LAST_KEY = 'newday.lastBackup';
-
 // « Dernière sauvegarde : il y a 3 jours », pour penser à en refaire une.
 function lastLine(ms) {
   if (!ms) return t('Pas encore de sauvegarde depuis cet appareil.');
@@ -291,8 +266,8 @@ function Backup({ S, replace }) {
   const [pending, setPending] = useState(null); // sauvegarde lue, en attente de confirmation
   const [last, setLast] = useState(null); // date de la dernière sauvegarde faite sur cet appareil
   const web = Platform.OS === 'web';
-  useEffect(() => { AsyncStorage.getItem(LAST_KEY).then((v) => setLast(v ? Number(v) : 0)).catch(() => setLast(0)); }, []);
-  const saved = () => { const n = Date.now(); setLast(n); AsyncStorage.setItem(LAST_KEY, String(n)).catch(() => {}); };
+  useEffect(() => { getLast().then(setLast); }, []);
+  const saved = () => { markSaved().then(setLast); };
 
   const ask = (raw) => {
     try { setPending(parseBackup(raw)); setMsg(''); }

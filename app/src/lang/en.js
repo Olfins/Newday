@@ -698,4 +698,12 @@ export default {
   'Prochain rappel : {d}{h}': 'Next reminder: {d}{h}',
   'Retirer le rappel': 'Remove reminder',
   'Les répétitions se taisent entre 22 h et 8 h.': 'Repeats stay quiet between 10 pm and 8 am.',
+
+  // Backup reminder
+  'Tu n’as encore jamais sauvegardé tes données.': 'You haven’t backed up your data yet.',
+  'Ta dernière sauvegarde date de {n} jours.': ['Your last backup was {n} day ago.', 'Your last backup was {n} days ago.'],
+  'Garde une copie pour ne rien perdre si le navigateur efface ses données. Avec la synchro, plus besoin d’y penser.': 'Keep a copy so you lose nothing if the browser clears its data. With sync on, you don’t need to think about it.',
+  'Plus tard': 'Later',
+  'Impossible de créer le fichier. Utilise la carte Sauvegarde, en bas de l’onglet Calendrier.': 'Couldn’t create the file. Use the Backup card at the bottom of the Calendar tab.',
+  'Ajoute Newday à l’écran d’accueil pour que Safari n’efface pas tes données : Partager, puis « Sur l’écran d’accueil ».': 'Add Newday to your Home Screen so Safari doesn’t erase your data: Share, then “Add to Home Screen”.',
 };

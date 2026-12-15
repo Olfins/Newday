@@ -698,4 +698,12 @@ export default {
   'Prochain rappel : {d}{h}': 'Следующее напоминание: {d}{h}',
   'Retirer le rappel': 'Убрать напоминание',
   'Les répétitions se taisent entre 22 h et 8 h.': 'С 22:00 до 8:00 повторы не беспокоят.',
+
+  // Напоминание о резервной копии
+  'Tu n’as encore jamais sauvegardé tes données.': 'Ты ещё ни разу не сохранял свои данные.',
+  'Ta dernière sauvegarde date de {n} jours.': ['Последняя копия была {n} день назад.', 'Последняя копия была {n} дня назад.', 'Последняя копия была {n} дней назад.'],
+  'Garde une copie pour ne rien perdre si le navigateur efface ses données. Avec la synchro, plus besoin d’y penser.': 'Сохрани копию, чтобы ничего не потерять, если браузер удалит данные. С синхронизацией об этом можно не думать.',
+  'Plus tard': 'Позже',
+  'Impossible de créer le fichier. Utilise la carte Sauvegarde, en bas de l’onglet Calendrier.': 'Не удалось создать файл. Воспользуйся карточкой «Резервная копия» внизу вкладки «Календарь».',
+  'Ajoute Newday à l’écran d’accueil pour que Safari n’efface pas tes données : Partager, puis « Sur l’écran d’accueil ».': 'Добавь Newday на экран «Домой», чтобы Safari не стёр твои данные: «Поделиться», затем «На экран „Домой“».',
 };

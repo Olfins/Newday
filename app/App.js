@@ -16,6 +16,7 @@ import { useStore } from './src/store';
 import { useSync } from './src/sync';
 import { Conflict } from './src/components/SyncCard';
 import { useReminders } from './src/reminders';
+import { askPersist } from './src/backup';
 import Today from './src/screens/Today';
 import Week from './src/screens/Week';
 import Calendar from './src/screens/Calendar';
@@ -62,6 +63,7 @@ function Main() {
   const [lang, setLangState] = useState(null);
   const [langPicker, setLangPicker] = useState(false);
   useEffect(() => {
+    askPersist(); // le navigateur garde les données de Newday même quand la place manque
     AsyncStorage.getItem(THEME_KEY).then((v) => applyTheme(v || DEFAULT_THEME)).catch(() => applyTheme(DEFAULT_THEME));
     AsyncStorage.getItem(LANG_KEY).then((v) => applyLang(v || getLang())).catch(() => applyLang(getLang()));
   }, []);

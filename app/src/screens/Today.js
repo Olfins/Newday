@@ -14,6 +14,7 @@ import { setupOf } from '../bonsai/items';
 import { t, tn } from '../i18n';
 import { ChallengesCard, QuoteCard, ScoreMini, SleepCard, WeekReview } from '../components/discipline';
 import { reviewWeek } from '../score';
+import BackupBanner from '../components/BackupBanner';
 import { DayHabits, ExamCountdown, GymCard, MoodCard, NowCard, Schedule, TodoCard } from '../components/today';
 
 async function readPicked(asset) {
@@ -22,7 +23,7 @@ async function readPicked(asset) {
   return r.text();
 }
 
-export default function Today({ S, update, T, wide, openAdd, openGym, rem }) {
+export default function Today({ S, update, T, wide, openAdd, openGym, rem, sync }) {
   const [msg, setMsg] = useState('');
   const k = T;
   const tl = visibleTodos(S, T);
@@ -55,6 +56,7 @@ export default function Today({ S, update, T, wide, openAdd, openGym, rem }) {
   if (S.off[k]) {
     return (
       <>
+        <BackupBanner S={S} sync={sync} />
         {summary}
         <QuoteCard T={T} />
         <Card hero style={{ alignItems: 'center', paddingVertical: 24 }}>
@@ -107,6 +109,7 @@ export default function Today({ S, update, T, wide, openAdd, openGym, rem }) {
 
   return (
     <>
+      <BackupBanner S={S} sync={sync} />
       {summary}
       {wide ? (
         <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
