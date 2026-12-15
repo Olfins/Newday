@@ -1,6 +1,6 @@
 // Écran "Jour" : la journée d'aujourd'hui avec ses habitudes, la salle, l'humeur, les tâches et le programme.
 // Les autres jours se corrigent dans Semaine ou Calendrier.
-import React from 'react';
+import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { C } from '../theme';
 import { has, visibleTodos } from '../stats';
@@ -10,13 +10,15 @@ import { TreeArt } from '../bonsai/Bonsai';
 import { growthOf } from '../bonsai/growth';
 import { setupOf } from '../bonsai/items';
 import { t } from '../i18n';
-import { ChallengesCard, QuoteCard, ScoreMini, SleepCard, WeekReview } from '../components/discipline';
+import { ChallengesCard, QuoteCard, ScoreMini, SleepCard } from '../components/discipline';
+import WeekRecap, { RecapInvite } from '../components/WeekRecap';
 import { reviewWeek } from '../score';
 import BackupBanner from '../components/BackupBanner';
 import { dayOrder, rows } from '../layout';
 import { DayHabits, ExamCountdown, GymCard, MoodCard, NowCard, Schedule, TodoCard } from '../components/today';
 
 export default function Today({ S, update, T, wide, openAdd, openGym, openSettings, rem, sync }) {
+  const [recap, setRecap] = useState(null); // lundi de la semaine dont le bilan est ouvert
   const k = T;
   const tl = visibleTodos(S, T);
   const habitsDone = S.h.filter((h) => has(S, k, h.id)).length;
@@ -53,7 +55,7 @@ export default function Today({ S, update, T, wide, openAdd, openGym, openSettin
     todo: () => <TodoCard S={S} update={update} T={T} rem={rem} />,
     now: () => <NowCard S={S} T={T} k={k} onAdd={() => openAdd('event')} />,
     exams: () => <ExamCountdown S={S} T={T} />,
-    review: () => (review ? <WeekReview S={S} update={update} T={T} mon={review} /> : null),
+    review: () => (review ? <RecapInvite S={S} update={update} T={T} mon={review} onOpen={() => setRecap(review)} /> : null),
     gym: () => <GymCard S={S} update={update} T={T} k={k} onOpen={openGym} />,
     mood: () => <MoodCard S={S} update={update} T={T} k={k} />,
     sleep: () => <SleepCard S={S} update={update} T={T} />,
@@ -99,6 +101,7 @@ export default function Today({ S, update, T, wide, openAdd, openGym, openSettin
           {right}
         </>
       )}
+      <WeekRecap visible={!!recap} mon={recap} onClose={() => setRecap(null)} S={S} T={T} />
     </>
   );
 }

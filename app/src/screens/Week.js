@@ -11,6 +11,7 @@ import { CheckIcon, DumbbellIcon, Face } from '../components/icons';
 import DayPanel from '../components/DayPanel';
 import HabitName from '../components/HabitName';
 import { WeekScoreCard } from '../components/discipline';
+import WeekRecap, { recapOf } from '../components/WeekRecap';
 
 export default function Week(p) {
   const { S, update, T, wide } = p;
@@ -20,6 +21,7 @@ export default function Week(p) {
   const [name, setName] = useState('');
   const [edit, setEdit] = useState(false);
   const [ren, setRen] = useState(null); // habitude en cours de renommage
+  const [recap, setRecap] = useState(false); // bilan de la semaine affichée ouvert
   const days = weekOf(addDays(mondayOf(T), 7 * off));
   const past = days.filter((k) => k <= T && !S.off[k]);
   const tot = S.h.length * past.length;
@@ -33,6 +35,7 @@ export default function Week(p) {
     const o = off + n;
     setOff(o);
     setSel(null);
+    setRecap(false);
   };
   const add = () => {
     const v = name.trim();
@@ -61,6 +64,9 @@ export default function Week(p) {
           <Kpi n={tasks} l={tn(tasks, 'tâche faite', 'tâches faites')} />
         </View>
         <Bar pct={pct} />
+        {days[0] <= T && recapOf(S, days[0], T) ? (
+          <Btn label={t('Voir le bilan')} onPress={() => setRecap(true)} style={{ alignSelf: 'center', marginTop: 14 }} />
+        ) : null}
       </Card>
 
       {days[0] <= T ? <WeekScoreCard S={S} T={T} mon={days[0]} /> : null}
@@ -136,6 +142,7 @@ export default function Week(p) {
           );
         })}
       </Card>
+      <WeekRecap visible={recap} mon={days[0]} onClose={() => setRecap(false)} S={S} T={T} />
     </View>
   );
 

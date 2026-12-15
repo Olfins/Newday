@@ -3,10 +3,10 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { C } from '../theme';
-import { addDays, mondayOf, weekNumber } from '../dates';
+import { addDays, mondayOf } from '../dates';
 import { t, tn, dec } from '../i18n';
 import { quoteOf } from '../quotes';
-import { closeReview, gradeOf, scoreHistory, setSleep, SLEEP_OPTIONS, weekScore } from '../score';
+import { gradeOf, scoreHistory, setSleep, SLEEP_OPTIONS, weekScore } from '../score';
 import { activeOf, CHALLENGES, challengeOf, isWeekly, MAX_ACTIVE, quitChallenge, startChallenge, statusOf, toggleChallenge, wins } from '../challenges';
 import { LEAVES, POTS } from '../bonsai/items';
 import { Ring } from './Rings';
@@ -106,42 +106,6 @@ function Breakdown({ r }) {
       })}
       {!r.nights ? <Mu style={{ fontSize: 12 }}>{t('Note ton sommeil sur l’écran Jour pour qu’il compte dans le score.')}</Mu> : null}
     </View>
-  );
-}
-
-// ---------- Bilan du dimanche (écran Jour, le dimanche et le lundi) ----------
-export function WeekReview({ S, update, T, mon }) {
-  const r = weekScore(S, mon, T);
-  if (!r) return null;
-  const prev = weekScore(S, addDays(mon, -7), T);
-  const diff = prev ? r.score - prev.score : null;
-  return (
-    <Card hero glow="b">
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Caps>{t('BILAN DE LA SEMAINE')}</Caps>
-        <Mu style={{ fontSize: 12 }}>{t('Semaine {n}', { n: weekNumber(mon) })}</Mu>
-      </Row>
-      <Row style={{ gap: 16, marginTop: 12 }}>
-        <Ring pct={r.score} size={96} stroke={9} value={r.score} unit="/100" color={`rgb(${C.accRgb})`}
-          a11y={t('Score de la semaine : {n} sur 100', { n: r.score })} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 17, fontWeight: '700', lineHeight: 22 }}>{t(gradeOf(r.score))}</Text>
-          {diff != null ? (
-            <Text style={{ color: diff >= 0 ? C.pri : C.mu, fontSize: 13, marginTop: 4 }}>
-              {diff > 0 ? t('+{n} points par rapport à la semaine d’avant', { n: diff }) : diff < 0 ? t('{n} points par rapport à la semaine d’avant', { n: diff }) : t('Autant que la semaine d’avant')}
-            </Text>
-          ) : null}
-        </View>
-      </Row>
-      <Breakdown r={r} />
-      {r.best || r.worst ? (
-        <View style={{ marginTop: 12, gap: 4 }}>
-          {r.best ? <Text style={{ color: C.tx, fontSize: 13 }}>{t('Point fort')} : <Text style={{ fontWeight: '700' }}>{r.best.h.n}</Text> ({r.best.done}/{r.best.want})</Text> : null}
-          {r.worst ? <Text style={{ color: C.tx, fontSize: 13 }}>{t('À travailler')} : <Text style={{ fontWeight: '700' }}>{r.worst.h.n}</Text> ({r.worst.done}/{r.worst.want})</Text> : null}
-        </View>
-      ) : null}
-      <Btn label={t('Fermer le bilan')} ghost onPress={() => update((s) => closeReview(s, mon))} style={{ alignSelf: 'flex-start', marginTop: 14, paddingVertical: 6 }} textStyle={{ fontSize: 13 }} />
-    </Card>
   );
 }
 
