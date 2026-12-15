@@ -4,6 +4,7 @@
 // La semaine en cours est notée sur les jours déjà passés (aujourd'hui compris).
 import { addDays, mondayOf, weekOf } from './dates';
 import { has } from './stats';
+import { weekWant } from './pause';
 
 export const FOCUS_GOAL = 10; // pomodoros visés par semaine
 export const SLEEP_OPTIONS = [5, 6, 7, 8, 9]; // 5 = 5 h ou moins, 9 = 9 h ou plus
@@ -24,11 +25,12 @@ export function weekScore(S, mon, T) {
   if (!D.length) return null;
   const parts = [];
   // Habitudes : chacune selon sa fréquence voulue (3 fois par semaine = pleine avec 3).
+  // Une habitude en vacances vise moins ; en vacances toute la semaine, elle n'entre pas dans le score.
   const habits = S.h.map((h) => {
-    const want = Math.max(1, Math.round(((h.w || 7) * D.length) / 7));
+    const want = weekWant(S, h, D);
     const done = D.filter((k) => has(S, k, h.id)).length;
-    return { h, done, want, v: Math.min(1, done / want) };
-  });
+    return { h, done, want, v: want ? Math.min(1, done / want) : 0 };
+  }).filter((x) => x.want);
   if (habits.length) parts.push({ id: 'h', label: 'Habitudes', w: W.h, v: habits.reduce((a, x) => a + x.v, 0) / habits.length });
   // Focus : pomodoros terminés, comparés à l'objectif ramené aux jours passés.
   const days = (S.pomo && S.pomo.days) || {};

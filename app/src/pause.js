@@ -30,3 +30,12 @@ export function weekWant(S, h, days) {
   if (!n) return 0;
   return Math.max(1, Math.round(((h.w || 7) * n) / 7));
 }
+
+// Part des habitudes faites ce jour-là, parmi celles qui comptent. null si aucune ne compte
+// (toutes en vacances, ou aucune habitude) : le jour est alors comme un jour off pour les habitudes.
+export function dayPc(S, k) {
+  const live = liveHabits(S, k);
+  if (!live.length) return null;
+  const done = S.d[k] || [];
+  return live.filter((h) => done.includes(h.id)).length / live.length;
+}

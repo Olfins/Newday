@@ -3,6 +3,7 @@
 // du bonsaï (stages) sont données par l'appelant, comme pour le bilan de la semaine (src/recap.js).
 // Le récap ne se montre qu'autour du Nouvel An : du 26 décembre au 15 janvier.
 import { plusDays } from './recap.js';
+import { counts, dayPc } from './pause.js';
 
 // L'année dont le récap est de saison à la date T, ou null.
 export function yearOf(T) {
@@ -54,8 +55,9 @@ export function yearRecap(S, y, T, { gym, stages }) {
   const all = [];
   for (let k = start; k <= end; k = plusDays(k, 1)) all.push(k);
   const days = all.filter((k) => !S.off[k]);
-  const ids = new Set(S.h.map((h) => h.id));
-  const pc = (k) => (S.h.length ? (S.d[k] || []).filter((id) => ids.has(id)).length / S.h.length : 0);
+  // Part du jour (habitudes en vacances exclues) ; hd : les jours où au moins une habitude compte.
+  const pc = (k) => dayPc(S, k) || 0;
+  const hd = days.filter((k) => dayPc(S, k) != null);
 
   // Croissance : toutes les briques avant l'année, puis jour après jour.
   const dated = Object.keys(S.d || {}).sort();
@@ -82,14 +84,18 @@ export function yearRecap(S, y, T, { gym, stages }) {
   let streak = null;
   S.h.forEach((h) => {
     let run = 0, best = 0;
-    days.forEach((k) => { run = (S.d[k] || []).includes(h.id) ? run + 1 : 0; best = Math.max(best, run); });
+    days.forEach((k) => {
+      if (!counts(S, h, k)) return; // en vacances : comme un jour off pour cette habitude
+      run = (S.d[k] || []).includes(h.id) ? run + 1 : 0;
+      best = Math.max(best, run);
+    });
     if (best && (!streak || best > streak.len)) streak = { n: h.n, len: best };
   });
 
   // Plus beau mois : la meilleure moyenne d'habitudes, sur un mois d'au moins 7 jours suivis.
   let bestMonth = null;
   for (let i = 0; i < 12; i++) {
-    const ks = days.filter((k) => +k.slice(5, 7) === i + 1);
+    const ks = hd.filter((k) => +k.slice(5, 7) === i + 1);
     if (ks.length < 7) continue;
     const p = avg(ks.map(pc));
     if (p > 0 && (!bestMonth || p > bestMonth.pct)) bestMonth = { m: i, pct: p };
@@ -110,7 +116,7 @@ export function yearRecap(S, y, T, { gym, stages }) {
   const r = {
     year: y, start, end, days: days.length, offDays: all.length - days.length,
     bricks, before, total, from, to: st, steps, top, streak, bestMonth,
-    regularity: avg(days.map(pc)),
+    regularity: avg(hd.map(pc)),
     moods, moodDays: moodKs.length, moodAvg: avg(moodKs.map((k) => m[k])), brightMonth,
     sleepAvg: avg(nights.map((k) => sl[k])), nights: nights.length,
     gym: gymN, pomos, wins,

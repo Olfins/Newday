@@ -121,3 +121,12 @@ test('les liens peuvent porter sur une fenêtre plus longue que 4 semaines', () 
   const links = insights(S, '2026-12-31', { gym, window: 365 });
   assert.equal(links[0].id, 'gymMood');
 });
+
+test('une pause ne casse pas la série de l’année', () => {
+  const S = base();
+  range('2026-03-01', 10).forEach((k) => (S.d[k] = ['a']));
+  S.h[0].p = [['2026-03-11', '2026-03-16']];
+  range('2026-03-16', 3).forEach((k) => (S.d[k] = ['a']));
+  const r = yearRecap(S, 2026, '2026-12-31', opts);
+  assert.equal(r.streak.len, 13);
+});

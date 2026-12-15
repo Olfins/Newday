@@ -4,7 +4,8 @@ import { View, Text } from 'react-native';
 import Svg, { Line, Path, Circle, Text as SvgText } from 'react-native-svg';
 import { C, accA } from '../theme';
 import { addDays, mondayOf, toDate } from '../dates';
-import { best, habitRate, has, moodLinks, nh, pc, rate, streak, weekBest, weekStreak } from '../stats';
+import { best, habitDay, habitRate, has, moodLinks, nh, pc, rate, streak, weekBest, weekStreak } from '../stats';
+import { counts, weekWant } from '../pause';
 import { gymDone, gymHabitId } from '../store';
 import { RingTile, Rings, Slide } from '../components/Rings';
 import { Bar, Card, Grid, H, Mu, Row } from '../components/ui';
@@ -37,8 +38,10 @@ const SLIDES = 3;
 function Overview({ S, T, wide }) {
   const any = (k) => nh(S, k) > 0;
   const pcf = (k) => pc(S, k);
-  const r7 = rate(S, T, pcf, 7), r30 = rate(S, T, pcf, 30);
-  const st = streak(S, T, any), rec = Math.max(st, best(S, T, any));
+  // Les jours où toutes les habitudes sont en vacances comptent comme des jours off.
+  const rest = (k) => !habitDay(S, k);
+  const r7 = rate(S, T, pcf, 7, rest), r30 = rate(S, T, pcf, 30, rest);
+  const st = streak(S, T, any, rest), rec = Math.max(st, best(S, T, any, rest));
   const ms = [...Array(30)].map((_, i) => S.m[addDays(T, -i)] || 0).filter(Boolean);
   const avg = ms.length ? ms.reduce((a, b) => a + b, 0) / ms.length : 0;
   const w = wide ? '25%' : '50%';
@@ -66,7 +69,7 @@ function HabitSlide({ S, T }) {
             const r = habitRate(S, T, h);
             return (
               <RingTile key={h.id} width="33.33%" size={84} stroke={8} label={h.n} pct={r} value={r} unit="%"
-                sub={weekly ? t('série {n} sem.', { n: weekStreak(S, T, h.id, w) }) : t('série {n} j', { n: streak(S, T, f) })} />
+                sub={weekly ? t('série {n} sem.', { n: weekStreak(S, T, h.id, w) }) : t('série {n} j', { n: streak(S, T, f, (k) => !counts(S, h, k)) })} />
             );
           })}
         </View>
@@ -83,9 +86,11 @@ function WeekSlide({ S, T }) {
   const d = days.length;
   let want = 0, done = 0;
   S.h.forEach((h) => {
+    // Objectif réduit par les vacances ; « 3 fois par semaine » reste plafonné à 3.
     const w = h.w || 7;
-    want += w >= 7 ? d : Math.min(w, Math.ceil((w * d) / 7));
-    done += Math.min(w, days.filter((k) => has(S, k, h.id)).length);
+    const goal = w >= 7 ? weekWant(S, h, days) : Math.min(weekWant(S, h, days), Math.ceil((w * d) / 7));
+    want += goal;
+    done += Math.min(goal, days.filter((k) => has(S, k, h.id)).length);
   });
   const gid = gymHabitId(S);
   const gh = gid ? S.h.find((h) => h.id === gid) : null;
@@ -139,10 +144,10 @@ function Habits({ S, T }) {
             <Row style={{ justifyContent: 'space-between' }}>
               <Text style={{ color: C.tx, flex: 1 }}>{h.n}{weekly ? ' · ' + t('{n}×/sem.', { n: w }) : ''}</Text>
               <Text style={{ color: C.pri, fontWeight: '700' }}>
-                {weekly ? weekStreak(S, T, h.id, w) + ' ' + t('sem.') : streak(S, T, f) + ' ' + t('j')}
+                {weekly ? weekStreak(S, T, h.id, w) + ' ' + t('sem.') : streak(S, T, f, (k) => !counts(S, h, k)) + ' ' + t('j')}
               </Text>
             </Row>
-            <Mu style={{ fontSize: 12 }}>{t('record {a} · {b}% sur 30 jours', { a: weekly ? weekBest(S, T, h.id, w) : best(S, T, f), b: r })}</Mu>
+            <Mu style={{ fontSize: 12 }}>{t('record {a} · {b}% sur 30 jours', { a: weekly ? weekBest(S, T, h.id, w) : best(S, T, f, (k) => !counts(S, h, k)), b: r })}</Mu>
             <Bar pct={r} style={{ marginTop: 6 }} />
           </View>
         );

@@ -12,6 +12,7 @@
 // - Au premier lancement, les jours depuis le début du suivi (s.tree.since) sont comptés : c'est le cadeau de départ.
 import { addDays, hm } from '../dates';
 import { nh } from '../stats';
+import { liveHabits } from '../pause';
 
 export const GAIN = {
   h: 5, // une habitude cochée
@@ -29,11 +30,12 @@ export const GAIN_LABEL = {
 // Détail des pièces gagnées un jour donné (T = aujourd'hui, now = heure actuelle "HH:MM").
 export function dayParts(S, k, T, now) {
   const n = nh(S, k);
+  const live = liveHabits(S, k).length; // les habitudes en vacances ne comptent pas pour la journée parfaite
   const past = k < T;
   const evs = (S.ev[k] || []).filter((e) => { const end = e.e || e.s; return past || (end && end <= now); }).length;
   return {
     h: n * GAIN.h,
-    all: S.h.length && n >= S.h.length ? GAIN.all : 0,
+    all: live && n >= live ? GAIN.all : 0,
     t: S.t.filter((t) => t.x && t.d === k).length * GAIN.t,
     ev: evs * GAIN.ev,
     x: past ? S.x.filter((x) => x.d === k).length * GAIN.x : 0,

@@ -1,6 +1,8 @@
 // Les chiffres du bilan de la semaine (écran « Bilan », src/components/WeekRecap.js).
-// Règles pures (sans import), testées dans scripts/recap.test.mjs : la salle (gym) et les étapes
+// Règles pures (sans React), testées dans scripts/recap.test.mjs : la salle (gym) et les étapes
 // du bonsaï (stages) sont données par l'appelant.
+
+import { dayPc, weekWant } from './pause.js';
 
 // Date « AAAA-MM-JJ » décalée de n jours.
 export function plusDays(k, n) {
@@ -22,12 +24,13 @@ export function weekRecap(S, mon, T, { gym, stages }) {
   const ids = new Set(S.h.map((h) => h.id));
   const doneOn = (k) => (S.d[k] || []).filter((id) => ids.has(id));
 
+  // Une habitude en vacances vise seulement ses jours actifs ; en vacances toute la semaine, pas d'étagère.
   const shelves = S.h.map((h) => ({
     id: h.id,
     n: h.n,
     done: days.filter((k) => (S.d[k] || []).includes(h.id)).length,
-    want: Math.max(1, Math.round(((h.w || 7) * days.length) / 7)),
-  }));
+    want: weekWant(S, h, days),
+  })).filter((x) => x.want || x.done);
   const bricks = days.reduce((a, k) => a + doneOn(k).length, 0);
   const moods = all.map((k) => (k <= T && S.m[k]) || 0);
   const sl = S.sl || {};
@@ -41,7 +44,9 @@ export function weekRecap(S, mon, T, { gym, stages }) {
   const end = all[6] < T ? all[6] : T;
   const prior = count((k) => k < mon);
   const total = count((k) => k <= end);
-  const health = days.length && S.h.length ? days.reduce((a, k) => a + doneOn(k).length / S.h.length, 0) / days.length : 0;
+  // Santé : la moyenne des jours où au moins une habitude compte (pas en vacances).
+  const pcs = days.map((k) => dayPc(S, k)).filter((v) => v != null);
+  const health = pcs.length ? pcs.reduce((a, v) => a + v, 0) / pcs.length : 0;
 
   return {
     days, shelves, moods, sleepAvg, nights: nightsK.length, gym: gymN, bricks, health,

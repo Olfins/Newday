@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isPaused, pausedNow, counts, liveHabits, togglePause, weekWant } from '../src/pause.js';
+import { isPaused, pausedNow, counts, liveHabits, togglePause, weekWant, dayPc } from '../src/pause.js';
 
 const base = () => ({ h: [{ id: 'a', n: 'Lire' }, { id: 'b', n: 'Courir', w: 3 }], d: {}, off: {} });
 
@@ -65,4 +65,15 @@ test('l’objectif d’une habitude suit les jours où elle n’est pas en pause
   S.h[1].p = [['2026-12-01', null]];
   assert.equal(weekWant(S, S.h[1], week), 0);
   assert.equal(weekWant(S, S.h[0], week), 7);
+});
+
+test('la part du jour ne compte que les habitudes actives, et vaut null quand tout est en vacances', () => {
+  const S = base();
+  S.d['2026-12-10'] = ['a'];
+  assert.equal(dayPc(S, '2026-12-10'), 0.5);
+  S.h[1].p = [['2026-12-01', null]];
+  assert.equal(dayPc(S, '2026-12-10'), 1);
+  S.h[0].p = [['2026-12-01', null]];
+  assert.equal(dayPc(S, '2026-12-11'), null);
+  assert.equal(dayPc({ h: [], d: {} }, '2026-12-11'), null);
 });

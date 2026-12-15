@@ -4,6 +4,7 @@
 // on préfère ne rien dire que d'inventer.
 // Rappel : S.sl[k] est la nuit AVANT le jour k (notée le matin).
 import { plusDays } from './recap.js';
+import { dayPc } from './pause.js';
 
 export const WINDOW = 28;
 export const MIN_DAYS = 3;
@@ -26,8 +27,8 @@ export function insights(S, end, { gym, window = WINDOW }) {
   const days = [];
   for (let i = 0; i < window; i++) { const k = plusDays(end, -i); if (!S.off[k]) days.push(k); }
   const sl = S.sl || {}, m = S.m || {};
-  const ids = new Set(S.h.map((h) => h.id));
-  const pc = (k) => (S.d[k] || []).filter((id) => ids.has(id)).length / S.h.length;
+  // Part des habitudes faites (celles en vacances exclues). Les jours où tout est en vacances sont écartés.
+  const pc = (k) => dayPc(S, k);
   const split = (ks, test, val) => [ks.filter(test).map(val), ks.filter((k) => !test(k)).map(val)];
 
   const out = [];
@@ -37,11 +38,12 @@ export function insights(S, end, { gym, window = WINDOW }) {
   const moodDays = days.filter((k) => m[k]);
   if (S.h.length) {
     // Habitudes -> humeur : jours où au moins 75 % sont faites, contre ceux sous 50 %.
-    const hi = moodDays.filter((k) => pc(k) >= 0.75).map((k) => m[k]);
-    const lo = moodDays.filter((k) => pc(k) < 0.5).map((k) => m[k]);
+    const hDays = moodDays.filter((k) => pc(k) != null);
+    const hi = hDays.filter((k) => pc(k) >= 0.75).map((k) => m[k]);
+    const lo = hDays.filter((k) => pc(k) < 0.5).map((k) => m[k]);
     out.push(link('habitsMood', 'mood', hi, lo));
     // Sommeil -> habitudes faites le jour qui suit.
-    const slept = days.filter((k) => sl[k]);
+    const slept = days.filter((k) => sl[k] && pc(k) != null);
     out.push(link('sleepHabits', 'pct', ...split(slept, (k) => sl[k] >= 7, pc)));
   }
   // Sommeil -> humeur du jour.
