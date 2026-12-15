@@ -165,19 +165,23 @@ function Heat({ S, T }) {
       <Row style={{ gap: 3, marginTop: 8, alignItems: 'flex-start' }}>
         {weeks.map((col, i) => (
           <View key={i} style={{ flex: 1, gap: 3 }}>
-            {col.map((k) => (
+            {col.map((k) => {
+              // Jour off, ou toutes les habitudes en vacances : case vide en pointillés.
+              const rest = S.off[k] || (S.h.length > 0 && !habitDay(S, k));
+              return (
               <View
                 key={k}
                 style={{
                   aspectRatio: 1,
                   borderRadius: 4,
-                  backgroundColor: k > T ? C.track : S.off[k] ? 'transparent' : accA(0.08 + 0.85 * pc(S, k)),
-                  borderWidth: S.off[k] && k <= T ? 1 : 0,
+                  backgroundColor: k > T ? C.track : rest ? 'transparent' : accA(0.08 + 0.85 * pc(S, k)),
+                  borderWidth: rest && k <= T ? 1 : 0,
                   borderStyle: 'dashed',
                   borderColor: C.ring,
                 }}
               />
-            ))}
+              );
+            })}
           </View>
         ))}
       </Row>

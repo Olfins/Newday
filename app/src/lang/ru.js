@@ -877,4 +877,6 @@ export default {
   'Mettre {x} en vacances': 'Отправить «{x}» в отпуск',
   'Reprendre {x}': 'Вернуть «{x}»',
   '{x}, en vacances': '{x}, в отпуске',
+  'Habitudes en vacances': 'Привычки в отпуске',
+  'En vacances cette semaine': 'В отпуске на этой неделе',
 };

@@ -82,9 +82,10 @@ export function DayHabits({ S, update, k, dot = 30 }) {
         const toggle = () => update((s) => toggleHabit(s, k, h.id));
         const editing = ren === h.id;
         const rest = resting(h);
-        const Wrap = editing || rest ? View : Pressable;
+        // En vacances, elle reste grisée en bas ; si tu l'as faite quand même, un appui la coche.
+        const Wrap = editing ? View : Pressable;
         return (
-          <Wrap key={h.id} {...(editing || rest ? {} : { onPress: toggle, accessibilityRole: 'checkbox', accessibilityState: { checked: on }, accessibilityLabel: h.n })}
+          <Wrap key={h.id} {...(editing ? {} : { onPress: toggle, accessibilityRole: 'checkbox', accessibilityState: { checked: on }, accessibilityLabel: h.n })}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line }}>
             <HabitName h={h} update={update} editing={editing} setEditing={(b) => setRen(b ? h.id : null)} T={k}
               textStyle={{ color: on || rest ? C.mu : C.tx, fontSize: 15, textDecorationLine: on ? 'line-through' : 'none', opacity: rest ? 0.6 : 1 }} />
@@ -130,10 +131,12 @@ export function HabitGrid({ S, update, T, k, dot = 24 }) {
             return (
               <View key={d} style={{ width: dot + 4, alignItems: 'center' }}>
                 {isPaused(h, d) && !on ? (
-                  <View style={{ width: dot, height: dot, alignItems: 'center', justifyContent: 'center', opacity: fut ? 0.4 : 0.8 }}
-                    accessible accessibilityLabel={t('{x}, en vacances', { x: h.n + ', ' + fmt(d, { weekday: 'long' }) })}>
+                  <Pressable disabled={fut} onPress={() => update((s) => toggleHabit(s, d, h.id))} hitSlop={3}
+                    accessibilityRole="checkbox" accessibilityState={{ checked: false, disabled: fut }}
+                    accessibilityLabel={t('{x}, en vacances', { x: h.n + ', ' + fmt(d, { weekday: 'long' }) })}
+                    style={{ width: dot, height: dot, alignItems: 'center', justifyContent: 'center', opacity: fut ? 0.4 : 0.8 }}>
                     <UmbrellaIcon size={14} color={C.mu} />
-                  </View>
+                  </Pressable>
                 ) : <Pressable
                   disabled={fut}
                   onPress={() => update((s) => toggleHabit(s, d, h.id))}

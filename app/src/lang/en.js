@@ -877,4 +877,6 @@ export default {
   'Mettre {x} en vacances': 'Put {x} on holiday',
   'Reprendre {x}': 'Resume {x}',
   '{x}, en vacances': '{x}, on holiday',
+  'Habitudes en vacances': 'Habits on holiday',
+  'En vacances cette semaine': 'On holiday this week',
 };

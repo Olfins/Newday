@@ -5,6 +5,7 @@ import { C, accA } from '../theme';
 import { cap, letters, toDate } from '../dates';
 import { locale, t, tn } from '../i18n';
 import { pc } from '../stats';
+import { dayPc } from '../pause';
 import { Btn, Card, Grid, Icon, Mu, Row, H, TypeLegend, TypeMark } from '../components/ui';
 import DayPanel from '../components/DayPanel';
 import Progress from './Progress';
@@ -69,9 +70,12 @@ function DayCell({ S, k, T, sel, onPress }) {
   if (S.x.some((x) => x.d === k)) types.push('ex');
   const dots = [...new Set(types)].slice(0, 3);
   // VoiceOver lit tout ce que la case montre par la couleur : habitudes, humeur, jour off, événements.
+  // Toutes les habitudes en vacances ce jour-là : comme un jour off pour les habitudes.
+  const vac = k <= T && !S.off[k] && S.h.length > 0 && dayPc(S, k) == null;
   const said = [
     toDate(k).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }),
-    k <= T && !S.off[k] ? t('Habitudes : {p} %', { p: Math.round(pc(S, k) * 100) }) : null,
+    k <= T && !S.off[k] && !vac ? t('Habitudes : {p} %', { p: Math.round(pc(S, k) * 100) }) : null,
+    vac ? t('Habitudes en vacances') : null,
     m ? t('Humeur : {m}', { m }) : null,
     S.off[k] ? t('Jour off') : null,
     types.length ? tn(types.length, '{n} événement', '{n} événements') : null,
@@ -94,7 +98,7 @@ function DayCell({ S, k, T, sel, onPress }) {
         }}
       >
         <Text style={{ fontSize: 11, color: k === T ? C.pri : C.tx, fontWeight: k === T ? '800' : '400' }}>{+k.slice(8)}</Text>
-        <Text style={{ fontSize: 11, color: C.tx, textAlign: 'center' }}>{m ? String(m) : S.off[k] ? t('off') : ''}</Text>
+        <Text style={{ fontSize: 11, color: C.tx, textAlign: 'center' }}>{m ? String(m) : S.off[k] ? t('off') : vac ? '⛱' : ''}</Text>
         <Row style={{ gap: 2, justifyContent: 'center', minHeight: 5 }}>
           {dots.map((ty) => <TypeMark key={ty} ty={ty} size={6} />)}
         </Row>

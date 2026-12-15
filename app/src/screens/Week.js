@@ -8,7 +8,7 @@ import { has, nh, pc, weekCount } from '../stats';
 import { addHabit, cycleFreq, gymDone, toggleHabit } from '../store';
 import { AddRow, Bar, Btn, Card, Dot, H, Icon, Mu, Row } from '../components/ui';
 import { CheckIcon, DumbbellIcon, Face, UmbrellaIcon } from '../components/icons';
-import { isPaused, liveHabits } from '../pause';
+import { isPaused, liveHabits, weekWant } from '../pause';
 import DayPanel from '../components/DayPanel';
 import HabitName from '../components/HabitName';
 import { WeekScoreCard } from '../components/discipline';
@@ -94,17 +94,21 @@ export default function Week(p) {
                 <Pressable onPress={() => update((s) => cycleFreq(s, h.id))} accessibilityRole="button"
                   accessibilityLabel={t('Changer la fréquence de {x}', { x: h.n })}>
                   <Text style={{ color: C.acc, fontSize: 11 }}>
-                    {w < 7 ? t('{a}/{b} cette semaine', { a: weekCount(S, T, h.id, -off), b: w }) : t('chaque jour')}
+                    {w < 7
+                      ? (weekWant(S, h, days) ? t('{a}/{b} cette semaine', { a: weekCount(S, T, h.id, -off), b: weekWant(S, h, days) }) : t('En vacances cette semaine'))
+                      : t('chaque jour')}
                   </Text>
                 </Pressable>
               </View>
               {days.map((k) => (
                 <View key={k} style={{ width: 30, alignItems: 'center' }}>
                   {isPaused(h, k) && !has(S, k, h.id) ? (
-                    <View style={{ width: 26, height: 26, alignItems: 'center', justifyContent: 'center', opacity: k > T ? 0.4 : 0.8 }}
-                      accessible accessibilityLabel={t('{x}, en vacances', { x: h.n + ', ' + fmt(k, { weekday: 'long' }) })}>
+                    <Pressable disabled={k > T} onPress={() => update((s) => toggleHabit(s, k, h.id))} hitSlop={8}
+                      accessibilityRole="checkbox" accessibilityState={{ checked: false, disabled: k > T }}
+                      accessibilityLabel={t('{x}, en vacances', { x: h.n + ', ' + fmt(k, { weekday: 'long' }) })}
+                      style={{ width: 26, height: 26, alignItems: 'center', justifyContent: 'center', opacity: k > T ? 0.4 : 0.8 }}>
                       <UmbrellaIcon size={14} color={C.mu} />
-                    </View>
+                    </Pressable>
                   ) : (
                     <Dot on={has(S, k, h.id)} today={k === T} disabled={k > T} size={26}
                       a11y={h.n + ', ' + fmt(k, { weekday: 'long' })} onPress={() => update((s) => toggleHabit(s, k, h.id))} />
