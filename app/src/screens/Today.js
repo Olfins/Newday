@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { C } from '../theme';
 import { has, visibleTodos } from '../stats';
+import { liveHabits } from '../pause';
 import { toggleOff } from '../store';
 import { Btn, Card, Mu, Row } from '../components/ui';
 import { TreeArt } from '../bonsai/Bonsai';
@@ -23,9 +24,10 @@ export default function Today({ S, update, T, wide, openAdd, openGym, openSettin
   const [yearOpen, setYearOpen] = useState(false); // récap de l'année ouvert
   const k = T;
   const tl = visibleTodos(S, T);
-  const habitsDone = S.h.filter((h) => has(S, k, h.id)).length;
+  const live = liveHabits(S, k); // les habitudes en vacances ne comptent pas
+  const habitsDone = live.filter((h) => has(S, k, h.id)).length;
   const todosDone = tl.filter((o) => o.t.x).length;
-  const total = S.h.length + tl.length;
+  const total = live.length + tl.length;
 
   const summary = (
     <Row style={{ gap: 10 }}>

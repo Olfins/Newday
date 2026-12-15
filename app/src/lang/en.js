@@ -872,4 +872,9 @@ export default {
   'Des hauts, des bas, mais tu n’as pas lâché. Les plus beaux bonsaïs ont des branches tordues.': 'Ups and downs, but you never let go. The finest bonsai have twisted branches.',
   'La jeune graine': 'The young seed',
   'Ton bonsaï vient d’être planté. Le meilleur reste à venir.': 'Your bonsai has just been planted. The best is yet to come.',
+  // Habitudes en vacances (bouton parasol)
+  'En vacances': 'On holiday',
+  'Mettre {x} en vacances': 'Put {x} on holiday',
+  'Reprendre {x}': 'Resume {x}',
+  '{x}, en vacances': '{x}, on holiday',
 };

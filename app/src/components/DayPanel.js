@@ -4,6 +4,7 @@ import { View, Text } from 'react-native';
 import { C, accA } from '../theme';
 import { cap, fmt } from '../dates';
 import { nh, pc } from '../stats';
+import { liveHabits } from '../pause';
 import { setMood, toggleHabit, toggleOff } from '../store';
 import { Btn, Card, H, Mu, Row } from './ui';
 import { HabitChips, MoodPicker, Ring } from './bits';
@@ -28,7 +29,7 @@ export default function DayPanel({ S, update, T, k, onBack }) {
         <Ring pct={pc(S, k)} />
         <View style={{ gap: 2 }}>
           <Text style={{ color: C.pri, fontSize: 28, fontWeight: '700' }}>{m ? m + '/5' : '—'}</Text>
-          <Mu>{t('{a}/{b} habitudes', { a: nh(S, k), b: S.h.length })}</Mu>
+          <Mu>{t('{a}/{b} habitudes', { a: nh(S, k), b: liveHabits(S, k).length })}</Mu>
           <Mu>{tn(done, '{n} tâche terminée', '{n} tâches terminées')}</Mu>
           <Mu>{tn(events.length + nx, '{n} rendez-vous', '{n} rendez-vous')}</Mu>
         </View>

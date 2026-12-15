@@ -872,4 +872,9 @@ export default {
   'Des hauts, des bas, mais tu n’as pas lâché. Les plus beaux bonsaïs ont des branches tordues.': 'Взлёты и падения, но ты не сдался. У самых красивых бонсаев кривые ветви.',
   'La jeune graine': 'Молодое семя',
   'Ton bonsaï vient d’être planté. Le meilleur reste à venir.': 'Твой бонсай только посажен. Лучшее впереди.',
+  // Habitudes en vacances (bouton parasol)
+  'En vacances': 'В отпуске',
+  'Mettre {x} en vacances': 'Отправить «{x}» в отпуск',
+  'Reprendre {x}': 'Вернуть «{x}»',
+  '{x}, en vacances': '{x}, в отпуске',
 };

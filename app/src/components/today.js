@@ -10,7 +10,8 @@ import { has, visibleTodos } from '../stats';
 import { gymCheckIn, gymCheckOut, gymDone, gymReset, removeEvent, setMood, toggleHabit } from '../store';
 import { AddRow, Btn, Card, DeleteBtn, H, Icon, Mu, Row, TypeMark } from './ui';
 import { MoodPicker } from './bits';
-import { BellIcon, CheckIcon, DumbbellIcon, MoodIcon, MOOD_LABELS } from './icons';
+import { BellIcon, CheckIcon, DumbbellIcon, MoodIcon, MOOD_LABELS, UmbrellaIcon } from './icons';
+import { isPaused, liveHabits } from '../pause';
 import HabitName from './HabitName';
 import { findTask, newTask } from '../tasks';
 
@@ -59,7 +60,11 @@ export function DayPicker({ S, T, cd, setCd }) {
 // Habitudes d'un seul jour (l'écran Jour) : une ligne par habitude, un rond à cocher.
 export function DayHabits({ S, update, k, dot = 30 }) {
   const [ren, setRen] = useState(null); // habitude en cours de renommage
-  const done = S.h.filter((h) => has(S, k, h.id)).length;
+  // Les habitudes en vacances (et pas cochées) passent en bas, grisées, sans rond à cocher.
+  const resting = (h) => isPaused(h, k) && !has(S, k, h.id);
+  const list = [...S.h.filter((h) => !resting(h)), ...S.h.filter(resting)];
+  const live = liveHabits(S, k);
+  const done = live.filter((h) => has(S, k, h.id)).length;
   return (
     <Card>
       <Row style={{ justifyContent: 'space-between' }}>
@@ -68,21 +73,27 @@ export function DayHabits({ S, update, k, dot = 30 }) {
           <Text style={{ color: C.mu, fontSize: 12, marginTop: 1 }}>{cap(fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }))}</Text>
         </View>
         <View style={{ paddingVertical: 3, paddingHorizontal: 10, borderRadius: 999, backgroundColor: C.card2, borderWidth: 1, borderColor: C.line }}>
-          <Text style={{ color: C.tx, fontSize: 12, fontWeight: '600' }}>{done} / {S.h.length}</Text>
+          <Text style={{ color: C.tx, fontSize: 12, fontWeight: '600' }}>{done} / {live.length}</Text>
         </View>
       </Row>
       {!S.h.length ? <Mu style={{ marginTop: 8 }}>{t('Ajoute une habitude avec le bouton +.')}</Mu> : null}
-      {S.h.map((h) => {
+      {list.map((h) => {
         const on = has(S, k, h.id);
         const toggle = () => update((s) => toggleHabit(s, k, h.id));
         const editing = ren === h.id;
-        const Wrap = editing ? View : Pressable;
+        const rest = resting(h);
+        const Wrap = editing || rest ? View : Pressable;
         return (
-          <Wrap key={h.id} {...(editing ? {} : { onPress: toggle, accessibilityRole: 'checkbox', accessibilityState: { checked: on }, accessibilityLabel: h.n })}
+          <Wrap key={h.id} {...(editing || rest ? {} : { onPress: toggle, accessibilityRole: 'checkbox', accessibilityState: { checked: on }, accessibilityLabel: h.n })}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line }}>
-            <HabitName h={h} update={update} editing={editing} setEditing={(b) => setRen(b ? h.id : null)}
-              textStyle={{ color: on ? C.mu : C.tx, fontSize: 15, textDecorationLine: on ? 'line-through' : 'none' }} />
-            {editing ? null : <View style={{
+            <HabitName h={h} update={update} editing={editing} setEditing={(b) => setRen(b ? h.id : null)} T={k}
+              textStyle={{ color: on || rest ? C.mu : C.tx, fontSize: 15, textDecorationLine: on ? 'line-through' : 'none', opacity: rest ? 0.6 : 1 }} />
+            {editing ? null : rest ? (
+              <Row style={{ gap: 6, opacity: 0.8 }} accessible accessibilityLabel={t('{x}, en vacances', { x: h.n })}>
+                <UmbrellaIcon size={18} color={C.acc} />
+                <Text style={{ color: C.mu, fontSize: 12, fontWeight: '600' }}>{t('En vacances')}</Text>
+              </Row>
+            ) : <View style={{
               width: dot, height: dot, borderRadius: dot / 2, alignItems: 'center', justifyContent: 'center',
               backgroundColor: on ? C.pri : 'transparent', borderWidth: 1.4, borderColor: on ? C.pri : C.ring,
             }}>
@@ -118,7 +129,12 @@ export function HabitGrid({ S, update, T, k, dot = 24 }) {
             const on = has(S, d, h.id), fut = d > T;
             return (
               <View key={d} style={{ width: dot + 4, alignItems: 'center' }}>
-                <Pressable
+                {isPaused(h, d) && !on ? (
+                  <View style={{ width: dot, height: dot, alignItems: 'center', justifyContent: 'center', opacity: fut ? 0.4 : 0.8 }}
+                    accessible accessibilityLabel={t('{x}, en vacances', { x: h.n + ', ' + fmt(d, { weekday: 'long' }) })}>
+                    <UmbrellaIcon size={14} color={C.mu} />
+                  </View>
+                ) : <Pressable
                   disabled={fut}
                   onPress={() => update((s) => toggleHabit(s, d, h.id))}
                   hitSlop={3}
@@ -133,7 +149,7 @@ export function HabitGrid({ S, update, T, k, dot = 24 }) {
                   }}
                 >
                   {on ? <CheckIcon size={dot * 0.62} color={C.onPri} width={3} /> : null}
-                </Pressable>
+                </Pressable>}
               </View>
             );
           })}
