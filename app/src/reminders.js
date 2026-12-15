@@ -7,10 +7,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { addDays, today } from './dates';
+import { addDays, mondayOf, today, weekOf } from './dates';
 import { t, tn } from './i18n';
-import { has, weekCount } from './stats';
-import { liveHabits } from './pause';
+import { has } from './stats';
+import { liveHabits, weekDue } from './pause';
 import * as notify from './notify';
 
 export const NOTIF_KEY = 'newday.notif';
@@ -42,7 +42,7 @@ const names = (hs) => {
 // Habitudes encore à faire ce jour-là (une habitude « 3 fois par semaine » ne compte plus
 // une fois ses 3 fois faites). Une habitude en vacances n'est jamais rappelée.
 function dueHabits(S, k) {
-  return liveHabits(S, k).filter((h) => !has(S, k, h.id) && (!h.w || h.w >= 7 || weekCount(S, k, h.id, 0) < h.w));
+  return liveHabits(S, k).filter((h) => !has(S, k, h.id) && (!h.w || h.w >= 7 || weekDue(S, h, weekOf(mondayOf(k)))));
 }
 
 export function plan(S, cfg, now = Date.now()) {

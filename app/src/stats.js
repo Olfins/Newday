@@ -3,7 +3,7 @@
 // deux d'affilée cassent la série, et les jours off ne comptent pas.
 // Une habitude en vacances (src/pause.js) : ses jours de pause comptent comme des jours off pour elle.
 import { addDays, mondayOf, iso, toDate } from './dates';
-import { counts, dayPc, weekWant } from './pause';
+import { counts, dayPc, moodSplit, weekWant } from './pause';
 
 export const has = (S, k, id) => (S.d[k] || []).includes(id);
 export const nh = (S, k) => (S.d[k] || []).filter((id) => S.h.some((h) => h.id === id)).length;
@@ -104,14 +104,14 @@ export function weekBest(S, T, id, w) {
   return b;
 }
 
-// Humeur moyenne les jours où l'habitude est faite, comparée aux jours où elle ne l'est pas.
+// Humeur moyenne les jours où l'habitude est faite, comparée aux jours où elle ne l'est pas
+// (ses jours de vacances ne comptent ni d'un côté ni de l'autre).
 export function moodLinks(S) {
   const ks = Object.keys(S.m).filter((k) => S.m[k] && !S.off[k]);
   const avg = (x) => x.reduce((s, v) => s + v, 0) / x.length;
   return S.h
     .map((h) => {
-      const a = ks.filter((k) => has(S, k, h.id)).map((k) => S.m[k]);
-      const b = ks.filter((k) => !has(S, k, h.id)).map((k) => S.m[k]);
+      const [a, b] = moodSplit(S, h, ks);
       return a.length >= 3 && b.length >= 3 ? { h, a: avg(a), b: avg(b) } : null;
     })
     .filter(Boolean)
