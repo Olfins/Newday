@@ -22,7 +22,7 @@
 - Habitude cochée d'un côté et décochée (présente dans la base) de l'autre pour le même jour : décochée gagne pour l'élément retiré, cochée gagne pour l'élément ajouté (ensembles : ajouts ∪, suppressions respectées).
 - Tâche supprimée d'un côté et cochée de l'autre : l'élément modifié d'un côté et supprimé de l'autre est **gardé** (le changement l'emporte sur la suppression, pour ne pas perdre une action).
 - Jour qui n'existe que d'un côté (`d['2026-12-17']` absent de la base) : gardé.
-- Liste vidée qui devient vide après fusion dans `ev[jour]` : la clé reste avec `[]` ? Non — supprimer la clé si la liste fusionnée est vide **et** absente d'un des deux côtés (même convention que `removeEvent`).
+- Les deux côtés retirent chacun un événement différent de `ev[jour]` : la liste fusionnée est vide, la clé est omise (même convention que `removeEvent`). Test `ev vidé des deux côtés` dans la Task 1.
 - Copie commune absente (appareil mis à jour, première synchro après mise à jour) : pas de plantage, fenêtre de choix.
 
 ---
@@ -37,8 +37,9 @@ Règles (récursives, par valeur `b` / `h` / `t`) :
 1. `h ≡ t` → `h` ; `h ≡ b` → `t` ; `t ≡ b` → `h`.
 2. Les deux sont des objets (non tableaux) → fusion clé par clé sur l'union des clés ; une clé absente vaut `undefined` ; résultat `undefined` → clé omise.
 3. Les deux sont des tableaux dont tous les éléments sont des objets avec `id` → fusion par `id` : élément absent d'un côté et inchangé (≡ base) de l'autre → supprimé ; absent d'un côté mais modifié de l'autre → gardé (version modifiée) ; présent des deux côtés → `merge3` de l'élément. Ordre : celui de `here`, puis les nouveaux de `there`.
-4. Les deux sont des tableaux (autres) → ensembles par `JSON.stringify` : résultat = éléments de `here` non retirés par `there` (présents dans base, absents de there) + éléments de `there` absents de `here` et de `base`. Ordre : `here` puis ajouts de `there`.
+4. Les deux sont des tableaux (autres) → ensembles par `JSON.stringify` : résultat = éléments de `here` non retirés par `there` (présents dans base, absents de there) + éléments de `there` absents de `here` et de `base`. Ordre : `here` puis ajouts de `there`. Un tableau vide issu d'une fusion sous `ev` → clé omise.
 5. Sinon (valeurs simples, types différents, l'un `undefined` et l'autre modifié) → côté gagnant selon `u` (ici `>=`).
+Pour les règles 2 à 4, une base absente ou d'un autre type compte comme vide du même type (`{}` ou `[]`) : un même jour créé des deux côtés réunit les deux listes.
 Racine : `u` du résultat = `max(here.u, there.u) + 1`.
 
 - [ ] **Tests** (`scripts/merge.test.mjs`, données minimales `{u, d, m, t, h, ws, coins}`) :
@@ -53,6 +54,7 @@ Racine : `u` du résultat = `max(here.u, there.u) + 1`.
   - `même valeur changée des deux côtés` : `coins.n` 10 → here 7 (u:5), there 12 (u:6) → 12 ; inverser les `u` → 7.
   - `séances ws réunies` : objets sans id ajoutés de chaque côté → les deux.
   - `ev vidé` : base `ev:{k:[e]}`, here `ev:{}`, there `ev:{k:[e]}` → `ev` = `{}`.
+  - `ev vidé des deux côtés` : base `ev:{k:[e1,e2]}`, here `ev:{k:[e2]}`, there `ev:{k:[e1]}` → `ev` = `{}`.
   - `u du résultat` = `max + 1` ; les entrées ne sont pas modifiées (`deepEqual` avant/après).
 - [ ] `cd app && npm test` → échec (module absent).
 - [ ] Implémenter `merge3` dans `src/merge.js` (commentaires en français, style de `tasks.js`).
