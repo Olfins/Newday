@@ -26,7 +26,6 @@ import Bonsai from './src/screens/Bonsai';
 import QuickAdd from './src/components/QuickAdd';
 import GymModule from './src/gym/GymModule';
 import { CoinRain } from './src/components/Coin';
-import Gallery from './src/bonsai/Gallery';
 import Snow, { TabSnow } from './src/components/Snow';
 import { bank, earnedCoins, needsBank, takePastWhy, GAIN_LABEL } from './src/bonsai/coins';
 import { CalIcon, GearIcon, HomeIcon, PlusIcon, TreeIcon, WeekIcon } from './src/components/icons';
@@ -47,7 +46,11 @@ const DEMO = typeof __DEV__ !== 'undefined' && __DEV__ && Platform.OS === 'web' 
 const GALLERY = typeof __DEV__ !== 'undefined' && __DEV__ && Platform.OS === 'web' && typeof location !== 'undefined' && /[?&]galerie\b/.test(location.search);
 
 export default function App() {
-  if (GALLERY) return <Gallery />;
+  if (GALLERY) {
+    // Chargée seulement ici : en production, GALLERY est faux et Metro retire ce module de l'app.
+    const Gallery = require('./src/bonsai/Gallery').default;
+    return <Gallery />;
+  }
   return (
     <SafeAreaProvider>
       <Main />

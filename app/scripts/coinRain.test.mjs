@@ -21,3 +21,8 @@ test('rainPlan : même gain, même pluie (pas de Math.random)', () => {
   assert.deepEqual(rainPlan(30, 390), rainPlan(30, 390));
   assert.notDeepEqual(rainPlan(30, 390), rainPlan(36, 390));
 });
+
+test('rainPlan : deux pluies de suite pour un même gain ne se ressemblent pas', () => {
+  assert.notDeepEqual(rainPlan(30, 390, 0), rainPlan(30, 390, 1));
+  assert.deepEqual(rainPlan(30, 390, 1), rainPlan(30, 390, 1));
+});

@@ -251,12 +251,13 @@ export default function Library({ shelves, g, health, setup, style, pomo, bud = 
   const reduce = useReduceMotion();
   const live = !still && !reduce;
   // Le moment de la journée, revérifié chaque minute.
-  const [phase, setPhase] = useState(() => forced || phaseNow());
+  const [clockPhase, setPhase] = useState(phaseNow);
+  const phase = forced || clockPhase;
   useEffect(() => {
     if (still || forced) return undefined;
     const tm = setInterval(() => setPhase(phaseNow()), 60000);
     return () => clearInterval(tm);
-  }, [still]);
+  }, [still, forced]);
   const [wpx, setWpx] = useState(0);
   const s = wpx / VW;
   const [burst, setBurst] = useState(null);

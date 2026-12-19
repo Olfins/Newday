@@ -15,7 +15,7 @@ const CHROME = { face: '#C3C8CC', edge: '#8A9096', stamp: '#6E757C', hi: '#E8EBE
 // Les formes ne changent jamais : calculées une fois.
 // Un disque presque rond : un cercle à peine tremblé au pinceau.
 const disc = (cx, cy, r, seed) => painted(Array.from({ length: 36 }, (_, i) => [cx + r * Math.cos((i / 36) * 2 * Math.PI), cy + r * Math.sin((i / 36) * 2 * Math.PI)]), { amp: 0.1, step: 4, seed });
-const EDGE = disc(12.5, 12.5, 10.9, 'piece');
+const EDGE = disc(12.3, 12.3, 10.5, 'piece');
 const FACE = disc(11.7, 11.7, 10.2, 'piece2');
 
 export function Coin({ size = 18 }) {
@@ -66,12 +66,15 @@ function Falling({ x, delay, dur, h, size, sway, onDone }) {
   );
 }
 
+// Nombre de pluies depuis l'ouverture de l'app (chaque pluie a son propre tirage).
+let rains = 0;
+
 // amount : pièces gagnées ; label : pourquoi (« Habitude », « Tâche faite »…).
 export function CoinRain({ amount, label, onDone }) {
   const { width, height } = useWindowDimensions();
   const pill = useRef(new Animated.Value(0)).current;
   const still = useReduceMotion();
-  const coins = useMemo(() => rainPlan(amount, width), []);
+  const coins = useMemo(() => rainPlan(amount, width, rains++), []);
   useEffect(() => {
     // VoiceOver / TalkBack lit le gain, qui sinon ne se voit qu'à l'écran.
     announce('+' + amount + (label ? ', ' + label : ''));

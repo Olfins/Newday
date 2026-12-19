@@ -1,9 +1,10 @@
 // Le plan de la pluie de pièces (sans dessin) : combien de pièces tombent, d'où, à quel rythme.
-// Tout vient de rng('pluie' + gain) : un même gain donne toujours la même pluie, douce et lente.
+// Tout vient de rng('pluie' + gain + numéro de la pluie) : reproductible, mais chaque pluie est différente.
 import { rng } from '../bonsai/lofi.js';
 
-export function rainPlan(amount, width) {
-  const r = rng('pluie' + amount);
+// k : le numéro de la pluie depuis l'ouverture de l'app (deux pluies de suite ne se ressemblent pas).
+export function rainPlan(amount, width, k = 0) {
+  const r = rng('pluie' + amount + ':' + k);
   const n = Math.max(4, Math.min(10, Math.round(amount / 6)));
   return Array.from({ length: n }, (_, i) => ({
     id: i,

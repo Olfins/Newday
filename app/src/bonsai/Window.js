@@ -145,7 +145,7 @@ const pagoda = (x, y, k, lit, sc = 1) => (
       return (
         <G key={i}>
           <Path d={prect(-bw / 2, yy - 7, bw, 7, 'pagode' + i, 0.15)} fill={k('#A8463C')} />
-          {i === 0 ? <Rect x={-1.2} y={yy - 4.5} width={2.4} height={4.5} fill={lit} /> : null}
+          {i === 0 ? <Path d={prect(-1.2, yy - 4.5, 2.4, 4.5, 'porte', 0.1)} fill={lit} /> : null}
           <Path d={`M${-bw / 2 - 4} ${yy - 6} Q${-bw / 2} ${yy - 8} 0 ${yy - 11} Q${bw / 2} ${yy - 8} ${bw / 2 + 4} ${yy - 6} Z`} fill={k('#3B2A2A')} />
         </G>
       );
@@ -274,11 +274,11 @@ function Scene({ id, phase, still }) {
         <Path d={painted([[8, 111], [20, 100], [32, 111]], { amp: 0.3, step: 4, seed: 'toit' })} fill={k('#5C2A25')} />
         <Path d={prect(16.5, 116, 7, 8, 'porte', 0.15)} fill={k('#E8E0D0')} />
         <Path d="M16.5 116 L23.5 124 M23.5 116 L16.5 124" stroke={k('#A83A2E')} strokeWidth={0.7} />
-        <Rect x={18.5} y={104} width={3} height={3} fill={lit} />
+        <Path d={prect(18.5, 104, 3, 3, 'lucarne', 0.1)} fill={lit} />
         {/* le moulin */}
         <Path d={painted([[62, 126], [63.5, 98], [66.5, 98], [68, 126]], { amp: 0.2, step: 4, seed: 'moulin' })} fill={k('#E9E3D6')} />
         <Path d="M62.5 99 Q65 93.5 67.5 99 Z" fill={k('#7A4A3A')} />
-        <Rect x={63.8} y={118} width={2.4} height={4} fill={lit} />
+        <Path d={prect(63.8, 118, 2.4, 4, 'porte-moulin', 0.1)} fill={lit} />
         {still ? <G transform="translate(65 97) rotate(20)">{blades(k('#EDE6D6'), k('#8A6A50'))}</G> : null}
         <Circle cx={65} cy={97} r={1.3} fill={k('#5A3A2A')} />
         {/* clôture et moutons */}
@@ -319,8 +319,8 @@ function Scene({ id, phase, still }) {
         <Path d={painted([[60, 124], ...qp(60, 124, 64, 114, 72, 112, 3), [W + 3, 111], [W + 3, 115], [72, 116], [61, 127]], { amp: 0.4, step: 5, seed: 'falaise2' })} fill={k('#6E9152')} />
         <Path d={painted([[73, 112], [74.3, 92], [77.7, 92], [79, 112]], { amp: 0.15, step: 4, seed: 'phare' })} fill={k('#F1EEE8')} />
         <Path d={rectD(73.9, 97, 4.2, 3) + rectD(73.4, 104, 5.2, 3)} fill={k('#B8372F')} />
-        <Rect x={73} y={91} width={6} height={1.2} fill={k('#2A2A2A')} />
-        <Rect x={74.5} y={87} width={3} height={4} fill={phase === 'day' ? k('#CFE3EA') : '#F1DFA0'} />
+        <Path d={prect(73, 91, 6, 1.2, 'galerie-phare', 0.1)} fill={k('#2A2A2A')} />
+        <Path d={prect(74.5, 87, 3, 4, 'lanterne-phare', 0.1)} fill={phase === 'day' ? k('#CFE3EA') : '#F1DFA0'} />
         <Path d="M73.8 87 L76 84 L78.2 87 Z" fill={k('#B8372F')} />
         <Path d={painted([[-3, 149], ...qp(-3, 149, 24, 140, 44, H + 3)], { amp: 0.8, step: 6, seed: 'plage' })} fill={k('#D8C39A')} />
         {still ? <G transform="translate(24 104)">{sailboat(k)}</G> : null}
@@ -660,6 +660,9 @@ const SPECIAL = {
 export const specialOf = (id, phase) => SPECIAL[phase === 'night' ? 'night' : 'day'][id] || 'flock';
 
 function Burst({ type, s, phase, onDone }) {
+  // Position de l'étoile filante, tirée une seule fois (un nouveau rendu ne la déplace pas).
+  const star = useRef(null);
+  if (!star.current) star.current = { x: 56 + burstRnd() * 24, y: 6 + burstRnd() * 20 };
   const bc = phase === 'dusk' ? '#2A1E2E' : '#2B323A';
   if (type === 'flock') return <Flock s={s} color={bc} onDone={onDone} />;
   if (type === 'cranes') return <Flock s={s} color="#F4F1EA" size={8} dur={13500} y={30} onDone={onDone} />;
@@ -668,7 +671,7 @@ function Burst({ type, s, phase, onDone }) {
   if (type === 'fireworks') return <><Fireworks s={s} /><Fireworks s={s} delay={600} onDone={onDone} /></>;
   if (type === 'lanterns') return <>{[0, 1, 2, 3, 4, 5].map((i) => <Lantern key={i} s={s} i={i + 10} loop={false} delay={i * 350} onDone={i === 5 ? onDone : undefined} />)}</>;
   if (type === 'sleigh') return <Sleigh s={s} onDone={onDone} />;
-  return <ShootingStar s={s} loop={false} onDone={onDone} x={56 + burstRnd() * 24} y={6 + burstRnd() * 20} />;
+  return <ShootingStar s={s} loop={false} onDone={onDone} x={star.current.x} y={star.current.y} />;
 }
 
 // La vie permanente du paysage + l'animation spéciale en cours (burst).
