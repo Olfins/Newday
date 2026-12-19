@@ -3,11 +3,17 @@
 // - Pause : de petites lueurs montent du feuillage, le bonsaï se repose.
 // C'est une couche posée par-dessus le dessin (Views animées), pour ne pas redessiner tout le SVG.
 // Si le téléphone demande de réduire les animations, rien ne bouge.
+// Style lofi : tout va lentement (durées ×1,5), les feuilles sont de petites formes peintes, rien ne brille.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Platform, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { C } from '../theme';
 import { useReduceMotion } from '../motion';
 import { artBox, canopyBox, leafColors, TreeArt } from './Bonsai';
+import { blob } from './lofi';
+
+// Trois formes de feuille peintes (viewBox 10 × 6), toujours les mêmes.
+const LEAF = [0, 1, 2].map((k) => blob(5, 3, 4.4, 2.2, { lumps: 2, depth: 0.12, seed: 'feuille' + k }));
 
 const native = Platform.OS !== 'web';
 
@@ -21,8 +27,8 @@ const rnd = (i, k) => {
 function Particle({ i, mode, start, fall, color, scale }) {
   const v = useRef(new Animated.Value(0)).current;
   const work = mode === 'work';
-  const dur = (work ? 5200 : 3200) + rnd(i, 3) * (work ? 3200 : 1600);
-  const delay = rnd(i, 4) * (work ? 5000 : 2600);
+  const dur = (work ? 7800 : 4800) + rnd(i, 3) * (work ? 4800 : 2400);
+  const delay = rnd(i, 4) * (work ? 7500 : 3900);
   useEffect(() => {
     v.setValue(0);
     const a = Animated.loop(Animated.sequence([
@@ -40,23 +46,23 @@ function Particle({ i, mode, start, fall, color, scale }) {
     return (
       <Animated.View pointerEvents="none" style={{
         position: 'absolute', left: start.x - w / 2, top: start.y - h / 2, width: w, height: h,
-        backgroundColor: color, borderTopLeftRadius: w, borderBottomRightRadius: w, borderTopRightRadius: 1, borderBottomLeftRadius: 1,
-        opacity: v.interpolate({ inputRange: [0, 0.08, 0.8, 1], outputRange: [0, 1, 0.9, 0] }),
+        opacity: v.interpolate({ inputRange: [0, 0.08, 0.8, 1], outputRange: [0, 0.95, 0.85, 0] }),
         transform: [
           { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, fall] }) },
           { translateX: v.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, drift, drift * 0.2, -drift * 0.6, drift * 0.4] }) },
-          { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', spin * (200 + rnd(i, 9) * 200) + 'deg'] }) },
+          { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', spin * (80 + rnd(i, 9) * 100) + 'deg'] }) },
         ],
-      }} />
+      }}>
+        <Svg width={w} height={h} viewBox="0 0 10 6"><Path d={LEAF[i % 3]} fill={color} /></Svg>
+      </Animated.View>
     );
   }
   const s = (2.6 + rnd(i, 8) * 2) * scale;
   return (
     <Animated.View pointerEvents="none" style={{
       position: 'absolute', left: start.x - s / 2, top: start.y - s / 2, width: s, height: s, borderRadius: s,
-      backgroundColor: '#FFE3A0',
-      shadowColor: '#FFD27A', shadowOpacity: 0.9, shadowRadius: 4 * scale, shadowOffset: { width: 0, height: 0 },
-      opacity: v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0.95, 0] }),
+      backgroundColor: '#F1D9A0',
+      opacity: v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0.8, 0] }),
       transform: [
         { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -(18 + rnd(i, 10) * 18) * scale] }) },
         { translateX: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, (rnd(i, 11) - 0.5) * 10 * scale, (rnd(i, 12) - 0.5) * 6 * scale] }) },
