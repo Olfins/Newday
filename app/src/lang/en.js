@@ -943,4 +943,10 @@ export default {
   'Une pendule au tic-tac discret.': 'A clock with a quiet tick.',
   'Deux bougies pour le soir.': 'Two candles for the evening.',
   'Une théière encore chaude.': 'A teapot, still warm.',
+  // Boutique en vitrine
+  'Essai : ': 'Trying: ',
+  'Revenir à ma pièce': 'Back to my room',
+  'Touche un objet pour l’essayer dans ta pièce.': 'Tap an item to try it in your room.',
+  'Acheter et installer ?': 'Buy and place?',
+  'Essayer {x} dans la pièce': 'Try {x} in the room',
 };

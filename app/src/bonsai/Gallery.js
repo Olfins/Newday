@@ -9,6 +9,7 @@ import { TreeArt } from './Bonsai';
 import Library from './Library';
 import { LandscapeArt } from './Window';
 import { Coin } from '../components/Coin';
+import Shop from './Shop';
 import { DECOS, LANDS, LEAVES, POTS, STANDS, WALLS } from './items';
 
 const GROWTH = [0, 0.09, 0.2, 0.4, 0.6, 0.8, 1];
@@ -43,6 +44,8 @@ export default function Gallery() {
     setReady(true);
   }, []);
   if (!ready) return null;
+  // ?galerie&boutique : la vitrine, avec 280 pièces, le mur rayé et le marbre déjà achetés.
+  if (/[?&]boutique/.test(location.search)) return <ShopViews />;
   const tree = (props, label, k) => <Card key={k} label={label} w={(props.size || 100) + 10}><TreeArt g={0.6} health={0.85} size={100} dark={C.dark} {...props} /></Card>;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16 }}>
@@ -73,6 +76,29 @@ export default function Gallery() {
         {Object.keys(LANDS).map((k) => PHASES.map((ph) => <Card key={k + ph} label={`${k} · ${ph}`} w={92}><LandscapeArt id={k} phase={ph} width={86} /></Card>))}
       </Section>
       <Section title="Pièces de monnaie">{[16, 22, 44].map((s) => <Card key={s} label={s + ' px'} w={60}><Coin size={s} /></Card>)}</Section>
+    </ScrollView>
+  );
+}
+
+const T0 = '2026-12-19';
+const fakeS = {
+  tree: { since: '2026-12-01' }, coins: { past: 280, spent: 0, thru: T0 }, ev: {}, t: [], x: [], ws: [], h: [], d: {}, pomo: { days: {} },
+  lib: { own: { 'wall:raye': '2026-12-10', 'stand:marbre': '2026-12-12' }, set: { wall: 'raye', stand: 'marbre' } },
+};
+function ShopViews() {
+  const views = [
+    ['Murs, essai du washi', { open: true, tab: 'wall', trying: { cat: 'wall', k: 'washi' } }],
+    ['Sellettes, confirmation', { open: true, tab: 'stand', trying: { cat: 'stand', k: 'pierre' }, confirm: 'stand:pierre' }],
+    ['Pots (défis verrouillés)', { open: true, tab: 'pot' }],
+  ];
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
+      {views.map(([label, init]) => (
+        <View key={label} style={{ width: 420 }}>
+          <Text style={{ color: C.mu, marginBottom: 6 }}>{label}</Text>
+          <Shop S={fakeS} update={() => {}} T={T0} g={0.8} health={0.85} shelves={shelves(4)} initial={init} />
+        </View>
+      ))}
     </ScrollView>
   );
 }

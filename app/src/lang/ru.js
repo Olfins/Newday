@@ -943,4 +943,10 @@ export default {
   'Une pendule au tic-tac discret.': 'Часы с тихим тиканьем.',
   'Deux bougies pour le soir.': 'Две свечи для вечера.',
   'Une théière encore chaude.': 'Чайник, ещё тёплый.',
+  // Boutique en vitrine
+  'Essai : ': 'Примерка: ',
+  'Revenir à ma pièce': 'Вернуть мою комнату',
+  'Touche un objet pour l’essayer dans ta pièce.': 'Коснись предмета, чтобы примерить его в комнате.',
+  'Acheter et installer ?': 'Купить и поставить?',
+  'Essayer {x} dans la pièce': 'Примерить «{x}» в комнате',
 };
