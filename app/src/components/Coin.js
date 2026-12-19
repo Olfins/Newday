@@ -1,41 +1,37 @@
-// La pièce en chrome (gravée d'une feuille) et la pluie de pièces qui tombe quand on en gagne.
+// La pièce frappée (une feuille en creux) et la pluie de pièces qui tombe quand on en gagne.
 // Les pièces sont argentées (chrome), sauf dans le design « Prestige » où elles sont en or.
+// Dessin lofi : un disque plat aux bords peints, la tranche en croissant, un trait d'encre, aucun dégradé.
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Text, View, useWindowDimensions } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { C } from '../theme';
 import { announce, useReduceMotion } from '../motion';
+import { INK, painted } from '../bonsai/lofi';
+import { rainPlan } from './rainPlan.js';
 
-// Teintes de la pièce : chrome (rebord, face, gravure) ou or pour « Prestige ».
-const CHROME = { rim: ['#FFFFFF', '#8E959E', '#E9ECEF', '#5E656E'], face: ['#F4F6F8', '#B9C0C8', '#8A929B', '#D9DEE3'], ring: '#7A828B', leaf: '#6E767F', vein: '#E4E8EC' };
-const GOLD = { rim: ['#FFF4D2', '#A9822F', '#F3DC9A', '#6E521C'], face: ['#FBEBBE', '#D9B566', '#B48A3A', '#EDD28C'], ring: '#8E6A28', leaf: '#86642A', vein: '#FFF1C8' };
+// Teintes de la pièce : face, tranche, frappe en creux, reflet.
+const GOLD = { face: '#D9B566', edge: '#A9822F', stamp: '#8E6A28', hi: '#F3DC9A' };
+const CHROME = { face: '#C3C8CC', edge: '#8A9096', stamp: '#6E757C', hi: '#E8EBED' };
+// Les formes ne changent jamais : calculées une fois.
+// Un disque presque rond : un cercle à peine tremblé au pinceau.
+const disc = (cx, cy, r, seed) => painted(Array.from({ length: 36 }, (_, i) => [cx + r * Math.cos((i / 36) * 2 * Math.PI), cy + r * Math.sin((i / 36) * 2 * Math.PI)]), { amp: 0.1, step: 4, seed });
+const EDGE = disc(12.5, 12.5, 10.9, 'piece');
+const FACE = disc(11.7, 11.7, 10.2, 'piece2');
 
-// Pièce en chrome : dégradés argentés, reflet net et feuille gravée.
 export function Coin({ size = 18 }) {
   const k = C.coin === 'gold' ? GOLD : CHROME;
-  const id = C.coin === 'gold' ? 'gold' : 'chrome';
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Defs>
-        <LinearGradient id={id + 'Rim'} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={k.rim[0]} />
-          <Stop offset="0.35" stopColor={k.rim[1]} />
-          <Stop offset="0.6" stopColor={k.rim[2]} />
-          <Stop offset="1" stopColor={k.rim[3]} />
-        </LinearGradient>
-        <LinearGradient id={id + 'Face'} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={k.face[0]} />
-          <Stop offset="0.48" stopColor={k.face[1]} />
-          <Stop offset="0.52" stopColor={k.face[2]} />
-          <Stop offset="1" stopColor={k.face[3]} />
-        </LinearGradient>
-      </Defs>
-      <Circle cx="12" cy="12" r="11.2" fill={`url(#${id}Rim)`} />
-      <Circle cx="12" cy="12" r="9.4" fill={`url(#${id}Face)`} />
-      <Circle cx="12" cy="12" r="7.4" fill="none" stroke={k.ring} strokeWidth="0.8" opacity="0.8" />
-      <Path d="M8 15.8c0-4 2.6-6.6 7.6-7.2-.3 5-2.9 7.6-6.6 7.6-.4 0-.7-.1-1-.4z" fill={k.leaf} />
-      <Path d="M8.6 15.6l4.6-4.6" stroke={k.vein} strokeWidth="0.9" strokeLinecap="round" />
-      <Ellipse cx="8.2" cy="6.4" rx="3" ry="1.1" fill="#FFFFFF" opacity="0.85" transform="rotate(-35 8.2 6.4)" />
+      {/* la tranche, visible en bas à droite */}
+      <Path d={EDGE} fill={k.edge} />
+      <Path d={FACE} fill={k.face} />
+      <Circle cx="11.7" cy="11.7" r="7.4" fill="none" stroke={k.stamp} strokeWidth="0.7" opacity="0.5" />
+      {/* la feuille frappée en creux, et sa nervure */}
+      <Path d="M7.8 15.6c0-4 2.6-6.6 7.6-7.2-.3 5-2.9 7.6-6.6 7.6-.4 0-.7-.1-1-.4z" fill={k.stamp} opacity="0.9" />
+      <Path d="M8.4 15.4l4.6-4.6" stroke={k.hi} strokeWidth="0.9" strokeLinecap="round" />
+      {/* reflet : un petit croissant en haut à gauche */}
+      <Path d="M4.4 10.2 Q5.2 5.3 10 4.2 Q6.6 6.3 5.5 10.4 Z" fill={k.hi} opacity="0.6" />
+      <Path d={EDGE} transform={`translate(${INK.dx * 0.5} ${INK.dy * 0.5})`} fill="none" stroke={INK.color} strokeWidth="0.6" opacity="0.6" strokeDasharray="40 2 22 2" />
     </Svg>
   );
 }
@@ -50,10 +46,11 @@ export function CoinPill({ n, style, textColor, bg }) {
   );
 }
 
-function Falling({ x, delay, dur, h, size, onDone }) {
+// Une pièce qui descend doucement en se balançant une fois (plus de retournement rapide).
+function Falling({ x, delay, dur, h, size, sway, onDone }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(v, { toValue: 1, duration: dur, delay, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(onDone);
+    Animated.timing(v, { toValue: 1, duration: dur, delay, easing: Easing.out(Easing.quad), useNativeDriver: false }).start(onDone);
   }, []);
   return (
     <Animated.View style={{
@@ -61,7 +58,7 @@ function Falling({ x, delay, dur, h, size, onDone }) {
       opacity: v.interpolate({ inputRange: [0, 0.05, 0.8, 1], outputRange: [0, 1, 1, 0] }),
       transform: [
         { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, h] }) },
-        { scaleX: v.interpolate({ inputRange: [0, 0.2, 0.4, 0.6, 0.8, 1], outputRange: [1, 0.15, 1, 0.15, 1, 0.15] }) },
+        { rotate: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0deg', sway + 'deg', -sway * 0.4 + 'deg'] }) },
       ],
     }}>
       <Coin size={size} />
@@ -74,22 +71,14 @@ export function CoinRain({ amount, label, onDone }) {
   const { width, height } = useWindowDimensions();
   const pill = useRef(new Animated.Value(0)).current;
   const still = useReduceMotion();
-  const coins = useMemo(() => {
-    const n = Math.max(5, Math.min(16, Math.round(amount / 4)));
-    return Array.from({ length: n }, (_, i) => ({
-      id: i,
-      x: Math.random() * (width - 30),
-      delay: i * 70 + Math.random() * 120,
-      dur: 1100 + Math.random() * 600,
-      size: 20 + Math.random() * 12,
-    }));
-  }, []);
+  const coins = useMemo(() => rainPlan(amount, width), []);
   useEffect(() => {
     // VoiceOver / TalkBack lit le gain, qui sinon ne se voit qu'à l'écran.
     announce('+' + amount + (label ? ', ' + label : ''));
     Animated.sequence([
-      Animated.spring(pill, { toValue: 1, friction: 6, useNativeDriver: false }),
-      Animated.delay(1600),
+      Animated.timing(pill, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+      // la pastille reste jusqu'à ce que la dernière pièce soit tombée
+      Animated.delay(Math.max(2200, Math.max(...coins.map((c) => c.delay + c.dur)) - 560)),
       Animated.timing(pill, { toValue: 0, duration: 300, useNativeDriver: false }),
     ]).start(() => onDone && onDone());
   }, []);
