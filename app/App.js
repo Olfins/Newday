@@ -26,6 +26,7 @@ import Bonsai from './src/screens/Bonsai';
 import QuickAdd from './src/components/QuickAdd';
 import GymModule from './src/gym/GymModule';
 import { CoinRain } from './src/components/Coin';
+import Gallery from './src/bonsai/Gallery';
 import Snow, { TabSnow } from './src/components/Snow';
 import { bank, earnedCoins, needsBank, takePastWhy, GAIN_LABEL } from './src/bonsai/coins';
 import { CalIcon, GearIcon, HomeIcon, PlusIcon, TreeIcon, WeekIcon } from './src/components/icons';
@@ -42,7 +43,11 @@ const TABS = [
 // En développement sur le web, http://localhost:8081/?annee ouvre une année d'exemple (src/demoYear.js).
 const DEMO = typeof __DEV__ !== 'undefined' && __DEV__ && Platform.OS === 'web' && typeof location !== 'undefined' && /[?&]annee\b/.test(location.search);
 
+// En développement sur le web, http://localhost:8081/?galerie montre toutes les variantes du bonsaï (src/bonsai/Gallery.js).
+const GALLERY = typeof __DEV__ !== 'undefined' && __DEV__ && Platform.OS === 'web' && typeof location !== 'undefined' && /[?&]galerie\b/.test(location.search);
+
 export default function App() {
+  if (GALLERY) return <Gallery />;
   return (
     <SafeAreaProvider>
       <Main />

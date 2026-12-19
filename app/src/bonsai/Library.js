@@ -200,7 +200,8 @@ function Bookcase({ x, w, rows, items, pal, obj, lit, ids }) {
 
 // pomo : 'work' ou 'break' pendant un pomodoro (animation), bud : la jeune pousse qui grandit (0 à 1).
 // still : dessin fixe, sans animation ni interaction (aperçus de la boutique).
-export default function Library({ shelves, g, health, setup, style, pomo, bud = 0, still = false }) {
+// phase : impose le moment de la journée ('day', 'dusk', 'night') au lieu de suivre l'heure (galerie).
+export default function Library({ shelves, g, health, setup, style, pomo, bud = 0, still = false, phase: forced }) {
   const pal = palette(setup);
   // Identifiants de dégradés propres à chaque dessin (la boutique en affiche plusieurs à la fois).
   const u = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -208,9 +209,9 @@ export default function Library({ shelves, g, health, setup, style, pomo, bud = 
   const reduce = useReduceMotion();
   const live = !still && !reduce;
   // Le moment de la journée, revérifié chaque minute.
-  const [phase, setPhase] = useState(phaseNow);
+  const [phase, setPhase] = useState(() => forced || phaseNow());
   useEffect(() => {
-    if (still) return undefined;
+    if (still || forced) return undefined;
     const tm = setInterval(() => setPhase(phaseNow()), 60000);
     return () => clearInterval(tm);
   }, [still]);
