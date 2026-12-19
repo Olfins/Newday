@@ -82,7 +82,7 @@ export default function Shop({ S, update, T, g, health, shelves }) {
           const preview = tab === 'land'
             ? <LandscapeArt id={it.k} phase={phase} width={56} />
             : near || tab === 'stand'
-            ? <View style={{ width: size, flexShrink: 0, marginBottom: tab === 'deco' ? -14 : 0 }}><TreeArt g={Math.max(0.45, g)} health={Math.max(0.85, health)} pot={look.pot} stand={look.stand} leaf={look.leaf} deco={look.deco} size={size} dark={C.dark} enso={tab !== 'deco'} /></View>
+            ? <View style={{ width: size, flexShrink: 0, marginBottom: tab === 'deco' ? -14 : 0 }}><TreeArt g={Math.max(0.45, g)} health={Math.max(0.85, health)} pot={look.pot} stand={look.stand} leaf={look.leaf} deco={look.deco} size={size} dark enso={tab !== 'deco'} /></View>
             : <View style={{ width: 118 }}><Library shelves={shelves} g={g} health={health} setup={look} style={{ borderRadius: 8 }} still /></View>;
           let btn, btnOn = false;
           if (locked) btn = t('Défi');

@@ -5,7 +5,7 @@
 // Le point (0, 0) est la surface de la terre, au centre du pot ; l'arbre pousse vers le haut.
 // La lumière vient d'en haut à gauche : côtés gauches éclairés, côtés droits dans l'ombre.
 import React from 'react';
-import Svg, { Circle, G, Line, Path } from 'react-native-svg';
+import Svg, { Circle, G, Path } from 'react-native-svg';
 import { DECOS, LEAVES, POTS, STANDS, shade } from './items';
 import { C } from '../theme';
 import { blob, dry, mute, painted, rng, taper } from './lofi';
@@ -409,15 +409,17 @@ export function Stand({ id = 'table', w = 100, dark }) {
     );
   }
   if (id === 'sellette') {
+    // Sellette basse : plateau épais, ceinture, quatre pieds courts légèrement évasés.
     return (
       <G>
-        {R('l1', -w * 0.36, 11, 5, h - 11, wood)}
-        {R('l2', w * 0.36 - 5, 11, 5, h - 11, woodDark)}
-        {R('tr', -w * 0.36, h * 0.62, w * 0.72, 4, woodDark)}
-        {R('ce', -w * 0.4, 6, w * 0.8, 5, woodDark)}
-        {R('pl', -w * 0.48, 0, w * 0.96, 6, wood)}
-        {R('li', -w * 0.48, 0, w * 0.3, 1.6, woodLit)}
-        <Ink d={prect(-w * 0.48, 0, w * 0.96, 6, id + 'pl')} w={0.7} op={0.6} />
+        {R('l1', -w * 0.44, 12, 6, h - 12, wood)}
+        {R('l3', -w * 0.2, 12, 5, h - 14, woodDark, { opacity: 0.8 })}
+        {R('l4', w * 0.2 - 5, 12, 5, h - 14, woodDark, { opacity: 0.8 })}
+        {R('l2', w * 0.44 - 6, 12, 6, h - 12, woodDark)}
+        {R('ce', -w * 0.46, 7, w * 0.92, 6, woodDark)}
+        {R('pl', -w * 0.52, 0, w * 1.04, 8, wood)}
+        {R('li', -w * 0.52, 0, w * 0.34, 1.6, woodLit)}
+        <Ink d={prect(-w * 0.52, 0, w * 1.04, 8, id + 'pl')} w={0.7} op={0.6} />
       </G>
     );
   }
@@ -434,16 +436,23 @@ export function Stand({ id = 'table', w = 100, dark }) {
     );
   }
   if (id === 'marbre') {
+    // Socle de marbre : un bloc bas et large, veiné de gris-vert, sur une plinthe qui déborde.
+    // Couleurs assourdies (pas de blanc pur) pour rester dans la nuit de la pièce.
+    const veins = [
+      painted([[-w * 0.44, 9], [-w * 0.2, 16], [-w * 0.05, 13], [w * 0.12, h - 8]], { amp: 0.8, step: 5, closed: false, seed: 'veine1' }),
+      painted([[w * 0.05, 7], [w * 0.22, 14], [w * 0.4, 12]], { amp: 0.6, step: 5, closed: false, seed: 'veine2' }),
+      painted([[-w * 0.3, h - 7], [-w * 0.12, h - 12], [-w * 0.02, h - 9]], { amp: 0.5, step: 4, closed: false, seed: 'veine3' }),
+    ].join(' ');
     return (
       <G>
-        {R('fu', -w * 0.3, 7, w * 0.6, h - 15, '#DCD6CB')}
-        {R('om', w * 0.12, 7, w * 0.18, h - 15, '#C9C2B6')}
-        {[-0.18, -0.06, 0.06, 0.18].map((f) => <Line key={f} x1={w * f} y1={10} x2={w * f} y2={h - 10} stroke="#C4BCAF" strokeWidth={1.4} />)}
-        <Path d={`M${-w * 0.22} 20 Q${-w * 0.05} 40 ${-w * 0.15} 60`} stroke="#ADA597" strokeWidth={0.7} fill="none" />
-        {R('ba', -w * 0.4, h - 8, w * 0.8, 8, '#E6E1D8')}
-        {R('ha', -w * 0.42, 0, w * 0.84, 7, '#E6E1D8')}
-        <Ink d={prect(-w * 0.3, 7, w * 0.6, h - 15, id + 'fu')} w={0.6} op={0.5} />
-        <Ink d={prect(-w * 0.42, 0, w * 0.84, 7, id + 'ha')} w={0.6} op={0.5} />
+        {R('bl', -w * 0.5, 5, w, h - 10, '#CFC8BA')}
+        {R('om', w * 0.3, 5, w * 0.2, h - 10, '#B3AC9F')}
+        <Path d={veins} stroke="#8F948A" strokeWidth={0.8} fill="none" opacity={0.75} />
+        {R('ha', -w * 0.53, 0, w * 1.06, 6, '#DDD7CB')}
+        {R('li', -w * 0.53, 0, w * 0.4, 1.4, '#ECE7DD')}
+        {R('ba', -w * 0.56, h - 5, w * 1.12, 5, '#BDB6A8')}
+        <Ink d={prect(-w * 0.53, 0, w * 1.06, 6, id + 'ha')} w={0.6} op={0.5} />
+        <Ink d={prect(-w * 0.5, 5, w, h - 10, id + 'bl')} w={0.6} op={0.45} />
       </G>
     );
   }

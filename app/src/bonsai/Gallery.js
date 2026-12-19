@@ -9,7 +9,7 @@ import { TreeArt } from './Bonsai';
 import Library from './Library';
 import { LandscapeArt } from './Window';
 import { Coin } from '../components/Coin';
-import { DECOS, LANDS, LEAVES, POTS, STANDS } from './items';
+import { DECOS, LANDS, LEAVES, POTS, STANDS, WALLS } from './items';
 
 const GROWTH = [0, 0.09, 0.2, 0.4, 0.6, 0.8, 1];
 const PHASES = ['day', 'dusk', 'night'];
@@ -46,6 +46,14 @@ export default function Gallery() {
   const tree = (props, label, k) => <Card key={k} label={label} w={(props.size || 100) + 10}><TreeArt g={0.6} health={0.85} size={100} dark={C.dark} {...props} /></Card>;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16 }}>
+      <Section title="Murs et sellettes (dans la pièce)">
+        {Object.keys(WALLS).map((k) => ['day', 'night'].map((ph) => (
+          <Card key={'mur' + k + ph} label={`mur ${k} · ${ph}`} w={300}><Library shelves={shelves(4)} g={0.8} health={0.85} setup={{ ...base, wall: k }} still phase={ph} /></Card>
+        )))}
+        {Object.keys(STANDS).map((k) => (
+          <Card key={'sel' + k} label={`sellette ${k}`} w={300}><Library shelves={shelves(4)} g={0.8} health={0.85} setup={{ ...base, stand: k }} still phase="night" /></Card>
+        ))}
+      </Section>
       <Section title="Détail">{tree({ g: 0.85, size: 340 }, 'g 0.85, grand', 'grand')}{tree({ g: 0.5, size: 340, leaf: 'erable' }, 'g 0.5, érable', 'grand2')}</Section>
       <Section title="Croissance">{GROWTH.map((g) => tree({ g }, 'g ' + g, g))}{tree({ g: 0.6, bud: 1 }, 'pousse du pomodoro', 'bud')}</Section>
       <Section title="Santé">{[0.1, 0.5, 0.9].map((h) => tree({ health: h }, 'santé ' + h, h))}</Section>

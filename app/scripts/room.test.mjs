@@ -1,0 +1,51 @@
+// La pièce du bonsaï : sa propre palette (indépendante du thème de l'app), les murs à couleurs
+// propres, les sellettes à hauteur bornée.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { palette, setupOf, STANDS, WALLS } from '../src/bonsai/items.js';
+
+const HEX = /^#[0-9A-F]{6}$/i;
+
+test('palette : toujours la même pièce, sombre, quel que soit le thème', () => {
+  const a = palette(setupOf({}));
+  const b = palette(setupOf({}));
+  assert.deepEqual(a, b);
+  assert.equal(a.dark, true);
+  assert.equal(a.wall, WALLS.base.color);
+});
+
+test('chaque mur a ses deux couleurs à lui', () => {
+  for (const [id, w] of Object.entries(WALLS)) {
+    assert.match(w.color, HEX, id);
+    assert.match(w.color2, HEX, id);
+  }
+});
+
+test('le papier rayé a ses propres rayures', () => {
+  const p = palette({ ...setupOf({}), wall: 'raye' });
+  assert.equal(p.motif, 'stripes');
+  assert.equal(p.stripe, '#2C4236');
+  assert.equal(p.wall, WALLS.raye.color);
+});
+
+test('deux nouveaux murs : papier washi et enduit ocre', () => {
+  assert.equal(WALLS.washi.price, 320);
+  assert.equal(WALLS.ocre.price, 280);
+  assert.equal(palette({ ...setupOf({}), wall: 'washi' }).motif, 'washi');
+});
+
+test('les achats déjà faits restent installés', () => {
+  const s = setupOf({ lib: { set: { wall: 'raye', stand: 'marbre' } } });
+  assert.equal(s.wall, 'raye');
+  assert.equal(s.stand, 'marbre');
+});
+
+test('aucune sellette ne soulève l’arbre hors de la composition', () => {
+  for (const [id, s] of Object.entries(STANDS)) assert.ok(s.h <= 46, id + ' : ' + s.h);
+});
+
+test('le marbre devient un socle bas', () => {
+  assert.equal(STANDS.marbre.h, 30);
+  assert.equal(STANDS.marbre.label, 'Socle de marbre');
+  assert.equal(STANDS.sellette.label, 'Sellette basse');
+});

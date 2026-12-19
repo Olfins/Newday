@@ -29,6 +29,42 @@ const DARK = { day: 0, dusk: 0.12, night: 0.26 };
 // Un rectangle aux bords peints (coins gardés).
 const prect = (x, y, w, h, seed, amp = 0.35) => painted([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], { amp, step: 6, seed });
 
+// Le motif du mur, dans ses propres couleurs (jamais celles du thème de l'app).
+function WallMotif({ pal }) {
+  if (pal.motif === 'stripes') {
+    // Papier rayé : larges bandes vert sauge et un filet d'or au milieu de chaque intervalle.
+    const bands = [...Array(25)].map((_, i) => prect(i * 15 - 3, -2, 7, FLOOR + 2, 'raie' + i, 0.4)).join(' ');
+    const fils = [...Array(24)].map((_, i) => `M${i * 15 + 8} 0 L${i * 15 + 8} ${FLOOR}`).join(' ');
+    return (
+      <G>
+        <Path d={bands} fill={pal.stripe} opacity={0.75} />
+        <Path d={fils} stroke={pal.gold} strokeWidth={0.6} opacity={0.25} />
+      </G>
+    );
+  }
+  if (pal.motif === 'washi') {
+    // Papier washi : quadrillage de shoji en bois sombre, fibres claires dans le papier.
+    const rows = [...Array(5)].map((_, i) => painted([[0, 30 + i * 52], [VW, 30 + i * 52]], { amp: 0.4, step: 24, closed: false, seed: 'shoji-h' + i })).join(' ');
+    const cols = [...Array(9)].map((_, i) => painted([[i * 44 + 2, 0], [i * 44 + 2, FLOOR]], { amp: 0.4, step: 24, closed: false, seed: 'shoji-v' + i })).join(' ');
+    return (
+      <G>
+        <Dry d={dry(0, 0, VW, FLOOR, { n: 50, angle: -0.04, seed: 'fibres' })} color="#E6DCC4" w={0.8} op={0.35} />
+        <Path d={rows + ' ' + cols} stroke={pal.back} strokeWidth={2.4} opacity={0.7} fill="none" />
+      </G>
+    );
+  }
+  if (pal.motif === 'ocre') {
+    // Enduit ocre : taches de taloche, plus claires et plus sombres.
+    return (
+      <G>
+        <Dry d={dry(0, 0, VW, FLOOR, { n: 34, angle: 0.25, seed: 'taloche1' })} color={shade(pal.wall, 14)} w={7} op={0.22} />
+        <Dry d={dry(0, 0, VW, FLOOR, { n: 26, angle: -0.2, seed: 'taloche2' })} color={pal.wall2} w={9} op={0.3} />
+      </G>
+    );
+  }
+  return null;
+}
+
 function Books({ shelf, x, y, w, h, pal }) {
   const r = rng('livres' + shelf.id);
   // Les emplacements possibles sur cette étagère (toujours les mêmes pour une habitude).
@@ -279,14 +315,15 @@ export default function Library({ shelves, g, health, setup, style, pomo, bud = 
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const room = useMemo(() => {
-    const stripes = pal.stripes ? [...Array(24)].map((_, i) => prect(i * 15, -2, 6, FLOOR + 2, 'raie' + i, 0.4)).join(' ') : null;
     return (
           <Svg width="100%" height="100%" viewBox={`0 0 ${VW} ${VH}`}>
-            {/* mur : aplat, brosse sèche, rayures ou lambris peints */}
+            {/* mur : ses propres couleurs, brosse sèche, puis son motif (rayures, lambris, washi, enduit) */}
             <Path d={prect(-4, -4, VW + 8, FLOOR + 6, 'mur', 0)} fill={pal.wall} />
             <Dry d={dry(0, 0, VW, FLOOR, { n: 40, angle: 0.02, seed: 'mur' })} color={shade(pal.wall, 10)} w={2.2} op={0.45} />
-            {stripes ? <Path d={stripes} fill={pal.wall2} opacity={0.55} /> : null}
-            {pal.lambris ? (
+            <WallMotif pal={pal} />
+            {/* un mur clair (washi) s'assombrit davantage le soir, pour garder la nuit de la pièce */}
+            {DARK[phase] && pal.light ? <Path d={prect(-4, -4, VW + 8, FLOOR + 4, 'nuit-mur', 0)} fill="#05070F" opacity={DARK[phase] * 1.8} /> : null}
+            {pal.motif === 'lambris' ? (
               <G>
                 <Path d={prect(-2, FLOOR - 90, VW + 4, 90, 'lambris', 0.4)} fill={pal.wood} opacity={0.9} />
                 <Path d={prect(-2, FLOOR - 94, VW + 4, 5, 'cimaise', 0.3)} fill={pal.edge} />
