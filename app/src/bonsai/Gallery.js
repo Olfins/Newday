@@ -90,6 +90,7 @@ function ShopViews() {
     ['Murs, essai du washi', { open: true, tab: 'wall', trying: { cat: 'wall', k: 'washi' } }],
     ['Sellettes, confirmation', { open: true, tab: 'stand', trying: { cat: 'stand', k: 'pierre' }, confirm: 'stand:pierre' }],
     ['Pots (défis verrouillés)', { open: true, tab: 'pot' }],
+    ['Objets, essai de la théière', { open: true, tab: 'obj', trying: { cat: 'obj', k: 'theiere' } }],
   ];
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>

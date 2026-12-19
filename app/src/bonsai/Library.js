@@ -8,7 +8,7 @@
 // l'habitude est faite et repartent quand elle est délaissée.
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle, G, Path } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Path } from 'react-native-svg';
 import { Bonsai, canopyBox, leafColors } from './Bonsai';
 import { PomoAnim } from './PomoAnim';
 import { LANDS, palette, shade } from './items';
@@ -118,6 +118,35 @@ const Halo = ({ x, y, r }) => (
   </G>
 );
 
+// Théière japonaise en fonte (tetsubin) : corps plein et rond, ombre à droite découpée dans le corps,
+// bec effilé, couvercle posé sur le corps, anse en bambou par-dessus. Origine : milieu de sa base.
+function Teapot({ x, y }) {
+  const clip = 'theiere' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const body = blob(x, y - 9, 11, 8.5, { lumps: 4, depth: 0.025, flatBottom: 0.45, seed: 'theiere' });
+  const spout = painted([[x + 8, y - 12], [x + 13, y - 13], [x + 17.5, y - 19.5], [x + 20, y - 19], [x + 16, y - 10], [x + 9, y - 6]], { amp: 0.15, step: 3, seed: 'bec' });
+  const lid = blob(x, y - 17.2, 6.4, 2.2, { lumps: 3, depth: 0.03, flatBottom: 0.2, seed: 'couvercle' });
+  return (
+    <G>
+      {/* anse en bambou, derrière le couvercle */}
+      <Path d={`M${x - 8.5} ${y - 15} Q${x - 7} ${y - 29} ${x} ${y - 29} Q${x + 7} ${y - 29} ${x + 8.5} ${y - 15}`} stroke="#8A6A3E" strokeWidth={1.8} fill="none" strokeLinecap="round" />
+      <Path d={`M${x - 6.4} ${y - 25.5} l0.9 0.9 M${x + 6.4} ${y - 25.5} l-0.9 0.9`} stroke="#5E4528" strokeWidth={1.2} strokeLinecap="round" />
+      <Path d={spout} fill="#3F5E55" />
+      <Path d={body} fill="#4E7268" />
+      <Defs><ClipPath id={clip}><Path d={body} /></ClipPath></Defs>
+      <G clipPath={`url(#${clip})`}>
+        <Path d={blob(x + 9, y - 8, 8, 11, { lumps: 3, depth: 0.03, seed: 'theiere-ombre' })} fill="#2F4A42" opacity={0.75} />
+        <Path d={`M${x - 8} ${y - 11} Q${x - 6} ${y - 15} ${x - 2} ${y - 16}`} stroke="#F6EEDC" strokeWidth={1} opacity={0.22} fill="none" strokeLinecap="round" />
+      </G>
+      <Path d={prect(x - 7, y - 1.6, 14, 1.6, 'pied', 0.15)} fill="#2F4A42" />
+      <Path d={lid} fill="#3F5E55" />
+      <Circle cx={x} cy={y - 19.6} r={1.5} fill="#A9822F" />
+      <Path d={`M${x + 19} ${y - 22} q2 -4 0 -7 q-2 -3 0 -6`} stroke="#F6EEDC" strokeWidth={0.8} fill="none" opacity={0.25} strokeLinecap="round" />
+      <Ink d={body} w={0.6} op={0.6} />
+      <Ink d={spout} w={0.5} op={0.5} />
+    </G>
+  );
+}
+
 // L'objet posé dans ou sur la bibliothèque (origine : milieu de sa base).
 function TopObject({ id, x, y }) {
   if (id === 'lampe') {
@@ -177,22 +206,7 @@ function TopObject({ id, x, y }) {
       </G>
     );
   }
-  if (id === 'theiere') {
-    const body = blob(x, y - 10, 11, 9, { lumps: 4, depth: 0.03, flatBottom: 0.3, seed: 'theiere' });
-    return (
-      <G>
-        <Path d={`M${x + 9} ${y - 12} Q${x + 18} ${y - 14} ${x + 19} ${y - 20}`} stroke="#3F5E55" strokeWidth={2.4} fill="none" strokeLinecap="round" />
-        <Path d={`M${x - 10} ${y - 16} Q${x - 17} ${y - 14} ${x - 11} ${y - 7}`} stroke="#3F5E55" strokeWidth={2} fill="none" />
-        <Path d={body} fill="#4E7268" />
-        <Path d={blob(x + 4, y - 9, 6, 7, { lumps: 3, depth: 0.04, seed: 'theiere2' })} fill="#3F5E55" />
-        <Path d={prect(x - 6, y - 2, 12, 2, 'pied', 0.15)} fill="#3F5E55" />
-        <Path d={blob(x, y - 19, 6, 2, { lumps: 3, depth: 0.04, seed: 'couvercle' })} fill="#3F5E55" />
-        <Circle cx={x} cy={y - 21.5} r={1.6} fill="#A9822F" />
-        <Path d={`M${x + 19} ${y - 23} q2 -4 0 -7 q-2 -3 0 -6`} stroke="#F6EEDC" strokeWidth={0.8} fill="none" opacity={0.25} strokeLinecap="round" />
-        <Ink d={body} w={0.6} op={0.6} />
-      </G>
-    );
-  }
+  if (id === 'theiere') return <Teapot x={x} y={y} />;
   if (id === 'pendule') {
     const box = painted([[x - 13, y], [x - 13, y - 22], [x - 7, y - 29], [x, y - 31], [x + 7, y - 29], [x + 13, y - 22], [x + 13, y]], { amp: 0.25, step: 5, seed: 'pendule' });
     return (
