@@ -77,7 +77,7 @@ function Art({ g, frame = g, health = 0.9, setup, size }) {
   return (
     <Svg width={size} height={size * (VH / PW)} viewBox={`${-PW / 2} ${-top} ${PW} ${VH}`} style={{ overflow: 'visible' }}>
       <Enso cx={0} cy={cy} r={er} color={C.hi} opacity={0.4} />
-      <Bonsai g={g} health={health} pot={setup.pot} stand={setup.stand} dark={C.dark} leaf={setup.leaf} deco={setup.deco} />
+      <Bonsai g={g} health={health} pot={setup.pot} stand={setup.stand} dark leaf={setup.leaf} deco={setup.deco} />
     </Svg>
   );
 }

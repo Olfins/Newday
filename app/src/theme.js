@@ -56,7 +56,6 @@ export const THEMES = {
     tabOff: 'rgba(255,255,255,0.55)',
     rowBg: 'rgba(255,255,255,0.06)',
     coin: 'chrome',
-    room: null,
     snow: false, // neige qui tombe (« Noël »)
   },
 };
@@ -100,7 +99,6 @@ const PRESTIGE = {
   tabOff: 'rgba(236,222,190,0.5)',
   rowBg: 'rgba(222,190,120,0.06)',
   coin: 'gold',
-  room: { wall: '#0A1713', wall2: '#0F211B', glow: '#F0D69A' },
   luxeSub: 'Noir onyx, émeraude et or champagne',
 };
 
@@ -144,7 +142,6 @@ const CHROME = {
   tabOff: 'rgba(206,213,224,0.5)',
   rowBg: 'rgba(210,218,230,0.06)',
   coin: 'chrome',
-  room: { wall: '#0E1014', wall2: '#15181D', glow: '#DCE6F5' },
   luxeSub: 'Noir graphite et chrome poli',
 };
 
@@ -186,7 +183,6 @@ const NOEL = {
   tabOff: 'rgba(225,235,240,0.5)',
   rowBg: 'rgba(240,248,255,0.06)',
   coin: 'gold',
-  room: { wall: '#0B1A14', wall2: '#10241C', glow: '#FFD99A' },
   luxeSub: 'Sapin, rouge et or, sous la neige',
 };
 
@@ -229,7 +225,6 @@ const COGNAC = {
   tabOff: 'rgba(240,218,190,0.5)',
   rowBg: 'rgba(214,150,84,0.07)',
   coin: 'gold',
-  room: { wall: '#1C100A', wall2: '#24150D', glow: '#F2C47E' },
   luxeSub: 'Cuir cognac, ambre, crème et or',
 };
 

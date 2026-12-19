@@ -1,6 +1,6 @@
 // Le catalogue de la boutique : feuillage, paysages de la fenêtre, pots, accessoires, sellettes, bibliothèque (bois et murs) et objets.
 // Le premier objet de chaque catégorie (sans prix) est celui de base, offert.
-import { C } from '../theme';
+// Module pur (sans React ni thème) : la pièce ne dépend pas du thème de l'app.
 
 export const POTS = {
   terre: { label: 'Terre cuite', shape: 'rect', body: '#9A5B3C', dark: '#7A4630', rim: '#A9694A' },
@@ -57,13 +57,14 @@ export const DECOS = {
   chat: { label: 'Chat endormi', price: 350 },
 };
 
-// h : hauteur de la sellette (le pot est posé dessus).
+// h : hauteur de la sellette (le pot est posé dessus). Toujours ≤ 46 : au-delà, l'arbre sort
+// de la composition de la pièce et elle perd son charme.
 export const STANDS = {
   table: { label: 'Plateau en bois', h: 34 },
   tranche: { label: 'Tranche de bois', price: 160, h: 26 },
-  sellette: { label: 'Sellette haute', price: 220, h: 86 },
-  pierre: { label: 'Socle en pierre', price: 280, h: 46 },
-  marbre: { label: 'Colonne de marbre', price: 450, h: 96 },
+  sellette: { label: 'Sellette basse', price: 220, h: 44 },
+  pierre: { label: 'Socle en pierre', price: 280, h: 40 },
+  marbre: { label: 'Socle de marbre', price: 450, h: 30 },
 };
 
 export const WOODS = {
@@ -73,12 +74,16 @@ export const WOODS = {
   ebene: { label: 'Bois noirci', price: 380, wood: '#2B2420', back: '#181412', edge: '#3A312B' },
 };
 
+// Chaque mur a ses propres couleurs (color : le fond, color2 : le deuxième ton) et parfois un motif.
+// Le thème de l'app ne les change pas.
 export const WALLS = {
-  base: { label: 'Mur uni' },
-  lambris: { label: 'Lambris', price: 200 },
-  vert: { label: 'Vert anglais', price: 250, color: '#2F4A3E' },
-  bordeaux: { label: 'Bordeaux', price: 250, color: '#4A2226' },
-  raye: { label: 'Papier rayé', price: 300 },
+  base: { label: 'Mur uni', color: '#12241D', color2: '#0E1C17' },
+  lambris: { label: 'Lambris', price: 200, color: '#12241D', color2: '#0E1C17', motif: 'lambris' },
+  vert: { label: 'Vert anglais', price: 250, color: '#2F4A3E', color2: '#263D33' },
+  bordeaux: { label: 'Bordeaux', price: 250, color: '#4A2226', color2: '#3C1B1F' },
+  raye: { label: 'Papier rayé', price: 300, color: '#1F3029', color2: '#18261F', motif: 'stripes', stripe: '#2C4236' },
+  ocre: { label: 'Enduit ocre', price: 280, color: '#7A5432', color2: '#684629', motif: 'ocre' },
+  washi: { label: 'Papier washi', price: 320, color: '#BFAE8C', color2: '#A99877', motif: 'washi', light: true },
 };
 
 export const OBJECTS = {
@@ -114,6 +119,81 @@ export const CATS = [
   { id: 'obj', label: 'Objets', items: OBJECTS, base: 'none' },
 ];
 
+// La phrase d'ambiance de chaque objet (affichée sur sa carte dans la boutique).
+const DESC = {
+  'leaf:vert': 'Le vert profond des vieux pins.',
+  'leaf:printemps': 'Les jeunes pousses d’avril.',
+  'leaf:bleu': 'Un vert givré, presque bleu.',
+  'leaf:erable': 'Le rouge d’un automne à Kyoto.',
+  'leaf:ginkgo': 'Des éventails d’or en novembre.',
+  'leaf:sakura': 'Des pétales roses qui volent.',
+  'leaf:glycine': 'Des grappes mauves et douces.',
+  'leaf:givre': 'Le silence d’un matin d’hiver.',
+  'leaf:aurore': 'Les couleurs du jour qui se lève.',
+  'leaf:glacier': 'Un bleu de glace et de ciel.',
+  'leaf:lune': 'Un feuillage pâle comme la lune.',
+  'leaf:braise': 'Un feu qui couve dans les branches.',
+  'leaf:olivier': 'Le gris-vert des collines du sud.',
+  'leaf:pourpre': 'Un pourpre sombre et noble.',
+  'leaf:saule': 'Le jaune tendre des berges.',
+  'leaf:or': 'Le feuillage des grandes victoires.',
+  'land:jardin': 'Mousse, lanterne et pont rouge.',
+  'land:foret': 'Des pins à perte de vue.',
+  'land:ferme': 'Des champs, une grange, le calme.',
+  'land:montagne': 'Des sommets enneigés au loin.',
+  'land:mer': 'Le bruit des vagues, l’horizon.',
+  'land:chine': 'Des monts dans la brume.',
+  'land:noel': 'Des toits sous la neige.',
+  'land:ville': 'Les lumières de la ville la nuit.',
+  'pot:terre': 'La terre cuite simple des débuts.',
+  'pot:gres': 'Un grès brun, sobre et solide.',
+  'pot:celadon': 'Un émail vert d’eau, très doux.',
+  'pot:ardoise': 'Une pierre grise et mate.',
+  'pot:indigo': 'Un bleu profond de teinturier.',
+  'pot:craquele': 'Une crème fendillée par le feu.',
+  'pot:laque': 'Un rouge laqué de temple.',
+  'pot:turquoise': 'Un émail turquoise de bord de mer.',
+  'pot:porcelaine': 'Blanc et bleu, d’une grande finesse.',
+  'pot:kintsugi': 'Des fêlures réparées à l’or.',
+  'pot:zen': 'Une pierre calme pour méditer.',
+  'pot:aube': 'La couleur du matin sans écran.',
+  'pot:encre': 'L’encre des pages lues, et l’or.',
+  'pot:cuivre': 'Un cuivre patiné par l’effort.',
+  'pot:lin': 'Un lin clair, pour dire merci.',
+  'pot:jade': 'Le jade des jours sans plainte.',
+  'pot:nuit': 'Une nuit étoilée entre amis.',
+  'pot:obsidienne': 'Une pierre noire et polie.',
+  'deco:galets': 'Quelques galets ronds et lisses.',
+  'deco:champignons': 'Des champignons au pied du tronc.',
+  'deco:fleurs': 'Un bouquet sauvage dans la mousse.',
+  'deco:lanterne': 'Une lanterne de pierre, au calme.',
+  'deco:guirlande': 'De petites lumières dans les branches.',
+  'deco:chat': 'Un chat qui dort contre le pot.',
+  'stand:table': 'Une petite table basse en bois.',
+  'stand:tranche': 'Une tranche de vieux tronc.',
+  'stand:sellette': 'Une sellette basse à quatre pieds.',
+  'stand:pierre': 'Un socle de pierre brute.',
+  'stand:marbre': 'Un bloc frais, veiné de gris.',
+  'wood:base': 'Le chêne clair des étagères.',
+  'wood:noyer': 'Un noyer chaud et profond.',
+  'wood:acajou': 'L’acajou des vieilles bibliothèques.',
+  'wood:ebene': 'Un bois noirci, très élégant.',
+  'wall:base': 'Un vert de nuit, calme et uni.',
+  'wall:lambris': 'Des panneaux de bois en bas du mur.',
+  'wall:vert': 'Le vert anglais des clubs de lecture.',
+  'wall:bordeaux': 'Un bordeaux chaud de salon.',
+  'wall:raye': 'Des rayures sauge, un filet d’or.',
+  'wall:ocre': 'Un enduit ocre, fait à la main.',
+  'wall:washi': 'Papier de riz, lumière douce.',
+  'obj:sablier': 'Le temps qui coule, grain à grain.',
+  'obj:lampe': 'Une lampe verte de bibliothèque.',
+  'obj:globe': 'Un globe pour rêver de voyages.',
+  'obj:pendule': 'Une pendule au tic-tac discret.',
+  'obj:bougie': 'Deux bougies pour le soir.',
+  'obj:theiere': 'Une théière encore chaude.',
+};
+CATS.forEach((c) => Object.entries(c.items).forEach(([k, it]) => { if (DESC[c.id + ':' + k]) it.desc = DESC[c.id + ':' + k]; }));
+
 // Ce qui est installé (avec les choix de base pour ce qui n'a pas été changé).
 export function setupOf(S) {
   const set = (S.lib && S.lib.set) || {};
@@ -122,29 +202,30 @@ export function setupOf(S) {
   return out;
 }
 
-// Couleurs de la pièce (design sombre) selon les choix de la boutique.
+// La pièce a sa propre palette, fixe : un cabinet de lecture japonais du soir (émeraude nuit,
+// bois sombre, lumière d'ambre, touches d'or). Le thème de l'app ne la change pas.
+export const ROOM = {
+  floor: '#211912', floorLine: '#15100C',
+  wood: '#4A3423', back: '#2A1D14', edge: '#5C412D',
+  glow: '#F0D69A', glowA: 0.18, gold: '#C9A66B',
+  books: ['#8A3C32', '#3F5F4E', '#304263', '#9C7E43', '#5F4A66', '#7A5A3A', '#4E6B6A'],
+};
+
+// Couleurs de la pièce selon les choix de la boutique.
 export function palette(setup) {
-  const dark = C.dark;
   const w = WOODS[setup.wood] || {};
-  const wl = WALLS[setup.wall] || {};
-  const gl = C.glass && C.dark; // en mode clair, la pièce prend les couleurs claires
+  const wl = WALLS[setup.wall] || WALLS.base;
   return {
-    dark,
-    wall: wl.color || (C.room ? C.room.wall : gl ? '#0E0E10' : dark ? '#1B1714' : '#E8DDC8'),
-    wall2: wl.color ? shade(wl.color, -10) : C.room ? C.room.wall2 : gl ? '#17171B' : dark ? '#15120F' : '#DED1B8',
-    stripes: setup.wall === 'raye',
-    lambris: setup.wall === 'lambris',
-    floor: gl ? '#161412' : dark ? '#221B16' : '#B99B72',
-    floorLine: dark ? '#17120F' : '#A3865F',
-    wood: w.wood || (dark ? '#4A3423' : '#9C7A52'),
-    back: w.back || (dark ? '#2A1D14' : '#6E5236'),
-    edge: w.edge || (dark ? '#5C412D' : '#B08C61'),
-    glow: C.room ? C.room.glow : gl ? '#FFD9A0' : dark ? '#C9A66B' : '#FFF6DC',
-    glowA: gl ? 0.2 : dark ? 0.16 : 0.75,
-    gold: dark ? '#C9A66B' : '#C8A24E',
-    books: dark
-      ? ['#8A3C32', '#3F5F4E', '#304263', '#9C7E43', '#5F4A66', '#7A5A3A', '#4E6B6A']
-      : ['#7A3434', '#2F5240', '#2E4466', '#9A7A38', '#6A4E3A', '#6A4A6E', '#3C6464'],
+    ...ROOM,
+    dark: true,
+    wall: wl.color,
+    wall2: wl.color2,
+    motif: wl.motif || null,
+    stripe: wl.stripe || null,
+    light: !!wl.light, // mur clair : il s'assombrit davantage le soir
+    wood: w.wood || ROOM.wood,
+    back: w.back || ROOM.back,
+    edge: w.edge || ROOM.edge,
   };
 }
 
