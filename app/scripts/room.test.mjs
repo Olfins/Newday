@@ -2,7 +2,9 @@
 // propres, les sellettes à hauteur bornée.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { palette, setupOf, STANDS, WALLS } from '../src/bonsai/items.js';
+import { CATS, palette, setupOf, STANDS, WALLS } from '../src/bonsai/items.js';
+import en from '../src/lang/en.js';
+import ru from '../src/lang/ru.js';
 
 const HEX = /^#[0-9A-F]{6}$/i;
 
@@ -48,4 +50,17 @@ test('le marbre devient un socle bas', () => {
   assert.equal(STANDS.marbre.h, 30);
   assert.equal(STANDS.marbre.label, 'Socle de marbre');
   assert.equal(STANDS.sellette.label, 'Sellette basse');
+});
+
+test('chaque objet a une phrase d’ambiance courte, traduite', () => {
+  for (const c of CATS) for (const [k, it] of Object.entries(c.items)) {
+    if (k === 'none') continue;
+    const where = c.id + ':' + k;
+    assert.equal(typeof it.desc, 'string', where);
+    assert.ok(it.desc.length >= 10 && it.desc.length <= 60, where + ' : ' + it.desc.length);
+    for (const [lang, dict] of [['en', en], ['ru', ru]]) {
+      assert.ok(dict[it.label], `${lang} libellé ${where}`);
+      assert.ok(dict[it.desc], `${lang} phrase ${where}`);
+    }
+  }
 });
