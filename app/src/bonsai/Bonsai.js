@@ -5,11 +5,11 @@
 // Le point (0, 0) est la surface de la terre, au centre du pot ; l'arbre pousse vers le haut.
 // La lumière vient d'en haut à gauche : côtés gauches éclairés, côtés droits dans l'ombre.
 import React from 'react';
-import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path } from 'react-native-svg';
 import { DECOS, LEAVES, POTS, STANDS, shade } from './items';
 import { C } from '../theme';
-import { blob, mute, painted, rng, taper } from './lofi';
-import { Ink } from './LofiSvg';
+import { blob, dry, mute, painted, rng, taper } from './lofi';
+import { Dry, Ink } from './LofiSvg';
 
 const mixHex = (a, b, t) => {
   const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -225,27 +225,32 @@ export function Tree({ g = 0.5, health = 0.7, leaf = 'vert', lights = false, bud
   );
 }
 
+// Un rectangle aux bords peints (coins gardés).
+const prect = (x, y, w, h, seed, amp = 0.35) => painted([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], { amp, step: 6, seed });
+// Un petit galet, une tache de mousse… : une forme organique, sans ellipse.
+const pebble = (cx, cy, rx, ry, seed, fill, extra) => <Path d={blob(cx, cy, rx, ry, { lumps: 3, depth: 0.08, seed })} fill={fill} {...extra} />;
+
 // Les accessoires posés dans le pot (sur la mousse). Origine : centre de la terre.
 export function PotDeco({ id, g = 0.5 }) {
   const { w } = potSize(g);
   if (id === 'galets') {
     return (
       <G>
-        <Ellipse cx={w * 0.26} cy={0.2} rx={3.4} ry={2} fill="#A8A39A" />
-        <Ellipse cx={w * 0.33} cy={0.9} rx={2.6} ry={1.6} fill="#8C8780" />
-        <Ellipse cx={w * 0.21} cy={1.2} rx={2} ry={1.3} fill="#C4BFB5" />
-        <Ellipse cx={-w * 0.3} cy={0.8} rx={3} ry={1.8} fill="#9A958C" />
-        <Ellipse cx={-w * 0.36} cy={0.3} rx={2} ry={1.3} fill="#BDB8AE" />
+        {pebble(w * 0.26, 0.2, 3.4, 2, 51, '#A39E94')}
+        {pebble(w * 0.33, 0.9, 2.6, 1.6, 52, '#86817A')}
+        {pebble(w * 0.21, 1.2, 2, 1.3, 53, '#BDB8AE')}
+        {pebble(-w * 0.3, 0.8, 3, 1.8, 54, '#948F86')}
+        {pebble(-w * 0.36, 0.3, 2, 1.3, 55, '#B6B1A7')}
       </G>
     );
   }
   if (id === 'champignons') {
     const one = (x, s, k) => (
       <G key={k}>
-        <Rect x={x - 0.9 * s} y={-4 * s} width={1.8 * s} height={4.4 * s} rx={0.8} fill="#EFE6D6" />
-        <Path d={`M${x - 3.4 * s} ${-3.6 * s} Q${x} ${-8.6 * s} ${x + 3.4 * s} ${-3.6 * s} Z`} fill="#B8382C" />
-        <Circle cx={x - 1.2 * s} cy={-5.2 * s} r={0.6 * s} fill="#FFF" />
-        <Circle cx={x + 1.3 * s} cy={-4.6 * s} r={0.5 * s} fill="#FFF" />
+        <Path d={prect(x - 0.9 * s, -4 * s, 1.8 * s, 4.4 * s, 60 + k, 0.15)} fill="#E6DCCB" />
+        <Path d={blob(x, -4.4 * s, 3.4 * s, 2.6 * s, { lumps: 3, depth: 0.06, flatBottom: 0.15, seed: 63 + k })} fill="#A63A2F" />
+        <Circle cx={x - 1.2 * s} cy={-5.2 * s} r={0.6 * s} fill="#F1E9DA" />
+        <Circle cx={x + 1.3 * s} cy={-4.6 * s} r={0.5 * s} fill="#F1E9DA" />
       </G>
     );
     return <G>{[one(w * 0.28, 1, 0), one(w * 0.35, 0.7, 1), one(-w * 0.33, 0.8, 2)]}</G>;
@@ -253,24 +258,24 @@ export function PotDeco({ id, g = 0.5 }) {
   if (id === 'fleurs') {
     const one = (x, hh, c, k) => (
       <G key={k}>
-        <Line x1={x} y1={1} x2={x} y2={-hh} stroke="#5C7A3E" strokeWidth={0.8} />
+        <Path d={`M${x} 1 Q${x - 0.6} ${-hh / 2} ${x} ${-hh}`} stroke="#56703C" strokeWidth={0.8} fill="none" />
         {[0, 72, 144, 216, 288].map((a) => <Circle key={a} cx={x + 1.4 * Math.cos((a * Math.PI) / 180)} cy={-hh + 1.4 * Math.sin((a * Math.PI) / 180)} r={1} fill={c} />)}
-        <Circle cx={x} cy={-hh} r={0.7} fill="#E8B830" />
+        <Circle cx={x} cy={-hh} r={0.7} fill="#D9A838" />
       </G>
     );
-    return <G>{[one(-w * 0.34, 5, '#FFFFFF', 0), one(-w * 0.26, 3.5, '#F4D35E', 1), one(w * 0.27, 4.5, '#FFFFFF', 2), one(w * 0.35, 3, '#C9A8E8', 3)]}</G>;
+    return <G>{[one(-w * 0.34, 5, '#EFE8DA', 0), one(-w * 0.26, 3.5, '#E6C65E', 1), one(w * 0.27, 4.5, '#EFE8DA', 2), one(w * 0.35, 3, '#B9A2D6', 3)]}</G>;
   }
   if (id === 'lanterne') {
     const x = w * 0.3;
     return (
       <G>
-        <Rect x={x - 3.5} y={-2} width={7} height={2.5} rx={0.6} fill="#8A857C" />
-        <Rect x={x - 1.3} y={-7} width={2.6} height={5} fill="#9A958C" />
-        <Rect x={x - 3.6} y={-12} width={7.2} height={5} rx={0.6} fill="#A8A39A" />
-        <Rect x={x - 1.8} y={-11} width={3.6} height={3} fill="#FFD27A" />
-        <Circle cx={x} cy={-9.5} r={5} fill="#FFD27A" opacity={0.18} />
-        <Path d={`M${x - 6} -12 L${x} -16.5 L${x + 6} -12 Z`} fill="#8A857C" />
-        <Circle cx={x} cy={-17.2} r={1} fill="#8A857C" />
+        <Path d={prect(x - 3.5, -2, 7, 2.5, 71, 0.15)} fill="#86817A" />
+        <Path d={prect(x - 1.3, -7, 2.6, 5, 72, 0.15)} fill="#948F86" />
+        <Circle cx={x} cy={-9.5} r={5} fill="#F5DDA2" opacity={0.1} />
+        <Path d={prect(x - 3.6, -12, 7.2, 5, 73, 0.2)} fill="#A39E94" />
+        <Path d={prect(x - 1.8, -11, 3.6, 3, 74, 0.1)} fill="#F1CF80" />
+        <Path d={painted([[x - 6, -12], [x, -16.5], [x + 6, -12]], { amp: 0.2, step: 3, seed: 75 })} fill="#86817A" />
+        <Ink d={painted([[x - 6, -12], [x, -16.5], [x + 6, -12], [x + 3.6, -12], [x + 3.6, -7], [x + 1.3, -7], [x + 1.3, -2], [x - 1.3, -2], [x - 1.3, -7], [x - 3.6, -7], [x - 3.6, -12]], { amp: 0.1, step: 3, seed: 76 })} w={0.4} op={0.6} />
       </G>
     );
   }
@@ -279,16 +284,20 @@ export function PotDeco({ id, g = 0.5 }) {
 
 // Un chat roux qui dort, roulé en boule. Origine : sous le chat, au milieu.
 export function SleepingCat() {
+  const body = blob(-1, -6, 11, 6.2, { lumps: 3, depth: 0.05, flatBottom: 0.6, seed: 81 });
+  const head = blob(8, -5.2, 4.8, 4.6, { lumps: 3, depth: 0.04, seed: 82 });
   return (
     <G>
-      <Ellipse cx={0} cy={-0.5} rx={13} ry={2} fill="#000" opacity={0.18} />
-      <Path d={`M-11 -1 Q-15 -6 -9 -8 Q-12 -4 -8 -3`} fill="#C9783C" />
-      <Ellipse cx={-1} cy={-6} rx={11} ry={6.2} fill="#D98B48" />
-      <Path d={`M-6 -11 Q-4 -6 -6 -1 M-1 -12 Q1 -7 -1 -0.5 M4 -11.5 Q5.5 -7 4 -1`} stroke="#B8682F" strokeWidth={1.2} fill="none" opacity={0.8} />
-      <Circle cx={8} cy={-5.2} r={4.8} fill="#E09553" />
-      <Path d={`M4.6 -8.4 L5.2 -12.6 L8 -9.6 Z M8.6 -9.8 L11.6 -12.2 L11.8 -7.6 Z`} fill="#E09553" />
-      <Path d={`M6 -5.2 Q7 -4.4 8 -5.2 M9.4 -5.4 Q10.4 -4.6 11.4 -5.4`} stroke="#5A3420" strokeWidth={0.7} fill="none" strokeLinecap="round" />
-      <Path d={`M-10 -1.2 Q-2 1 9 -1.2`} stroke="#C9783C" strokeWidth={3} fill="none" strokeLinecap="round" />
+      <Path d={blob(1, -0.5, 13, 2, { lumps: 3, depth: 0.05, seed: 80 })} fill="#000" opacity={0.2} />
+      <Path d="M-11 -1 Q-15 -6 -9 -8 Q-12 -4 -8 -3" fill="#B86E38" />
+      <Path d={body} fill="#C9814A" />
+      <Path d="M-6 -11 Q-4 -6 -6 -1 M-1 -12 Q1 -7 -1 -0.5 M4 -11.5 Q5.5 -7 4 -1" stroke="#A3602E" strokeWidth={1.2} fill="none" opacity={0.8} />
+      <Path d={head} fill="#D08B52" />
+      <Path d="M4.6 -8.4 L5.2 -12.6 L8 -9.6 Z M8.6 -9.8 L11.6 -12.2 L11.8 -7.6 Z" fill="#D08B52" />
+      <Path d="M6 -5.2 Q7 -4.4 8 -5.2 M9.4 -5.4 Q10.4 -4.6 11.4 -5.4" stroke="#4A2C1C" strokeWidth={0.7} fill="none" strokeLinecap="round" />
+      <Path d="M-10 -1.2 Q-2 1 9 -1.2" stroke="#B86E38" strokeWidth={3} fill="none" strokeLinecap="round" />
+      <Ink d={body} w={0.5} op={0.55} />
+      <Ink d={head} w={0.5} op={0.55} />
     </G>
   );
 }
@@ -299,11 +308,11 @@ export function Moss({ g = 0.5 }) {
   const b = (4 + 16 * g) * 0.9;
   return (
     <G>
-      <Ellipse cx={-b * 1.3} cy={0.6} rx={b * 1.1 + 3} ry={2.2} fill="#5A7642" />
-      <Ellipse cx={b * 1.25} cy={0.8} rx={b + 3} ry={2} fill="#4F6B3B" />
-      <Ellipse cx={0} cy={1.4} rx={b * 1.6 + 2} ry={1.8} fill="#62804A" />
-      <Ellipse cx={-w * 0.3} cy={0.4} rx={w * 0.1} ry={1.4} fill="#6C8A50" opacity={0.9} />
-      <Ellipse cx={w * 0.3} cy={0.5} rx={w * 0.08} ry={1.3} fill="#5A7642" opacity={0.9} />
+      {pebble(-b * 1.3, 0.6, b * 1.1 + 3, 2.2, 91, '#56703F')}
+      {pebble(b * 1.25, 0.8, b + 3, 2, 92, '#4B6639')}
+      {pebble(0, 1.4, b * 1.6 + 2, 1.8, 93, '#5E7A47')}
+      {pebble(-w * 0.3, 0.4, w * 0.1, 1.4, 94, '#67844D', { opacity: 0.9 })}
+      {pebble(w * 0.3, 0.5, w * 0.08, 1.3, 95, '#56703F', { opacity: 0.9 })}
     </G>
   );
 }
@@ -311,43 +320,46 @@ export function Moss({ g = 0.5 }) {
 // Largeur du pot selon la croissance (un bonsaï plus grand est rempoté dans un pot plus grand).
 export const potSize = (g) => ({ w: 58 + 56 * g, h: 16 + 11 * g });
 
+// Points d'une courbe quadratique (pour les pots ovales et ronds).
+const qpts = (p0, c, p1, n = 5) => Array.from({ length: n }, (_, i) => {
+  const t = (i + 1) / n, u = 1 - t;
+  return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]];
+});
+// Contour du corps du pot, selon sa forme (rect, oval, round).
+function potOutline(shape, x, w, h) {
+  if (shape === 'rect') return [[x, 2], [x + w, 2], [x + w - 5, h], [x + 5, h]];
+  if (shape === 'oval') return [[x, 2], [x + w, 2], ...qpts([x + w, 2], [x + w - 2, h], [x + w - 14, h]), [x + 14, h], ...qpts([x + 14, h], [x + 2, h], [x, 2]).slice(0, -1)];
+  return [[x + 3, 2], [x + w - 3, 2], ...qpts([x + w - 3, 2], [x + w, h * 1.15], [w * 0.18, h + 2]), [-w * 0.18, h + 2], ...qpts([-w * 0.18, h + 2], [x, h * 1.15], [x + 3, 2]).slice(0, -1)];
+}
+
+// Le pot : aplat de sa couleur, pan d'ombre sur le quart droit, brosse sèche claire à gauche,
+// lèvre, terre, puis le contour à l'encre. Graine : l'identifiant du pot (le dessin ne bouge pas).
 export function Pot({ id = 'terre', g = 0.5 }) {
   const P = POTS[id] || POTS.terre;
   const { w, h } = potSize(g);
   const x = -w / 2;
-  // Corps du pot modelé par la lumière : clair à gauche, sombre à droite (comme le tronc).
-  const gp = 'potGrad' + id;
-  const fill = `url(#${gp})`;
-  let body;
-  if (P.shape === 'rect') {
-    body = <Path d={`M${x} 2 L${x + w} 2 L${x + w - 5} ${h} L${x + 5} ${h} Z`} fill={fill} />;
-  } else if (P.shape === 'oval') {
-    body = <Path d={`M${x} 2 L${x + w} 2 Q${x + w - 2} ${h} ${x + w - 14} ${h} L${x + 14} ${h} Q${x + 2} ${h} ${x} 2 Z`} fill={fill} />;
-  } else {
-    body = <Path d={`M${x + 3} 2 L${x + w - 3} 2 Q${x + w} ${h * 1.15} ${w * 0.18} ${h + 2} L${-w * 0.18} ${h + 2} Q${x} ${h * 1.15} ${x + 3} 2 Z`} fill={fill} />;
-  }
+  const pts = potOutline(P.shape, x, w, h);
+  const body = painted(pts, { amp: 0.4, step: 6, seed: 'pot' + id });
+  // Le pan d'ombre : le même contour, rabattu à droite de la coupure (le pot est convexe).
+  const cut = x + w * 0.72;
+  const shadeD = painted(pts.map(([px, py]) => [Math.max(px, cut), py]), { amp: 0.3, step: 6, seed: 'ombre' + id });
   const crack = P.crack || P.dark;
   const bottom = P.shape === 'round' ? h + 2 : h;
   return (
     <G>
-      <Defs>
-        <LinearGradient id={gp} x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor={shade(P.body, 22)} />
-          <Stop offset="0.35" stopColor={P.body} />
-          <Stop offset="1" stopColor={P.dark} />
-        </LinearGradient>
-      </Defs>
       {/* pieds */}
-      <Rect x={x + 8} y={bottom - 1} width={7} height={4} rx={1} fill={P.dark} />
-      <Rect x={x + w - 15} y={bottom - 1} width={7} height={4} rx={1} fill={P.dark} />
-      {body}
+      <Path d={prect(x + 8, bottom - 1, 7, 4, 'pied1' + id, 0.2)} fill={P.dark} />
+      <Path d={prect(x + w - 15, bottom - 1, 7, 4, 'pied2' + id, 0.2)} fill={P.dark} />
+      <Path d={body} fill={P.body} />
+      <Path d={shadeD} fill={P.dark} />
+      <Dry d={dry(x + 4, 5, w * 0.42, h - 8, { n: 6, seed: 'brosse' + id })} color={shade(P.body, 28)} w={1} op={0.35} />
       {/* ombre portée par le bord du pot */}
-      <Rect x={x + 1} y={3} width={w - 2} height={2.2} fill="#000" opacity={0.22} />
+      <Path d={prect(x + 1, 3, w - 2, 2.2, 'bord' + id, 0.15)} fill="#000" opacity={0.22} />
       <Path d={`M${x + 4} ${h * 0.55} L${x + w - 4} ${h * 0.55}`} stroke={P.dark} strokeWidth={0.8} opacity={0.5} />
-      {P.glaze ? <Path d={`M${x + 6} 5 L${x + w * 0.35} 5`} stroke="#FFFFFF" strokeWidth={1.6} opacity={0.35} strokeLinecap="round" /> : null}
+      {P.glaze ? <Path d={`M${x + 6} 5.5 L${x + w * 0.35} 5.5`} stroke="#FFFFFF" strokeWidth={1.4} opacity={0.22} strokeLinecap="round" /> : null}
       {P.band ? (
         <G>
-          <Rect x={x + 4} y={h * 0.3} width={w - 8} height={2.2} fill={P.band} opacity={0.9} />
+          <Path d={prect(x + 4, h * 0.3, w - 8, 2.2, 'bande' + id, 0.2)} fill={P.band} opacity={0.9} />
           {[0.2, 0.35, 0.5, 0.65, 0.8].map((f) => <Circle key={f} cx={x + w * f} cy={h * 0.62} r={1.3} fill={P.band} opacity={0.75} />)}
         </G>
       ) : null}
@@ -358,10 +370,10 @@ export function Pot({ id = 'terre', g = 0.5 }) {
           <Path d={`M${x + w - 14} 5 L${x + w - 20} 10`} />
         </G>
       ) : null}
-      {/* bord du pot (avec son reflet) et terre couverte de mousse */}
-      <Rect x={x - 2} y={-1} width={w + 4} height={4} rx={1.5} fill={P.rim} />
-      <Rect x={x - 1} y={-1} width={w * 0.55} height={1} rx={0.5} fill="#FFFFFF" opacity={0.22} />
-      <Ellipse cx={0} cy={0.5} rx={w / 2 - 3} ry={2.6} fill="#3E3126" />
+      <Ink d={body} w={0.8} op={0.7} />
+      {/* lèvre du pot et terre couverte de mousse */}
+      <Path d={prect(x - 2, -1, w + 4, 4, 'levre' + id, 0.25)} fill={P.rim} />
+      <Path d={blob(0, 0.5, w / 2 - 3, 2.6, { lumps: 4, depth: 0.04, seed: 'terre' + id })} fill="#3A2D22" />
     </G>
   );
 }
@@ -370,64 +382,80 @@ export function Pot({ id = 'terre', g = 0.5 }) {
 export function PotLip({ id = 'terre', g = 0.5 }) {
   const P = POTS[id] || POTS.terre;
   const { w } = potSize(g);
-  return <Rect x={-w / 2 - 2} y={2} width={w + 4} height={2.4} rx={1} fill={P.rim} />;
+  const d = prect(-w / 2 - 2, 2, w + 4, 2.4, 'levre2' + id, 0.25);
+  return <G><Path d={d} fill={P.rim} /><Ink d={d} w={0.6} op={0.55} /></G>;
 }
 
-// La sellette : de y = 0 (dessus) jusqu'à y = h (le sol).
+// La sellette : de y = 0 (dessus) jusqu'à y = h (le sol). Lumière à gauche : chant éclairé
+// à gauche, pan d'ombre à droite, contour à l'encre.
 export function Stand({ id = 'table', w = 100, dark }) {
   const s = STANDS[id] || STANDS.table;
   const h = s.h;
-  const wood = dark ? '#4A3423' : '#8A6644', woodDark = dark ? '#33241A' : '#6B4E33';
+  const wood = dark ? '#4A3423' : '#8A6644', woodDark = dark ? '#33241A' : '#6B4E33', woodLit = dark ? '#5E4430' : '#A3805A';
+  const R = (k, x, y, ww, hh, fill, extra) => <Path key={k} d={prect(x, y, ww, hh, id + k)} fill={fill} {...extra} />;
   if (id === 'tranche') {
+    const top = blob(0, 1, w * 0.55, 5, { lumps: 4, depth: 0.03, seed: 'tranche' });
     return (
       <G>
-        <Rect x={-w * 0.55} y={0} width={w * 1.1} height={h} rx={6} fill="#7A5A3E" />
-        <Ellipse cx={0} cy={1} rx={w * 0.55} ry={5} fill="#B08A62" />
-        <Ellipse cx={0} cy={1} rx={w * 0.38} ry={3.2} fill="none" stroke="#8A6A48" strokeWidth={0.8} />
-        <Ellipse cx={0} cy={1} rx={w * 0.2} ry={1.8} fill="none" stroke="#8A6A48" strokeWidth={0.8} />
-        <Path d={`M${-w * 0.4} 8 L${-w * 0.4} ${h - 3} M${w * 0.1} 9 L${w * 0.1} ${h - 2} M${w * 0.35} 7 L${w * 0.35} ${h - 4}`} stroke="#5F452F" strokeWidth={1} />
+        {R('c', -w * 0.55, 0, w * 1.1, h, '#6E5038')}
+        {R('o', w * 0.3, 2, w * 0.25, h - 2, '#5A412D')}
+        <Path d={`M${-w * 0.4} 8 L${-w * 0.4} ${h - 3} M${w * 0.1} 9 L${w * 0.1} ${h - 2} M${w * 0.35} 7 L${w * 0.35} ${h - 4}`} stroke="#4F3A28" strokeWidth={1} />
+        <Path d={top} fill="#A6825C" />
+        <Path d={blob(0, 1, w * 0.38, 3.2, { lumps: 3, depth: 0.04, seed: 'cerne1' })} fill="none" stroke="#86664A" strokeWidth={0.8} />
+        <Path d={blob(0, 1, w * 0.2, 1.8, { lumps: 3, depth: 0.04, seed: 'cerne2' })} fill="none" stroke="#86664A" strokeWidth={0.8} />
+        <Ink d={prect(-w * 0.55, 0, w * 1.1, h, id + 'c')} w={0.7} op={0.6} />
       </G>
     );
   }
   if (id === 'sellette') {
     return (
       <G>
-        <Rect x={-w * 0.48} y={0} width={w * 0.96} height={6} rx={1.5} fill={wood} />
-        <Rect x={-w * 0.4} y={6} width={w * 0.8} height={5} fill={woodDark} />
-        <Rect x={-w * 0.36} y={11} width={5} height={h - 11} fill={wood} />
-        <Rect x={w * 0.36 - 5} y={11} width={5} height={h - 11} fill={wood} />
-        <Rect x={-w * 0.36} y={h * 0.62} width={w * 0.72} height={4} fill={woodDark} />
+        {R('l1', -w * 0.36, 11, 5, h - 11, wood)}
+        {R('l2', w * 0.36 - 5, 11, 5, h - 11, woodDark)}
+        {R('tr', -w * 0.36, h * 0.62, w * 0.72, 4, woodDark)}
+        {R('ce', -w * 0.4, 6, w * 0.8, 5, woodDark)}
+        {R('pl', -w * 0.48, 0, w * 0.96, 6, wood)}
+        {R('li', -w * 0.48, 0, w * 0.3, 1.6, woodLit)}
+        <Ink d={prect(-w * 0.48, 0, w * 0.96, 6, id + 'pl')} w={0.7} op={0.6} />
       </G>
     );
   }
   if (id === 'pierre') {
     return (
       <G>
-        <Rect x={-w * 0.5} y={0} width={w} height={8} rx={2} fill="#9A958C" />
-        <Rect x={-w * 0.4} y={8} width={w * 0.8} height={h - 8} fill="#86817A" />
-        <Path d={`M${-w * 0.3} 16 L${-w * 0.18} 24 M${w * 0.2} 20 L${w * 0.28} ${h - 8}`} stroke="#6E6A64" strokeWidth={0.8} />
-        <Rect x={-w * 0.46} y={h - 5} width={w * 0.92} height={5} rx={1} fill="#77726B" />
+        {R('co', -w * 0.4, 8, w * 0.8, h - 8, '#7E7A73')}
+        {R('om', w * 0.18, 8, w * 0.22, h - 8, '#6A6660')}
+        <Path d={`M${-w * 0.3} 16 L${-w * 0.18} 24 M${w * 0.2} 20 L${w * 0.28} ${h - 8}`} stroke="#5F5B55" strokeWidth={0.8} />
+        {R('ba', -w * 0.46, h - 5, w * 0.92, 5, '#706C65')}
+        {R('ha', -w * 0.5, 0, w, 8, '#928D84')}
+        <Ink d={prect(-w * 0.5, 0, w, 8, id + 'ha')} w={0.7} op={0.6} />
       </G>
     );
   }
   if (id === 'marbre') {
     return (
       <G>
-        <Rect x={-w * 0.42} y={0} width={w * 0.84} height={7} rx={1.5} fill="#EFEBE4" />
-        <Rect x={-w * 0.3} y={7} width={w * 0.6} height={h - 15} fill="#E2DDD3" />
-        {[-0.18, -0.06, 0.06, 0.18].map((f) => <Line key={f} x1={w * f} y1={10} x2={w * f} y2={h - 10} stroke="#CFC8BB" strokeWidth={1.4} />)}
-        <Path d={`M${-w * 0.22} 20 Q${-w * 0.05} 40 ${-w * 0.15} 60`} stroke="#B8B0A3" strokeWidth={0.7} fill="none" />
-        <Rect x={-w * 0.4} y={h - 8} width={w * 0.8} height={8} rx={1} fill="#EFEBE4" />
+        {R('fu', -w * 0.3, 7, w * 0.6, h - 15, '#DCD6CB')}
+        {R('om', w * 0.12, 7, w * 0.18, h - 15, '#C9C2B6')}
+        {[-0.18, -0.06, 0.06, 0.18].map((f) => <Line key={f} x1={w * f} y1={10} x2={w * f} y2={h - 10} stroke="#C4BCAF" strokeWidth={1.4} />)}
+        <Path d={`M${-w * 0.22} 20 Q${-w * 0.05} 40 ${-w * 0.15} 60`} stroke="#ADA597" strokeWidth={0.7} fill="none" />
+        {R('ba', -w * 0.4, h - 8, w * 0.8, 8, '#E6E1D8')}
+        {R('ha', -w * 0.42, 0, w * 0.84, 7, '#E6E1D8')}
+        <Ink d={prect(-w * 0.3, 7, w * 0.6, h - 15, id + 'fu')} w={0.6} op={0.5} />
+        <Ink d={prect(-w * 0.42, 0, w * 0.84, 7, id + 'ha')} w={0.6} op={0.5} />
       </G>
     );
   }
   // Plateau en bois (de base) : une petite table basse.
   return (
     <G>
-      <Rect x={-w * 0.55} y={0} width={w * 1.1} height={7} rx={2} fill={wood} />
-      <Rect x={-w * 0.5} y={7} width={6} height={h - 7} fill={woodDark} />
-      <Rect x={w * 0.5 - 6} y={7} width={6} height={h - 7} fill={woodDark} />
-      <Rect x={-w * 0.5} y={9} width={w} height={3} fill={woodDark} opacity={0.6} />
+      {R('l1', -w * 0.5, 7, 6, h - 7, wood)}
+      {R('l2', w * 0.5 - 6, 7, 6, h - 7, woodDark)}
+      {R('tr', -w * 0.5, 9, w, 3, woodDark, { opacity: 0.7 })}
+      {R('pl', -w * 0.55, 0, w * 1.1, 7, wood)}
+      {R('li', -w * 0.55, 0, w * 0.4, 1.6, woodLit)}
+      {R('om', w * 0.3, 0, w * 0.25, 7, woodDark, { opacity: 0.6 })}
+      <Ink d={prect(-w * 0.55, 0, w * 1.1, 7, id + 'pl')} w={0.7} op={0.6} />
     </G>
   );
 }
@@ -441,12 +469,14 @@ export function Bonsai({ g, health, pot, stand, dark, fallen = 0, leaf = 'vert',
   const d = DECOS[deco] ? deco : 'none';
   return (
     <G>
-      <Ellipse cx={0} cy={0} rx={ps.w * 0.7} ry={4} fill="#000" opacity={0.18} />
+      {/* ombre portée au sol, poussée vers la droite (la lumière vient de la gauche) */}
+      <Path d={blob(ps.w * 0.08, 0, ps.w * 0.72, 3.6, { lumps: 3, depth: 0.05, seed: 'ombre' })} fill="#000" opacity={0.28} />
       <G transform={`translate(0 ${-sh})`}><Stand id={stand} w={sw} dark={dark} /></G>
       {/* feuilles tombées quand le bonsaï manque d'attention */}
-      {[...Array(fallen)].map((_, i) => (
-        <Ellipse key={i} cx={(i % 2 ? 1 : -1) * (ps.w * 0.55 + 4 + i * 3)} cy={-sh - 1} rx={2.4} ry={1.1} fill="#A89A5A" transform={`rotate(${i * 37 - 30} ${(i % 2 ? 1 : -1) * (ps.w * 0.55 + 4 + i * 3)} ${-sh - 1})`} />
-      ))}
+      {[...Array(fallen)].map((_, i) => {
+        const fx = (i % 2 ? 1 : -1) * (ps.w * 0.55 + 4 + i * 3);
+        return <Path key={i} d={blob(fx, -sh - 1, 2.4, 1.1, { lumps: 2, depth: 0.1, seed: 300 + i })} fill="#9C8E52" transform={`rotate(${i * 37 - 30} ${fx} ${-sh - 1})`} />;
+      })}
       <G transform={`translate(0 ${soil})`}>
         <Pot id={pot} g={g} />
         <Tree g={g} health={health} leaf={leaf} lights={d === 'guirlande'} bud={bud} />
@@ -458,10 +488,10 @@ export function Bonsai({ g, health, pot, stand, dark, fallen = 0, leaf = 'vert',
       {C.snow ? (
         <G>
           {/* « Noël » : de la neige sur la sellette et un petit tas au pied. */}
-          <Ellipse cx={-sw * 0.28} cy={-sh - 0.6} rx={sw * 0.16} ry={1.6} fill="#EEF4FA" />
-          <Ellipse cx={sw * 0.33} cy={-sh - 0.5} rx={sw * 0.12} ry={1.4} fill="#E4ECF4" />
-          <Ellipse cx={ps.w * 0.5} cy={-0.6} rx={ps.w * 0.3} ry={2.6} fill="#E8EFF6" opacity={0.9} />
-          <Ellipse cx={-ps.w * 0.55} cy={-0.4} rx={ps.w * 0.2} ry={2} fill="#E8EFF6" opacity={0.85} />
+          {pebble(-sw * 0.28, -sh - 0.6, sw * 0.16, 1.6, 'n1', '#E4EAEE')}
+          {pebble(sw * 0.33, -sh - 0.5, sw * 0.12, 1.4, 'n2', '#DCE3E8')}
+          {pebble(ps.w * 0.5, -0.6, ps.w * 0.3, 2.6, 'n3', '#E1E7EC', { opacity: 0.9 })}
+          {pebble(-ps.w * 0.55, -0.4, ps.w * 0.2, 2, 'n4', '#E1E7EC', { opacity: 0.85 })}
         </G>
       ) : null}
       {d === 'chat' ? <G transform={`translate(${-(sw * 0.55 + 16)} 0)`}><SleepingCat /></G> : null}
@@ -474,10 +504,10 @@ function PotSnow({ g = 0.5 }) {
   const { w } = potSize(g);
   return (
     <G>
-      <Ellipse cx={-w * 0.22} cy={-0.4} rx={w * 0.16} ry={1.8} fill="#EEF4FA" />
-      <Ellipse cx={w * 0.2} cy={-0.2} rx={w * 0.13} ry={1.6} fill="#E4ECF4" />
-      <Rect x={-w / 2 - 2} y={-1.8} width={w * 0.38} height={2} rx={1} fill="#F4F8FC" />
-      <Rect x={w * 0.12} y={-1.6} width={w * 0.34} height={1.8} rx={0.9} fill="#F4F8FC" />
+      {pebble(-w * 0.22, -0.4, w * 0.16, 1.8, 's1', '#E4EAEE')}
+      {pebble(w * 0.2, -0.2, w * 0.13, 1.6, 's2', '#DCE3E8')}
+      <Path d={blob(-w / 2 - 2 + w * 0.19, -0.8, w * 0.19, 1.1, { lumps: 3, depth: 0.06, flatBottom: 0.3, seed: 's3' })} fill="#EEF1F4" />
+      <Path d={blob(w * 0.12 + w * 0.17, -0.7, w * 0.17, 1, { lumps: 3, depth: 0.06, flatBottom: 0.3, seed: 's4' })} fill="#EEF1F4" />
     </G>
   );
 }
