@@ -1,0 +1,36 @@
+// La vitrine de la boutique : l'objet essayé dans la pièce et l'état de chaque carte.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cardState, lookOf } from '../src/bonsai/shopState.js';
+import { setupOf } from '../src/bonsai/items.js';
+
+const s = setupOf({});
+
+test('sans essai, la pièce reste telle qu’elle est installée', () => {
+  assert.equal(lookOf(s, null), s);
+});
+
+test('essayer un mur change seulement le mur', () => {
+  const look = lookOf(s, { cat: 'wall', k: 'washi' });
+  assert.equal(look.wall, 'washi');
+  assert.deepEqual({ ...look, wall: s.wall }, s);
+  assert.equal(s.wall, 'base'); // l'installation n'est pas touchée
+});
+
+test('pas assez de pièces : on dit combien il manque', () => {
+  assert.deepEqual(cardState({ item: { price: 300 }, has: false, on: false, coins: 120, asking: false }), { kind: 'short', missing: 180 });
+});
+
+test('objet de défi pas encore gagné : verrouillé', () => {
+  assert.equal(cardState({ item: { ch: 'medit' }, has: false, on: false, coins: 9999, asking: false }).kind, 'locked');
+});
+
+test('objet possédé : installer, puis installé', () => {
+  assert.equal(cardState({ item: { price: 200 }, has: true, on: false, coins: 0, asking: false }).kind, 'install');
+  assert.equal(cardState({ item: { price: 200 }, has: true, on: true, coins: 0, asking: false }).kind, 'installed');
+});
+
+test('prix couvert : acheter, puis confirmer', () => {
+  assert.equal(cardState({ item: { price: 200 }, has: false, on: false, coins: 200, asking: false }).kind, 'buy');
+  assert.equal(cardState({ item: { price: 200 }, has: false, on: false, coins: 200, asking: true }).kind, 'confirm');
+});
