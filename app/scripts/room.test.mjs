@@ -72,3 +72,9 @@ test('la pièce ne lit jamais le thème de l’app', async () => {
     assert.doesNotMatch(src, /from '\.\.\/theme'|\bC\.(room|dark|glass)\b/, f);
   }
 });
+
+test('pas de neige dans la pièce : le bonsaï est à l’intérieur, même en design Noël', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../src/bonsai/Bonsai.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /C\.snow|SnowPad|PotSnow/);
+});

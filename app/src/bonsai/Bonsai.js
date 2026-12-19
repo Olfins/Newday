@@ -57,16 +57,6 @@ function Pad({ x, y, R, s, col, seed }) {
   );
 }
 
-// « Noël » : une calotte de neige posée sur le dessus d'un coussin.
-function SnowPad({ x, y, R, s, seed }) {
-  return (
-    <G>
-      <Path d={blob(x - s * R * 0.08, y - R * 0.5, R * 1.05, R * 0.2, { lumps: 5, depth: 0.12, flatBottom: 0.3, seed: seed + 7 })} fill="#E4EAEE" />
-      <Path d={blob(x - R * 0.3, y - R * 0.58, R * 0.5, R * 0.1, { lumps: 4, depth: 0.1, seed: seed + 8 })} fill="#F4F6F8" />
-    </G>
-  );
-}
-
 // Une branche effilée (points du contour, plus large à la base).
 function limbPts(x0, y0, cx, cy, x1, y1, w0, w1) {
   const spine = [];
@@ -135,7 +125,6 @@ export function Tree({ g = 0.5, health = 0.7, leaf = 'vert', lights = false, bud
         <Path d={`M0 2 Q${-H * 0.15} ${-H * 0.5} 0 ${-H}`} stroke="#56703C" strokeWidth={1.6 + 6 * g} fill="none" strokeLinecap="round" />
         <G transform={`rotate(-24 ${-lf * 0.7} ${-H - 1})`}><Path d={left} fill={col.main} /><Ink d={left} w={0.5} op={0.5} /></G>
         <G transform={`rotate(22 ${lf * 0.7} ${-H - 2})`}><Path d={right} fill={col.light} /><Ink d={right} w={0.5} op={0.5} /></G>
-        {C.snow ? <G transform={`rotate(-24 ${-lf * 0.7} ${-H - 1})`}><Path d={blob(-lf * 0.75, -H - 1 - lf * 0.32, lf * 0.55, lf * 0.16, { lumps: 3, depth: 0.08, seed: 13 })} fill="#E4EAEE" /></G> : null}
       </G>
     );
   }
@@ -210,12 +199,6 @@ export function Tree({ g = 0.5, health = 0.7, leaf = 'vert', lights = false, bud
         </G>
       ) : null}
       <Pad x={top.x} y={top.y - apexR * 0.15} R={apexR} s={1} col={col} seed={200} />
-      {C.snow ? (
-        <G>
-          {branches.map(({ b: br, ex, ey, R, seed }) => <SnowPad key={'s' + br.t} x={ex} y={ey} R={R} s={br.s} seed={seed} />)}
-          <SnowPad x={top.x} y={top.y - apexR * 0.15} R={apexR} s={1} seed={200} />
-        </G>
-      ) : null}
       {lights ? (
         <G>
           {branches.map(({ b: br, ex, ey, R }) => <Lights key={'l' + br.t} x={ex} y={ey} R={R} />)}
@@ -501,34 +484,11 @@ const BonsaiDrawing = React.memo(function BonsaiDrawing({ g, health, pot, stand,
         <PotLip id={pot} g={g} />
         <Moss g={g} />
         <G transform="scale(1.3)"><PotDeco id={d} g={g} /></G>
-        {C.snow ? <PotSnow g={g} /> : null}
       </G>
-      {C.snow ? (
-        <G>
-          {/* « Noël » : de la neige sur la sellette et un petit tas au pied. */}
-          {pebble(-sw * 0.28, -sh - 0.6, sw * 0.16, 1.6, 'n1', '#E4EAEE')}
-          {pebble(sw * 0.33, -sh - 0.5, sw * 0.12, 1.4, 'n2', '#DCE3E8')}
-          {pebble(ps.w * 0.5, -0.6, ps.w * 0.3, 2.6, 'n3', '#E1E7EC', { opacity: 0.9 })}
-          {pebble(-ps.w * 0.55, -0.4, ps.w * 0.2, 2, 'n4', '#E1E7EC', { opacity: 0.85 })}
-        </G>
-      ) : null}
       {d === 'chat' ? <G transform={`translate(${-(sw * 0.55 + 16)} 0)`}><SleepingCat /></G> : null}
     </G>
   );
 });
-
-// « Noël » : de la neige sur la mousse et sur le bord du pot. Origine : centre de la terre.
-function PotSnow({ g = 0.5 }) {
-  const { w } = potSize(g);
-  return (
-    <G>
-      {pebble(-w * 0.22, -0.4, w * 0.16, 1.8, 's1', '#E4EAEE')}
-      {pebble(w * 0.2, -0.2, w * 0.13, 1.6, 's2', '#DCE3E8')}
-      <Path d={blob(-w / 2 - 2 + w * 0.19, -0.8, w * 0.19, 1.1, { lumps: 3, depth: 0.06, flatBottom: 0.3, seed: 's3' })} fill="#EEF1F4" />
-      <Path d={blob(w * 0.12 + w * 0.17, -0.7, w * 0.17, 1, { lumps: 3, depth: 0.06, flatBottom: 0.3, seed: 's4' })} fill="#EEF1F4" />
-    </G>
-  );
-}
 
 // La zone du feuillage, dans le repère de <Bonsai> (origine : sol sous la sellette).
 // Sert à placer les feuilles qui tombent pendant un pomodoro.
