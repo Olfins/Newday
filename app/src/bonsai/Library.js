@@ -45,15 +45,22 @@ function Books({ shelf, x, y, w, h, pal }) {
   const bot = y + h;
   let shadeD = '', litD = '', goldD = '', bandD = '';
   const bodies = slots.slice(0, n).map((b, i) => {
-    // Le dernier livre penche dans la place libre.
-    const L = i === n - 1 && n < slots.length && n > 1 ? b.h * 0.25 : 0;
+    // Le dernier livre penche dans la place libre : son pied glisse vers le vide et son haut
+    // s'appuie sur le livre voisin (au coin du haut de celui-ci s'il est plus petit).
+    const lean = i === n - 1 && n < slots.length && n > 1;
+    const L = lean ? b.h * 0.25 : 0;
+    const c = lean ? Math.min(slots[i - 1].h, b.h) : b.h; // hauteur du point d'appui
+    const To = lean ? -L * (1 - c / b.h) : 0; // décalage du haut
+    const Bo = To + L; // décalage du pied
+    const at = (f) => To + (Bo - To) * f; // décalage à une fraction f de la hauteur, depuis le haut
     const top = bot - b.h;
     const sd = shelf.id + ':' + i;
-    shadeD += painted([[b.x + b.w - 1.6, bot], [b.x + b.w, bot], [b.x + b.w + L, top], [b.x + b.w - 1.6 + L, top]], { amp: 0.12, step: 8, seed: sd + 'o' }) + ' ';
-    litD += `M${(b.x + 0.5).toFixed(1)} ${bot} L${(b.x + 0.5 + L).toFixed(1)} ${top.toFixed(1)} `;
-    goldD += `M${(b.x + 1.2 + L * 0.92).toFixed(1)} ${(top + 4).toFixed(1)} L${(b.x + b.w - 1.4 + L * 0.92).toFixed(1)} ${(top + 4).toFixed(1)} M${(b.x + 1.2 + L * 0.08).toFixed(1)} ${bot - 4} L${(b.x + b.w - 1.4 + L * 0.08).toFixed(1)} ${bot - 4} `;
-    if (b.tone > 0.6) bandD += prect(b.x + 1.4 + L * 0.6, top + b.h * 0.32, b.w - 3, b.h * 0.14, sd + 'b', 0.15) + ' ';
-    return <Path key={i} d={painted([[b.x, bot], [b.x + b.w, bot], [b.x + b.w + L, top], [b.x + L, top]], { amp: 0.3, step: 8, seed: sd })} fill={shade(base, (b.tone - 0.5) * 26)} />;
+    shadeD += painted([[b.x + b.w - 1.6 + Bo, bot], [b.x + b.w + Bo, bot], [b.x + b.w + To, top], [b.x + b.w - 1.6 + To, top]], { amp: 0.12, step: 8, seed: sd + 'o' }) + ' ';
+    litD += `M${(b.x + 0.5 + Bo).toFixed(1)} ${bot} L${(b.x + 0.5 + To).toFixed(1)} ${top.toFixed(1)} `;
+    const g1 = at(4 / b.h), g2 = at(1 - 4 / b.h);
+    goldD += `M${(b.x + 1.2 + g1).toFixed(1)} ${(top + 4).toFixed(1)} L${(b.x + b.w - 1.4 + g1).toFixed(1)} ${(top + 4).toFixed(1)} M${(b.x + 1.2 + g2).toFixed(1)} ${bot - 4} L${(b.x + b.w - 1.4 + g2).toFixed(1)} ${bot - 4} `;
+    if (b.tone > 0.6) bandD += prect(b.x + 1.4 + at(0.39), top + b.h * 0.32, b.w - 3, b.h * 0.14, sd + 'b', 0.15) + ' ';
+    return <Path key={i} d={painted([[b.x + Bo, bot], [b.x + b.w + Bo, bot], [b.x + b.w + To, top], [b.x + To, top]], { amp: 0.3, step: 8, seed: sd })} fill={shade(base, (b.tone - 0.5) * 26)} />;
   });
   if (!n) return null;
   return (
