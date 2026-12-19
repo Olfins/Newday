@@ -64,3 +64,11 @@ test('chaque objet a une phrase d’ambiance courte, traduite', () => {
     }
   }
 });
+
+test('la pièce ne lit jamais le thème de l’app', async () => {
+  const fs = await import('node:fs');
+  for (const f of ['items.js', 'Library.js']) {
+    const src = fs.readFileSync(new URL('../src/bonsai/' + f, import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /from '\.\.\/theme'|\bC\.(room|dark|glass)\b/, f);
+  }
+});

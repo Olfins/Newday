@@ -16,3 +16,9 @@ export function cardState({ item, has, on, coins, asking }) {
   if (coins < item.price) return { kind: 'short', missing: item.price - coins };
   return { kind: asking ? 'confirm' : 'buy' };
 }
+
+// Ce que le lecteur d'écran annonce pour une carte : l'action (ou le nom), la phrase d'ambiance,
+// puis les états (installé, offert, défi…). Les morceaux vides sont omis.
+export function cardLabel({ action, desc, notes = [] }) {
+  return [action, desc, ...notes].filter(Boolean).map((x) => String(x).replace(/\.$/, '')).join('. ');
+}

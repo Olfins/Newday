@@ -112,7 +112,7 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 4, paddingBottom: 40 + insets.bottom, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
           {/* Le bonsaï de la semaine : feuillage dense si la semaine a été régulière. */}
           <Card hero style={{ alignItems: 'center', paddingTop: 20 }}>
-            <TreeArt g={gr.g} health={r ? Math.max(0.35, r.health) : 0.7} pot={setup.pot} stand={setup.stand} leaf={setup.leaf} deco={setup.deco} size={170} dark={C.dark} enso />
+            <TreeArt g={gr.g} health={r ? Math.max(0.35, r.health) : 0.7} pot={setup.pot} stand={setup.stand} leaf={setup.leaf} deco={setup.deco} size={170} dark enso />
             {sc ? (
               <>
                 <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 44, fontWeight: '500', marginTop: 10, fontVariant: ['tabular-nums'] }}>
@@ -210,7 +210,7 @@ export function RecapInvite({ S, update, T, mon, onOpen }) {
   return (
     <Card hero glow="b">
       <Row style={{ gap: 14 }}>
-        <TreeArt g={gr.g} health={Math.max(0.35, r.health)} pot={setup.pot} stand={setup.stand} leaf={setup.leaf} deco={setup.deco} size={84} dark={C.dark} enso />
+        <TreeArt g={gr.g} health={Math.max(0.35, r.health)} pot={setup.pot} stand={setup.stand} leaf={setup.leaf} deco={setup.deco} size={84} dark enso />
         <View style={{ flex: 1 }}>
           <Caps>{t('Bilan de la semaine')}</Caps>
           <Legend style={{ marginTop: 4 }}>{t('Ton bilan de la semaine est prêt.')}</Legend>

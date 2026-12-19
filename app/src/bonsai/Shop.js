@@ -13,7 +13,7 @@ import Library from './Library';
 import { LandscapeArt, phaseNow } from './Window';
 import { CATS, setupOf } from './items';
 import { buy, equip, owns, wallet, GAIN } from './coins';
-import { cardState, lookOf } from './shopState';
+import { cardLabel, cardState, lookOf } from './shopState';
 import { t } from '../i18n';
 import { challengeOf } from '../challenges';
 
@@ -120,8 +120,12 @@ export default function Shop({ S, update, T, g, health, shelves, initial = {} })
               flexGrow: 1, flexBasis: 140, maxWidth: '48.5%', borderRadius: 18, backgroundColor: C.card2, padding: 10,
               borderWidth: isTried ? 1.5 : 1, borderStyle: isTried ? 'dashed' : 'solid', borderColor: on || isTried ? C.pri : C.line,
             }}>
-              <Pressable onPress={() => tryOn(it)} accessibilityRole="button" accessibilityState={{ selected: !!isTried }}
-                accessibilityLabel={t('Essayer {x} dans la pièce', { x: t(it.label) })}
+              <Pressable onPress={() => tryOn(it)} disabled={on} accessibilityRole="button" accessibilityState={{ selected: !!isTried, disabled: on }}
+                accessibilityLabel={cardLabel({
+                  action: on ? t(it.label) : t('Essayer {x} dans la pièce', { x: t(it.label) }),
+                  desc: it.desc ? t(it.desc) : null,
+                  notes: [badge, free ? t('Offert') : null, chName ? (has ? t('Gagné avec « {x} »', { x: chName }) : t('À gagner avec le défi « {x} »', { x: chName })) : null],
+                })}
                 style={({ pressed }) => ({ flexGrow: 1, alignItems: 'center', opacity: pressed ? 0.8 : 1 })}>
                 <View style={{ height: 104, width: '100%', borderRadius: 12, backgroundColor: C.lav3, alignItems: 'center', justifyContent: tab === 'deco' ? 'flex-end' : 'center', overflow: 'hidden' }}>
                   {preview}

@@ -1,7 +1,7 @@
 // La vitrine de la boutique : l'objet essayé dans la pièce et l'état de chaque carte.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardState, lookOf } from '../src/bonsai/shopState.js';
+import { cardLabel, cardState, lookOf } from '../src/bonsai/shopState.js';
 import { setupOf } from '../src/bonsai/items.js';
 
 const s = setupOf({});
@@ -33,4 +33,9 @@ test('objet possédé : installer, puis installé', () => {
 test('prix couvert : acheter, puis confirmer', () => {
   assert.equal(cardState({ item: { price: 200 }, has: false, on: false, coins: 200, asking: false }).kind, 'buy');
   assert.equal(cardState({ item: { price: 200 }, has: false, on: false, coins: 200, asking: true }).kind, 'confirm');
+});
+
+test('le lecteur d’écran entend l’action, le nom, la phrase et l’état', () => {
+  assert.equal(cardLabel({ action: 'Essayer Washi dans la pièce', desc: 'Papier de riz.', notes: ['Défi', ''] }), 'Essayer Washi dans la pièce. Papier de riz. Défi');
+  assert.equal(cardLabel({ action: 'Washi', desc: null, notes: [] }), 'Washi');
 });
