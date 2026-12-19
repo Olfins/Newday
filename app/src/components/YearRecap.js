@@ -17,6 +17,7 @@ import { insights } from '../insights';
 import { STAGES } from '../bonsai/growth';
 import { palette, setupOf } from '../bonsai/items';
 import { artBox, Bonsai, Enso, leafColors } from '../bonsai/Bonsai';
+import { standHeightOf } from '../bonsai/layout';
 import { useReduceMotion } from '../motion';
 import { Btn, Card, Mu, Row } from './ui';
 import { DumbbellIcon } from './icons';
@@ -66,7 +67,7 @@ const PROFILES = {
 // frame : la croissance qui fixe la taille du cadre (pour que l'arbre grandisse dedans sans être recadré).
 function Art({ g, frame = g, health = 0.9, setup, size }) {
   const { H, W } = artBox(frame, setup.stand, setup.deco);
-  const sh = H - (30 + 118 * Math.pow(frame, 0.85) + 34);
+  const sh = standHeightOf(H, frame);
   const er = Math.min(W * 0.4, (H - sh) * 0.46);
   const cy = -sh - (H - sh) * 0.5;
   // Marges : un quart de la largeur sur les côtés, de quoi loger l'ensō et le haut du feuillage.

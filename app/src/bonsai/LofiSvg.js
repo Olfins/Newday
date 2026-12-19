@@ -1,6 +1,6 @@
 // Les trois gestes communs du style lofi, en composants react-native-svg :
 // le trait d'encre décalé, la brosse sèche et le grain du papier (voir lofi.js pour les formes).
-import React, { useMemo } from 'react';
+import React from 'react';
 import { G, Path } from 'react-native-svg';
 import { INK, PAPER, grain } from './lofi';
 
@@ -18,8 +18,12 @@ export function Dry({ d, color, w = 1.2, op = 0.3 }) {
 }
 
 // Grain du papier sur une zone de w × h : deux chemins, points clairs et points sombres.
+// Ses entrées sont fixes : on le calcule une fois et on le garde.
+const GRAINS = new Map();
 export function Grain({ w, h, n = 1400, seed = 'grain', lightOp = 0.05, darkOp = 0.12 }) {
-  const g = useMemo(() => grain(w, h, { n, seed }), [w, h, n, seed]);
+  const key = w + 'x' + h + 'x' + n + 'x' + seed;
+  if (!GRAINS.has(key)) GRAINS.set(key, grain(w, h, { n, seed }));
+  const g = GRAINS.get(key);
   return (
     <G>
       <Path d={g.light} fill={PAPER} opacity={lightOp} />

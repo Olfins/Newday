@@ -6,7 +6,7 @@
 // Toucher la fenêtre lance une petite animation propre au paysage (voir Window.js).
 // De chaque côté, une bibliothèque dont chaque étagère est une habitude : les livres arrivent quand
 // l'habitude est faite et repartent quand elle est délaissée.
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 import { Bonsai, canopyBox, leafColors } from './Bonsai';
@@ -273,51 +273,60 @@ export default function Library({ shelves, g, health, setup, style, pomo, bud = 
   const hasObj = setup.obj && setup.obj !== 'none';
   const objInShelf = hasObj && right.length < rows;
   const pct = (v, tot) => `${(100 * v) / tot}%`;
-  const stripes = pal.stripes ? [...Array(24)].map((_, i) => prect(i * 15, -2, 6, FLOOR + 2, 'raie' + i, 0.4)).join(' ') : null;
+  // Ce qui décide du dessin de la pièce (les étagères arrivent en tableau neuf à chaque rendu).
+  const roomKey = [JSON.stringify(pal), shelves.map((x) => x.id + ':' + x.i + ':' + x.fill).join('|'), phase, land, live, setup.obj, u].join('#');
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const room = useMemo(() => {
+    const stripes = pal.stripes ? [...Array(24)].map((_, i) => prect(i * 15, -2, 6, FLOOR + 2, 'raie' + i, 0.4)).join(' ') : null;
+    return (
+          <Svg width="100%" height="100%" viewBox={`0 0 ${VW} ${VH}`}>
+            {/* mur : aplat, brosse sèche, rayures ou lambris peints */}
+            <Path d={prect(-4, -4, VW + 8, FLOOR + 6, 'mur', 0)} fill={pal.wall} />
+            <Dry d={dry(0, 0, VW, FLOOR, { n: 40, angle: 0.02, seed: 'mur' })} color={shade(pal.wall, 10)} w={2.2} op={0.45} />
+            {stripes ? <Path d={stripes} fill={pal.wall2} opacity={0.55} /> : null}
+            {pal.lambris ? (
+              <G>
+                <Path d={prect(-2, FLOOR - 90, VW + 4, 90, 'lambris', 0.4)} fill={pal.wood} opacity={0.9} />
+                <Path d={prect(-2, FLOOR - 94, VW + 4, 5, 'cimaise', 0.3)} fill={pal.edge} />
+                <Path d={[0, 1, 2, 3, 4, 5].map((i) => prect(8 + i * 60, FLOOR - 78, 48, 64, 'panneau' + i, 0.4)).join(' ')} fill="none" stroke={pal.back} strokeWidth={1.4} opacity={0.6} />
+              </G>
+            ) : null}
+    
+            {/* sol : aplat et deux lignes de planches */}
+            <Path d={prect(-4, FLOOR, VW + 8, VH - FLOOR + 4, 'sol', 0.4)} fill={pal.floor} />
+            <Path d={painted([[0, FLOOR + 9], [VW, FLOOR + 9.6]], { amp: 0.5, step: 20, closed: false, seed: 'planche1' }) + ' ' + painted([[0, FLOOR + 20], [VW, FLOOR + 19.2]], { amp: 0.5, step: 20, closed: false, seed: 'planche2' })} stroke={pal.floorLine} strokeWidth={1} fill="none" />
+    
+            <Bookcase x={BW.l} w={BW.w} rows={rows} items={left} pal={pal} lit="r" litColor={litColor} />
+            <Bookcase x={BW.r} w={BW.w} rows={rows} items={right} pal={pal} obj={objInShelf ? setup.obj : null} lit="l" litColor={litColor} />
+            {hasObj && !objInShelf ? <TopObject id={setup.obj} x={BW.r + BW.w / 2} y={TOP - 11} /> : null}
+    
+            {/* au crépuscule et la nuit, la pièce s'assombrit */}
+            {DARK[phase] ? <Path d={prect(-4, -4, VW + 8, VH + 8, 'nuit', 0)} fill="#05070F" opacity={DARK[phase]} /> : null}
+            <Path d={`M0 ${FLOOR} L${VW} ${FLOOR}`} stroke="#0A100E" strokeWidth={1.2} opacity={0.6} />
+    
+            {/* une seule lumière : la fenêtre le jour, la lampe de bureau le soir et la nuit */}
+            {day ? (
+              <G>
+                <Pool x={cx} y={112} sizes={[[100, 120, 0.035], [72, 90, 0.04], [46, 60, 0.05]]} color={pal.glow} seed="fenetre" />
+                <Pool x={cx} y={FLOOR + 12} sizes={[[100, 10, 0.05]]} color={pal.glow} seed="flaque" />
+              </G>
+            ) : (
+              <G>
+                <Pool x={DESK.x + 2} y={DESK.y - 16} sizes={[[128, 104, 0.09], [92, 76, 0.1], [60, 50, 0.12], [34, 30, 0.14]]} color={LAMP} seed="lampe" />
+                <Pool x={60} y={FLOOR + 8} sizes={[[70, 6, 0.06]]} color={LAMP} seed="flaque" />
+                <DeskLamp />
+              </G>
+            )}
+            <WindowArt id={land} phase={phase} still={!live} uid={u} frame={frame} />
+          </Svg>
+    );
+  }, [roomKey]);
 
   return (
     <View onLayout={(e) => setWpx(e.nativeEvent.layout.width)} style={[{ width: '100%', aspectRatio: VW / VH, borderRadius: 18, overflow: 'hidden' }, style]}>
-      {/* Couche 1 : la pièce et le paysage */}
-      <Svg width="100%" height="100%" viewBox={`0 0 ${VW} ${VH}`}>
-        {/* mur : aplat, brosse sèche, rayures ou lambris peints */}
-        <Path d={prect(-4, -4, VW + 8, FLOOR + 6, 'mur', 0)} fill={pal.wall} />
-        <Dry d={dry(0, 0, VW, FLOOR, { n: 40, angle: 0.02, seed: 'mur' })} color={shade(pal.wall, 10)} w={2.2} op={0.45} />
-        {stripes ? <Path d={stripes} fill={pal.wall2} opacity={0.55} /> : null}
-        {pal.lambris ? (
-          <G>
-            <Path d={prect(-2, FLOOR - 90, VW + 4, 90, 'lambris', 0.4)} fill={pal.wood} opacity={0.9} />
-            <Path d={prect(-2, FLOOR - 94, VW + 4, 5, 'cimaise', 0.3)} fill={pal.edge} />
-            <Path d={[0, 1, 2, 3, 4, 5].map((i) => prect(8 + i * 60, FLOOR - 78, 48, 64, 'panneau' + i, 0.4)).join(' ')} fill="none" stroke={pal.back} strokeWidth={1.4} opacity={0.6} />
-          </G>
-        ) : null}
-
-        {/* sol : aplat et deux lignes de planches */}
-        <Path d={prect(-4, FLOOR, VW + 8, VH - FLOOR + 4, 'sol', 0.4)} fill={pal.floor} />
-        <Path d={painted([[0, FLOOR + 9], [VW, FLOOR + 9.6]], { amp: 0.5, step: 20, closed: false, seed: 'planche1' }) + ' ' + painted([[0, FLOOR + 20], [VW, FLOOR + 19.2]], { amp: 0.5, step: 20, closed: false, seed: 'planche2' })} stroke={pal.floorLine} strokeWidth={1} fill="none" />
-
-        <Bookcase x={BW.l} w={BW.w} rows={rows} items={left} pal={pal} lit="r" litColor={litColor} />
-        <Bookcase x={BW.r} w={BW.w} rows={rows} items={right} pal={pal} obj={objInShelf ? setup.obj : null} lit="l" litColor={litColor} />
-        {hasObj && !objInShelf ? <TopObject id={setup.obj} x={BW.r + BW.w / 2} y={TOP - 11} /> : null}
-
-        {/* au crépuscule et la nuit, la pièce s'assombrit */}
-        {DARK[phase] ? <Path d={prect(-4, -4, VW + 8, VH + 8, 'nuit', 0)} fill="#05070F" opacity={DARK[phase]} /> : null}
-        <Path d={`M0 ${FLOOR} L${VW} ${FLOOR}`} stroke="#0A100E" strokeWidth={1.2} opacity={0.6} />
-
-        {/* une seule lumière : la fenêtre le jour, la lampe de bureau le soir et la nuit */}
-        {day ? (
-          <G>
-            <Pool x={cx} y={112} sizes={[[100, 120, 0.035], [72, 90, 0.04], [46, 60, 0.05]]} color={pal.glow} seed="fenetre" />
-            <Pool x={cx} y={FLOOR + 12} sizes={[[100, 10, 0.05]]} color={pal.glow} seed="flaque" />
-          </G>
-        ) : (
-          <G>
-            <Pool x={DESK.x + 2} y={DESK.y - 16} sizes={[[128, 104, 0.09], [92, 76, 0.1], [60, 50, 0.12], [34, 30, 0.14]]} color={LAMP} seed="lampe" />
-            <Pool x={60} y={FLOOR + 8} sizes={[[70, 6, 0.06]]} color={LAMP} seed="flaque" />
-            <DeskLamp />
-          </G>
-        )}
-        <WindowArt id={land} phase={phase} still={!live} uid={u} frame={frame} />
-      </Svg>
+      {/* Couche 1 : la pièce et le paysage (mémorisée) */}
+      {room}
 
       {/* Couche 2 : la vie du paysage, découpée à la forme de la vitre */}
       {live && s ? (

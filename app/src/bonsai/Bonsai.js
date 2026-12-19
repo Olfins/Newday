@@ -10,6 +10,7 @@ import { DECOS, LEAVES, POTS, STANDS, shade } from './items';
 import { C } from '../theme';
 import { blob, dry, mute, painted, rng, taper } from './lofi';
 import { Dry, Ink } from './LofiSvg';
+import { treeHead } from './layout';
 
 const mixHex = (a, b, t) => {
   const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -461,7 +462,15 @@ export function Stand({ id = 'table', w = 100, dark }) {
 }
 
 // Pot + arbre + sellette, regroupés. Origine : centre du sol sous la sellette.
-export function Bonsai({ g, health, pot, stand, dark, fallen = 0, leaf = 'vert', deco = 'none', bud = 0 }) {
+// La pousse du pomodoro avance par pas de 5 % : entre deux pas, le dessin mémorisé est réutilisé.
+const budStep = (bud) => Math.round((bud || 0) * 20) / 20;
+
+export function Bonsai(props) {
+  return <BonsaiDrawing {...props} bud={budStep(props.bud)} />;
+}
+
+// Mémorisé : redessiné seulement quand une de ses valeurs change (pas à chaque tic du pomodoro).
+const BonsaiDrawing = React.memo(function BonsaiDrawing({ g, health, pot, stand, dark, fallen = 0, leaf = 'vert', deco = 'none', bud = 0 }) {
   const ps = potSize(g);
   const sh = (STANDS[stand] || STANDS.table).h;
   const soil = -sh - ps.h - 3;
@@ -497,7 +506,7 @@ export function Bonsai({ g, health, pot, stand, dark, fallen = 0, leaf = 'vert',
       {d === 'chat' ? <G transform={`translate(${-(sw * 0.55 + 16)} 0)`}><SleepingCat /></G> : null}
     </G>
   );
-}
+});
 
 // « Noël » : de la neige sur la mousse et sur le bord du pot. Origine : centre de la terre.
 function PotSnow({ g = 0.5 }) {
@@ -559,13 +568,17 @@ export function Enso({ cx, cy, r, color, opacity = 0.5 }) {
 // enso : un ensō discret derrière l'arbre, comme dans l'alcôve.
 export const artBox = (g, stand, deco, bud = 0) => {
   const sh = (STANDS[stand] || STANDS.table).h;
-  const H = 40 + 118 * Math.pow(g, 0.85) + sh + 34 + 14 * bud;
+  const H = treeHead(g, bud) + sh;
   let W = Math.max(H * 0.95, 140);
   if (deco === 'chat') W = Math.max(W, 2 * (Math.max(70, potSize(g).w + 18) * 0.55 + 34));
   return { H, W };
 };
 
-export function TreeArt({ g = 0.55, health = 0.85, pot = 'terre', stand = 'table', leaf, deco, bud = 0, size = 120, dark, enso = false }) {
+export function TreeArt(props) {
+  return <TreeArtDrawing {...props} bud={budStep(props.bud)} />;
+}
+
+const TreeArtDrawing = React.memo(function TreeArtDrawing({ g = 0.55, health = 0.85, pot = 'terre', stand = 'table', leaf, deco, bud = 0, size = 120, dark, enso = false }) {
   const { H, W } = artBox(g, stand, deco, bud);
   const sh = (STANDS[stand] || STANDS.table).h;
   // Centre du cercle : au milieu de la hauteur au-dessus de la sellette.
@@ -576,6 +589,6 @@ export function TreeArt({ g = 0.55, health = 0.85, pot = 'terre', stand = 'table
       <Bonsai g={g} health={health} pot={pot} stand={stand} dark={dark} leaf={leaf} deco={deco} bud={bud} />
     </Svg>
   );
-}
+});
 
 export { shade };

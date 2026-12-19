@@ -403,7 +403,7 @@ export function WindowBars({ frame, edge }) {
 }
 
 // Aperçu de la boutique : la fenêtre seule.
-export function LandscapeArt({ id, phase, width = 58 }) {
+export const LandscapeArt = React.memo(function LandscapeArt({ id, phase, width = 58 }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const vx = WIN.x0 - 7, vy = WIN.top - 2, vw = WIN.x1 - WIN.x0 + 14, vh = WIN.bot - WIN.top + 14;
   return (
@@ -412,7 +412,7 @@ export function LandscapeArt({ id, phase, width = 58 }) {
       <WindowBars frame="#4A3423" edge="#5C412D" />
     </Svg>
   );
-}
+});
 
 // ——— La vie du paysage (couche animée, coordonnées locales × s) ———
 // Tout y va lentement (durées ×1,5 par rapport à la première version) et rien ne pulse.
