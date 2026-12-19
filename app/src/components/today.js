@@ -8,7 +8,7 @@ import { addDays, cap, daysBetween, duration, fmt, hm, letter, letters, minutes,
 import { t, tn } from '../i18n';
 import { has, visibleTodos } from '../stats';
 import { gymCheckIn, gymCheckOut, gymDone, gymReset, removeEvent, setMood, toggleHabit } from '../store';
-import { AddRow, Btn, Card, DeleteBtn, H, Icon, Mu, Row, TypeMark } from './ui';
+import { AddRow, Btn, Card, DeleteBtn, H, Icon, Mu, Row, Spine, TypeMark } from './ui';
 import { MoodPicker } from './bits';
 import { BellIcon, CheckIcon, DumbbellIcon, MoodIcon, MOOD_LABELS, UmbrellaIcon } from './icons';
 import { isPaused, liveHabits } from '../pause';
@@ -72,8 +72,8 @@ export function DayHabits({ S, update, k, dot = 30 }) {
           <H style={{ marginBottom: 0 }}>{t('Habitudes du jour')}</H>
           <Text style={{ color: C.mu, fontSize: 12, marginTop: 1 }}>{cap(fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }))}</Text>
         </View>
-        <View style={{ paddingVertical: 3, paddingHorizontal: 10, borderRadius: 999, backgroundColor: C.card2, borderWidth: 1, borderColor: C.line }}>
-          <Text style={{ color: C.tx, fontSize: 12, fontWeight: '600' }}>{done} / {live.length}</Text>
+        <View>
+          <Text style={{ color: C.mu, fontSize: 13, fontVariant: ['tabular-nums'] }}>{done} / {live.length}</Text>
         </View>
       </Row>
       {!S.h.length ? <Mu style={{ marginTop: 8 }}>{t('Ajoute une habitude avec le bouton +.')}</Mu> : null}
@@ -87,6 +87,7 @@ export function DayHabits({ S, update, k, dot = 30 }) {
         return (
           <Wrap key={h.id} {...(editing ? {} : { onPress: toggle, accessibilityRole: 'checkbox', accessibilityState: { checked: on }, accessibilityLabel: h.n })}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line }}>
+            <Spine i={S.h.findIndex((x) => x.id === h.id)} style={{ opacity: on || rest ? 0.5 : 1 }} />
             <HabitName h={h} update={update} editing={editing} setEditing={(b) => setRen(b ? h.id : null)} T={k}
               textStyle={{ color: on || rest ? C.mu : C.tx, fontSize: 15, textDecorationLine: on ? 'line-through' : 'none', opacity: rest ? 0.6 : 1 }} />
             {editing ? null : rest ? (
@@ -238,7 +239,7 @@ export function MoodCard({ S, update, T, k, style }) {
         <MoodPicker value={m} disabled={fut} size={26} onPick={(n) => update((s) => setMood(s, k, n))} />
       </View>
       <View style={{
-        alignSelf: 'center', marginTop: 8, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999,
+        alignSelf: 'center', marginTop: 8, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 10,
         borderWidth: 1, borderColor: m ? C.pri : C.line,
       }}>
         <Text style={{ color: m ? C.pri : C.mu, fontSize: 12, fontWeight: '600' }}>{m ? t(MOOD_LABELS[m]) : t('Comment ça va ?')}</Text>
@@ -277,7 +278,7 @@ function nextLabel(r) {
 function Chip({ label, sel, onPress }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!sel }}
-      style={{ paddingVertical: 6, paddingHorizontal: 11, borderRadius: 999, backgroundColor: sel ? C.lav2 : C.field, borderWidth: 1, borderColor: sel ? C.accLine : 'transparent' }}>
+      style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 10, backgroundColor: sel ? C.lav2 : C.field, borderWidth: 1, borderColor: sel ? C.accLine : 'transparent' }}>
       <Text style={{ color: sel ? C.acc : C.tx, fontWeight: '600', fontSize: 12 }}>{label}</Text>
     </Pressable>
   );
@@ -335,8 +336,8 @@ export function TodoCard({ S, update, T, rem }) {
     <Card>
       <Row style={{ justifyContent: 'space-between' }}>
         <H style={{ marginBottom: 0 }}>{t('À faire')}</H>
-        <View style={{ paddingVertical: 3, paddingHorizontal: 10, borderRadius: 999, backgroundColor: C.card2, borderWidth: 1, borderColor: C.line }}>
-          <Text style={{ color: C.tx, fontSize: 12, fontWeight: '600' }}>{tn(open, '{n} restante', '{n} restantes')}</Text>
+        <View>
+          <Text style={{ color: C.mu, fontSize: 13, fontVariant: ['tabular-nums'] }}>{tn(open, '{n} restante', '{n} restantes')}</Text>
         </View>
       </Row>
       {tl.map(({ t: tk, i }) => (
@@ -426,9 +427,8 @@ export function NowCard({ S, T, k, onAdd }) {
 
 function Hero({ label, title, sub, pct, action }) {
   return (
-    <View style={{ borderRadius: 26, overflow: 'hidden', shadowColor: C.shadow, shadowOpacity: 0.15, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }}>
-      <LinearGradient colors={[C.lav1, C.lav2, C.lav3]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-        style={{ padding: 18 }}>
+    <View style={{ borderRadius: C.radius, overflow: 'hidden', backgroundColor: C.card, borderWidth: 1, borderColor: C.heroLine }}>
+      <View style={{ padding: 20 }}>
         <Row style={{ gap: 6 }}>
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.acc }} />
           <Text style={{ color: C.acc, fontSize: 11, fontWeight: '600' }}>{label}</Text>
@@ -441,7 +441,7 @@ function Hero({ label, title, sub, pct, action }) {
           </View>
         ) : null}
         {action ? <Btn label={t('Ajouter un événement')} onPress={action} style={{ alignSelf: 'flex-start', marginTop: 14 }} /> : null}
-      </LinearGradient>
+      </View>
     </View>
   );
 }

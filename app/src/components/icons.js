@@ -76,6 +76,10 @@ export const PlusIcon =({ size = 22, color = C.tx }) => (
 export const ChevronIcon = ({ size = 18, color = C.tx }) => (
   <Svg {...base(size, color)}><Path d="M6 9l6 6 6-6" /></Svg>
 );
+// Croix (fermer, retirer, effacer).
+export const CloseIcon = ({ size = 16, color = C.mu }) => (
+  <Svg {...base(size, color)} strokeWidth={1.8}><Path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></Svg>
+);
 export const CheckIcon = ({ size = 22, color = C.tx, width = 2.4 }) => (
   <Svg {...base(size, color)} strokeWidth={width}><Path d="M5 12.5l4.5 4.5L19 7.5" /></Svg>
 );

@@ -151,13 +151,11 @@ function Main() {
   return (
     <View key={theme + lang} style={{ flex: 1, backgroundColor: C.bg }}>
       <StatusBar style={C.dark ? 'light' : 'dark'} />
-      {/* Designs de luxe : une lueur colorée en haut de l'écran et un voile très léger en bas. */}
+      {/* Designs de luxe : une lueur très douce de la couleur du design en haut de l'écran. */}
       {C.luxe ? (
         <>
           <LinearGradient colors={C.bgTop} locations={[0, 0.45, 1]}
             style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 420 }} pointerEvents="none" />
-          <LinearGradient colors={[`rgba(${C.hiRgb},0)`, C.bgBottom]}
-            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 260 }} pointerEvents="none" />
         </>
       ) : null}
       {/* « Noël » : les petits flocons lointains tombent derrière les cartes. */}
@@ -167,7 +165,7 @@ function Main() {
         contentContainerStyle={{
           paddingTop: insets.top + 18,
           paddingHorizontal: 16,
-          paddingBottom: 120 + insets.bottom,
+          paddingBottom: 88 + insets.bottom, // la barre d'onglets (≈ 60) ne cache jamais le bas du contenu
           width: '100%',
           maxWidth: wide ? 1100 : 560,
           alignSelf: 'center',
@@ -176,13 +174,8 @@ function Main() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.lav2, alignItems: 'center', justifyContent: 'center', ...(C.luxe ? { borderWidth: 1, borderColor: C.accLine } : null) }}>
-            <current.Icon size={24} color={C.acc} />
-          </View>
           <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} accessibilityRole="header" style={{ fontFamily: C.serif, color: C.tx, fontSize: C.metal ? (title.length > 9 ? 19 : title.length > 7 ? 23 : 28) : title.length > 9 ? 24 : title.length > 7 ? 27 : 32, fontWeight: C.titleW, letterSpacing: C.metal ? 1.2 : C.luxe ? 0.2 : -0.3 }}>{C.metal ? title.toUpperCase() : title}</Text>
-            {/* Designs de luxe : un petit filet (or ou chrome) sous le titre. */}
-            {C.luxe ? <LinearGradient colors={C.metal ? [...C.metal, `rgba(${C.hiRgb},0)`] : [C.hi, `rgba(${C.hiRgb},0)`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 72, height: 1, marginTop: 4 }} /> : null}
+            <Text numberOfLines={1} accessibilityRole="header" style={{ fontFamily: C.serif, color: C.tx, fontSize: title.length > 9 ? 28 : 32, fontWeight: C.titleW, letterSpacing: 0 }}>{title}</Text>
           </View>
           {/* Réglages : design, langue, agenda, rappels, synchro, sauvegarde. */}
           <Pressable onPress={() => setSettings(true)} accessibilityRole="button" hitSlop={6}
@@ -204,16 +197,12 @@ function Main() {
 
       {/* « Noël » : les gros flocons et les cristaux tombent devant les cartes, mais derrière la barre d'onglets. */}
       {C.snow ? <Snow layer="near" /> : null}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 16, alignItems: 'center', zIndex: 50 }} pointerEvents="box-none">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      {/* La barre d'onglets, posée en bas de l'écran : pleine largeur, un filet au-dessus, pas de pilule flottante. */}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 50, backgroundColor: C.sheet, borderTopWidth: 1, borderTopColor: C.line, paddingBottom: insets.bottom }}>
+        <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center' }}>
           <View
             accessibilityRole="tablist"
-            style={{
-              flexDirection: 'row', gap: 4, padding: 6, borderRadius: 999,
-              backgroundColor: C.bar, borderWidth: 1, borderColor: C.barLine,
-              backdropFilter: 'blur(20px) saturate(160%)', WebkitBackdropFilter: 'blur(20px) saturate(160%)',
-              shadowColor: '#000', shadowOpacity: C.dark ? 0.5 : 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
-            }}
+            style={{ flexDirection: 'row', paddingHorizontal: 8, paddingTop: 6, paddingBottom: 4 }}
           >
             {/* « Noël » : de la neige posée sur la barre. */}
             {C.snow ? <TabSnow /> : null}
@@ -226,15 +215,12 @@ function Main() {
                   accessibilityRole="tab"
                   accessibilityLabel={t(tb.label)}
                   accessibilityState={{ selected: on }}
-                  style={{
-                    width: 76, minHeight: 50, paddingVertical: 5, borderRadius: 25, alignItems: 'center', justifyContent: 'center',
-                    backgroundColor: on ? `rgba(${C.hiRgb},0.14)` : 'transparent',
-                  }}
+                  style={{ flex: 1, minHeight: 48, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' }}
                 >
                   <tb.Icon size={21} color={on ? C.hi : C.tabOff} />
                   {/* Nom de l'onglet sous l'icône, comme sur iPhone. */}
                   <Text numberOfLines={1} maxFontSizeMultiplier={1.4}
-                    style={{ marginTop: 2, fontSize: 11, fontWeight: on ? '700' : '500', color: on ? C.hi : C.tabOff }}>{t(tb.label)}</Text>
+                    style={{ marginTop: 2, fontSize: 11, fontWeight: on ? '600' : '500', color: on ? C.hi : C.tabOff }}>{t(tb.label)}</Text>
                 </Pressable>
               );
             })}

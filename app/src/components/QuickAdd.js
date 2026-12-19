@@ -54,11 +54,11 @@ export default function QuickAdd({ visible, onClose, update, k, T, initial = 'to
         }}>
           <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: C.line, alignSelf: 'center', marginBottom: 14 }} />
           <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, fontWeight: '500' }}>{t('Ajouter')}</Text>
-          <View style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 999, backgroundColor: C.bg, marginTop: 12 }}>
+          <View style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, backgroundColor: C.bg, marginTop: 12 }}>
             {KINDS.map((x) => (
               <Pressable key={x.id} onPress={() => { setKind(x.id); setErr(''); }}
                 accessibilityRole="button" accessibilityLabel={t(x.label)} accessibilityState={{ selected: kind === x.id }}
-                style={{ flex: 1, paddingVertical: 8, borderRadius: 999, alignItems: 'center', backgroundColor: kind === x.id ? C.pri : 'transparent' }}>
+                style={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', backgroundColor: kind === x.id ? C.pri : 'transparent' }}>
                 <Text numberOfLines={1} style={{ color: kind === x.id ? C.onPri : C.mu, fontWeight: '600', fontSize: 13 }}>{t(x.label)}</Text>
               </Pressable>
             ))}

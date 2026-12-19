@@ -13,7 +13,7 @@ export const THEMES = {
   glass: {
     dark: true,
     glass: true,
-    radius: 28,
+    radius: 20,
     bg: '#000000',
     card: '#141416',
     card2: 'rgba(255,255,255,0.08)',
@@ -42,7 +42,7 @@ export const THEMES = {
     glowA: '10,96,255', // reflet bleu (salle)
     glowB: '255,149,0', // reflet ambre (humeur)
     todo: ['#FFD60A', '#FF9F0A', '#30D158', '#64D2FF', '#BF5AF2'],
-    emoji: true,
+    emoji: false, // humeur : visages dessinés au trait, jamais d'emoji
     serif: sf,
     // Jetons communs (le design « Prestige » les remplace) :
     hi: '#FFFFFF', // icônes et coches mises en avant
@@ -71,7 +71,7 @@ const PRESTIGE = {
   card: '#0B1411',
   card2: 'rgba(222,190,120,0.07)',
   field: 'rgba(222,190,120,0.06)',
-  line: 'rgba(222,190,120,0.16)',
+  line: 'rgba(222,190,120,0.10)',
   track: 'rgba(222,190,120,0.10)',
   ring: 'rgba(222,190,120,0.52)', // contour des ronds à cocher : 3,6:1 (0,42 donnait 2,8:1, sous le minimum de 3:1)
   tx: '#F6EEDC',
@@ -90,11 +90,11 @@ const PRESTIGE = {
   hiRgb: '233,207,142',
   sheet: '#0A1310',
   sheen: ['rgba(233,207,142,0.07)', 'rgba(30,110,80,0.035)', 'rgba(30,110,80,0.0)'],
-  heroLine: 'rgba(233,207,142,0.34)',
+  heroLine: 'rgba(233,207,142,0.22)',
   serif: luxeSerif,
   titleW: '500',
   font: { id: 'newsreader', url: 'https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap' },
-  bgTop: ['rgba(18,92,66,0.38)', 'rgba(10,40,30,0.12)', 'rgba(4,7,6,0)'], // lueur émeraude en haut
+  bgTop: ['rgba(18,92,66,0.20)', 'rgba(10,40,30,0.06)', 'rgba(4,7,6,0)'], // lueur émeraude en haut
   bgBottom: 'rgba(217,185,112,0.06)', // voile d'or en bas
   tabOff: 'rgba(236,222,190,0.5)',
   rowBg: 'rgba(222,190,120,0.06)',
@@ -114,7 +114,7 @@ const CHROME = {
   card: '#0F1114',
   card2: 'rgba(210,218,230,0.07)',
   field: 'rgba(210,218,230,0.06)',
-  line: 'rgba(210,218,230,0.15)',
+  line: 'rgba(210,218,230,0.10)',
   track: 'rgba(210,218,230,0.10)',
   ring: 'rgba(210,218,230,0.42)',
   tx: '#F3F5F8',
@@ -133,11 +133,11 @@ const CHROME = {
   hiRgb: '238,241,245',
   sheet: '#101215',
   sheen: ['rgba(235,240,248,0.09)', 'rgba(150,170,200,0.03)', 'rgba(150,170,200,0)'],
-  heroLine: 'rgba(235,240,248,0.34)',
+  heroLine: 'rgba(235,240,248,0.22)',
   serif: chromeSans,
   titleW: '500',
   font: { id: 'jost', url: 'https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap' },
-  bgTop: ['rgba(120,140,170,0.30)', 'rgba(60,70,90,0.10)', 'rgba(5,6,7,0)'], // lueur acier en haut
+  bgTop: ['rgba(120,140,170,0.16)', 'rgba(60,70,90,0.05)', 'rgba(5,6,7,0)'], // lueur acier en haut
   bgBottom: 'rgba(200,210,225,0.05)',
   tabOff: 'rgba(206,213,224,0.5)',
   rowBg: 'rgba(210,218,230,0.06)',
@@ -155,7 +155,7 @@ const NOEL = {
   card: '#0C1612',
   card2: 'rgba(240,248,255,0.07)',
   field: 'rgba(240,248,255,0.06)',
-  line: 'rgba(240,248,255,0.14)',
+  line: 'rgba(240,248,255,0.10)',
   track: 'rgba(240,248,255,0.10)',
   ring: 'rgba(240,248,255,0.40)',
   tx: '#F7FAFC',
@@ -174,11 +174,11 @@ const NOEL = {
   hiRgb: '242,213,138',
   sheet: '#0B1511',
   sheen: ['rgba(255,255,255,0.08)', 'rgba(40,120,80,0.035)', 'rgba(40,120,80,0)'],
-  heroLine: 'rgba(242,213,138,0.34)',
+  heroLine: 'rgba(242,213,138,0.22)',
   serif: luxeSerif,
   titleW: '500',
   font: { id: 'newsreader', url: 'https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap' },
-  bgTop: ['rgba(20,90,60,0.40)', 'rgba(120,20,30,0.10)', 'rgba(4,10,8,0)'], // lueur de sapin en haut
+  bgTop: ['rgba(20,90,60,0.20)', 'rgba(120,20,30,0.05)', 'rgba(4,10,8,0)'], // lueur de sapin en haut
   bgBottom: 'rgba(255,255,255,0.07)', // voile de neige en bas
   tabOff: 'rgba(225,235,240,0.5)',
   rowBg: 'rgba(240,248,255,0.06)',
@@ -197,7 +197,7 @@ const COGNAC = {
   card: '#1A100B',
   card2: 'rgba(214,150,84,0.08)',
   field: 'rgba(214,150,84,0.07)',
-  line: 'rgba(214,160,100,0.18)',
+  line: 'rgba(214,160,100,0.11)',
   track: 'rgba(214,150,84,0.12)',
   ring: 'rgba(222,170,100,0.55)', // contour des ronds à cocher : 3,5:1 (0,45 donnait 2,7:1, sous le minimum de 3:1)
   tx: '#F6EADB',
@@ -216,11 +216,11 @@ const COGNAC = {
   hiRgb: '230,189,120',
   sheet: '#170E0A',
   sheen: ['rgba(230,189,120,0.08)', 'rgba(160,82,30,0.04)', 'rgba(160,82,30,0)'],
-  heroLine: 'rgba(230,189,120,0.36)',
+  heroLine: 'rgba(230,189,120,0.22)',
   serif: cognacSerif,
   titleW: '500',
   font: { id: 'cormorant', url: 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap' },
-  bgTop: ['rgba(168,84,28,0.40)', 'rgba(90,42,16,0.14)', 'rgba(11,7,5,0)'], // lueur cognac en haut
+  bgTop: ['rgba(168,84,28,0.20)', 'rgba(90,42,16,0.07)', 'rgba(11,7,5,0)'], // lueur cognac en haut
   bgBottom: 'rgba(230,189,120,0.06)', // voile d'ambre en bas
   tabOff: 'rgba(240,218,190,0.5)',
   rowBg: 'rgba(214,150,84,0.07)',

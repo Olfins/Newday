@@ -6,7 +6,7 @@ import { addDays, cap, fmt, letters, mondayOf, toDate, weekNumber, weekOf } from
 import { dec, t, tn } from '../i18n';
 import { has, nh, pc, weekCount } from '../stats';
 import { addHabit, cycleFreq, gymDone, toggleHabit } from '../store';
-import { AddRow, Bar, Btn, Card, Dot, H, Icon, Mu, Row } from '../components/ui';
+import { AddRow, Bar, Btn, Card, Dot, H, Icon, Mu, Row, Spine } from '../components/ui';
 import { CheckIcon, DumbbellIcon, Face, UmbrellaIcon } from '../components/icons';
 import { isPaused, liveHabits, weekWant } from '../pause';
 import DayPanel from '../components/DayPanel';
@@ -88,12 +88,13 @@ export default function Week(p) {
           return (
             <Row key={h.id} style={{ marginTop: 10, gap: 2 }}>
               <View style={{ flex: 1, paddingRight: 4 }}>
-                <Row style={{ gap: 4 }}>
+                <Row style={{ gap: 8 }}>
+                  <Spine i={S.h.findIndex((x) => x.id === h.id)} />
                   <HabitName h={h} update={update} editing={ren === h.id} setEditing={(b) => setRen(b ? h.id : null)} textStyle={{ color: C.tx }} T={T} />
                 </Row>
                 <Pressable onPress={() => update((s) => cycleFreq(s, h.id))} accessibilityRole="button"
                   accessibilityLabel={t('Changer la fréquence de {x}', { x: h.n })}>
-                  <Text style={{ color: C.acc, fontSize: 11 }}>
+                  <Text style={{ color: C.mu, fontSize: 11 }}>
                     {w < 7
                       ? (weekWant(S, h, days) ? t('{a}/{b} cette semaine', { a: weekCount(S, T, h.id, -off), b: weekWant(S, h, days) }) : t('En vacances cette semaine'))
                       : t('chaque jour')}
@@ -174,7 +175,7 @@ export default function Week(p) {
 
 const Kpi = ({ n, l }) => (
   <View style={{ flex: 1, alignItems: 'center' }}>
-    <Text style={{ color: C.pri, fontSize: 22, fontWeight: '600' }}>{n}</Text>
+    <Text style={{ color: C.tx, fontSize: 22, fontWeight: '500', fontVariant: ['tabular-nums'] }}>{n}</Text>
     <Text style={{ color: C.mu, fontSize: 11, textAlign: 'center' }}>{l}</Text>
   </View>
 );

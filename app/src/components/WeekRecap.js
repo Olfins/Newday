@@ -105,7 +105,7 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
             <Mu style={{ fontSize: 12 }}>{t('Semaine {n}', { n: weekNumber(mon) }) + ' · ' + range}</Mu>
           </View>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer')} hitSlop={8}
-            style={({ pressed }) => ({ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.pri, opacity: pressed ? 0.8 : 1 })}>
+            style={({ pressed }) => ({ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 12, backgroundColor: C.pri, opacity: pressed ? 0.8 : 1 })}>
             <Text style={{ color: C.onPri, fontWeight: '600' }}>{t('OK')}</Text>
           </Pressable>
         </Row>

@@ -38,7 +38,7 @@ export default function Settings({ visible, focus, onClose, S, update, replace, 
         <Row style={{ paddingHorizontal: 16, paddingVertical: 10, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
           <Text accessibilityRole="header" style={{ flex: 1, fontFamily: C.serif, color: C.tx, fontSize: 30, fontWeight: C.titleW }}>{t('Réglages')}</Text>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer')} hitSlop={8}
-            style={({ pressed }) => ({ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.pri, opacity: pressed ? 0.8 : 1 })}>
+            style={({ pressed }) => ({ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 12, backgroundColor: C.pri, opacity: pressed ? 0.8 : 1 })}>
             <Text style={{ color: C.onPri, fontWeight: '600' }}>{t('OK')}</Text>
           </Pressable>
         </Row>

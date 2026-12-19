@@ -20,7 +20,7 @@ import { artBox, Bonsai, Enso, leafColors } from '../bonsai/Bonsai';
 import { standHeightOf } from '../bonsai/layout';
 import { useReduceMotion } from '../motion';
 import { Btn, Card, Mu, Row } from './ui';
-import { DumbbellIcon } from './icons';
+import { CloseIcon, DumbbellIcon } from './icons';
 import { Leaf, sentence } from './WeekRecap';
 
 const opts = { gym: gymDone, stages: STAGES };
@@ -364,7 +364,7 @@ export default function YearRecap({ visible, onClose, S, T, year }) {
             <Text style={{ color: C.mu, fontSize: 13, fontWeight: '600' }}>{t('Newday · {y}', { y: r.year })}</Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer')} hitSlop={10}
               style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: tint(C.dark ? '#FFFFFF' : '#000000', 0.12), opacity: pressed ? 0.7 : 1 })}>
-              <Text style={{ color: C.tx, fontSize: 18, lineHeight: 20 }}>✕</Text>
+              <CloseIcon size={18} color={C.tx} />
             </Pressable>
           </Row>
 

@@ -211,6 +211,10 @@ export const ROOM = {
   books: ['#8A3C32', '#3F5F4E', '#304263', '#9C7E43', '#5F4A66', '#7A5A3A', '#4E6B6A'],
 };
 
+// La couleur du livre de la i-ème habitude (son dos sur l'étagère). Reprise en tranche devant
+// le nom de l'habitude dans les écrans Jour et Semaine : la signature de l'app.
+export const bookOf = (i) => ROOM.books[((i % ROOM.books.length) + ROOM.books.length) % ROOM.books.length];
+
 // Couleurs de la pièce selon les choix de la boutique.
 export function palette(setup) {
   const w = WOODS[setup.wood] || {};

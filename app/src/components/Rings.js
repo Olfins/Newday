@@ -49,15 +49,14 @@ export function Rings({ items, size = 150, stroke = 11, gap = 4 }) {
   );
 }
 
-// Une diapositive : bandeau, titre, filet doré, contenu et pied de page numéroté.
+// Une diapositive : surtitre, titre, contenu et pied de page numéroté.
 export function Slide({ kicker, title, children, page, total, foot }) {
   return (
-    <View style={{ backgroundColor: C.card, borderRadius: 22, borderWidth: 1, borderColor: C.accLine, overflow: 'hidden' }}>
-      <View style={{ height: 4, backgroundColor: C.pri }} />
+    <View style={{ backgroundColor: C.card, borderRadius: C.radius, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
       <View style={{ padding: 18, paddingBottom: 14 }}>
         <Text style={{ color: C.acc, fontSize: 11, fontWeight: '600' }}>{kicker}</Text>
         <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 24, fontWeight: '500', marginTop: 4, letterSpacing: -0.2 }}>{title}</Text>
-        <View style={{ width: 36, height: 2, backgroundColor: C.acc, marginTop: 10, marginBottom: 16, borderRadius: 1 }} />
+        <View style={{ height: 16 }} />
         {children}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 18, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line }}>
           <Text style={{ color: C.mu, fontSize: 11 }} numberOfLines={1}>{foot || 'Newday'}</Text>

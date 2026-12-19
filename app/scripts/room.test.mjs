@@ -2,7 +2,7 @@
 // propres, les sellettes à hauteur bornée.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CATS, palette, setupOf, STANDS, WALLS } from '../src/bonsai/items.js';
+import { bookOf, CATS, palette, setupOf, STANDS, WALLS } from '../src/bonsai/items.js';
 import en from '../src/lang/en.js';
 import ru from '../src/lang/ru.js';
 
@@ -77,4 +77,9 @@ test('pas de neige dans la pièce : le bonsaï est à l’intérieur, même en d
   const fs = await import('node:fs');
   const src = fs.readFileSync(new URL('../src/bonsai/Bonsai.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /C\.snow|SnowPad|PotSnow/);
+});
+
+test('la tranche d’une habitude a la couleur de son livre dans la pièce', () => {
+  const books = palette(setupOf({})).books;
+  for (const i of [0, 1, 6, 7, 13]) assert.equal(bookOf(i), books[i % books.length]);
 });

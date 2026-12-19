@@ -74,7 +74,7 @@ export default function Shop({ S, update, T, g, health, shelves, initial = {} })
               <Text style={{ color: C.mu }}>{t('Essai : ')}</Text>{t(tried.label)}
             </Text>
             <Pressable onPress={reset} accessibilityRole="button"
-              style={({ pressed }) => ({ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.7 : 1 })}>
+              style={({ pressed }) => ({ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.7 : 1 })}>
               <Text style={{ color: C.tx, fontSize: 12, fontWeight: '600' }}>{t('Revenir à ma pièce')}</Text>
             </Pressable>
           </> : <Mu style={{ fontSize: 12 }}>{t('Touche un objet pour l’essayer dans ta pièce.')}</Mu>}
@@ -82,10 +82,10 @@ export default function Shop({ S, update, T, g, health, shelves, initial = {} })
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, flexGrow: 0 }}
-        contentContainerStyle={{ flexDirection: 'row', gap: 2, padding: 4, borderRadius: 999, backgroundColor: C.field, borderWidth: 1, borderColor: C.line }}>
+        contentContainerStyle={{ flexDirection: 'row', gap: 2, padding: 4, borderRadius: 12, backgroundColor: C.field, borderWidth: 1, borderColor: C.line }}>
         {CATS.map((c) => (
           <Pressable key={c.id} onPress={() => { setTab(c.id); reset(); }} accessibilityRole="tab" accessibilityState={{ selected: tab === c.id }}
-            style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, alignItems: 'center', backgroundColor: tab === c.id ? C.pri : 'transparent' }}>
+            style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, alignItems: 'center', backgroundColor: tab === c.id ? C.pri : 'transparent' }}>
             <Text numberOfLines={1} style={{ color: tab === c.id ? C.onPri : C.tx, fontWeight: '600', fontSize: 12 }}>{t(c.label)}</Text>
           </Pressable>
         ))}
@@ -130,7 +130,7 @@ export default function Shop({ S, update, T, g, health, shelves, initial = {} })
                 <View style={{ height: 104, width: '100%', borderRadius: 12, backgroundColor: C.lav3, alignItems: 'center', justifyContent: tab === 'deco' ? 'flex-end' : 'center', overflow: 'hidden' }}>
                   {preview}
                   {badge ? (
-                    <View style={{ position: 'absolute', top: 6, right: 6, paddingVertical: 2, paddingHorizontal: 7, borderRadius: 999, backgroundColor: on ? C.pri : C.accSoft, borderWidth: on ? 0 : 1, borderColor: C.line }}>
+                    <View style={{ position: 'absolute', top: 6, right: 6, paddingVertical: 2, paddingHorizontal: 8, borderRadius: 6, backgroundColor: on ? C.pri : C.accSoft, borderWidth: on ? 0 : 1, borderColor: C.line }}>
                       <Text style={{ color: on ? C.onPri : C.tx, fontSize: 11, fontWeight: '600' }}>{badge}</Text>
                     </View>
                   ) : null}
@@ -144,7 +144,7 @@ export default function Shop({ S, update, T, g, health, shelves, initial = {} })
                 accessibilityLabel={st.kind === 'locked' ? t('À gagner avec le défi « {x} »', { x: chName }) : st.kind === 'buy' || st.kind === 'short' ? t('Acheter {x} pour {n} pièces', { x: t(it.label), n: it.price }) : label + ' ' + t(it.label)}
                 style={({ pressed }) => ({
                   marginTop: 8, alignSelf: 'stretch', flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center',
-                  paddingVertical: 8, borderRadius: 999, borderWidth: 1,
+                  paddingVertical: 8, borderRadius: 12, borderWidth: 1,
                   backgroundColor: strong ? C.pri : 'transparent', borderColor: strong ? C.pri : C.line,
                   opacity: dim ? 0.45 : pressed ? 0.7 : 1,
                 })}>

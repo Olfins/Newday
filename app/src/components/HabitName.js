@@ -10,7 +10,7 @@ import { t } from '../i18n';
 import { removeHabit, renameHabit } from '../store';
 import { pausedNow, togglePause } from '../pause';
 import { Field, Row } from './ui';
-import { CheckIcon, UmbrellaIcon } from './icons';
+import { CheckIcon, CloseIcon, UmbrellaIcon } from './icons';
 
 export const DotsIcon = ({ size = 16, color = C.mu }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
@@ -80,7 +80,7 @@ export default function HabitName({ h, update, textStyle, editing, setEditing, T
           <IconBtn a11y={t('Supprimer {x}', { x: h.n })} danger onPress={() => update((s) => removeHabit(s, h.id))}><TrashIcon size={15} /></IconBtn>
           <Pressable onPress={() => setMenu(false)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Fermer')}
             style={({ pressed }) => ({ padding: 4, opacity: pressed ? 0.5 : 0.8 })}>
-            <Text style={{ color: C.mu, fontSize: 14, fontWeight: '600' }}>✕</Text>
+            <CloseIcon size={14} color={C.mu} />
           </Pressable>
         </Row>
       ) : (

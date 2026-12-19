@@ -10,6 +10,7 @@ import { t, tn } from '../i18n';
 import { backupNudge, SNOOZE_DAYS } from '../nudge';
 import { getLast, iosNotInstalled, markSaved, saveFile } from '../backup';
 import { Btn, Card, Mu, Row } from './ui';
+import { CloseIcon } from './icons';
 
 const SNOOZE_KEY = 'newday.backupSnooze';
 const IOS_KEY = 'newday.iosHint';
@@ -58,7 +59,7 @@ export default function BackupBanner({ S, sync }) {
       {nudge ? (
         <Card style={{ borderColor: C.accLine }}>
           <Text style={{ color: C.tx, fontSize: 15, fontWeight: '600' }}>
-            {nudge.days == null ? t('Tu n’as encore jamais sauvegardé tes données.') : tn(nudge.days, 'Ta dernière sauvegarde date de {n} jour.', 'Ta dernière sauvegarde date de {n} jours.')}
+            {nudge.days == null ? t('Tu n’as encore jamais sauvegardé tes données') : tn(nudge.days, 'Ta dernière sauvegarde date de {n} jour', 'Ta dernière sauvegarde date de {n} jours')}
           </Text>
           <Mu style={{ fontSize: 12, marginTop: 4 }}>{t('Garde une copie pour ne rien perdre si le navigateur efface ses données. Avec la synchro, plus besoin d’y penser.')}</Mu>
           <Row style={{ marginTop: 10 }}>
@@ -75,7 +76,7 @@ export default function BackupBanner({ S, sync }) {
               {t('Ajoute Newday à l’écran d’accueil pour que Safari n’efface pas tes données : Partager, puis « Sur l’écran d’accueil ».')}
             </Text>
             <Pressable onPress={closeIos} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Fermer')}>
-              <Text style={{ color: C.mu, fontSize: 16 }}>✕</Text>
+              <CloseIcon size={16} color={C.mu} />
             </Pressable>
           </Row>
         </Card>

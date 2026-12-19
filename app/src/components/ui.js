@@ -2,40 +2,22 @@
 import React from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { C, TYPES, typeOf } from '../theme';
 import { t } from '../i18n';
 import { SnowCap } from './Snow';
+import { CheckIcon, CloseIcon, PlusIcon } from './icons';
+import { bookOf } from '../bonsai/items';
 
-// Carte. En design « Verre », un léger reflet de verre dépoli éclaire le haut de la carte.
-// glow : 'a' (reflet bleu) ou 'b' (reflet ambre) en bas de la carte, comme les widgets iOS.
-export const Card = ({ children, style, hero, glow, glowOn = true }) => {
+// Carte : une surface sobre avec un filet. Un léger dégradé de ton (même teinte) éclaire le haut.
+// glow et glowOn sont acceptés mais ignorés : plus de lueur colorée sur les cartes.
+export const Card = ({ children, style, hero }) => {
   if (!C.glass) return <View style={[s.card, hero && s.hero, style]}>{children}</View>;
-  const rgb = glow === 'a' ? C.glowA : glow === 'b' ? C.glowB : null;
   return (
     <View style={[s.card, hero && s.hero, { overflow: 'hidden' }, style]}>
       <LinearGradient colors={C.sheen} locations={[0, 0.45, 1]}
         style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} pointerEvents="none" />
       {/* « Noël » : une congère posée sur le haut de la carte, différente sur chaque carte. */}
       {C.snow ? <SnowCap hero={hero} /> : null}
-      {/* Designs de luxe : un filet (or ou chrome) qui s'allume au centre du haut de la carte. */}
-      {C.luxe ? (
-        <LinearGradient colors={[`rgba(${C.hiRgb},0)`, `rgba(${C.hiRgb},${hero ? 0.9 : 0.55})`, `rgba(${C.hiRgb},0)`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-          style={{ position: 'absolute', left: '12%', right: '12%', top: 0, height: 1 }} pointerEvents="none" />
-      ) : null}
-      {rgb ? (
-        <Svg pointerEvents="none" width="100%" height="85%" preserveAspectRatio="none" viewBox="0 0 100 100" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-          <Defs>
-            <RadialGradient id={'glow' + glow + (glowOn ? 1 : 0)} cx="50%" cy="100%" r="100%" fx="50%" fy="100%">
-              {/* En mode clair, le reflet est bien plus léger pour que le texte foncé reste lisible. */}
-              <Stop offset="0" stopColor={`rgb(${rgb})`} stopOpacity={(glowOn ? 0.9 : 0.45) * (C.dark ? 1 : 0.3)} />
-              <Stop offset="0.5" stopColor={`rgb(${rgb})`} stopOpacity={(glowOn ? 0.32 : 0.14) * (C.dark ? 1 : 0.3)} />
-              <Stop offset="1" stopColor={`rgb(${rgb})`} stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-          <Rect x="0" y="0" width="100" height="100" fill={`url(#glow${glow}${glowOn ? 1 : 0})`} />
-        </Svg>
-      ) : null}
       {children}
     </View>
   );
@@ -50,6 +32,9 @@ export const Metal = ({ radius = 0 }) => (C.metal ? (
 export const H = ({ children, style }) => <Text style={[s.h, style]}>{children}</Text>;
 export const Mu = ({ children, style }) => <Text style={[s.mu, style]}>{children}</Text>;
 export const Tx = ({ children, style, ...p }) => <Text {...p} style={[s.tx, style]}>{children}</Text>;
+
+// Le dos de livre d'une habitude : la couleur de son livre sur l'étagère du bonsaï (i : sa place dans S.h).
+export const Spine = ({ i, style }) => (i < 0 ? null : <View style={[{ width: 4, height: 16, borderRadius: 1.5, backgroundColor: bookOf(i) }, style]} />);
 
 export const Row = ({ children, style }) => <View style={[s.row, style]}>{children}</View>;
 
@@ -71,7 +56,7 @@ export function Btn({ label, onPress, active, ghost, disabled, style, textStyle,
         style,
       ]}
     >
-      {active ? <Metal radius={999} /> : null}
+      {active ? <Metal radius={12} /> : null}
       <Text style={[s.btnTx, active && s.btnTxOn, textStyle]}>{label}</Text>
     </Pressable>
   );
@@ -96,7 +81,7 @@ export function Dot({ on, today, onPress, disabled, size = 28, a11y }) {
       ]}
     >
       {on ? <Metal radius={size / 2} /> : null}
-      {on ? <Text style={[s.dotTx, { fontSize: size * 0.5 }]}>✓</Text> : null}
+      {on ? <CheckIcon size={size * 0.6} color={C.onPri} width={2.2} /> : null}
     </Pressable>
   );
 }
@@ -112,7 +97,7 @@ export function Field({ style, ...p }) {
   return <TextInput placeholderTextColor={C.mu} selectionColor={C.pri} {...p} style={[s.field, style]} />;
 }
 
-// Petit bouton "+" ou "✕".
+// Petit bouton « + » ou « ✕ » : les deux sont dessinés en icônes, pas en caractères.
 export function Icon({ label, onPress, a11y, gold, style }) {
   return (
     <Pressable
@@ -123,7 +108,9 @@ export function Icon({ label, onPress, a11y, gold, style }) {
       style={({ pressed }) => [s.icon, gold && s.iconGold, pressed && { opacity: 0.6 }, style]}
     >
       {gold ? <Metal radius={14} /> : null}
-      <Text style={[s.iconTx, gold && { color: C.onPri }]}>{label}</Text>
+      {label === '✕' ? <CloseIcon size={16} color={gold ? C.onPri : C.mu} />
+        : label === '+' ? <PlusIcon size={18} color={gold ? C.onPri : C.mu} />
+        : <Text style={[s.iconTx, gold && { color: C.onPri }]}>{label}</Text>}
     </Pressable>
   );
 }
@@ -168,7 +155,7 @@ export function DeleteBtn({ title, onDelete, style }) {
   if (!ask) return <Icon label="✕" onPress={() => setAsk(true)} a11y={a11y} style={style} />;
   return (
     <Pressable onPress={onDelete} accessibilityRole="button" accessibilityLabel={a11y} hitSlop={8}
-      style={({ pressed }) => ({ minHeight: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: 'center', backgroundColor: C.red, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 32, paddingHorizontal: 12, borderRadius: 10, justifyContent: 'center', backgroundColor: C.red, opacity: pressed ? 0.7 : 1 })}>
       <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600' }}>{t('Supprimer')}</Text>
     </Pressable>
   );
@@ -187,7 +174,7 @@ export function AddRow({ value, onChangeText, onAdd, placeholder }) {
         blurOnSubmit={false}
         style={{ flex: 1, marginTop: 0 }}
       />
-      <Icon label="+" gold onPress={onAdd} a11y={t('Ajouter')} style={{ width: 44, height: 44, borderRadius: 14 }} />
+      <Icon label="+" gold onPress={onAdd} a11y={t('Ajouter')} style={{ width: 44, height: 44, borderRadius: 12 }} />
     </Row>
   );
 }
@@ -216,7 +203,6 @@ const makeStyles = () => ({
     padding: 16,
     borderWidth: 1,
     borderColor: C.line,
-    ...(C.luxe ? { shadowColor: '#000', shadowOpacity: C.dark ? 0.45 : 0.07, shadowRadius: 18, shadowOffset: { width: 0, height: 10 } } : null),
     ...(C.glass ? { backdropFilter: 'blur(24px) saturate(160%)', WebkitBackdropFilter: 'blur(24px) saturate(160%)' } : null),
   },
   hero: { borderColor: C.glass ? C.heroLine : C.accLine },
@@ -225,9 +211,9 @@ const makeStyles = () => ({
   tx: { color: C.tx, fontSize: 15 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   btn: {
-    paddingVertical: 9,
-    paddingHorizontal: 14,
-    borderRadius: 999,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: C.line,
     backgroundColor: C.card2,
@@ -254,7 +240,7 @@ const makeStyles = () => ({
     marginTop: 10,
     paddingVertical: 11,
     paddingHorizontal: 14,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: C.line,
     backgroundColor: C.field,

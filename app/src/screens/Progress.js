@@ -126,7 +126,7 @@ function WeekSlide({ S, T }) {
 
 const Kpi = ({ n, l }) => (
   <View style={{ width: '25%', minWidth: 70, alignItems: 'center', paddingVertical: 6 }}>
-    <Text style={{ color: C.pri, fontSize: 26, fontWeight: '600' }}>{n}</Text>
+    <Text style={{ color: C.tx, fontSize: 26, fontWeight: '500', fontVariant: ['tabular-nums'] }}>{n}</Text>
     <Text style={{ color: C.mu, fontSize: 11, textAlign: 'center' }}>{l}</Text>
   </View>
 );

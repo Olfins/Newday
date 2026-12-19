@@ -148,7 +148,7 @@ export function PomodoroCard({ S, update, T, timer, art }) {
         <Mu style={{ fontSize: 12 }}>{tn(done, 'Aujourd’hui : {n} pomodoro', 'Aujourd’hui : {n} pomodoros')}</Mu>
       </Row>
       <View style={{ alignItems: 'center', marginTop: 6 }}>
-        <View style={{ paddingVertical: 4, paddingHorizontal: 12, borderRadius: 999, backgroundColor: p.ph === 'break' ? C.accSoft : p.ph === 'work' ? C.pri : C.field }}>
+        <View style={{ paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: p.ph === 'break' ? C.accSoft : p.ph === 'work' ? C.pri : C.field }}>
           <Text style={{ color: p.ph === 'work' ? C.onPri : p.ph === 'break' ? C.acc : C.mu, fontSize: 12, fontWeight: '600' }}>
             {label + (p.paused ? ' · ' + t('en pause') : '')}
           </Text>
