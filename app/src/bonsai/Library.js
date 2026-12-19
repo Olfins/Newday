@@ -1,151 +1,165 @@
 // La pièce : un cabinet d'étude. Au centre, une grande fenêtre en arc donne sur un paysage
 // (acheté dans la boutique) ; le bonsaï est posé devant. Le ciel suit l'heure du téléphone :
-// jour, crépuscule ou nuit, et la pièce prend la lumière de la fenêtre.
+// jour, crépuscule ou nuit. Le jour, la pièce prend la lumière de la fenêtre ; le soir et la nuit,
+// celle d'une petite lampe posée sur la bibliothèque de gauche.
+// Peinte en gouache lofi : aplats mats, bords peints, trait d'encre décalé, grain (voir lofi.js).
 // Toucher la fenêtre lance une petite animation propre au paysage (voir Window.js).
 // De chaque côté, une bibliothèque dont chaque étagère est une habitude : les livres arrivent quand
 // l'habitude est faite et repartent quand elle est délaissée.
 import React, { useEffect, useId, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, G, Path } from 'react-native-svg';
 import { Bonsai, canopyBox, leafColors } from './Bonsai';
 import { PomoAnim } from './PomoAnim';
 import { LANDS, palette, shade } from './items';
 import { GLASS, phaseNow, specialOf, WIN, WindowArt, WindowBars, WindowLife } from './Window';
+import { blob, dry, LAMP, painted, rng } from './lofi';
+import { Dry, Grain, Ink } from './LofiSvg';
 import { useReduceMotion } from '../motion';
 import { t } from '../i18n';
 
 const VW = 360, VH = 300, FLOOR = 266;
 const TOP = 54; // haut des bibliothèques
 const BW = { l: 10, r: 238, w: 112 }; // les deux bibliothèques, à gauche et à droite
+const DESK = { x: 44, y: TOP - 11 }; // la lampe de bureau, posée sur la bibliothèque de gauche
 
-// La lumière qui entre par la fenêtre, selon le moment de la journée.
-// c : couleur, a : halo sur le mur, f : tache au sol, dark : assombrissement de la pièce.
-const LIGHT = {
-  day: { c: '#FFF3D6', a: 0.22, f: 0.1, dark: 0 },
-  dusk: { c: '#FFAE6A', a: 0.24, f: 0.1, dark: 0.12 },
-  night: { c: '#9DB4F0', a: 0.14, f: 0.06, dark: 0.26 },
-};
+// La pièce s'assombrit le soir et la nuit.
+const DARK = { day: 0, dusk: 0.12, night: 0.26 };
 
-// Petit générateur pseudo-aléatoire stable (mêmes livres d'un jour à l'autre).
-const rnd = (seed, i) => {
-  let x = (seed * 9301 + i * 49297 + 233280) % 233280;
-  x = (x * 9301 + 49297) % 233280;
-  return x / 233280;
-};
-const hash = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 100000, 7);
-
+// Un rectangle aux bords peints (coins gardés).
+const prect = (x, y, w, h, seed, amp = 0.35) => painted([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], { amp, step: 6, seed });
 
 function Books({ shelf, x, y, w, h, pal }) {
-  const seed = hash(shelf.id);
-  // Les emplacements possibles sur cette étagère.
+  const r = rng('livres' + shelf.id);
+  // Les emplacements possibles sur cette étagère (toujours les mêmes pour une habitude).
   const slots = [];
   let cx = x + 3;
   for (let i = 0; i < 40; i++) {
-    const bw = 6 + Math.floor(rnd(seed, i) * 5);
+    const bw = 6 + Math.floor(r() * 5), bh = h * (0.66 + 0.28 * r()), tone = r();
     if (cx + bw > x + w - 4) break;
-    slots.push({ x: cx, w: bw, h: h * (0.66 + 0.28 * rnd(seed, i + 50)), tone: rnd(seed, i + 90) });
+    slots.push({ x: cx, w: bw, h: bh, tone });
     cx += bw + 0.6;
   }
   const n = Math.round(shelf.fill * slots.length);
   const base = pal.books[shelf.i % pal.books.length];
-  const shown = slots.slice(0, n);
+  const bot = y + h;
+  let shadeD = '', litD = '', goldD = '', bandD = '';
+  const bodies = slots.slice(0, n).map((b, i) => {
+    // Le dernier livre penche dans la place libre.
+    const L = i === n - 1 && n < slots.length && n > 1 ? b.h * 0.25 : 0;
+    const top = bot - b.h;
+    const sd = shelf.id + ':' + i;
+    shadeD += painted([[b.x + b.w - 1.6, bot], [b.x + b.w, bot], [b.x + b.w + L, top], [b.x + b.w - 1.6 + L, top]], { amp: 0.12, step: 8, seed: sd + 'o' }) + ' ';
+    litD += `M${(b.x + 0.5).toFixed(1)} ${bot} L${(b.x + 0.5 + L).toFixed(1)} ${top.toFixed(1)} `;
+    goldD += `M${(b.x + 1.2 + L * 0.92).toFixed(1)} ${(top + 4).toFixed(1)} L${(b.x + b.w - 1.4 + L * 0.92).toFixed(1)} ${(top + 4).toFixed(1)} M${(b.x + 1.2 + L * 0.08).toFixed(1)} ${bot - 4} L${(b.x + b.w - 1.4 + L * 0.08).toFixed(1)} ${bot - 4} `;
+    if (b.tone > 0.6) bandD += prect(b.x + 1.4 + L * 0.6, top + b.h * 0.32, b.w - 3, b.h * 0.14, sd + 'b', 0.15) + ' ';
+    return <Path key={i} d={painted([[b.x, bot], [b.x + b.w, bot], [b.x + b.w + L, top], [b.x + L, top]], { amp: 0.3, step: 8, seed: sd })} fill={shade(base, (b.tone - 0.5) * 26)} />;
+  });
+  if (!n) return null;
   return (
     <G>
-      {shown.map((b, i) => {
-        const col = shade(base, (b.tone - 0.5) * 28);
-        const lean = i === n - 1 && n < slots.length && n > 1;
-        const by = y + h - b.h;
-        return (
-          <G key={i} transform={lean ? `rotate(14 ${b.x + b.w} ${y + h})` : undefined}>
-            <Rect x={b.x} y={by} width={b.w} height={b.h} rx={0.8} fill={col} />
-            {/* tranche éclairée à gauche, ombre à droite : chaque livre a du volume */}
-            <Rect x={b.x} y={by} width={1} height={b.h} fill="#FFFFFF" opacity={0.12} />
-            <Rect x={b.x + b.w - 1.4} y={by} width={1.4} height={b.h} fill="#000" opacity={0.22} />
-            <Line x1={b.x + 1} x2={b.x + b.w - 1} y1={by + 4} y2={by + 4} stroke={pal.gold} strokeWidth={0.8} opacity={0.75} />
-            <Line x1={b.x + 1} x2={b.x + b.w - 1} y1={y + h - 4} y2={y + h - 4} stroke={pal.gold} strokeWidth={0.8} opacity={0.75} />
-            {b.tone > 0.6 ? <Rect x={b.x + 1.4} y={by + b.h * 0.32} width={b.w - 2.8} height={b.h * 0.16} fill={pal.gold} opacity={0.35} /> : null}
-          </G>
-        );
-      })}
+      {bodies}
+      <Path d={shadeD} fill="#000" opacity={0.25} />
+      <Path d={litD} stroke="#FFFFFF" strokeWidth={0.8} opacity={0.1} />
+      {bandD ? <Path d={bandD} fill={pal.gold} opacity={0.32} /> : null}
+      <Path d={goldD} stroke={pal.gold} strokeWidth={0.8} opacity={0.6} strokeDasharray="5 1.5 3 1" />
     </G>
   );
 }
 
-// L'objet posé dans ou sur la bibliothèque.
-function TopObject({ id, x, y, lamp }) {
+// Halo plat d'une petite source de lumière (bougies, lampe de banquier) : deux aplats d'ambre.
+const Halo = ({ x, y, r }) => (
+  <G>
+    <Path d={blob(x, y, r, r * 0.9, { lumps: 3, depth: 0.03, seed: 'halo' + r })} fill={LAMP} opacity={0.08} />
+    <Path d={blob(x, y, r * 0.55, r * 0.5, { lumps: 3, depth: 0.03, seed: 'halo2' + r })} fill={LAMP} opacity={0.1} />
+  </G>
+);
+
+// L'objet posé dans ou sur la bibliothèque (origine : milieu de sa base).
+function TopObject({ id, x, y }) {
   if (id === 'lampe') {
+    const dome = painted([[x - 14, y - 16], [x - 9, y - 23], [x, y - 25], [x + 9, y - 23], [x + 14, y - 16]], { amp: 0.25, step: 4, seed: 'abat' });
     return (
       <G>
-        <Circle cx={x} cy={y - 14} r={34} fill={lamp} />
-        <Rect x={x - 9} y={y - 3} width={18} height={3} rx={1} fill="#B8923F" />
-        <Rect x={x - 1} y={y - 18} width={2} height={15} fill="#B8923F" />
-        <Path d={`M${x - 14} ${y - 16} Q${x} ${y - 30} ${x + 14} ${y - 16} Z`} fill="#2F5A40" />
-        <Rect x={x - 14} y={y - 17} width={28} height={2} fill="#C8A24E" />
+        <Halo x={x} y={y - 14} r={30} />
+        <Path d={prect(x - 9, y - 3, 18, 3, 'socle', 0.2)} fill="#A9822F" />
+        <Path d={prect(x - 1, y - 18, 2, 15, 'tige', 0.1)} fill="#A9822F" />
+        <Path d={dome} fill="#2F5A40" />
+        <Path d={prect(x + 4, y - 22, 9, 5.5, 'abat2', 0.15)} fill="#22432F" />
+        <Path d={prect(x - 14, y - 17, 28, 2, 'filet', 0.1)} fill="#C8A24E" />
+        <Ink d={dome} w={0.6} op={0.6} />
       </G>
     );
   }
   if (id === 'globe') {
+    const ball = blob(x, y - 20, 12, 12, { lumps: 6, depth: 0.025, seed: 'globe' });
     return (
       <G>
-        <Rect x={x - 8} y={y - 3} width={16} height={3} rx={1} fill="#6A4A30" />
-        <Rect x={x - 1} y={y - 8} width={2} height={5} fill="#6A4A30" />
-        <Circle cx={x} cy={y - 20} r={12} fill="#C9B27A" />
-        <Path d={`M${x - 8} ${y - 26} Q${x - 2} ${y - 22} ${x - 4} ${y - 16} Q${x - 9} ${y - 18} ${x - 8} ${y - 26} Z M${x + 2} ${y - 29} Q${x + 9} ${y - 24} ${x + 6} ${y - 14} Q${x + 1} ${y - 20} ${x + 2} ${y - 29} Z`} fill="#7E8A5A" />
-        <Path d={`M${x - 14} ${y - 20} A14 14 0 0 1 ${x + 10} ${y - 30}`} stroke="#B8923F" strokeWidth={1.4} fill="none" />
-        <Ellipse cx={x - 4} cy={y - 26} rx={4} ry={2} fill="#FFFFFF" opacity={0.18} />
+        <Path d={prect(x - 8, y - 3, 16, 3, 'pied', 0.2)} fill="#6A4A30" />
+        <Path d={prect(x - 1, y - 8, 2, 5, 'axe', 0.1)} fill="#6A4A30" />
+        <Path d={ball} fill="#C2AB74" />
+        <Path d={blob(x + 5, y - 18, 6, 9, { lumps: 3, depth: 0.04, seed: 'globe2' })} fill="#A89260" />
+        <Path d={`M${x - 8} ${y - 26} Q${x - 2} ${y - 22} ${x - 4} ${y - 16} Q${x - 9} ${y - 18} ${x - 8} ${y - 26} Z M${x + 2} ${y - 29} Q${x + 9} ${y - 24} ${x + 6} ${y - 14} Q${x + 1} ${y - 20} ${x + 2} ${y - 29} Z`} fill="#7A8656" />
+        <Path d={`M${x - 14} ${y - 20} A14 14 0 0 1 ${x + 10} ${y - 30}`} stroke="#A9822F" strokeWidth={1.4} fill="none" />
+        <Ink d={ball} w={0.6} op={0.6} />
       </G>
     );
   }
   if (id === 'sablier') {
+    const glass = painted([[x - 6, y - 27], [x + 6, y - 27], [x + 1, y - 15], [x + 6, y - 3], [x - 6, y - 3], [x - 1, y - 15]], { amp: 0.15, step: 4, seed: 'verre' });
     return (
       <G>
-        <Rect x={x - 8} y={y - 3} width={16} height={3} fill="#6A4A30" />
-        <Rect x={x - 8} y={y - 30} width={16} height={3} fill="#6A4A30" />
-        <Path d={`M${x - 6} ${y - 27} L${x + 6} ${y - 27} L${x + 1} ${y - 15} L${x + 6} ${y - 3} L${x - 6} ${y - 3} L${x - 1} ${y - 15} Z`} fill="#E8E2D2" opacity={0.6} />
+        <Path d={glass} fill="#E8E2D2" opacity={0.5} />
         <Path d={`M${x - 4} ${y - 3} L${x + 4} ${y - 3} L${x} ${y - 9} Z M${x - 3} ${y - 24} L${x + 3} ${y - 24} L${x} ${y - 18} Z`} fill="#C8A24E" />
-        <Line x1={x - 7} x2={x - 7} y1={y - 27} y2={y - 3} stroke="#6A4A30" strokeWidth={1.2} />
-        <Line x1={x + 7} x2={x + 7} y1={y - 27} y2={y - 3} stroke="#6A4A30" strokeWidth={1.2} />
+        <Path d={prect(x - 8, y - 3, 16, 3, 'bas', 0.2)} fill="#6A4A30" />
+        <Path d={prect(x - 8, y - 30, 16, 3, 'haut', 0.2)} fill="#6A4A30" />
+        <Path d={`M${x - 7} ${y - 27} L${x - 7} ${y - 3} M${x + 7} ${y - 27} L${x + 7} ${y - 3}`} stroke="#6A4A30" strokeWidth={1.2} />
+        <Ink d={glass} w={0.5} op={0.55} />
       </G>
     );
   }
   if (id === 'bougie') {
     return (
       <G>
-        <Circle cx={x} cy={y - 16} r={22} fill={lamp} />
-        <Rect x={x - 12} y={y - 2} width={24} height={2} rx={1} fill="#B8923F" />
+        <Halo x={x} y={y - 18} r={22} />
+        <Path d={prect(x - 12, y - 2, 24, 2, 'plateau', 0.15)} fill="#A9822F" />
         {[[-6, 16], [1, 22], [7, 12]].map(([dx, hh]) => (
           <G key={dx}>
-            <Rect x={x + dx - 2.5} y={y - 2 - hh} width={5} height={hh} rx={1} fill="#F2EAD8" />
-            <Line x1={x + dx} y1={y - 2 - hh} x2={x + dx} y2={y - 4 - hh} stroke="#2A2420" strokeWidth={0.8} />
-            <Path d={`M${x + dx} ${y - 11 - hh} Q${x + dx + 2.4} ${y - 6 - hh} ${x + dx} ${y - 4 - hh} Q${x + dx - 2.4} ${y - 6 - hh} ${x + dx} ${y - 11 - hh} Z`} fill="#FFC95A" />
+            <Path d={prect(x + dx - 2.5, y - 2 - hh, 5, hh, 'cire' + dx, 0.15)} fill="#EDE4D0" />
+            <Path d={prect(x + dx + 0.8, y - 2 - hh, 1.7, hh, 'cireo' + dx, 0.1)} fill="#CFC4AC" />
+            <Path d={`M${x + dx} ${y - 2 - hh} L${x + dx} ${y - 4 - hh}`} stroke="#2A2420" strokeWidth={0.8} />
+            <Path d={blob(x + dx, y - 7 - hh, 1.6, 3, { lumps: 2, depth: 0.05, seed: 'flamme' + dx })} fill="#F1C46A" />
           </G>
         ))}
       </G>
     );
   }
   if (id === 'theiere') {
+    const body = blob(x, y - 10, 11, 9, { lumps: 4, depth: 0.03, flatBottom: 0.3, seed: 'theiere' });
     return (
       <G>
         <Path d={`M${x + 9} ${y - 12} Q${x + 18} ${y - 14} ${x + 19} ${y - 20}`} stroke="#3F5E55" strokeWidth={2.4} fill="none" strokeLinecap="round" />
         <Path d={`M${x - 10} ${y - 16} Q${x - 17} ${y - 14} ${x - 11} ${y - 7}`} stroke="#3F5E55" strokeWidth={2} fill="none" />
-        <Ellipse cx={x} cy={y - 10} rx={11} ry={9} fill="#4E7268" />
-        <Rect x={x - 6} y={y - 2} width={12} height={2} rx={1} fill="#3F5E55" />
-        <Ellipse cx={x} cy={y - 19} rx={6} ry={2} fill="#3F5E55" />
-        <Circle cx={x} cy={y - 21.5} r={1.6} fill="#B8923F" />
-        <Path d={`M${x - 7} ${y - 12} Q${x - 4} ${y - 16} ${x + 1} ${y - 15}`} stroke="#FFFFFF" strokeWidth={1.2} fill="none" opacity={0.3} />
-        {/* un peu de vapeur */}
-        <Path d={`M${x + 19} ${y - 23} q2 -4 0 -7 q-2 -3 0 -6`} stroke="#FFFFFF" strokeWidth={0.8} fill="none" opacity={0.25} strokeLinecap="round" />
+        <Path d={body} fill="#4E7268" />
+        <Path d={blob(x + 4, y - 9, 6, 7, { lumps: 3, depth: 0.04, seed: 'theiere2' })} fill="#3F5E55" />
+        <Path d={prect(x - 6, y - 2, 12, 2, 'pied', 0.15)} fill="#3F5E55" />
+        <Path d={blob(x, y - 19, 6, 2, { lumps: 3, depth: 0.04, seed: 'couvercle' })} fill="#3F5E55" />
+        <Circle cx={x} cy={y - 21.5} r={1.6} fill="#A9822F" />
+        <Path d={`M${x + 19} ${y - 23} q2 -4 0 -7 q-2 -3 0 -6`} stroke="#F6EEDC" strokeWidth={0.8} fill="none" opacity={0.25} strokeLinecap="round" />
+        <Ink d={body} w={0.6} op={0.6} />
       </G>
     );
   }
   if (id === 'pendule') {
+    const box = painted([[x - 13, y], [x - 13, y - 22], [x - 7, y - 29], [x, y - 31], [x + 7, y - 29], [x + 13, y - 22], [x + 13, y]], { amp: 0.25, step: 5, seed: 'pendule' });
     return (
       <G>
-        <Path d={`M${x - 13} ${y} L${x - 13} ${y - 22} Q${x} ${y - 36} ${x + 13} ${y - 22} L${x + 13} ${y} Z`} fill="#4A3020" />
-        <Circle cx={x} cy={y - 20} r={8} fill="#EFE7D4" stroke="#B8923F" strokeWidth={1.4} />
-        <Line x1={x} y1={y - 20} x2={x} y2={y - 25} stroke="#2A2420" strokeWidth={1.1} />
-        <Line x1={x} y1={y - 20} x2={x + 4} y2={y - 18} stroke="#2A2420" strokeWidth={1.1} />
-        <Rect x={x - 15} y={y - 2} width={30} height={2} fill="#B8923F" />
+        <Path d={box} fill="#4A3020" />
+        <Path d={prect(x + 6, y - 24, 7, 24, 'penduleo', 0.15)} fill="#3A2418" />
+        <Circle cx={x} cy={y - 20} r={8} fill="#E8DFCA" stroke="#A9822F" strokeWidth={1.4} />
+        <Path d={`M${x} ${y - 20} L${x} ${y - 25} M${x} ${y - 20} L${x + 4} ${y - 18}`} stroke="#2A2420" strokeWidth={1.1} strokeLinecap="round" />
+        <Path d={prect(x - 15, y - 2, 30, 2, 'socle', 0.15)} fill="#A9822F" />
+        <Ink d={box} w={0.6} op={0.6} />
       </G>
     );
   }
@@ -153,59 +167,87 @@ function TopObject({ id, x, y, lamp }) {
 }
 
 // Une bibliothèque : corniche, caisson, étagères (habitudes) et, dans une case vide, l'objet choisi.
-// lit : le côté tourné vers l'alcôve, qui reçoit sa lumière ('l' ou 'r').
-function Bookcase({ x, w, rows, items, pal, obj, lit, ids }) {
+// lit : le côté qui reçoit la lumière ('l' ou 'r') ; litColor : la couleur de cette lumière.
+function Bookcase({ x, w, rows, items, pal, obj, lit, litColor }) {
   const inX = x + 7, inW = w - 14;
   const inTop = TOP + 7, inBot = FLOOR - 14;
   const board = 5;
   const compH = (inBot - inTop - (rows - 1) * board) / rows;
+  const k = 'bib' + x;
+  const carcass = prect(x, TOP, w, FLOOR - TOP, k, 0.5);
+  const cornice = prect(x - 5, TOP - 11, w + 10, 5, k + 'c', 0.35);
   return (
     <G>
       {/* ombre au sol */}
-      <Rect x={x + 2} y={FLOOR - 2} width={w - 4} height={5} fill="#000" opacity={0.28} />
-      {/* corniche à deux ressauts */}
-      <Rect x={x - 5} y={TOP - 11} width={w + 10} height={5} rx={1} fill={pal.edge} />
-      <Rect x={x - 3} y={TOP - 6} width={w + 6} height={6} fill={shade(pal.wood, -8)} />
-      <Rect x={x - 5} y={TOP - 11} width={w + 10} height={1} fill="#FFFFFF" opacity={0.12} />
+      <Path d={prect(x + 2, FLOOR - 2, w - 4, 5, k + 'om', 0.3)} fill="#000" opacity={0.28} />
       {/* caisson et fond */}
-      <Rect x={x} y={TOP} width={w} height={FLOOR - TOP} fill={pal.wood} />
-      <Rect x={inX} y={inTop} width={inW} height={inBot - inTop} fill={pal.back} />
+      <Path d={carcass} fill={pal.wood} />
+      <Path d={prect(inX, inTop, inW, inBot - inTop, k + 'fond', 0.3)} fill={pal.back} />
       {[...Array(rows)].map((_, i) => {
         const y = inTop + i * (compH + board);
         const s = items[i];
         return (
           <G key={i}>
             {s ? <Books shelf={s} x={inX} y={y} w={inW} h={compH} pal={pal} /> : null}
-            {!s && obj && i === items.length ? <TopObject id={obj} x={inX + inW / 2} y={y + compH} lamp={`url(#${ids.lamp})`} /> : null}
+            {!s && obj && i === items.length ? <TopObject id={obj} x={inX + inW / 2} y={y + compH} /> : null}
             {/* ombre portée par l'étagère du dessus */}
-            <Rect x={inX} y={y} width={inW} height={7} fill={`url(#${ids.topShade})`} />
+            <Path d={prect(inX, y, inW, 3, k + 'os' + i, 0.2)} fill="#000" opacity={0.25} />
             {/* planche, avec son chant éclairé */}
-            <Rect x={inX} y={y + compH} width={inW} height={board} fill={pal.wood} />
-            <Rect x={inX} y={y + compH} width={inW} height={1} fill={pal.edge} />
-            <Rect x={inX} y={y + compH + board - 1} width={inW} height={1} fill="#000" opacity={0.25} />
+            <Path d={prect(inX - 1, y + compH, inW + 2, board, k + 'pl' + i, 0.3)} fill={pal.wood} />
+            <Path d={prect(inX - 1, y + compH, inW + 2, 1.2, k + 'ch' + i, 0.15)} fill={pal.edge} />
           </G>
         );
       })}
-      {/* ombres sur les côtés de l'intérieur : profondeur du caisson */}
-      <Rect x={inX} y={inTop} width={inW} height={inBot - inTop} fill={`url(#${ids.sideShade})`} />
+      {/* profondeur du caisson : les côtés de l'intérieur à l'ombre */}
+      <Path d={prect(inX, inTop, 5, inBot - inTop, k + 'sg', 0.2) + ' ' + prect(inX + inW - 5, inTop, 5, inBot - inTop, k + 'sd', 0.2)} fill="#000" opacity={0.2} />
       {/* socle */}
-      <Rect x={x} y={inBot} width={w} height={FLOOR - inBot} fill={pal.edge} opacity={0.7} />
-      <Rect x={x} y={inBot} width={w} height={1} fill="#000" opacity={0.25} />
-      {/* le montant tourné vers l'alcôve attrape sa lumière */}
-      <Rect x={lit === 'r' ? x + w - 2 : x} y={TOP} width={2} height={FLOOR - TOP} fill={pal.glow} opacity={0.22} />
+      <Path d={prect(x, inBot, w, FLOOR - inBot, k + 'socle', 0.3)} fill={pal.edge} opacity={0.75} />
+      {/* le montant tourné vers la lumière l'attrape, l'autre reste dans l'ombre */}
+      <Path d={prect(lit === 'r' ? x + w - 2.5 : x, TOP, 2.5, FLOOR - TOP, k + 'lit', 0.2)} fill={litColor} opacity={0.24} />
+      <Path d={prect(lit === 'r' ? x : x + w - 5, TOP, 5, FLOOR - TOP, k + 'omb', 0.2)} fill="#000" opacity={0.2} />
+      {/* corniche à deux ressauts */}
+      <Path d={cornice} fill={pal.edge} />
+      <Path d={prect(x - 3, TOP - 6, w + 6, 6, k + 'c2', 0.3)} fill={shade(pal.wood, -8)} />
+      <Path d={prect(x - 5, TOP - 11, (w + 10) * 0.7, 1.2, k + 'c3', 0.15)} fill="#FFFFFF" opacity={0.1} />
+      <Ink d={carcass} w={1} op={0.7} />
+      <Ink d={cornice} w={0.7} op={0.6} />
     </G>
   );
 }
 
+// La lampe de bureau (le soir et la nuit, la seule source de lumière), et la tasse de thé à côté.
+function DeskLamp() {
+  const { x, y } = DESK;
+  const shadeD = painted([[x - 13, y - 20], [x + 15, y - 20], [x + 8, y - 36], [x - 6, y - 36]], { amp: 0.5, step: 6, seed: 'abat-jour' });
+  const cup = painted([[86, y], [98, y], [97, y - 10], [87, y - 10]], { amp: 0.3, step: 4, seed: 'tasse' });
+  return (
+    <G>
+      <Path d={prect(x - 9, y - 4, 18, 4, 'pied-lampe', 0.3)} fill="#2E2620" />
+      <Path d={prect(x - 1, y - 20, 2, 16, 'tige-lampe', 0.15)} fill="#2E2620" />
+      <Path d={blob(x + 1, y - 20, 6, 2.4, { lumps: 3, depth: 0.05, seed: 'ampoule' })} fill="#F5DDA2" />
+      <Path d={shadeD} fill={LAMP} />
+      <Path d={painted([[x + 4, y - 20], [x + 15, y - 20], [x + 8, y - 36], [x + 3, y - 36]], { amp: 0.4, step: 6, seed: 'abat-jour2' })} fill="#9A7136" />
+      <Ink d={shadeD} w={0.9} op={0.7} />
+      <Path d={cup} fill="#B9A98A" />
+      <Path d={`M98 ${y - 7.5} q4 1 0 5`} stroke="#B9A98A" strokeWidth={1.4} fill="none" />
+      <Path d={`M90 ${y - 13} q-2 -4 1 -7 q3 -3 0 -7`} stroke="#F6EEDC" strokeWidth={0.8} fill="none" opacity={0.3} strokeLinecap="round" />
+      <Ink d={cup} w={0.7} op={0.6} />
+    </G>
+  );
+}
+
+// Lumière plate posée en aplats superposés (jamais de dégradé) : liste de [rx, ry, opacité].
+const Pool = ({ x, y, sizes, color, seed }) => (
+  <G>{sizes.map(([rx, ry, op], i) => <Path key={i} d={blob(x, y, rx, ry, { lumps: 3, depth: 0.025, seed: seed + i })} fill={color} opacity={op} />)}</G>
+);
 
 // pomo : 'work' ou 'break' pendant un pomodoro (animation), bud : la jeune pousse qui grandit (0 à 1).
 // still : dessin fixe, sans animation ni interaction (aperçus de la boutique).
 // phase : impose le moment de la journée ('day', 'dusk', 'night') au lieu de suivre l'heure (galerie).
 export default function Library({ shelves, g, health, setup, style, pomo, bud = 0, still = false, phase: forced }) {
   const pal = palette(setup);
-  // Identifiants de dégradés propres à chaque dessin (la boutique en affiche plusieurs à la fois).
+  // Identifiant propre à chaque dessin (la boutique en affiche plusieurs à la fois).
   const u = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const ids = { lamp: 'la' + u, topShade: 'ts' + u, sideShade: 'ss' + u, floor: 'fl' + u, win: 'wi' + u, beam: 'be' + u, vig: 'vg' + u, spill: 'sp' + u };
   const reduce = useReduceMotion();
   const live = !still && !reduce;
   // Le moment de la journée, revérifié chaque minute.
@@ -219,7 +261,8 @@ export default function Library({ shelves, g, health, setup, style, pomo, bud = 
   const s = wpx / VW;
   const [burst, setBurst] = useState(null);
   const land = LANDS[setup.land] ? setup.land : 'jardin';
-  const L = LIGHT[phase];
+  const day = phase === 'day';
+  const litColor = day ? pal.glow : LAMP;
   const frame = shade(pal.wood, -12);
   // Le bonsaï au centre, une bibliothèque de chaque côté. La gauche prend les premières habitudes.
   const half = Math.ceil(shelves.length / 2);
@@ -230,69 +273,49 @@ export default function Library({ shelves, g, health, setup, style, pomo, bud = 
   const hasObj = setup.obj && setup.obj !== 'none';
   const objInShelf = hasObj && right.length < rows;
   const pct = (v, tot) => `${(100 * v) / tot}%`;
+  const stripes = pal.stripes ? [...Array(24)].map((_, i) => prect(i * 15, -2, 6, FLOOR + 2, 'raie' + i, 0.4)).join(' ') : null;
 
   return (
     <View onLayout={(e) => setWpx(e.nativeEvent.layout.width)} style={[{ width: '100%', aspectRatio: VW / VH, borderRadius: 18, overflow: 'hidden' }, style]}>
       {/* Couche 1 : la pièce et le paysage */}
       <Svg width="100%" height="100%" viewBox={`0 0 ${VW} ${VH}`}>
-        <Defs>
-          <RadialGradient id={ids.lamp} cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor="#F4D58A" stopOpacity={pal.dark ? 0.35 : 0.55} />
-            <Stop offset="1" stopColor="#F4D58A" stopOpacity={0} />
-          </RadialGradient>
-          <LinearGradient id={ids.topShade} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#000" stopOpacity={0.4} />
-            <Stop offset="1" stopColor="#000" stopOpacity={0} />
-          </LinearGradient>
-          <LinearGradient id={ids.sideShade} x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor="#000" stopOpacity={0.32} />
-            <Stop offset="0.14" stopColor="#000" stopOpacity={0} />
-            <Stop offset="0.86" stopColor="#000" stopOpacity={0} />
-            <Stop offset="1" stopColor="#000" stopOpacity={0.32} />
-          </LinearGradient>
-          <LinearGradient id={ids.floor} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={shade(pal.floor, 8)} />
-            <Stop offset="1" stopColor={shade(pal.floor, -35)} />
-          </LinearGradient>
-          <RadialGradient id={ids.win} cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={L.c} stopOpacity={L.a} />
-            <Stop offset="1" stopColor={L.c} stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id={ids.spill} cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={L.c} stopOpacity={L.a * 0.8} />
-            <Stop offset="1" stopColor={L.c} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-
-        {/* mur */}
-        <Rect x={0} y={0} width={VW} height={FLOOR} fill={pal.wall} />
-        {pal.stripes ? [...Array(24)].map((_, i) => <Rect key={i} x={i * 15} y={0} width={6} height={FLOOR} fill={pal.wall2} opacity={0.55} />) : null}
+        {/* mur : aplat, brosse sèche, rayures ou lambris peints */}
+        <Path d={prect(-4, -4, VW + 8, FLOOR + 6, 'mur', 0)} fill={pal.wall} />
+        <Dry d={dry(0, 0, VW, FLOOR, { n: 40, angle: 0.02, seed: 'mur' })} color={shade(pal.wall, 10)} w={2.2} op={0.45} />
+        {stripes ? <Path d={stripes} fill={pal.wall2} opacity={0.55} /> : null}
         {pal.lambris ? (
           <G>
-            <Rect x={0} y={FLOOR - 90} width={VW} height={90} fill={pal.wood} opacity={0.9} />
-            <Rect x={0} y={FLOOR - 94} width={VW} height={5} fill={pal.edge} />
-            {[0, 1, 2, 3, 4, 5].map((i) => <Rect key={i} x={8 + i * 60} y={FLOOR - 78} width={48} height={64} rx={2} fill="none" stroke={pal.back} strokeWidth={1.4} opacity={0.6} />)}
+            <Path d={prect(-2, FLOOR - 90, VW + 4, 90, 'lambris', 0.4)} fill={pal.wood} opacity={0.9} />
+            <Path d={prect(-2, FLOOR - 94, VW + 4, 5, 'cimaise', 0.3)} fill={pal.edge} />
+            <Path d={[0, 1, 2, 3, 4, 5].map((i) => prect(8 + i * 60, FLOOR - 78, 48, 64, 'panneau' + i, 0.4)).join(' ')} fill="none" stroke={pal.back} strokeWidth={1.4} opacity={0.6} />
           </G>
         ) : null}
 
-        {/* sol : parquet en perspective, plus sombre vers l'avant */}
-        <Rect x={0} y={FLOOR} width={VW} height={VH - FLOOR} fill={`url(#${ids.floor})`} />
-        {[...Array(17)].map((_, i) => {
-          const k = i - 8;
-          return <Line key={i} x1={cx + k * 24} y1={FLOOR} x2={cx + k * 40} y2={VH} stroke={pal.floorLine} strokeWidth={0.8} opacity={0.55} />;
-        })}
-        {/* la lumière de la fenêtre tombe sur le parquet */}
-        <Ellipse cx={cx} cy={FLOOR + 12} rx={100} ry={16} fill={`url(#${ids.spill})`} />
+        {/* sol : aplat et deux lignes de planches */}
+        <Path d={prect(-4, FLOOR, VW + 8, VH - FLOOR + 4, 'sol', 0.4)} fill={pal.floor} />
+        <Path d={painted([[0, FLOOR + 9], [VW, FLOOR + 9.6]], { amp: 0.5, step: 20, closed: false, seed: 'planche1' }) + ' ' + painted([[0, FLOOR + 20], [VW, FLOOR + 19.2]], { amp: 0.5, step: 20, closed: false, seed: 'planche2' })} stroke={pal.floorLine} strokeWidth={1} fill="none" />
 
-        <Bookcase x={BW.l} w={BW.w} rows={rows} items={left} pal={pal} lit="r" ids={ids} />
-        <Bookcase x={BW.r} w={BW.w} rows={rows} items={right} pal={pal} obj={objInShelf ? setup.obj : null} lit="l" ids={ids} />
-        {hasObj && !objInShelf ? <TopObject id={setup.obj} x={BW.r + BW.w / 2} y={TOP - 11} lamp={`url(#${ids.lamp})`} /> : null}
+        <Bookcase x={BW.l} w={BW.w} rows={rows} items={left} pal={pal} lit="r" litColor={litColor} />
+        <Bookcase x={BW.r} w={BW.w} rows={rows} items={right} pal={pal} obj={objInShelf ? setup.obj : null} lit="l" litColor={litColor} />
+        {hasObj && !objInShelf ? <TopObject id={setup.obj} x={BW.r + BW.w / 2} y={TOP - 11} /> : null}
 
         {/* au crépuscule et la nuit, la pièce s'assombrit */}
-        {L.dark ? <Rect x={0} y={0} width={VW} height={VH} fill="#05070F" opacity={L.dark} /> : null}
+        {DARK[phase] ? <Path d={prect(-4, -4, VW + 8, VH + 8, 'nuit', 0)} fill="#05070F" opacity={DARK[phase]} /> : null}
+        <Path d={`M0 ${FLOOR} L${VW} ${FLOOR}`} stroke="#0A100E" strokeWidth={1.2} opacity={0.6} />
 
-        {/* halo de la fenêtre sur le mur, puis la fenêtre et son paysage */}
-        <Ellipse cx={cx} cy={112} rx={100} ry={120} fill={`url(#${ids.win})`} />
+        {/* une seule lumière : la fenêtre le jour, la lampe de bureau le soir et la nuit */}
+        {day ? (
+          <G>
+            <Pool x={cx} y={112} sizes={[[100, 120, 0.035], [72, 90, 0.04], [46, 60, 0.05]]} color={pal.glow} seed="fenetre" />
+            <Pool x={cx} y={FLOOR + 12} sizes={[[100, 10, 0.05]]} color={pal.glow} seed="flaque" />
+          </G>
+        ) : (
+          <G>
+            <Pool x={DESK.x + 2} y={DESK.y - 16} sizes={[[128, 104, 0.09], [92, 76, 0.1], [60, 50, 0.12], [34, 30, 0.14]]} color={LAMP} seed="lampe" />
+            <Pool x={60} y={FLOOR + 8} sizes={[[70, 6, 0.06]]} color={LAMP} seed="flaque" />
+            <DeskLamp />
+          </G>
+        )}
         <WindowArt id={land} phase={phase} still={!live} uid={u} frame={frame} />
       </Svg>
 
@@ -306,26 +329,16 @@ export default function Library({ shelves, g, health, setup, style, pomo, bud = 
         </View>
       ) : null}
 
-      {/* Couche 3 : croisillons, appui de fenêtre, le bonsaï devant, vignettage */}
+      {/* Couche 3 : croisillons, appui de fenêtre, le bonsaï devant, le grain du papier */}
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <Svg width="100%" height="100%" viewBox={`0 0 ${VW} ${VH}`}>
-          <Defs>
-            <LinearGradient id={ids.beam} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={L.c} stopOpacity={L.f} />
-              <Stop offset="1" stopColor={L.c} stopOpacity={0} />
-            </LinearGradient>
-            <RadialGradient id={ids.vig} cx="50%" cy="45%" r="72%">
-              <Stop offset="0.55" stopColor="#000" stopOpacity={0} />
-              <Stop offset="1" stopColor="#000" stopOpacity={phase === 'night' ? 0.6 : 0.42} />
-            </RadialGradient>
-          </Defs>
           <WindowBars frame={frame} edge={pal.edge} />
-          {/* le rayon de lumière qui descend de la fenêtre vers le sol */}
-          <Polygon points={`${GLASS.x},${WIN.bot} ${GLASS.x + GLASS.w},${WIN.bot} 262,${VH} 98,${VH}`} fill={`url(#${ids.beam})`} />
+          {/* le jour, le rayon de lumière qui descend de la fenêtre vers le sol */}
+          {day ? <Path d={painted([[GLASS.x, WIN.bot], [GLASS.x + GLASS.w, WIN.bot], [262, VH], [98, VH]], { amp: 0.6, step: 10, seed: 'rayon' })} fill={pal.glow} opacity={0.04} /> : null}
           <G transform={`translate(${cx} ${FLOOR}) scale(0.9)`}>
             <Bonsai g={g} health={health} pot={setup.pot} stand={setup.stand} dark={pal.dark} fallen={fallen} leaf={setup.leaf} deco={setup.deco} bud={bud} />
           </G>
-          <Rect x={0} y={0} width={VW} height={VH} fill={`url(#${ids.vig})`} />
+          <Grain w={VW} h={VH} n={1400} seed="piece" lightOp={0.05} darkOp={0.12} />
         </Svg>
       </View>
 
