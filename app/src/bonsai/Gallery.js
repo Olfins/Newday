@@ -43,9 +43,10 @@ export default function Gallery() {
     setReady(true);
   }, []);
   if (!ready) return null;
-  const tree = (props, label, k) => <Card key={k} label={label} w={110}><TreeArt g={0.6} health={0.85} size={100} dark={C.dark} {...props} /></Card>;
+  const tree = (props, label, k) => <Card key={k} label={label} w={(props.size || 100) + 10}><TreeArt g={0.6} health={0.85} size={100} dark={C.dark} {...props} /></Card>;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16 }}>
+      <Section title="Détail">{tree({ g: 0.85, size: 340 }, 'g 0.85, grand', 'grand')}{tree({ g: 0.5, size: 340, leaf: 'erable' }, 'g 0.5, érable', 'grand2')}</Section>
       <Section title="Croissance">{GROWTH.map((g) => tree({ g }, 'g ' + g, g))}{tree({ g: 0.6, bud: 1 }, 'pousse du pomodoro', 'bud')}</Section>
       <Section title="Santé">{[0.1, 0.5, 0.9].map((h) => tree({ health: h }, 'santé ' + h, h))}</Section>
       <Section title="Feuillages">{Object.keys(LEAVES).map((k) => tree({ leaf: k }, k, k))}</Section>

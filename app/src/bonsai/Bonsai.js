@@ -1,17 +1,24 @@
-// Le dessin du bonsaï, de son pot et de sa sellette (en SVG, sans images).
+// Le dessin du bonsaï, de son pot et de sa sellette (en SVG, sans images), en gouache lofi :
+// aplats mats, bords peints, trait d'encre décalé (voir lofi.js et LofiSvg.js).
 // g : croissance de 0 (graine germée) à 1 (bonsaï ancien), en continu.
 // health : 0 à 1, la santé des 7 derniers jours (densité et couleur du feuillage).
 // Le point (0, 0) est la surface de la terre, au centre du pot ; l'arbre pousse vers le haut.
+// La lumière vient d'en haut à gauche : côtés gauches éclairés, côtés droits dans l'ombre.
 import React from 'react';
-import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { DECOS, LEAVES, POTS, STANDS, shade } from './items';
 import { C } from '../theme';
+import { blob, mute, painted, rng, taper } from './lofi';
+import { Ink } from './LofiSvg';
 
 const mixHex = (a, b, t) => {
   const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const x = p(a), y = p(b);
   return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
 };
+
+// Écorce : aplat, pan d'ombre à droite, filet éclairé à gauche.
+const BARK = { body: '#4E3A28', dark: '#33261B', lit: '#6E5236', jin: '#D9D0BE' };
 
 // Les branches : position sur le tronc (t), côté, longueur, montée, et à partir de quelle croissance elles apparaissent.
 const BRANCHES = [
@@ -24,83 +31,51 @@ const BRANCHES = [
   { t: 0.56, s: -1, l: 0.3, r: -0.02, g: 0.86, p: 0.6 },
 ];
 
-function bez(H, t) {
-  const P = [[0, 0], [0.3 * H, -0.3 * H], [-0.34 * H, -0.62 * H], [0.06 * H, -H]];
-  const u = 1 - t;
-  const a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
-  const x = a * P[0][0] + b * P[1][0] + c * P[2][0] + d * P[3][0];
-  const y = a * P[0][1] + b * P[1][1] + c * P[2][1] + d * P[3][1];
-  const dx = 3 * u * u * (P[1][0] - P[0][0]) + 6 * u * t * (P[2][0] - P[1][0]) + 3 * t * t * (P[3][0] - P[2][0]);
-  const dy = 3 * u * u * (P[1][1] - P[0][1]) + 6 * u * t * (P[2][1] - P[1][1]) + 3 * t * t * (P[3][1] - P[2][1]);
-  const L = Math.hypot(dx, dy) || 1;
-  return { x, y, nx: -dy / L, ny: dx / L };
-}
-
-const f1 = (v) => v.toFixed(1);
-
-// Un « nuage » de feuillage, taillé comme sur les vrais bonsaïs : des touffes arrondies,
-// chacune éclairée par le haut (dégradé du clair au sombre), posées sur une ombre portée.
-// Les touffes : [décalage x, décalage y, rayon], en fractions de R.
-const PUFFS = [
-  [-0.9, 0.08, 0.4], [0.88, 0.06, 0.4], [-0.48, -0.16, 0.5], [0.44, -0.18, 0.5],
-  [-0.22, 0.14, 0.5], [0.28, 0.12, 0.5], [-0.02, -0.34, 0.55],
-];
-// Identifiant de dégradé propre à un jeu de couleurs (deux arbres de couleurs différentes ne se mélangent pas).
-const gid = (col) => 'lf' + (col.light + col.main + col.shade).replace(/[^0-9a-fA-F]/g, '');
-
-// Le dégradé de feuillage d'un jeu de couleurs, à poser dans un <Defs>.
-function LeafGrad({ col }) {
-  return (
-    <RadialGradient id={gid(col)} cx="38%" cy="26%" r="80%">
-      <Stop offset="0" stopColor={col.light} />
-      <Stop offset="0.48" stopColor={col.main} />
-      <Stop offset="1" stopColor={col.shade} />
-    </RadialGradient>
-  );
-}
-
-function Pad({ x, y, R, s, col }) {
-  const fill = `url(#${gid(col)})`;
-  return (
-    <G>
-      {/* ombre sous le nuage */}
-      <Ellipse cx={x + s * R * 0.1} cy={y + R * 0.3} rx={R * 1.22} ry={R * 0.36} fill={col.shade} opacity={0.95} />
-      {PUFFS.map(([dx, dy, r], i) => (
-        <Ellipse key={i} cx={x + s * dx * R} cy={y + dy * R} rx={r * R} ry={r * R * 0.72} fill={fill} />
-      ))}
-      {/* reflets de lumière sur le dessus */}
-      <Ellipse cx={x - s * R * 0.3} cy={y - R * 0.5} rx={R * 0.3} ry={R * 0.09} fill={col.light} opacity={0.6} />
-      <Ellipse cx={x + s * R * 0.3} cy={y - R * 0.38} rx={R * 0.17} ry={R * 0.06} fill={col.light} opacity={0.45} />
-    </G>
-  );
-}
-
-// « Noël » : un peu de neige posée sur le dessus d'un nuage de feuillage.
-function SnowPad({ x, y, R, s }) {
-  return (
-    <G>
-      <Ellipse cx={x - s * R * 0.05} cy={y - R * 0.66} rx={R * 0.5} ry={R * 0.13} fill="#EEF4FA" />
-      <Ellipse cx={x - s * R * 0.5} cy={y - R * 0.46} rx={R * 0.4} ry={R * 0.12} fill="#E4ECF4" />
-      <Ellipse cx={x + s * R * 0.46} cy={y - R * 0.48} rx={R * 0.38} ry={R * 0.11} fill="#E4ECF4" />
-      <Ellipse cx={x - s * R * 0.12} cy={y - R * 0.72} rx={R * 0.26} ry={R * 0.06} fill="#FFFFFF" />
-    </G>
-  );
-}
-
-// Une branche effilée (forme pleine, plus large à la base).
-function limb(x0, y0, cx, cy, x1, y1, w0, w1) {
-  const n = 8, L = [], R = [];
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, u = 1 - t;
-    const x = u * u * x0 + 2 * u * t * cx + t * t * x1;
-    const y = u * u * y0 + 2 * u * t * cy + t * t * y1;
-    const dx = 2 * u * (cx - x0) + 2 * t * (x1 - cx), dy = 2 * u * (cy - y0) + 2 * t * (y1 - cy);
-    const l = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * t) / 2;
-    L.push([x - (dy / l) * w, y + (dx / l) * w]);
-    R.push([x + (dy / l) * w, y - (dx / l) * w]);
+// Un coussin de feuillage, taillé comme sur les vrais bonsaïs : dessous plat, trois tons posés
+// du sombre au clair (ombre, corps, dessus éclairé), des touffes d'aiguilles sur le bord éclairé,
+// puis le contour à l'encre. seed : stable pour chaque coussin (les touffes ne bougent pas).
+function Pad({ x, y, R, s, col, seed }) {
+  const rx = R * 1.6, ry = R * 0.74;
+  const outline = blob(x + s * R * 0.05, y + R * 0.05, rx, ry, { lumps: 6, depth: 0.14, flatBottom: 0.45, seed });
+  const rnd = rng(seed + 3);
+  const n = Math.min(9, 4 + Math.round(R / 5));
+  let tufts = '';
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI * (1.15 + rnd() * 0.6);
+    const tx = x - R * 0.12 + Math.cos(a) * rx * 0.82 * (0.75 + rnd() * 0.2), ty = y - ry * 0.22 + Math.sin(a) * ry * 0.72 * (0.8 + rnd() * 0.15);
+    tufts += `M${tx.toFixed(1)} ${ty.toFixed(1)} l${((rnd() - 0.5) * 2).toFixed(1)} ${(-0.8 - rnd() * 1).toFixed(1)} `;
   }
-  return 'M' + L.map((q) => f1(q[0]) + ' ' + f1(q[1])).join(' L') + ' L' + R.reverse().map((q) => f1(q[0]) + ' ' + f1(q[1])).join(' L') + ' Z';
+  return (
+    <G>
+      <Path d={outline} fill={col.shade} />
+      <Path d={blob(x - R * 0.12, y - ry * 0.22, rx * 0.86, ry * 0.72, { lumps: 7, depth: 0.16, flatBottom: 0.3, seed: seed + 1 })} fill={col.main} />
+      <Path d={blob(x - rx * 0.3, y - ry * 0.42, rx * 0.48, ry * 0.38, { lumps: 5, depth: 0.2, seed: seed + 2 })} fill={col.light} opacity={0.9} />
+      <Path d={tufts} stroke={mixHex(col.light, '#FFFFFF', 0.12)} strokeWidth={Math.max(0.6, R * 0.05)} strokeLinecap="round" opacity={0.5} />
+      <Ink d={outline} w={0.7} op={0.55} />
+    </G>
+  );
 }
+
+// « Noël » : une calotte de neige posée sur le dessus d'un coussin.
+function SnowPad({ x, y, R, s, seed }) {
+  return (
+    <G>
+      <Path d={blob(x - s * R * 0.08, y - R * 0.5, R * 1.05, R * 0.2, { lumps: 5, depth: 0.12, flatBottom: 0.3, seed: seed + 7 })} fill="#E4EAEE" />
+      <Path d={blob(x - R * 0.3, y - R * 0.58, R * 0.5, R * 0.1, { lumps: 4, depth: 0.1, seed: seed + 8 })} fill="#F4F6F8" />
+    </G>
+  );
+}
+
+// Une branche effilée (points du contour, plus large à la base).
+function limbPts(x0, y0, cx, cy, x1, y1, w0, w1) {
+  const spine = [];
+  for (let i = 0; i <= 6; i++) {
+    const t = i / 6, u = 1 - t;
+    spine.push([u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1]);
+  }
+  return taper(spine, (t) => w0 + (w1 - w0) * t);
+}
+const limb = (x0, y0, cx, cy, x1, y1, w0, w1, seed = 1) => painted(limbPts(x0, y0, cx, cy, x1, y1, w0, w1), { amp: 0.25, step: 4, seed });
 
 // Le tronc part bien droit de la terre, puis dessine une courbe en S typique des bonsaïs.
 function trunkAt(H, t) {
@@ -115,27 +90,28 @@ function trunkAt(H, t) {
   return { x, y, nx: -dy / L, ny: dx / L };
 }
 
-// Couleurs du feuillage : la couleur choisie en boutique, qui pâlit vers un jaune sec quand l'arbre est délaissé.
+// Couleurs du feuillage : la couleur choisie en boutique, un peu désaturée (gouache),
+// qui pâlit vers un jaune sec quand l'arbre est délaissé.
 export function leafColors(leaf, health = 0.8) {
   const L = LEAVES[leaf] || LEAVES.vert;
   const h = Math.max(0, Math.min(1, health));
   return {
-    main: mixHex('#9A9550', L.main, h),
-    shade: mixHex('#6E6A37', L.shade, h),
-    light: mixHex('#B8B26C', L.light, h),
-    petals: L.petals || mixHex('#B8B26C', L.light, h),
+    main: mute(mixHex('#9A9550', L.main, h)),
+    shade: mute(mixHex('#6E6A37', L.shade, h)),
+    light: mute(mixHex('#B8B26C', L.light, h)),
+    petals: L.petals || mute(mixHex('#B8B26C', L.light, h)),
   };
 }
 
-// Petites lumières de la guirlande, posées sur un coussin de feuillage.
+// Petites lumières de la guirlande, posées sur un coussin de feuillage (halo plat, discret).
 function Lights({ x, y, R }) {
   const pts = [[-0.7, 0.1], [-0.2, -0.25], [0.35, 0.05], [0.8, -0.1]];
   return (
     <G>
       {pts.map(([a, b], i) => (
         <G key={i}>
-          <Circle cx={x + a * R} cy={y + b * R} r={2.6} fill="#FFD97A" opacity={0.28} />
-          <Circle cx={x + a * R} cy={y + b * R} r={1.05} fill={i % 2 ? '#FFE9A8' : '#FFC75A'} />
+          <Circle cx={x + a * R} cy={y + b * R} r={2.4} fill="#F5DDA2" opacity={0.12} />
+          <Circle cx={x + a * R} cy={y + b * R} r={1.05} fill={i % 2 ? '#F3DFA8' : '#E8B860'} />
         </G>
       ))}
     </G>
@@ -146,38 +122,49 @@ function Lights({ x, y, R }) {
 export function Tree({ g = 0.5, health = 0.7, leaf = 'vert', lights = false, bud = 0 }) {
   const h = Math.max(0, Math.min(1, health));
   const col = leafColors(leaf, h);
-  const bark = '#6E5240', barkDark = '#3E2D21', barkLight = '#A3866C';
 
   // Graine germée : une tige et deux feuilles, plantées dans la mousse.
   if (g < 0.1) {
     const H = 10 + 60 * g;
-    const leaf = 4 + 40 * g;
+    const lf = 4 + 40 * g;
+    const left = blob(-lf * 0.7, -H - 1, lf, lf * 0.42, { lumps: 3, depth: 0.08, seed: 11 });
+    const right = blob(lf * 0.7, -H - 2, lf * 0.9, lf * 0.38, { lumps: 3, depth: 0.08, seed: 12 });
     return (
       <G>
-        <Path d={`M0 2 Q${-H * 0.15} ${-H * 0.5} 0 ${-H}`} stroke="#5C7A3E" strokeWidth={1.6 + 6 * g} fill="none" strokeLinecap="round" />
-        <Ellipse cx={-leaf * 0.7} cy={-H - 1} rx={leaf} ry={leaf * 0.42} fill={col.main} transform={`rotate(-24 ${-leaf * 0.7} ${-H - 1})`} />
-        <Ellipse cx={leaf * 0.7} cy={-H - 2} rx={leaf * 0.9} ry={leaf * 0.38} fill={col.light} transform={`rotate(22 ${leaf * 0.7} ${-H - 2})`} />
-        {C.snow ? <Ellipse cx={-leaf * 0.75} cy={-H - 1 - leaf * 0.32} rx={leaf * 0.55} ry={leaf * 0.16} fill="#EEF4FA" transform={`rotate(-24 ${-leaf * 0.7} ${-H - 1})`} /> : null}
+        <Path d={`M0 2 Q${-H * 0.15} ${-H * 0.5} 0 ${-H}`} stroke="#56703C" strokeWidth={1.6 + 6 * g} fill="none" strokeLinecap="round" />
+        <G transform={`rotate(-24 ${-lf * 0.7} ${-H - 1})`}><Path d={left} fill={col.main} /><Ink d={left} w={0.5} op={0.5} /></G>
+        <G transform={`rotate(22 ${lf * 0.7} ${-H - 2})`}><Path d={right} fill={col.light} /><Ink d={right} w={0.5} op={0.5} /></G>
+        {C.snow ? <G transform={`rotate(-24 ${-lf * 0.7} ${-H - 1})`}><Path d={blob(-lf * 0.75, -H - 1 - lf * 0.32, lf * 0.55, lf * 0.16, { lumps: 3, depth: 0.08, seed: 13 })} fill="#E4EAEE" /></G> : null}
       </G>
     );
   }
 
   const H = 22 + 118 * Math.pow(g, 0.85);
   const w0 = 4 + 16 * g;
-  const N = 18, Ls = [], Rs = [];
+  const N = 18, Ls = [], Rs = [], spine = [];
+  const wAt = (t) => (w0 * (1 - 0.72 * t) + 1.4) * (1 + 0.55 * Math.pow(1 - t, 6)); // pied légèrement évasé
   for (let i = 0; i <= N; i++) {
-    const t = i / N, p = trunkAt(H, t);
-    let w = w0 * (1 - 0.72 * t) + 1.4;
-    w *= 1 + 0.55 * Math.pow(1 - t, 6); // pied légèrement évasé
+    const t = i / N, p = trunkAt(H, t), w = wAt(t);
     Ls.push([p.x - (p.nx * w) / 2, p.y - (p.ny * w) / 2]);
     Rs.push([p.x + (p.nx * w) / 2, p.y + (p.ny * w) / 2]);
+    spine.push(p);
   }
   // Le tronc descend un peu sous la terre : il est vraiment planté dans le pot.
   const base = w0 * 1.55 / 2;
-  const trunk = `M${f1(-base)} 3 L` + Ls.map((q) => f1(q[0]) + ' ' + f1(q[1])).join(' L') + ' L' + [...Rs].reverse().map((q) => f1(q[0]) + ' ' + f1(q[1])).join(' L') + ` L${f1(base)} 3 Z`;
-  const side = (k, f) => 'M' + [0.06, 0.2, 0.36, 0.52, 0.66].map((t) => { const p = trunkAt(H, t); const w = w0 * (1 - 0.72 * t) + 1.4; return f1(p.x + p.nx * w * f) + ' ' + f1(p.y + p.ny * w * f); }).join(' L');
+  const trunk = painted([[-base, 3], ...Ls, ...[...Rs].reverse(), [base, 3]], { amp: 0.35, step: 5, seed: 21 });
+  // Pan d'ombre (côté droit) et filet éclairé (côté gauche), le long du tronc.
+  const band = (off, k, upto) => {
+    const sp = spine.filter((_, i) => i / N <= upto).map((p, i) => { const w = wAt(i / N); return [p.x + p.nx * w * off, p.y + p.ny * w * off]; });
+    return painted(taper(sp, (t) => wAt(t * upto) * k), { amp: 0.2, step: 5, seed: 22 + off });
+  };
+  const rb = rng(23);
+  let barkMarks = '';
+  for (let i = 0; i < 5; i++) {
+    const p = trunkAt(H, 0.12 + i * 0.13), w = wAt(0.12 + i * 0.13);
+    barkMarks += `M${(p.x + p.nx * w * (rb() * 0.3 - 0.05)).toFixed(1)} ${(p.y + 2).toFixed(1)} q${((rb() - 0.5) * 2).toFixed(1)} -3 ${((rb() - 0.5) * 2).toFixed(1)} ${(-4 - rb() * 3).toFixed(1)} `;
+  }
 
-  const branches = BRANCHES.filter((b) => g >= b.g).map((b) => {
+  const branches = BRANCHES.filter((b) => g >= b.g).map((b, i) => {
     const grow = 0.45 + 0.55 * Math.min(1, (g - b.g) / 0.18);
     const p = trunkAt(H, b.t);
     const len = b.l * H * 0.6 * grow;
@@ -185,56 +172,47 @@ export function Tree({ g = 0.5, health = 0.7, leaf = 'vert', lights = false, bud
     const mx = p.x + b.s * len * 0.45, my = p.y + 3;
     const wTrunk = w0 * (1 - 0.72 * b.t) + 1.4;
     const R = (8 + 15 * g) * b.p * (0.55 + 0.45 * grow) * (0.8 + 0.2 * h);
-    return { b, d: limb(p.x, p.y, mx, my, ex, ey, Math.max(1.6, wTrunk * 0.55), 1.1), ex, ey, R };
+    return { b, d: limb(p.x, p.y, mx, my, ex, ey, Math.max(1.6, wTrunk * 0.55), 1.1, 30 + i), ex, ey, R, seed: 100 + Math.round(b.t * 100) };
   });
   const top = trunkAt(H, 1);
   const apexR = (9 + 14 * g) * (0.8 + 0.2 * h);
   // La jeune pousse du pomodoro : une tige fine qui monte du sommet, puis un petit coussin tendre.
-  const b = Math.max(0, Math.min(1, bud));
-  const budTip = { x: top.x + 6 + 8 * b, y: top.y - apexR * 0.5 - 4 - 12 * b };
+  const bb = Math.max(0, Math.min(1, bud));
+  const budTip = { x: top.x + 6 + 8 * bb, y: top.y - apexR * 0.5 - 4 - 12 * bb };
 
   // Racines visibles (nebari) qui s'enfoncent dans la mousse ; une troisième, vers l'avant, quand l'arbre a mûri.
   const roots = g > 0.3 ? [
-    limb(-base * 0.5, 0, -base * 1.2, 0.5, -base * 2.1, 2.5, 3 + 3 * g, 1),
-    limb(base * 0.5, 0, base * 1.3, 0.2, base * 2.2, 2.2, 3 + 3 * g, 1),
-    ...(g > 0.6 ? [limb(-base * 0.1, 0.5, -base * 0.3, 1.8, -base * 0.9, 3.2, 2 + 2.5 * g, 0.8)] : []),
+    limb(-base * 0.5, 0, -base * 1.2, 0.5, -base * 2.1, 2.5, 3 + 3 * g, 1, 41),
+    limb(base * 0.5, 0, base * 1.3, 0.2, base * 2.2, 2.2, 3 + 3 * g, 1, 42),
+    ...(g > 0.6 ? [limb(-base * 0.1, 0.5, -base * 0.3, 1.8, -base * 0.9, 3.2, 2 + 2.5 * g, 0.8, 43)] : []),
   ] : [];
   // Jin : une branche morte, polie et blanchie par le temps, signe des bonsaïs très anciens.
   const jinAt = trunkAt(H, 0.9);
-  const jin = g > 0.82 ? limb(jinAt.x, jinAt.y, jinAt.x + 0.1 * H, jinAt.y - 0.02 * H, jinAt.x + 0.17 * H, jinAt.y - 0.1 * H, 2.6, 0.6) : null;
+  const jin = g > 0.82 ? limb(jinAt.x, jinAt.y, jinAt.x + 0.1 * H, jinAt.y - 0.02 * H, jinAt.x + 0.17 * H, jinAt.y - 0.1 * H, 2.6, 0.6, 44) : null;
   const budCol = { main: col.light, shade: col.main, light: mixHex(col.light, '#FFFFFF', 0.35) };
-  // Écorce : éclairée côté gauche (la lumière vient de la niche), sombre côté droit.
-  const barkFill = 'url(#barkGrad)';
 
   return (
     <G>
-      <Defs>
-        <LinearGradient id="barkGrad" x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor={barkLight} />
-          <Stop offset="0.45" stopColor={bark} />
-          <Stop offset="1" stopColor={barkDark} />
-        </LinearGradient>
-        <LeafGrad col={col} />
-        {b > 0 ? <LeafGrad col={budCol} /> : null}
-      </Defs>
-      {branches.map(({ b, d }) => <Path key={'b' + b.t} d={d} fill={barkFill} />)}
-      {roots.map((d, i) => <Path key={'r' + i} d={d} fill={barkDark} />)}
-      <Path d={trunk} fill={barkFill} />
-      {jin ? <Path d={jin} fill="#D9D0BE" stroke="#A89C86" strokeWidth={0.5} /> : null}
-      <Path d={side(0, 0.32)} stroke={barkDark} strokeWidth={Math.max(0.8, w0 * 0.14)} fill="none" strokeLinecap="round" opacity={0.75} />
-      <Path d={side(0, -0.3)} stroke={barkLight} strokeWidth={Math.max(0.6, w0 * 0.09)} fill="none" strokeLinecap="round" opacity={0.7} />
-      {branches.map(({ b, ex, ey, R }) => <Pad key={'p' + b.t} x={ex} y={ey} R={R} s={b.s} col={col} />)}
-      {b > 0 ? (
+      {branches.map(({ b, d }) => <G key={'b' + b.t}><Path d={d} fill={BARK.body} /><Ink d={d} w={0.5} op={0.45} /></G>)}
+      {roots.map((d, i) => <Path key={'r' + i} d={d} fill={BARK.dark} />)}
+      <Path d={trunk} fill={BARK.body} />
+      <Path d={band(0.22, 0.55, 0.85)} fill={BARK.dark} />
+      <Path d={band(-0.3, 0.18, 0.7)} fill={BARK.lit} opacity={0.75} />
+      <Path d={barkMarks} stroke={BARK.dark} strokeWidth={0.8} fill="none" strokeLinecap="round" opacity={0.55} />
+      <Ink d={trunk} w={0.8} op={0.7} />
+      {jin ? <G><Path d={jin} fill={BARK.jin} /><Ink d={jin} w={0.5} op={0.6} /></G> : null}
+      {branches.map(({ b, ex, ey, R, seed }) => <Pad key={'p' + b.t} x={ex} y={ey} R={R} s={b.s} col={col} seed={seed} />)}
+      {bb > 0 ? (
         <G>
-          <Path d={limb(top.x + 2, top.y - apexR * 0.3, top.x + 8, top.y - apexR * 0.5, budTip.x, budTip.y, 2.2, 0.8)} fill={barkFill} />
-          <Pad x={budTip.x} y={budTip.y} R={2 + 6 * b} s={1} col={budCol} />
+          <Path d={limb(top.x + 2, top.y - apexR * 0.3, top.x + 8, top.y - apexR * 0.5, budTip.x, budTip.y, 2.2, 0.8, 45)} fill={BARK.body} />
+          <Pad x={budTip.x} y={budTip.y} R={2 + 6 * bb} s={1} col={budCol} seed={190} />
         </G>
       ) : null}
-      <Pad x={top.x} y={top.y - apexR * 0.15} R={apexR} s={1} col={col} />
+      <Pad x={top.x} y={top.y - apexR * 0.15} R={apexR} s={1} col={col} seed={200} />
       {C.snow ? (
         <G>
-          {branches.map(({ b: br, ex, ey, R }) => <SnowPad key={'s' + br.t} x={ex} y={ey} R={R} s={br.s} />)}
-          <SnowPad x={top.x} y={top.y - apexR * 0.15} R={apexR} s={1} />
+          {branches.map(({ b: br, ex, ey, R, seed }) => <SnowPad key={'s' + br.t} x={ex} y={ey} R={R} s={br.s} seed={seed} />)}
+          <SnowPad x={top.x} y={top.y - apexR * 0.15} R={apexR} s={1} seed={200} />
         </G>
       ) : null}
       {lights ? (
@@ -551,7 +529,7 @@ export function Enso({ cx, cy, r, color, opacity = 0.5 }) {
 // enso : un ensō discret derrière l'arbre, comme dans l'alcôve.
 export const artBox = (g, stand, deco, bud = 0) => {
   const sh = (STANDS[stand] || STANDS.table).h;
-  const H = 30 + 118 * Math.pow(g, 0.85) + sh + 34 + 14 * bud;
+  const H = 40 + 118 * Math.pow(g, 0.85) + sh + 34 + 14 * bud;
   let W = Math.max(H * 0.95, 140);
   if (deco === 'chat') W = Math.max(W, 2 * (Math.max(70, potSize(g).w + 18) * 0.55 + 34));
   return { H, W };
