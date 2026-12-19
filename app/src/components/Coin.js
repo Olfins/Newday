@@ -45,7 +45,7 @@ export function CoinPill({ n, style, textColor, bg }) {
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4, paddingLeft: 6, paddingRight: 10, borderRadius: 999, backgroundColor: bg || 'rgba(255,255,255,0.65)' }, style]}>
       <Coin size={16} />
-      <Text style={{ color: textColor || '#22302A', fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{n}</Text>
+      <Text style={{ color: textColor || '#22302A', fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{n}</Text>
     </View>
   );
 }
@@ -103,7 +103,7 @@ export function CoinRain({ amount, label, onDone }) {
       }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, backgroundColor: C.sheet, borderWidth: 1, borderColor: C.luxe ? C.accLine : 'rgba(255,255,255,0.14)', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
           <Coin size={22} />
-          <Text style={{ color: C.luxe ? C.hi : '#FFFFFF', fontSize: 17, fontWeight: '800' }}>+{amount}</Text>
+          <Text style={{ color: C.luxe ? C.hi : '#FFFFFF', fontSize: 17, fontWeight: '600' }}>+{amount}</Text>
           {label ? <Text style={{ color: C.mu, fontSize: 14, fontWeight: '600' }}>{label}</Text> : null}
         </View>
       </Animated.View>

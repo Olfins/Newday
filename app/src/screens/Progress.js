@@ -113,7 +113,7 @@ function WeekSlide({ S, T }) {
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: it.color }} />
                 <Text style={{ color: C.mu, fontSize: 12, fontWeight: '600' }}>{it.label}</Text>
               </Row>
-              <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '700', marginLeft: 18, fontVariant: ['tabular-nums'] }}>
+              <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '500', marginLeft: 18, fontVariant: ['tabular-nums'] }}>
                 {it.value} <Text style={{ fontSize: 13, color: C.mu, fontWeight: '600' }}>{Math.round(Math.min(100, it.pct))} %</Text>
               </Text>
             </View>
@@ -126,7 +126,7 @@ function WeekSlide({ S, T }) {
 
 const Kpi = ({ n, l }) => (
   <View style={{ width: '25%', minWidth: 70, alignItems: 'center', paddingVertical: 6 }}>
-    <Text style={{ color: C.pri, fontSize: 26, fontWeight: '700' }}>{n}</Text>
+    <Text style={{ color: C.pri, fontSize: 26, fontWeight: '600' }}>{n}</Text>
     <Text style={{ color: C.mu, fontSize: 11, textAlign: 'center' }}>{l}</Text>
   </View>
 );
@@ -143,11 +143,11 @@ function Habits({ S, T }) {
           <View key={h.id} style={{ marginTop: 14 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Text style={{ color: C.tx, flex: 1 }}>{h.n}{weekly ? ' · ' + t('{n}×/sem.', { n: w }) : ''}</Text>
-              <Text style={{ color: C.pri, fontWeight: '700' }}>
+              <Text style={{ color: C.pri, fontWeight: '600' }}>
                 {weekly ? weekStreak(S, T, h.id, w) + ' ' + t('sem.') : streak(S, T, f, (k) => !counts(S, h, k)) + ' ' + t('j')}
               </Text>
             </Row>
-            <Mu style={{ fontSize: 12 }}>{t('record {a} · {b}% sur 30 jours', { a: weekly ? weekBest(S, T, h.id, w) : best(S, T, f, (k) => !counts(S, h, k)), b: r })}</Mu>
+            <Mu style={{ fontSize: 12 }}>{t('record {a} · {b} % sur 30 jours', { a: weekly ? weekBest(S, T, h.id, w) : best(S, T, f, (k) => !counts(S, h, k)), b: r })}</Mu>
             <Bar pct={r} style={{ marginTop: 6 }} />
           </View>
         );
@@ -232,7 +232,7 @@ function Links({ S }) {
               <View key={o.h.id} style={{ marginTop: 10 }}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <Text style={{ color: C.tx }}>{o.h.n}</Text>
-                  <Text style={{ color: C.pri, fontWeight: '700' }}>{(diff >= 0 ? '+' : '') + dec(diff)}</Text>
+                  <Text style={{ color: C.pri, fontWeight: '600' }}>{(diff >= 0 ? '+' : '') + dec(diff)}</Text>
                 </Row>
                 <Mu style={{ fontSize: 12 }}>{t('{a} quand c’est fait · {b} quand ça ne l’est pas', { a: dec(o.a), b: dec(o.b) })}</Mu>
               </View>

@@ -73,7 +73,7 @@ export default function BackupCard({ S, replace }) {
       </Row>
       {pending ? (
         <View style={{ marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: C.field }}>
-          <Text style={{ color: C.tx, fontWeight: '700' }}>{t('Remplacer tes données actuelles ?')}</Text>
+          <Text style={{ color: C.tx, fontWeight: '600' }}>{t('Remplacer tes données actuelles ?')}</Text>
           <Mu style={{ marginTop: 4 }}>
             {t('Cette sauvegarde contient {a} et {b}. Ce qui est sur cet appareil sera remplacé.', { a: tn(pending.h.length, '{n} habitude', '{n} habitudes'), b: tn(days, '{n} jour suivi', '{n} jours suivis') })}
           </Mu>

@@ -84,7 +84,7 @@ function AddDevice({ link }) {
   };
   return (
     <View style={{ marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: C.field, alignItems: 'center' }}>
-      <Text style={{ color: C.tx, fontWeight: '700', alignSelf: 'flex-start' }}>{t('Ajouter un appareil')}</Text>
+      <Text style={{ color: C.tx, fontWeight: '600', alignSelf: 'flex-start' }}>{t('Ajouter un appareil')}</Text>
       <Mu style={{ marginTop: 4, marginBottom: 12, alignSelf: 'flex-start' }}>
         {t('Scanne ce code avec l’appareil photo de l’autre appareil : Newday s’ouvre et se synchronise tout seul.')}
       </Mu>
@@ -109,7 +109,7 @@ export function Conflict({ sync, inCard }) {
   const days = (o) => Object.keys(o.d || {}).length;
   const box = (
     <View style={{ marginTop: inCard ? 12 : 0, padding: inCard ? 12 : 0, borderRadius: 14, backgroundColor: inCard ? C.field : 'transparent' }}>
-      <Text style={{ color: C.tx, fontWeight: '700' }}>{t('Quelles données garder ?')}</Text>
+      <Text style={{ color: C.tx, fontWeight: '600' }}>{t('Quelles données garder ?')}</Text>
       <Mu style={{ marginTop: 4 }}>
         {t('Cet appareil et ton autre appareil ont changé tous les deux depuis la dernière synchro. Celles que tu ne gardes pas seront remplacées.')}
       </Mu>

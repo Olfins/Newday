@@ -149,12 +149,12 @@ export function PomodoroCard({ S, update, T, timer, art }) {
       </Row>
       <View style={{ alignItems: 'center', marginTop: 6 }}>
         <View style={{ paddingVertical: 4, paddingHorizontal: 12, borderRadius: 999, backgroundColor: p.ph === 'break' ? C.accSoft : p.ph === 'work' ? C.pri : C.field }}>
-          <Text style={{ color: p.ph === 'work' ? C.onPri : p.ph === 'break' ? C.acc : C.mu, fontSize: 12, fontWeight: '700', letterSpacing: 0.6 }}>
-            {(label + (p.paused ? ' · ' + t('en pause') : '')).toUpperCase()}
+          <Text style={{ color: p.ph === 'work' ? C.onPri : p.ph === 'break' ? C.acc : C.mu, fontSize: 12, fontWeight: '600' }}>
+            {label + (p.paused ? ' · ' + t('en pause') : '')}
           </Text>
         </View>
         {p.ph !== 'idle' && art ? art : null}
-        <Text accessibilityRole="timer" style={{ color: C.tx, fontSize: 56, fontWeight: '700', letterSpacing: -1.5, fontVariant: ['tabular-nums'], marginTop: 6 }}>
+        <Text accessibilityRole="timer" style={{ color: C.tx, fontSize: 56, fontWeight: '600', letterSpacing: -1.5, fontVariant: ['tabular-nums'], marginTop: 6 }}>
           {clock(left)}
         </Text>
         <Mu style={{ textAlign: 'center' }}>{sub}</Mu>
@@ -172,7 +172,7 @@ export function PomodoroCard({ S, update, T, timer, art }) {
                 <Pressable key={x.label} onPress={() => update((s) => setPreset(s, x.w, x.b))} accessibilityRole="button" accessibilityState={{ selected: on }}
                   accessibilityLabel={t('{w} minutes de travail, {b} de pause', x)}
                   style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 14, backgroundColor: on ? C.lav2 : C.field, borderWidth: 1, borderColor: on ? C.accLine : 'transparent' }}>
-                  <Text style={{ color: on ? C.acc : C.tx, fontWeight: '700' }}>{x.label}</Text>
+                  <Text style={{ color: on ? C.acc : C.tx, fontWeight: '600' }}>{x.label}</Text>
                   <Text style={{ color: C.mu, fontSize: 11 }}>{t('min')}</Text>
                 </Pressable>
               );

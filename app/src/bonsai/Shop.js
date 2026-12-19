@@ -94,11 +94,11 @@ export default function Shop({ S, update, T, g, health, shelves }) {
                 {preview}
                 {on ? (
                   <View style={{ position: 'absolute', top: 6, right: 6, paddingVertical: 2, paddingHorizontal: 7, borderRadius: 999, backgroundColor: C.pri }}>
-                    <Text style={{ color: C.onPri, fontSize: 11, fontWeight: '700' }}>{t('INSTALLÉ')}</Text>
+                    <Text style={{ color: C.onPri, fontSize: 11, fontWeight: '600' }}>{t('Installé')}</Text>
                   </View>
                 ) : null}
               </View>
-              <Text style={{ color: C.tx, fontWeight: '700', fontSize: 13, marginTop: 8, textAlign: 'center' }} numberOfLines={1}>{t(it.label)}</Text>
+              <Text style={{ color: C.tx, fontWeight: '600', fontSize: 13, marginTop: 8, textAlign: 'center' }} numberOfLines={1}>{t(it.label)}</Text>
               {free ? <Mu style={{ fontSize: 11 }}>{t('Offert')}</Mu> : null}
               {it.ch ? <Mu style={{ fontSize: 11, textAlign: 'center' }} numberOfLines={2}>{has ? t('Gagné avec « {x} »', { x: t(challengeOf(it.ch).name) }) : t('À gagner avec le défi « {x} »', { x: t(challengeOf(it.ch).name) })}</Mu> : null}
               <Pressable onPress={() => press(it)} disabled={short || on || locked} accessibilityRole="button"
@@ -110,7 +110,7 @@ export default function Shop({ S, update, T, g, health, shelves }) {
                   opacity: short || locked ? 0.45 : pressed ? 0.7 : 1,
                 })}>
                 {!has && !asking && !locked ? <Coin size={15} /> : null}
-                <Text style={{ color: btnOn ? C.onPri : C.tx, fontWeight: '700', fontSize: 13 }}>{btn || it.price}</Text>
+                <Text style={{ color: btnOn ? C.onPri : C.tx, fontWeight: '600', fontSize: 13 }}>{btn || it.price}</Text>
               </Pressable>
               {short ? <Mu style={{ fontSize: 11, marginTop: 4 }}>{t('Il manque {n}', { n: it.price - coins })}</Mu> : null}
             </View>

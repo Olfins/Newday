@@ -11,7 +11,7 @@ function Arrow({ label, a11y, disabled, onPress }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y} accessibilityState={{ disabled }} hitSlop={4}
       style={({ pressed }) => ({ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: C.field, opacity: disabled ? 0.3 : pressed ? 0.6 : 1 })}>
-      <Text style={{ color: C.tx, fontSize: 15, fontWeight: '700' }}>{label}</Text>
+      <Text style={{ color: C.tx, fontSize: 15, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   );
 }

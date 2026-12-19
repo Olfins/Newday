@@ -20,7 +20,7 @@ function Line({ when, title, ty, onDelete, now }) {
         paddingHorizontal: now ? 6 : 0,
       }}
     >
-      <Text style={{ color: C.pri, fontWeight: '700', fontSize: 13, minWidth: 86 }}>{when}</Text>
+      <Text style={{ color: C.pri, fontWeight: '600', fontSize: 13, minWidth: 86 }}>{when}</Text>
       <TypeMark ty={ty} />
       <Text style={{ color: C.tx, flex: 1 }}>{title}</Text>
       {/* Suppression en deux temps (✕ puis « Supprimer »). */}

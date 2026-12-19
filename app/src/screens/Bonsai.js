@@ -33,8 +33,8 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
     <Grid wide={wide}>
       <Card hero style={{ padding: 14 }}>
         <Row style={{ justifyContent: 'space-between', marginBottom: 10, paddingHorizontal: 2 }}>
-          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 }}>
-            {t(STAGES[gr.st].n).toUpperCase()}<Text style={{ color: C.mu, fontWeight: '600' }}>{'  ·  ' + t('Étape {a} sur {b}', { a: gr.st + 1, b: STAGES.length })}</Text>
+          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '600' }}>
+            {t(STAGES[gr.st].n)}<Text style={{ color: C.mu, fontWeight: '600' }}>{'  ·  ' + t('Étape {a} sur {b}', { a: gr.st + 1, b: STAGES.length })}</Text>
           </Text>
           <CoinPill n={coins} bg={C.chip} textColor={C.tx} />
         </Row>
@@ -47,7 +47,7 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
           </Text>
         ) : null}
         {/* L'état du moment, comme la légende d'une estampe. */}
-        <Text style={{ marginTop: pomo ? 6 : 14, paddingHorizontal: 2, fontFamily: C.serif, fontStyle: 'italic', color: C.tx, fontSize: 15, lineHeight: 22, opacity: 0.92 }}>
+        <Text style={{ marginTop: pomo ? 6 : 14, paddingHorizontal: 2, fontFamily: C.serif, color: C.tx, fontSize: 15, lineHeight: 22, opacity: 0.92 }}>
           {stateText(health, fill, S.h.length > 0, gr.n)}
         </Text>
 
@@ -88,7 +88,7 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
           <H>{t('Le compagnon laisse sa place')}</H>
           <Mu style={{ lineHeight: 19 }}>{t('Les {n} pièces dépensées pour l’ancien compagnon te sont rendues. Elles t’attendent dans la boutique.', { n: refund })}</Mu>
           <Pressable onPress={() => update((s) => { s.tree.refundSeen = 1; })} accessibilityRole="button" style={{ marginTop: 10, alignSelf: 'flex-start' }}>
-            <Text style={{ color: C.pri, fontWeight: '700' }}>{t('Compris')}</Text>
+            <Text style={{ color: C.pri, fontWeight: '600' }}>{t('Compris')}</Text>
           </Pressable>
         </Card>
       ) : null}
@@ -114,7 +114,7 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
           </View>
         )) : (
           <Pressable onPress={() => openAdd && openAdd('habit')} style={{ marginTop: 10 }}>
-            <Text style={{ color: C.pri, fontWeight: '700' }}>{t('Ajouter une habitude')}</Text>
+            <Text style={{ color: C.pri, fontWeight: '600' }}>{t('Ajouter une habitude')}</Text>
           </Pressable>
         )}
         {S.h.length > MAX_SHELVES ? <Mu style={{ fontSize: 12, marginTop: 10 }}>{t('La bibliothèque montre tes {n} premières habitudes.', { n: MAX_SHELVES })}</Mu> : null}
@@ -146,8 +146,8 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
 function Stat({ label, value, sub }) {
   return (
     <View style={{ flex: 1, padding: 10, borderRadius: 14, backgroundColor: C.chip, borderWidth: 1, borderColor: C.line }}>
-      <Text style={{ color: C.mu, fontSize: 11, fontWeight: '600', letterSpacing: 0.4 }}>{label}</Text>
-      <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, fontWeight: '700', marginTop: 2, fontVariant: ['tabular-nums'] }}>{value}</Text>
+      <Text style={{ color: C.mu, fontSize: 11, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, fontWeight: '500', marginTop: 2, fontVariant: ['tabular-nums'] }}>{value}</Text>
       <Text style={{ color: C.mu, fontSize: 11 }} numberOfLines={1}>{sub}</Text>
     </View>
   );

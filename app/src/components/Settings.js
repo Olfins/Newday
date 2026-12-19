@@ -18,7 +18,7 @@ import DayLayoutCard from './DayLayoutCard';
 
 export function SectionTitle({ children }) {
   return (
-    <Text accessibilityRole="header" style={{ color: C.acc, fontSize: 12, fontWeight: '700', letterSpacing: 1.4, textTransform: 'uppercase', marginTop: 10, marginLeft: 4 }}>
+    <Text accessibilityRole="header" style={{ color: C.acc, fontSize: 12, fontWeight: '600', marginTop: 10, marginLeft: 4 }}>
       {children}
     </Text>
   );
@@ -39,7 +39,7 @@ export default function Settings({ visible, focus, onClose, S, update, replace, 
           <Text accessibilityRole="header" style={{ flex: 1, fontFamily: C.serif, color: C.tx, fontSize: 30, fontWeight: C.titleW }}>{t('Réglages')}</Text>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer')} hitSlop={8}
             style={({ pressed }) => ({ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.pri, opacity: pressed ? 0.8 : 1 })}>
-            <Text style={{ color: C.onPri, fontWeight: '700' }}>{t('OK')}</Text>
+            <Text style={{ color: C.onPri, fontWeight: '600' }}>{t('OK')}</Text>
           </Pressable>
         </Row>
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 4, paddingBottom: 40 + insets.bottom, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' }}
@@ -47,11 +47,11 @@ export default function Settings({ visible, focus, onClose, S, update, replace, 
           {focus === 'day' ? day : null}
           <SectionTitle>{t('Apparence')}</SectionTitle>
           <Card>
-            <Text style={{ color: C.tx, fontSize: 15, fontWeight: '700' }}>{t('Design')}</Text>
+            <Text style={{ color: C.tx, fontSize: 15, fontWeight: '600' }}>{t('Design')}</Text>
             <Group names={DESIGN_ORDER} current={theme} onPick={onPalette} sub />
             <Mu style={{ fontSize: 12, marginTop: 12, marginLeft: 4 }}>{t('Thème de saison')}</Mu>
             <Group names={SEASON_ORDER} current={theme} onPick={onPalette} sub />
-            <Text style={{ color: C.tx, fontSize: 15, fontWeight: '700', marginTop: 16 }}>{t('Langue')}</Text>
+            <Text style={{ color: C.tx, fontSize: 15, fontWeight: '600', marginTop: 16 }}>{t('Langue')}</Text>
             <LangList current={lang} onPick={onLang} />
           </Card>
 

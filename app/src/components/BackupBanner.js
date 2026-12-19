@@ -57,7 +57,7 @@ export default function BackupBanner({ S, sync }) {
     <View style={{ gap: 10 }}>
       {nudge ? (
         <Card style={{ borderColor: C.accLine }}>
-          <Text style={{ color: C.tx, fontSize: 15, fontWeight: '700' }}>
+          <Text style={{ color: C.tx, fontSize: 15, fontWeight: '600' }}>
             {nudge.days == null ? t('Tu n’as encore jamais sauvegardé tes données.') : tn(nudge.days, 'Ta dernière sauvegarde date de {n} jour.', 'Ta dernière sauvegarde date de {n} jours.')}
           </Text>
           <Mu style={{ fontSize: 12, marginTop: 4 }}>{t('Garde une copie pour ne rien perdre si le navigateur efface ses données. Avec la synchro, plus besoin d’y penser.')}</Mu>

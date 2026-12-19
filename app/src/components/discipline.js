@@ -15,7 +15,7 @@ import { CheckIcon } from './icons';
 import { Coin } from './Coin';
 
 const Caps = ({ children, style }) => (
-  <Text style={[{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 }, style]}>{children}</Text>
+  <Text style={[{ color: C.acc, fontSize: 11, fontWeight: '600' }, style]}>{children}</Text>
 );
 
 // ---------- Citation stoïque du jour ----------
@@ -25,7 +25,7 @@ export function QuoteCard({ T }) {
   return (
     <Card>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Caps>{t('PENSÉE DU JOUR')}</Caps>
+        <Caps>{t('Pensée du jour')}</Caps>
         <Pressable onPress={() => setShift(shift + 1)} accessibilityRole="button" accessibilityLabel={t('Une autre citation')} hitSlop={8}>
           <Text style={{ color: C.mu, fontSize: 12, fontWeight: '600' }}>{t('Une autre')} ↻</Text>
         </Pressable>
@@ -53,7 +53,7 @@ export function SleepCard({ S, update, T, style }) {
                 accessibilityLabel={t('{n} heures de sommeil', { n: lab })} hitSlop={2}
                 style={{ flex: 1, minWidth: 0, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
                   backgroundColor: on ? C.pri : 'transparent', borderWidth: 1.2, borderColor: on ? C.pri : C.ring }}>
-                <Text style={{ color: on ? C.onPri : C.tx, fontSize: 12, fontWeight: '700' }}>{lab}</Text>
+                <Text style={{ color: on ? C.onPri : C.tx, fontSize: 12, fontWeight: '600' }}>{lab}</Text>
               </Pressable>
             );
           })}
@@ -117,7 +117,7 @@ export function WeekScoreCard({ S, T, mon }) {
     <Card>
       <Row style={{ justifyContent: 'space-between' }}>
         <H style={{ marginBottom: 0 }}>{t('Score de la semaine')}</H>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, fontWeight: '500', fontVariant: ['tabular-nums'] }}>
           {r ? r.score : '—'}<Text style={{ color: C.mu, fontSize: 13, fontWeight: '600' }}> / 100</Text>
         </Text>
       </Row>
@@ -173,12 +173,12 @@ export function ChallengesCard({ S, update, T }) {
 
       {won ? (
         <View style={{ marginTop: 12, padding: 12, borderRadius: 16, backgroundColor: C.accSoft, borderWidth: 1, borderColor: C.accLine }}>
-          <Text style={{ color: C.tx, fontWeight: '700', fontSize: 15 }}>{t('Défi réussi !')} {t(challengeOf(won).name)}</Text>
+          <Text style={{ color: C.tx, fontWeight: '600', fontSize: 15 }}>{t('Défi réussi :')} {t(challengeOf(won).name)}</Text>
           <Mu style={{ marginTop: 4, lineHeight: 18 }}>
             {t('« {x} » est débloqué dans la boutique du bonsaï, et {n} pièces bonus t’attendent.', { x: t(rewardOf(challengeOf(won)).label), n: challengeOf(won).bonus })}
           </Mu>
           <Pressable onPress={() => setWon(null)} accessibilityRole="button" style={{ marginTop: 8, alignSelf: 'flex-start' }} hitSlop={6}>
-            <Text style={{ color: C.pri, fontWeight: '700' }}>{t('Super')}</Text>
+            <Text style={{ color: C.pri, fontWeight: '600' }}>{t('Super')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -245,8 +245,8 @@ export function ChallengesCard({ S, update, T }) {
             return (
               <View key={c.id} style={{ padding: 12, borderRadius: 18, backgroundColor: C.card2, borderWidth: 1, borderColor: C.line }}>
                 <Row style={{ justifyContent: 'space-between' }}>
-                  <Text style={{ color: C.tx, fontSize: 15, fontWeight: '700', flex: 1 }} numberOfLines={1}>{t(c.name)}</Text>
-                  <Text style={{ color: C.acc, fontSize: 12, fontWeight: '700' }}>{isWeekly(c) ? t('{p}× par semaine · {w} sem.', { p: c.per, w: c.weeks }) : tn(c.len, '{n} jour', '{n} jours')}</Text>
+                  <Text style={{ color: C.tx, fontSize: 15, fontWeight: '600', flex: 1 }} numberOfLines={1}>{t(c.name)}</Text>
+                  <Text style={{ color: C.acc, fontSize: 12, fontWeight: '600' }}>{isWeekly(c) ? t('{p}× par semaine · {w} sem.', { p: c.per, w: c.weeks }) : tn(c.len, '{n} jour', '{n} jours')}</Text>
                 </Row>
                 <Mu style={{ marginTop: 4, lineHeight: 18 }}>{t(c.rule)}</Mu>
                 <Row style={{ marginTop: 8, gap: 6, flexWrap: 'wrap' }}>

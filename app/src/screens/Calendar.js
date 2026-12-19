@@ -58,7 +58,7 @@ export default function Calendar(p) {
       {cd !== T ? <DayPanel {...p} k={cd} onBack={() => setCd(T)} /> : null}
     </Grid>
     {/* Progrès et analyse générale, sous le calendrier. */}
-    <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 24, fontWeight: '700', marginTop: 10 }}>{t('Progrès et analyse')}</Text>
+    <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 24, fontWeight: '500', marginTop: 10 }}>{t('Progrès et analyse')}</Text>
     <Progress {...p} />
     </>
   );

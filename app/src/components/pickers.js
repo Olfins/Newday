@@ -105,7 +105,7 @@ export function MonthCalendar({ value, onChange, T }) {
   return (
     <View style={{ marginTop: 8 }}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Text style={{ color: C.tx, fontSize: 16, fontWeight: '700' }}>{cap(first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }))}</Text>
+        <Text style={{ color: C.tx, fontSize: 16, fontWeight: '600' }}>{cap(first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }))}</Text>
         <Row style={{ gap: 4 }}>
           <Icon label="‹" onPress={() => shift(-1)} a11y={t('Mois précédent')} />
           <Icon label="›" onPress={() => shift(1)} a11y={t('Mois suivant')} />

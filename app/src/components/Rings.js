@@ -20,7 +20,7 @@ export function Ring({ pct, size = 110, stroke = 10, value, unit, color, a11y })
           ) : null}
         </G>
       </Svg>
-      <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: size * 0.24, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+      <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: size * 0.24, fontWeight: '500', fontVariant: ['tabular-nums'] }}>
         {value}
         {unit ? <Text style={{ fontSize: size * 0.12, color: C.mu, fontWeight: '600' }}>{unit}</Text> : null}
       </Text>
@@ -55,8 +55,8 @@ export function Slide({ kicker, title, children, page, total, foot }) {
     <View style={{ backgroundColor: C.card, borderRadius: 22, borderWidth: 1, borderColor: C.accLine, overflow: 'hidden' }}>
       <View style={{ height: 4, backgroundColor: C.pri }} />
       <View style={{ padding: 18, paddingBottom: 14 }}>
-        <Text style={{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1.4 }}>{kicker.toUpperCase()}</Text>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 24, fontWeight: '700', marginTop: 4, letterSpacing: -0.2 }}>{title}</Text>
+        <Text style={{ color: C.acc, fontSize: 11, fontWeight: '600' }}>{kicker}</Text>
+        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 24, fontWeight: '500', marginTop: 4, letterSpacing: -0.2 }}>{title}</Text>
         <View style={{ width: 36, height: 2, backgroundColor: C.acc, marginTop: 10, marginBottom: 16, borderRadius: 1 }} />
         {children}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 18, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line }}>
@@ -73,7 +73,7 @@ export function RingTile({ label, sub, width, ...ring }) {
   return (
     <View style={{ width, alignItems: 'center', marginBottom: 14 }}>
       <Ring {...ring} a11y={label + ' : ' + ring.value + (ring.unit || '') + (sub ? ', ' + sub : '')} />
-      <Text style={{ color: C.tx, fontWeight: '700', fontSize: 13, marginTop: 8, textAlign: 'center' }} numberOfLines={1}>{label}</Text>
+      <Text style={{ color: C.tx, fontWeight: '600', fontSize: 13, marginTop: 8, textAlign: 'center' }} numberOfLines={1}>{label}</Text>
       {sub ? <Text style={{ color: C.mu, fontSize: 11, textAlign: 'center', marginTop: 1 }} numberOfLines={2}>{sub}</Text> : null}
     </View>
   );

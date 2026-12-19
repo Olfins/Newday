@@ -72,7 +72,7 @@ export default function RemindersCard({ rem }) {
                     <Pressable key={d} onPress={() => flipDay(d)} accessibilityRole="button" accessibilityState={{ selected: sel }}
                       accessibilityLabel={d === 0 ? t('Le jour J') : tn(d, '{n} jour avant', '{n} jours avant')}
                       style={{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999, backgroundColor: sel ? C.lav2 : C.field, borderWidth: 1, borderColor: sel ? C.accLine : 'transparent' }}>
-                      <Text style={{ color: sel ? C.acc : C.tx, fontWeight: '700', fontSize: 13 }}>{dayLabel(d)}</Text>
+                      <Text style={{ color: sel ? C.acc : C.tx, fontWeight: '600', fontSize: 13 }}>{dayLabel(d)}</Text>
                     </Pressable>
                   );
                 })}

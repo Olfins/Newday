@@ -19,7 +19,7 @@ export function LangList({ current, onPick }) {
               borderTopWidth: i ? 1 : 0, borderTopColor: C.line, backgroundColor: pressed ? C.rowBg : 'transparent',
             })}>
             <View style={{ width: 32, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.chip }}>
-              <Text style={{ color: C.tx, fontSize: 12, fontWeight: '700' }}>{l.short}</Text>
+              <Text style={{ color: C.tx, fontSize: 12, fontWeight: '600' }}>{l.short}</Text>
             </View>
             <Text style={{ flex: 1, color: C.tx, fontSize: 16 }}>{l.label}</Text>
             {on ? <CheckIcon size={18} color={C.hi} width={2.6} /> : null}
@@ -40,7 +40,7 @@ export default function LangPicker({ visible, current, onPick, onClose }) {
           borderWidth: 1, borderColor: C.accLine,
         }}>
           <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: C.ring, alignSelf: 'center', marginBottom: 14 }} />
-          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '700' }}>{t('Langue')}</Text>
+          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '500' }}>{t('Langue')}</Text>
           <Text style={{ color: C.mu, fontSize: 13, marginTop: 2 }}>{t('Tes habitudes et tes notes ne changent pas.')}</Text>
           <LangList current={current} onPick={(id) => { onPick(id); onClose(); }} />
         </Pressable>

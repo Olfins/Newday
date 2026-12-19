@@ -52,7 +52,7 @@ export const THEMES = {
     heroLine: 'rgba(255,255,255,0.16)',
     luxe: false,
     metal: null, // dégradé métallique des coches et boutons (« Chrome »)
-    titleW: '700',
+    titleW: '600',
     tabOff: 'rgba(255,255,255,0.55)',
     rowBg: 'rgba(255,255,255,0.06)',
     coin: 'chrome',
@@ -61,8 +61,8 @@ export const THEMES = {
   },
 };
 
-// Police à empattements fine pour « Prestige » (Didot sur iPhone, Playfair Display sur le web).
-const luxeSerif = Platform.select({ ios: 'Didot', android: 'serif', default: '"Playfair Display", Didot, "Bodoni 72", "Bodoni MT", Georgia, serif' });
+// Police à empattements pour « Prestige » et « Noël » (Didot sur iPhone, Newsreader sur le web : une serif de lecture, posée, faite pour le texte plutôt que pour l'affiche).
+const luxeSerif = Platform.select({ ios: 'Didot', android: 'serif', default: 'Newsreader, Georgia, "Times New Roman", serif' });
 
 // « Prestige » : un design de luxe. Noir onyx teinté d'émeraude, filets et touches d'or champagne,
 // texte ivoire, titres en Didot. Remplace aussi les couleurs de base du design « Verre ».
@@ -93,8 +93,8 @@ const PRESTIGE = {
   sheen: ['rgba(233,207,142,0.07)', 'rgba(30,110,80,0.035)', 'rgba(30,110,80,0.0)'],
   heroLine: 'rgba(233,207,142,0.34)',
   serif: luxeSerif,
-  titleW: '600',
-  font: { id: 'playfair', url: 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap' },
+  titleW: '500',
+  font: { id: 'newsreader', url: 'https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap' },
   bgTop: ['rgba(18,92,66,0.38)', 'rgba(10,40,30,0.12)', 'rgba(4,7,6,0)'], // lueur émeraude en haut
   bgBottom: 'rgba(217,185,112,0.06)', // voile d'or en bas
   tabOff: 'rgba(236,222,190,0.5)',
@@ -179,8 +179,8 @@ const NOEL = {
   sheen: ['rgba(255,255,255,0.08)', 'rgba(40,120,80,0.035)', 'rgba(40,120,80,0)'],
   heroLine: 'rgba(242,213,138,0.34)',
   serif: luxeSerif,
-  titleW: '600',
-  font: { id: 'playfair', url: 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap' },
+  titleW: '500',
+  font: { id: 'newsreader', url: 'https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap' },
   bgTop: ['rgba(20,90,60,0.40)', 'rgba(120,20,30,0.10)', 'rgba(4,10,8,0)'], // lueur de sapin en haut
   bgBottom: 'rgba(255,255,255,0.07)', // voile de neige en bas
   tabOff: 'rgba(225,235,240,0.5)',
@@ -222,7 +222,7 @@ const COGNAC = {
   sheen: ['rgba(230,189,120,0.08)', 'rgba(160,82,30,0.04)', 'rgba(160,82,30,0)'],
   heroLine: 'rgba(230,189,120,0.36)',
   serif: cognacSerif,
-  titleW: '600',
+  titleW: '500',
   font: { id: 'cormorant', url: 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap' },
   bgTop: ['rgba(168,84,28,0.40)', 'rgba(90,42,16,0.14)', 'rgba(11,7,5,0)'], // lueur cognac en haut
   bgBottom: 'rgba(230,189,120,0.06)', // voile d'ambre en bas

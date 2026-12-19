@@ -28,7 +28,7 @@ export default function DayPanel({ S, update, T, k, onBack }) {
       <Row style={{ gap: 18, marginTop: 12 }}>
         <Ring pct={pc(S, k)} />
         <View style={{ gap: 2 }}>
-          <Text style={{ color: C.pri, fontSize: 28, fontWeight: '700' }}>{m ? m + '/5' : '—'}</Text>
+          <Text style={{ color: C.pri, fontSize: 28, fontWeight: '600' }}>{m ? m + '/5' : '—'}</Text>
           <Mu>{t('{a}/{b} habitudes', { a: nh(S, k), b: liveHabits(S, k).length })}</Mu>
           <Mu>{tn(done, '{n} tâche terminée', '{n} tâches terminées')}</Mu>
           <Mu>{tn(events.length + nx, '{n} rendez-vous', '{n} rendez-vous')}</Mu>
@@ -61,7 +61,7 @@ export default function DayPanel({ S, update, T, k, onBack }) {
       />
       {S.ws.filter((w) => w.d === k).map((w) => (
         <View key={w.id} style={{ marginTop: 14, padding: 12, borderRadius: 14, backgroundColor: C.accSoft }}>
-          <Text style={{ color: C.tx, fontWeight: '700' }}>{t('Salle : {x}', { x: t(w.name) })}</Text>
+          <Text style={{ color: C.tx, fontWeight: '600' }}>{t('Salle : {x}', { x: t(w.name) })}</Text>
           <Mu style={{ fontSize: 12 }}>{t(w.level)} · {w.mins} {t('min')} · {t('{a}/{b} exercices', { a: w.done, b: w.total })}</Mu>
           <Mu style={{ fontSize: 12, marginTop: 4 }}>{w.ex.filter((x) => x.done).map((x) => t(x.n) + (x.kg ? ' (' + x.kg + ' ' + t('kg') + ')' : '')).join(' · ')}</Mu>
         </View>

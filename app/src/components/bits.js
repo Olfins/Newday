@@ -61,7 +61,7 @@ export function Ring({ pct, size = 96 }) {
           transform="rotate(-90 45 45)"
         /> : null}
       </Svg>
-      <Text style={{ color: C.tx, fontSize: 18, fontWeight: '700' }}>{Math.round(pct * 100)}%</Text>
+      <Text style={{ color: C.tx, fontSize: 18, fontWeight: '600' }}>{Math.round(pct * 100)} %</Text>
     </View>
   );
 }

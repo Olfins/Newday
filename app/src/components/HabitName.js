@@ -80,7 +80,7 @@ export default function HabitName({ h, update, textStyle, editing, setEditing, T
           <IconBtn a11y={t('Supprimer {x}', { x: h.n })} danger onPress={() => update((s) => removeHabit(s, h.id))}><TrashIcon size={15} /></IconBtn>
           <Pressable onPress={() => setMenu(false)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Fermer')}
             style={({ pressed }) => ({ padding: 4, opacity: pressed ? 0.5 : 0.8 })}>
-            <Text style={{ color: C.mu, fontSize: 14, fontWeight: '700' }}>✕</Text>
+            <Text style={{ color: C.mu, fontSize: 14, fontWeight: '600' }}>✕</Text>
           </Pressable>
         </Row>
       ) : (

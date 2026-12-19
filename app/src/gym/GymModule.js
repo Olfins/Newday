@@ -97,7 +97,7 @@ function Home({ S, update, T, onClose, insets }) {
       <TopBar label={t('Retour')} onPress={onClose} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 + insets.bottom, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         <View>
-          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 32, fontWeight: '700', letterSpacing: -0.3 }}>{t('Salle')}</Text>
+          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 32, fontWeight: '500', letterSpacing: -0.3 }}>{t('Salle')}</Text>
           <Mu>{t('Choisis ta séance selon ton énergie du jour.')}</Mu>
         </View>
         {doneToday.length ? (
@@ -109,7 +109,7 @@ function Home({ S, update, T, onClose, insets }) {
           </Card>
         ) : null}
 
-        <Text style={{ color: C.tx, fontSize: 18, fontWeight: '700' }}>{t('Niveau d’énergie')}</Text>
+        <Text style={{ color: C.tx, fontSize: 18, fontWeight: '600' }}>{t('Niveau d’énergie')}</Text>
         <Row style={{ gap: 10 }}>
           {LEVELS.map((a, i) => {
             const on = i === l;
@@ -139,7 +139,7 @@ function Home({ S, update, T, onClose, insets }) {
         {lv.sessions.length > 1 ? <Mu style={{ textAlign: 'center', fontSize: 12, marginTop: -6 }}>{t('Glisse la carte vers la gauche ou la droite pour changer de séance')}</Mu> : null}
         <Btn label={t('Commencer : {x}', { x: t(se.name) })} active onPress={start} style={{ paddingVertical: 14 }} />
 
-        <Text style={{ color: C.tx, fontSize: 18, fontWeight: '700' }}>{t('Exercices')}</Text>
+        <Text style={{ color: C.tx, fontSize: 18, fontWeight: '600' }}>{t('Exercices')}</Text>
         <Card style={{ paddingVertical: 4 }}>
           {se.exercises.map((x, i) => (
             <Row key={i} style={{ paddingVertical: 10, gap: 12, borderBottomWidth: i < se.exercises.length - 1 ? 1 : 0, borderBottomColor: C.line }}>
@@ -167,12 +167,12 @@ function SessionCard({ lv, se }) {
     <View style={{ flex: 1, borderRadius: 28, overflow: 'hidden' }}>
       <LinearGradient colors={[C.lav1, C.lav2, C.lav3]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 18, flex: 1 }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>{t(lv.full).toUpperCase()}</Text>
+          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '600' }}>{t(lv.full)}</Text>
           <Chip text={tPlan(lv.duration)} />
         </Row>
         <Row style={{ alignItems: 'center', marginTop: 6 }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 27, fontWeight: '700', letterSpacing: -0.2 }}>{t(se.name)}</Text>
+            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 27, fontWeight: '500', letterSpacing: -0.2 }}>{t(se.name)}</Text>
             <Text style={{ color: C.mu, fontSize: 13, marginTop: 6 }}>{se.exercises.length} {t(lv.unit)}</Text>
           </View>
           <Row style={{ gap: 0 }}>
@@ -245,7 +245,7 @@ export function History({ S, max = 5, title }) {
   const list = S.ws.slice(-max).reverse();
   return (
     <Card>
-      <Text style={{ color: C.tx, fontSize: 16, fontWeight: '700' }}>{title}</Text>
+      <Text style={{ color: C.tx, fontSize: 16, fontWeight: '600' }}>{title}</Text>
       {list.length ? list.map((w, i) => (
         <Row key={w.id || 'w' + i} style={{ paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.line, marginTop: 6, alignItems: 'flex-start' }}>
           <View style={{ width: 70 }}>
@@ -304,12 +304,12 @@ function Run({ S, update, T, run, onClose, insets }) {
   return (
     <>
       <TopBar label={t('Sortir')} onPress={finish}
-        center={<Text style={{ color: C.tx, fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{mmss((now - run.ts) / 1000)}</Text>} />
+        center={<Text style={{ color: C.tx, fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{mmss((now - run.ts) / 1000)}</Text>} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 230 + insets.bottom, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' }}
         keyboardShouldPersistTaps="handled">
         <View>
-          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>{t('SÉANCE EN COURS · DEPUIS {h}', { h: run.start })}</Text>
-          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 30, fontWeight: '700', letterSpacing: -0.2, marginTop: 4 }}>{t(se.name)}</Text>
+          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '600' }}>{t('Séance en cours · depuis {h}', { h: run.start })}</Text>
+          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 30, fontWeight: '500', letterSpacing: -0.2, marginTop: 4 }}>{t(se.name)}</Text>
           <Mu>{t(lv.full)} · {done}/{total} {t(lv.unit)}</Mu>
           <View style={{ height: 6, borderRadius: 3, backgroundColor: C.track, marginTop: 10, overflow: 'hidden' }}>
             <View style={{ width: Math.round((100 * done) / total) + '%', height: '100%', backgroundColor: C.pri }} />
@@ -359,7 +359,7 @@ function Run({ S, update, T, run, onClose, insets }) {
                       <Row style={{ gap: 6 }}>
                         <Mu>{t('Séries')}</Mu>
                         <Btn label="−" onPress={() => setSets(i, (run.sets[i] || 0) - 1)} style={{ paddingVertical: 4, paddingHorizontal: 12 }} />
-                        <Text style={{ color: C.tx, fontWeight: '700', minWidth: 34, textAlign: 'center' }}>{run.sets[i] || 0}/{n}</Text>
+                        <Text style={{ color: C.tx, fontWeight: '600', minWidth: 34, textAlign: 'center' }}>{run.sets[i] || 0}/{n}</Text>
                         <Btn label="+" onPress={() => setSets(i, (run.sets[i] || 0) + 1)} style={{ paddingVertical: 4, paddingHorizontal: 12 }} />
                       </Row>
                     ) : null}
@@ -453,7 +453,7 @@ function RestBar({ timer, insets }) {
         </View>
         <Row>
           <Text style={{ flex: 1, color: timer.fin ? C.lav1 : C.luxe ? C.hi : C.tx, fontSize: 34, fontWeight: '300', fontVariant: ['tabular-nums'] }}>
-            {timer.end ? mmss(left) : timer.fin ? t('Go !') : t('Repos')}
+            {timer.end ? mmss(left) : timer.fin ? t('Go') : t('Repos')}
           </Text>
           <DarkBtn label={'−15 ' + t('s')} onPress={() => timer.add(-15)} />
           <DarkBtn label={'+15 ' + t('s')} onPress={() => timer.add(15)} />

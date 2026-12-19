@@ -35,11 +35,11 @@ export default function PalettePicker({ visible, current, onPick, onClose }) {
           borderWidth: 1, borderColor: C.accLine,
         }}>
           <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: C.ring, alignSelf: 'center', marginBottom: 14 }} />
-          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '700' }}>{t('Couleurs')}</Text>
+          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '500' }}>{t('Couleurs')}</Text>
           {/* Les designs : couleurs de base, police et reflets différents (sans titre de section). */}
           <Group names={DESIGN_ORDER} current={current} onPick={onPick} onClose={onClose} sub />
           {/* Les thèmes de saison (Noël, avec la neige). */}
-          <Text style={{ color: C.mu, fontSize: 12, fontWeight: '600', letterSpacing: 1.2, textTransform: 'uppercase', marginTop: 18, marginLeft: 4 }}>{t('Thème de saison')}</Text>
+          <Text style={{ color: C.mu, fontSize: 12, fontWeight: '600', marginTop: 18, marginLeft: 4 }}>{t('Thème de saison')}</Text>
           <Group names={SEASON_ORDER} current={current} onPick={onPick} onClose={onClose} sub />
         </Pressable>
       </Pressable>

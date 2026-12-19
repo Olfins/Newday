@@ -24,11 +24,11 @@ export const recapOf = (S, mon, T) => weekRecap(S, mon, T, { gym: gymDone, stage
 
 // Petit titre de section, en capitales, comme les étiquettes de l'onglet Bonsaï.
 const Caps = ({ children, style }) => (
-  <Text accessibilityRole="header" style={[{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1.4 }, style]}>{children}</Text>
+  <Text accessibilityRole="header" style={[{ color: C.acc, fontSize: 11, fontWeight: '600' }, style]}>{children}</Text>
 );
 // Légende en italique, comme sous le bonsaï.
 const Legend = ({ children, style }) => (
-  <Text style={[{ fontFamily: C.serif, fontStyle: 'italic', color: C.tx, fontSize: 15, lineHeight: 22, opacity: 0.92 }, style]}>{children}</Text>
+  <Text style={[{ fontFamily: C.serif, color: C.tx, fontSize: 15, lineHeight: 22, opacity: 0.92 }, style]}>{children}</Text>
 );
 
 // Une feuille de bonsaï, pour marquer chaque remarque.
@@ -48,7 +48,7 @@ function Shelf({ s, i, pal }) {
     <View style={{ marginTop: 12 }} accessible accessibilityLabel={t('{x} : {a} sur {b}', { x: s.n, a: s.done, b: s.want })}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Text style={{ color: C.tx, fontSize: 14, fontWeight: '600', flexShrink: 1 }} numberOfLines={1}>{s.n}</Text>
-        <Text style={{ color: s.done >= s.want ? C.pri : C.mu, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{s.done}/{s.want}</Text>
+        <Text style={{ color: s.done >= s.want ? C.pri : C.mu, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{s.done}/{s.want}</Text>
       </Row>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 30, marginTop: 4, paddingHorizontal: 6, backgroundColor: pal.back, borderTopLeftRadius: 4, borderTopRightRadius: 4 }}>
         {Array.from({ length: slots }, (_, j) => {
@@ -106,7 +106,7 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
           </View>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer')} hitSlop={8}
             style={({ pressed }) => ({ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.pri, opacity: pressed ? 0.8 : 1 })}>
-            <Text style={{ color: C.onPri, fontWeight: '700' }}>{t('OK')}</Text>
+            <Text style={{ color: C.onPri, fontWeight: '600' }}>{t('OK')}</Text>
           </Pressable>
         </Row>
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 4, paddingBottom: 40 + insets.bottom, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
@@ -115,7 +115,7 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
             <TreeArt g={gr.g} health={r ? Math.max(0.35, r.health) : 0.7} pot={setup.pot} stand={setup.stand} leaf={setup.leaf} deco={setup.deco} size={170} dark={C.dark} enso />
             {sc ? (
               <>
-                <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 44, fontWeight: '700', marginTop: 10, fontVariant: ['tabular-nums'] }}>
+                <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 44, fontWeight: '500', marginTop: 10, fontVariant: ['tabular-nums'] }}>
                   {sc.score}<Text style={{ color: C.mu, fontSize: 16, fontWeight: '600' }}> / 100</Text>
                 </Text>
                 <Legend style={{ textAlign: 'center' }}>{t(gradeOf(sc.score))}</Legend>
@@ -133,8 +133,8 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
           {r ? (
             <>
               <Card>
-                <Caps>{t('CROISSANCE')}</Caps>
-                <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, fontWeight: '700', marginTop: 6 }}>
+                <Caps>{t('Croissance')}</Caps>
+                <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, fontWeight: '500', marginTop: 6 }}>
                   {tn(r.bricks, '+{n} brique cette semaine', '+{n} briques cette semaine')}
                 </Text>
                 <Legend style={{ marginTop: 4, fontSize: 14 }}>
@@ -147,13 +147,13 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
 
               {r.shelves.length ? (
                 <Card>
-                  <Caps>{t('TES HABITUDES, LIVRE APRÈS LIVRE')}</Caps>
+                  <Caps>{t('Tes habitudes, livre après livre')}</Caps>
                   {r.shelves.map((s, i) => <Shelf key={s.id} s={s} i={i} pal={pal} />)}
                 </Card>
               ) : null}
 
               <Card>
-                <Caps>{t('HUMEUR')}</Caps>
+                <Caps>{t('Humeur')}</Caps>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
                   {r.moods.map((m, i) => (
                     <View key={i} style={{ alignItems: 'center', gap: 4 }}>
@@ -166,22 +166,22 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
 
               <View style={{ flexDirection: 'row', gap: 14 }}>
                 <Card style={{ flex: 1 }}>
-                  <Caps>{t('SOMMEIL')}</Caps>
-                  <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '700', marginTop: 6 }}>{r.nights ? dec(Math.round(r.sleepAvg * 10) / 10) + ' h' : '—'}</Text>
+                  <Caps>{t('Sommeil')}</Caps>
+                  <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '500', marginTop: 6 }}>{r.nights ? dec(Math.round(r.sleepAvg * 10) / 10) + ' h' : '—'}</Text>
                   <Mu style={{ fontSize: 12 }}>{r.nights ? tn(r.nights, '{n} nuit notée', '{n} nuits notées') : t('Pas de nuit notée')}</Mu>
                 </Card>
                 <Card style={{ flex: 1 }}>
-                  <Caps>{t('SALLE')}</Caps>
+                  <Caps>{t('Salle')}</Caps>
                   <Row style={{ gap: 8, marginTop: 6 }}>
                     <DumbbellIcon size={22} />
-                    <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '700' }}>{r.gym}</Text>
+                    <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '500' }}>{r.gym}</Text>
                   </Row>
                   <Mu style={{ fontSize: 12 }}>{tn(r.gym, 'séance', 'séances')}</Mu>
                 </Card>
               </View>
 
               <Card glow="b">
-                <Caps>{t('CE QUE TON BONSAÏ A REMARQUÉ')}</Caps>
+                <Caps>{t('Ce que ton bonsaï a remarqué')}</Caps>
                 {links.length ? links.map((o) => (
                   <Row key={o.id} style={{ gap: 10, marginTop: 12, alignItems: 'flex-start' }}>
                     <View style={{ marginTop: 1 }}><Leaf color={lc.main} vein={lc.light} /></View>
@@ -212,7 +212,7 @@ export function RecapInvite({ S, update, T, mon, onOpen }) {
       <Row style={{ gap: 14 }}>
         <TreeArt g={gr.g} health={Math.max(0.35, r.health)} pot={setup.pot} stand={setup.stand} leaf={setup.leaf} deco={setup.deco} size={84} dark={C.dark} enso />
         <View style={{ flex: 1 }}>
-          <Caps>{t('BILAN DE LA SEMAINE')}</Caps>
+          <Caps>{t('Bilan de la semaine')}</Caps>
           <Legend style={{ marginTop: 4 }}>{t('Ton bilan de la semaine est prêt.')}</Legend>
           {sc ? <Mu style={{ marginTop: 2 }}>{t('Score : {n} / 100', { n: sc.score })}</Mu> : null}
         </View>

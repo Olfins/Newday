@@ -39,7 +39,7 @@ export function DayPicker({ S, T, cd, setCd }) {
               }}
             >
               <Text style={{ fontSize: 11, fontWeight: '600', color: sel ? C.onPri : C.mu }}>{letter(k)}</Text>
-              <Text style={{ fontSize: 24, fontWeight: '700', color: sel ? C.onPri : isT ? C.acc : C.tx, marginTop: 2 }}>
+              <Text style={{ fontSize: 24, fontWeight: '600', color: sel ? C.onPri : isT ? C.acc : C.tx, marginTop: 2 }}>
                 {toDate(k).getDate()}
               </Text>
               <Row style={{ gap: 3, height: 6, marginTop: 4 }}>
@@ -113,7 +113,7 @@ export function HabitGrid({ S, update, T, k, dot = 24 }) {
   return (
     <Card>
       <Row style={{ gap: 0 }}>
-        <Text style={{ flex: 1, color: C.tx, fontSize: 15, fontWeight: '700' }} numberOfLines={1}>{range}</Text>
+        <Text style={{ flex: 1, color: C.tx, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{range}</Text>
         {days.map((d, i) => (
           <View key={d} style={{
             width: dot + 4, height: 22, alignItems: 'center', justifyContent: 'center', borderRadius: 7,
@@ -203,7 +203,7 @@ export function GymCard({ S, update, T, k, style, onOpen }) {
         }}
       >
         {state === 'done' ? <CheckIcon size={30} color={C.glass ? C.hi : C.onPri} width={2.6} />
-          : state === 'run' ? <Text style={{ color: C.pri, fontWeight: '700', fontSize: 12 }}>{t('EN COURS')}</Text>
+          : state === 'run' ? <Text style={{ color: C.pri, fontWeight: '600', fontSize: 12 }}>{t('En cours')}</Text>
           : <DumbbellIcon size={26} color={C.glass ? C.hi : C.acc} />}
       </Pressable>
       <Text style={{ color: C.mu, fontSize: 12, textAlign: 'center', marginTop: 8 }} numberOfLines={1}>{info}</Text>
@@ -278,7 +278,7 @@ function Chip({ label, sel, onPress }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!sel }}
       style={{ paddingVertical: 6, paddingHorizontal: 11, borderRadius: 999, backgroundColor: sel ? C.lav2 : C.field, borderWidth: 1, borderColor: sel ? C.accLine : 'transparent' }}>
-      <Text style={{ color: sel ? C.acc : C.tx, fontWeight: '700', fontSize: 12 }}>{label}</Text>
+      <Text style={{ color: sel ? C.acc : C.tx, fontWeight: '600', fontSize: 12 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -394,21 +394,21 @@ export function NowCard({ S, T, k, onAdd }) {
     if (cur) label = t('MAINTENANT · jusqu’à {h}', { h: cur.e });
     else {
       cur = timed.find((e) => e.s > now);
-      if (cur) label = t('ENSUITE · à {h}', { h: cur.s });
+      if (cur) label = t('Ensuite · à {h}', { h: cur.s });
       else finished = ev.length > 0;
     }
   } else if (k > T) {
     cur = timed[0] || ev[0];
-    if (cur) label = cur.s ? t('PREMIER · à {h}', { h: cur.s }) : t('TOUTE LA JOURNÉE');
+    if (cur) label = cur.s ? t('Premier · à {h}', { h: cur.s }) : t('Toute la journée');
   }
   if (!cur && ex.length) return (
-    <Hero label={t('EXAMEN')} title={ex[0].x.n} sub={t('Examen ce jour-là · bonne chance')} />
+    <Hero label={t('Examen')} title={ex[0].x.n} sub={t('Examen ce jour-là · bonne chance')} />
   );
   if (!cur && finished) return (
-    <Hero label={t('JOURNÉE TERMINÉE')} title={t('Plus rien de prévu')} sub={tn(ev.length, '{n} événement aujourd’hui. Bonne soirée.', '{n} événements aujourd’hui. Bonne soirée.')} />
+    <Hero label={t('Journée terminée')} title={t('Plus rien de prévu')} sub={tn(ev.length, '{n} événement aujourd’hui. Bonne soirée.', '{n} événements aujourd’hui. Bonne soirée.')} />
   );
   if (!cur) return (
-    <Hero label={t(k < T ? 'JOURNÉE PASSÉE' : 'JOURNÉE LIBRE')} title={t(k < T ? 'Plus rien de prévu' : 'Rien de prévu pour l’instant')}
+    <Hero label={t(k < T ? 'Journée passée' : 'Journée libre')} title={t(k < T ? 'Plus rien de prévu' : 'Rien de prévu pour l’instant')}
       sub={t(k < T ? 'Tu peux encore corriger ce jour ci-dessous.' : 'Ajoute un cours ou un rendez-vous.')} action={k >= T ? onAdd : null} />
   );
   const ty = TYPES.find((x) => x.id === (cur.ty || 'au'));
@@ -431,9 +431,9 @@ function Hero({ label, title, sub, pct, action }) {
         style={{ padding: 18 }}>
         <Row style={{ gap: 6 }}>
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.acc }} />
-          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>{label}</Text>
+          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '600' }}>{label}</Text>
         </Row>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '700', marginTop: 8, letterSpacing: -0.4 }}>{title}</Text>
+        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '500', marginTop: 8, letterSpacing: -0.4 }}>{title}</Text>
         <Text style={{ color: C.mu, fontSize: 13, marginTop: 4 }}>{sub}</Text>
         {pct != null ? (
           <View style={{ height: 4, borderRadius: 2, backgroundColor: C.track, marginTop: 14, overflow: 'hidden' }}>
@@ -460,23 +460,23 @@ export function ExamCountdown({ S, T }) {
     <Card style={{ padding: 18 }}>
       <Row style={{ gap: 6 }}>
         <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.red }} />
-        <Text style={{ color: C.red, fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>
-          {tn(next.length, 'EXAMEN À VENIR', 'EXAMENS À VENIR')}
+        <Text style={{ color: C.red, fontSize: 11, fontWeight: '600' }}>
+          {tn(next.length, 'Examen à venir', 'Examens à venir')}
         </Text>
       </Row>
       <Row style={{ gap: 16, marginTop: 10, alignItems: 'center' }}>
         <View style={{ alignItems: 'center', minWidth: 64 }}>
           {n === 0 ? (
-            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 30, fontWeight: '700' }}>{t('Jour J')}</Text>
+            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 30, fontWeight: '500' }}>{t('Jour J')}</Text>
           ) : (
             <>
-              <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 44, fontWeight: '700', letterSpacing: -1, lineHeight: 48 }}>{n}</Text>
+              <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 44, fontWeight: '500', letterSpacing: -1, lineHeight: 48 }}>{n}</Text>
               <Text style={{ color: C.mu, fontSize: 12, fontWeight: '600' }}>{tn(n, 'jour', 'jours')}</Text>
             </>
           )}
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '700' }} numberOfLines={2}>{first.n}</Text>
+          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '500' }} numberOfLines={2}>{first.n}</Text>
           <Text style={{ color: C.mu, fontSize: 13, marginTop: 3 }}>
             {n === 0 ? t('Aujourd’hui · bonne chance') : when(first.d)}
           </Text>
@@ -490,7 +490,7 @@ export function ExamCountdown({ S, T }) {
                 <Text style={{ color: C.tx, fontSize: 14, fontWeight: '500' }} numberOfLines={1}>{x.n}</Text>
                 <Text style={{ color: C.mu, fontSize: 12 }}>{when(x.d)}</Text>
               </View>
-              <Text style={{ color: C.tx, fontSize: 13, fontWeight: '700' }}>{left(daysBetween(T, x.d))}</Text>
+              <Text style={{ color: C.tx, fontSize: 13, fontWeight: '600' }}>{left(daysBetween(T, x.d))}</Text>
             </Row>
           ))}
           {rest.length > shown.length ? (
@@ -519,7 +519,7 @@ export function Schedule({ S, update, T, k, onAdd }) {
   return (
     <View>
       <Row style={{ justifyContent: 'space-between', marginBottom: 4 }}>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '700' }}>{t('Programme')}</Text>
+        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '500' }}>{t('Programme')}</Text>
         <Btn label={'+ ' + t('Ajouter')} ghost onPress={onAdd} textStyle={{ fontSize: 13 }} style={{ paddingVertical: 6 }} />
       </Row>
       <Mu>{tn(ev.length + ex.length, '{n} prévu', '{n} prévus')}{bookedTx}</Mu>
@@ -532,7 +532,7 @@ export function Schedule({ S, update, T, k, onAdd }) {
           r.line ? (
             <Row key={'now' + n} style={{ gap: 8, marginVertical: 6 }}>
               <View style={{ width: 8, height: 8, borderRadius: 4, borderWidth: 2, borderColor: C.acc }} />
-              <Text style={{ color: C.acc, fontSize: 12, fontWeight: '700' }}>{t('maintenant {h}', { h: now })}</Text>
+              <Text style={{ color: C.acc, fontSize: 12, fontWeight: '600' }}>{t('maintenant {h}', { h: now })}</Text>
               <View style={{ flex: 1, height: 1.5, backgroundColor: C.accLine }} />
             </Row>
           ) : (
@@ -559,7 +559,7 @@ function ScheduleRow({ start, end, title, ty, meta, past, onDelete }) {
     // Passé : le texte passe en gris (au lieu d'une ligne à moitié transparente, dont le texte gris tombait à 2,6:1 de contraste).
     <Row style={{ paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.line, gap: 14, alignItems: 'flex-start' }}>
       <View style={{ width: 54 }}>
-        <Text style={{ color: past ? C.mu : C.tx, fontWeight: '700', fontSize: 15 }}>{start}</Text>
+        <Text style={{ color: past ? C.mu : C.tx, fontWeight: '600', fontSize: 15 }}>{start}</Text>
         {end ? <Text style={{ color: C.mu, fontSize: 12 }}>{end}</Text> : null}
       </View>
       <View style={{ flex: 1 }}>

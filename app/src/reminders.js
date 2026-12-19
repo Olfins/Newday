@@ -79,7 +79,7 @@ export function plan(S, cfg, now = Date.now()) {
           id: 'x-' + xi + '-' + d + '-' + x.d,
           at: when,
           title: d === 0 ? t('Examen aujourd’hui') : d === 1 ? t('Examen demain') : tn(d, 'Examen dans {n} jour', 'Examen dans {n} jours'),
-          body: d === 0 ? t('{n} · bonne chance !', { n: x.n }) : x.n,
+          body: d === 0 ? t('{n} · bonne chance', { n: x.n }) : x.n,
         });
       });
     });

@@ -52,7 +52,7 @@ export default function Week(p) {
         <Row style={{ justifyContent: 'space-between' }}>
           <Icon label="‹" onPress={() => go(-1)} a11y={t('Semaine précédente')} />
           <View style={{ alignItems: 'center' }}>
-            <Text style={{ color: C.tx, fontSize: 18, fontWeight: '700' }}>{title}</Text>
+            <Text style={{ color: C.tx, fontSize: 18, fontWeight: '600' }}>{title}</Text>
             <Mu>{t('Semaine {n}', { n: weekNumber(days[0]) })}{off === 0 ? ' · ' + t('en cours') : ''}</Mu>
           </View>
           <Icon label="›" onPress={() => go(1)} a11y={t('Semaine suivante')} />
@@ -135,7 +135,7 @@ export default function Week(p) {
                 opacity: k > T ? 0.45 : 1,
               }}>
               <View style={{ width: 70 }}>
-                <Text style={{ color: k === T ? C.pri : C.tx, fontWeight: '700' }}>{cap(fmt(k, { weekday: 'short' }))} {toDate(k).getDate()}</Text>
+                <Text style={{ color: k === T ? C.pri : C.tx, fontWeight: '600' }}>{cap(fmt(k, { weekday: 'short' }))} {toDate(k).getDate()}</Text>
                 {S.off[k] ? <Text style={{ color: C.mu, fontSize: 11 }}>{t('jour off')}</Text> : null}
               </View>
               <View style={{ flex: 1 }}>
@@ -174,7 +174,7 @@ export default function Week(p) {
 
 const Kpi = ({ n, l }) => (
   <View style={{ flex: 1, alignItems: 'center' }}>
-    <Text style={{ color: C.pri, fontSize: 22, fontWeight: '700' }}>{n}</Text>
+    <Text style={{ color: C.pri, fontSize: 22, fontWeight: '600' }}>{n}</Text>
     <Text style={{ color: C.mu, fontSize: 11, textAlign: 'center' }}>{l}</Text>
   </View>
 );

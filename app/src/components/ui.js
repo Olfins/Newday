@@ -169,7 +169,7 @@ export function DeleteBtn({ title, onDelete, style }) {
   return (
     <Pressable onPress={onDelete} accessibilityRole="button" accessibilityLabel={a11y} hitSlop={8}
       style={({ pressed }) => ({ minHeight: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: 'center', backgroundColor: C.red, opacity: pressed ? 0.7 : 1 })}>
-      <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>{t('Supprimer')}</Text>
+      <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600' }}>{t('Supprimer')}</Text>
     </Pressable>
   );
 }
@@ -246,7 +246,7 @@ const makeStyles = () => ({
     justifyContent: 'center',
   },
   dotOn: { backgroundColor: C.pri, borderColor: C.pri },
-  dotTx: { color: C.onPri, fontWeight: '800' },
+  dotTx: { color: C.onPri, fontWeight: '600' },
   bar: { height: 8, borderRadius: 4, backgroundColor: C.track, overflow: 'hidden', marginTop: 10 },
   barIn: { height: '100%', borderRadius: 4, backgroundColor: C.pri },
   field: {

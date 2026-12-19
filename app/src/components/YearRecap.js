@@ -42,14 +42,14 @@ const monthLetter = (y, i) => monthName(y, i).slice(0, 1).toUpperCase();
 const nb = (n) => Math.round(n).toLocaleString(undefined).replace(/,/g, ' ');
 
 const Caps = ({ children, style }) => (
-  <Text accessibilityRole="header" style={[{ color: C.acc, fontSize: 12, fontWeight: '700', letterSpacing: 2, textAlign: 'center' }, style]}>{children}</Text>
+  <Text accessibilityRole="header" style={[{ color: C.acc, fontSize: 12, fontWeight: '600', textAlign: 'center' }, style]}>{children}</Text>
 );
 const Legend = ({ children, style }) => (
-  <Text style={[{ fontFamily: C.serif, fontStyle: 'italic', color: C.tx, fontSize: 18, lineHeight: 26, opacity: 0.92, textAlign: 'center' }, style]}>{children}</Text>
+  <Text style={[{ fontFamily: C.serif, color: C.tx, fontSize: 18, lineHeight: 26, opacity: 0.92, textAlign: 'center' }, style]}>{children}</Text>
 );
 // Le très gros chiffre de chaque page.
 const Big = ({ children, size = 84, style }) => (
-  <Text adjustsFontSizeToFit numberOfLines={1} style={[{ fontFamily: C.serif, color: C.tx, fontSize: size, fontWeight: '700', textAlign: 'center', fontVariant: ['tabular-nums'] }, style]}>{children}</Text>
+  <Text adjustsFontSizeToFit numberOfLines={1} style={[{ fontFamily: C.serif, color: C.tx, fontSize: size, fontWeight: '500', textAlign: 'center', fontVariant: ['tabular-nums'] }, style]}>{children}</Text>
 );
 
 const PROFILES = {
@@ -105,7 +105,7 @@ function BookRow({ h, max, i, pal }) {
     <View style={{ marginTop: 14, width: '100%' }} accessible accessibilityLabel={tn(h.count, '{x} : {n} fois', '{x} : {n} fois', { x: h.n })}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Text style={{ color: C.tx, fontSize: 15, fontWeight: '600', flexShrink: 1 }} numberOfLines={1}>{h.n}</Text>
-        <Text style={{ color: C.mu, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{h.count}</Text>
+        <Text style={{ color: C.mu, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{h.count}</Text>
       </Row>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 32, marginTop: 4, paddingHorizontal: 6, backgroundColor: pal.back, borderTopLeftRadius: 4, borderTopRightRadius: 4 }}>
         {Array.from({ length: books }, (_, j) => (
@@ -119,10 +119,10 @@ function BookRow({ h, max, i, pal }) {
 
 const Tile = ({ label, value, sub, icon }) => (
   <View style={{ flex: 1, minWidth: 130, padding: 16, borderRadius: 18, backgroundColor: tint(C.dark ? '#FFFFFF' : '#000000', 0.06), borderWidth: 1, borderColor: tint(C.dark ? '#FFFFFF' : '#000000', 0.1) }}>
-    <Text style={{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1.4 }}>{label}</Text>
+    <Text style={{ color: C.acc, fontSize: 11, fontWeight: '600' }}>{label}</Text>
     <Row style={{ gap: 8, marginTop: 6 }}>
       {icon}
-      <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 34, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{value}</Text>
+      <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 34, fontWeight: '500', fontVariant: ['tabular-nums'] }}>{value}</Text>
     </Row>
     <Mu style={{ fontSize: 13 }}>{sub}</Mu>
   </View>
@@ -140,7 +140,7 @@ function pagesOf(r, S, setup, still, onClose, tree) {
     id: 'intro', color: lc.main,
     body: (
       <>
-        <Caps>{t('TON ANNÉE')}</Caps>
+        <Caps>{t('Ton année')}</Caps>
         <Big size={120} style={{ marginTop: 8 }}>{String(y)}</Big>
         <View style={{ marginVertical: 18 }}>
           <Art g={gOf(r.before)} health={0.85} setup={setup} size={tree * 0.85} />
@@ -155,8 +155,8 @@ function pagesOf(r, S, setup, still, onClose, tree) {
     id: 'growth', color: lc.main,
     body: (
       <>
-        <Caps>{t('CROISSANCE')}</Caps>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 32, fontWeight: '700', textAlign: 'center', marginTop: 10 }}>
+        <Caps>{t('Croissance')}</Caps>
+        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 32, fontWeight: '500', textAlign: 'center', marginTop: 10 }}>
           {r.to > r.from ? t('Ton bonsaï a grandi.') : t('Ton bonsaï s’est fortifié.')}
         </Text>
         <View style={{ marginVertical: 10 }}>
@@ -185,9 +185,9 @@ function pagesOf(r, S, setup, still, onClose, tree) {
     id: 'bricks', color: C.acc,
     body: (
       <>
-        <Caps>{t('CETTE ANNÉE, TU AS COCHÉ')}</Caps>
+        <Caps>{t('Cette année, tu as coché')}</Caps>
         <Big size={110} style={{ marginTop: 14 }}>{nb(r.bricks)}</Big>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '600', textAlign: 'center' }}>{tn(r.bricks, 'habitude', 'habitudes')}</Text>
+        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '500', textAlign: 'center' }}>{tn(r.bricks, 'habitude', 'habitudes')}</Text>
         <Legend style={{ marginTop: 20 }}>{t('Chacune est une brique de ton bonsaï.')}</Legend>
         <Mu style={{ marginTop: 14, fontSize: 14, textAlign: 'center' }}>
           {tn(r.days, 'Sur {n} jour suivi', 'Sur {n} jours suivis') + ' · ' + t('{x} par jour en moyenne', { x: dec(r.bricks / Math.max(1, r.days)) })}
@@ -200,7 +200,7 @@ function pagesOf(r, S, setup, still, onClose, tree) {
     id: 'top', color: pal.books[0],
     body: (
       <>
-        <Caps>{t('TON CLASSIQUE DE L’ANNÉE')}</Caps>
+        <Caps>{t('Ton classique de l’année')}</Caps>
         <Big size={56} style={{ marginTop: 14 }}>{r.top[0].n}</Big>
         <Legend>{tn(r.top[0].count, 'Une fois. Un début.', '{n} fois. Un vrai rituel.')}</Legend>
         <View style={{ alignSelf: 'stretch', marginTop: 18 }}>
@@ -214,14 +214,14 @@ function pagesOf(r, S, setup, still, onClose, tree) {
     id: 'streak', color: C.hi,
     body: (
       <>
-        <Caps>{t('TA PLUS LONGUE SÉRIE')}</Caps>
+        <Caps>{t('Ta plus longue série')}</Caps>
         <Big size={120} style={{ marginTop: 14 }}>{String(r.streak.len)}</Big>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '600', textAlign: 'center' }}>{t('jours d’affilée')}</Text>
+        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '500', textAlign: 'center' }}>{t('jours d’affilée')}</Text>
         <Legend style={{ marginTop: 14 }}>{t('« {x} », sans lâcher.', { x: r.streak.n })}</Legend>
         {r.bestMonth ? (
           <View style={{ marginTop: 34, alignItems: 'center' }}>
-            <Caps style={{ fontSize: 11 }}>{t('TON PLUS BEAU MOIS')}</Caps>
-            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 34, fontWeight: '700', marginTop: 6 }}>{monthName(y, r.bestMonth.m)}</Text>
+            <Caps style={{ fontSize: 11 }}>{t('Ton plus beau mois')}</Caps>
+            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 34, fontWeight: '500', marginTop: 6 }}>{monthName(y, r.bestMonth.m)}</Text>
             <Mu style={{ fontSize: 14 }}>{t('{x} % de tes habitudes faites', { x: Math.round(r.bestMonth.pct * 100) })}</Mu>
           </View>
         ) : null}
@@ -233,7 +233,7 @@ function pagesOf(r, S, setup, still, onClose, tree) {
     id: 'mood', color: C.c3 || C.acc,
     body: (
       <>
-        <Caps>{t('TON HUMEUR, MOIS PAR MOIS')}</Caps>
+        <Caps>{t('Ton humeur, mois par mois')}</Caps>
         <Legend style={{ marginTop: 10 }}>{t('Chaque feuille est un mois. Plus elle est verte, plus le mois était lumineux.')}</Legend>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 22, maxWidth: 360 }}>
           {r.moods.map((v, i) => {
@@ -249,8 +249,8 @@ function pagesOf(r, S, setup, still, onClose, tree) {
         </View>
         {r.brightMonth != null ? (
           <View style={{ marginTop: 26, alignItems: 'center' }}>
-            <Caps style={{ fontSize: 11 }}>{t('TON MOIS LE PLUS LUMINEUX')}</Caps>
-            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 34, fontWeight: '700', marginTop: 6 }}>{monthName(y, r.brightMonth)}</Text>
+            <Caps style={{ fontSize: 11 }}>{t('Ton mois le plus lumineux')}</Caps>
+            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 34, fontWeight: '500', marginTop: 6 }}>{monthName(y, r.brightMonth)}</Text>
             <Mu style={{ fontSize: 14 }}>{t('Humeur moyenne de l’année : {x} / 5', { x: dec(r.moodAvg) })}</Mu>
           </View>
         ) : null}
@@ -262,13 +262,13 @@ function pagesOf(r, S, setup, still, onClose, tree) {
     id: 'body', color: C.pri,
     body: (
       <>
-        <Caps>{t('LE CORPS ET L’ESPRIT')}</Caps>
+        <Caps>{t('Le corps et l’esprit')}</Caps>
         <Legend style={{ marginTop: 10, marginBottom: 20 }}>{t('Ce qui a nourri ton bonsaï cette année.')}</Legend>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignSelf: 'stretch' }}>
-          {r.gym ? <Tile label={t('SALLE')} value={String(r.gym)} sub={tn(r.gym, 'séance', 'séances')} icon={<DumbbellIcon size={24} />} /> : null}
-          {r.nights ? <Tile label={t('SOMMEIL')} value={dec(r.sleepAvg) + ' h'} sub={tn(r.nights, 'par nuit, sur {n} nuit notée', 'par nuit, sur {n} nuits notées')} /> : null}
-          {r.pomos ? <Tile label={t('POMODOROS')} value={String(r.pomos)} sub={t('soit {x} h de concentration', { x: dec((r.pomos * 25) / 60) })} /> : null}
-          {r.wins ? <Tile label={t('DÉFIS')} value={String(r.wins)} sub={tn(r.wins, 'défi réussi', 'défis réussis')} /> : null}
+          {r.gym ? <Tile label={t('Salle')} value={String(r.gym)} sub={tn(r.gym, 'séance', 'séances')} icon={<DumbbellIcon size={24} />} /> : null}
+          {r.nights ? <Tile label={t('Sommeil')} value={dec(r.sleepAvg) + ' h'} sub={tn(r.nights, 'par nuit, sur {n} nuit notée', 'par nuit, sur {n} nuits notées')} /> : null}
+          {r.pomos ? <Tile label={t('Pomodoros')} value={String(r.pomos)} sub={t('soit {x} h de concentration', { x: dec((r.pomos * 25) / 60) })} /> : null}
+          {r.wins ? <Tile label={t('Défis')} value={String(r.wins)} sub={tn(r.wins, 'défi réussi', 'défis réussis')} /> : null}
         </View>
       </>
     ),
@@ -279,7 +279,7 @@ function pagesOf(r, S, setup, still, onClose, tree) {
     id: 'links', color: lc.main,
     body: (
       <>
-        <Caps>{t('CE QUE TON BONSAÏ A REMARQUÉ')}</Caps>
+        <Caps>{t('Ce que ton bonsaï a remarqué')}</Caps>
         <View style={{ gap: 18, marginTop: 24, alignSelf: 'stretch' }}>
           {links.map((o) => (
             <Row key={o.id} style={{ gap: 12, alignItems: 'flex-start' }}>
@@ -298,11 +298,11 @@ function pagesOf(r, S, setup, still, onClose, tree) {
     id: 'profile', color: C.acc,
     body: (
       <>
-        <Caps>{t('TON PROFIL DE JARDINIER')}</Caps>
+        <Caps>{t('Ton profil de jardinier')}</Caps>
         <View style={{ marginVertical: 16 }}>
           <Art g={gOf(r.total)} health={0.95} setup={setup} size={tree * 0.85} />
         </View>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 36, fontWeight: '700', textAlign: 'center' }}>{t(name)}</Text>
+        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 36, fontWeight: '500', textAlign: 'center' }}>{t(name)}</Text>
         <Legend style={{ marginTop: 12 }}>{t(line)}</Legend>
         <Mu style={{ marginTop: 26, fontSize: 14, textAlign: 'center' }}>{t('Ton bonsaï t’attend en {y}.', { y: y + 1 })}</Mu>
         <Btn label={t('Fermer')} active onPress={onClose} style={{ marginTop: 18, minWidth: 160 }} />
@@ -360,7 +360,7 @@ export default function YearRecap({ visible, onClose, S, T, year }) {
             ))}
           </Row>
           <Row style={{ justifyContent: 'space-between', paddingHorizontal: 14, marginTop: 10 }}>
-            <Text style={{ color: C.mu, fontSize: 13, fontWeight: '600', letterSpacing: 1 }}>{t('NEWDAY · {y}', { y: r.year })}</Text>
+            <Text style={{ color: C.mu, fontSize: 13, fontWeight: '600' }}>{t('Newday · {y}', { y: r.year })}</Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer')} hitSlop={10}
               style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: tint(C.dark ? '#FFFFFF' : '#000000', 0.12), opacity: pressed ? 0.7 : 1 })}>
               <Text style={{ color: C.tx, fontSize: 18, lineHeight: 20 }}>✕</Text>
@@ -394,8 +394,8 @@ export function YearInvite({ S, update, T, year, onOpen }) {
       <Row style={{ gap: 14 }}>
         <Art g={gOf(r.total)} setup={setup} size={92} />
         <View style={{ flex: 1 }}>
-          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '700', letterSpacing: 1.4 }}>{t('TON ANNÉE {y}', { y: year })}</Text>
-          <Text style={{ fontFamily: C.serif, fontStyle: 'italic', color: C.tx, fontSize: 16, lineHeight: 22, marginTop: 4 }}>{t('Ton année avec ton bonsaï est prête.')}</Text>
+          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '600' }}>{t('Ton année {y}', { y: year })}</Text>
+          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 16, lineHeight: 22, marginTop: 4 }}>{t('Ton année avec ton bonsaï est prête.')}</Text>
           <Mu style={{ marginTop: 2 }}>{tn(r.bricks, '{n} habitude cochée', '{n} habitudes cochées')}</Mu>
         </View>
       </Row>
