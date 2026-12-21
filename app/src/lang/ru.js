@@ -1529,4 +1529,10 @@ export default {
   'Combinaison d’astronaute': 'Скафандр',
   'Rare : le casque, le sac et tout le reste.': 'Редкость: шлем, ранец и всё остальное.',
   'Rare': 'Редкость',
+  'Il écrit dans son carnet.': 'Он пишет в блокноте.',
+  'Il tape à l’ordinateur.': 'Он печатает на компьютере.',
+  'Il lit un gros livre.': 'Он читает толстую книгу.',
+  'Il peint une toile.': 'Он рисует картину.',
+  'Il arrose sa plante.': 'Он поливает своё растение.',
+  'Il coud un petit cœur.': 'Он вышивает маленькое сердечко.',
 };

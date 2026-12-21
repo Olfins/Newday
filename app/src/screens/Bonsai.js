@@ -11,6 +11,8 @@ import HomeCard from '../cat/HomeCard';
 import Shop from '../cat/Shop';
 import { STAGES } from '../cat/stages';
 import { t } from '../i18n';
+import WorkCat from '../cat/WorkCat';
+import { WORKS, workOf } from '../cat/work';
 
 export default function Bonsai({ S, update, T, wide, openCreator, openGuide }) {
   const timer = usePomodoro(S, update, T), pp = timer.p;
@@ -36,7 +38,11 @@ export default function Bonsai({ S, update, T, wide, openCreator, openGuide }) {
       <HomeCard S={S} update={update} T={T} coins={wallet(S, T)} openCreator={openCreator} />
       <Shop S={S} update={update} T={T} />
       <PomodoroCard S={S} update={update} T={T} timer={timer}
-        art={<View style={{ alignItems: 'center' }}><CatArt S={S} T={T} size={150} pose={pomo === 'break' ? 'sleep' : 'front'} cup={pomo === 'work'} mood={pomo === 'work' ? 'calm' : undefined} /></View>} />
+        art={<View style={{ alignItems: 'center' }}>
+          {pomo === 'work'
+            ? <><WorkCat S={S} T={T} task={pp.task} size={160} label={t(WORKS[workOf(pp.task)].label)} /><Mu style={{ marginTop: 4 }}>{t(WORKS[workOf(pp.task)].label)}</Mu></>
+            : <CatArt S={S} T={T} size={150} pose={pomo === 'break' ? 'sleep' : 'front'} />}
+        </View>} />
       <Card>
         <H>{t('Comment ça marche')}</H>
         <Mu style={{ lineHeight: 20 }}>

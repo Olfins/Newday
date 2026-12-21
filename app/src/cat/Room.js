@@ -10,7 +10,9 @@ import { useReduceMotion } from '../motion';
 import { t } from '../i18n';
 import Life from './Life';
 import { routineAt, stillAt } from './routine';
-import { ambient, catScale, glassBox, H, inFront, pieceSvg, pr, roomSvg, spotPt, W } from './roomArt';
+import { ambient, anchors, catScale, glassBox, H, inFront, pieceSvg, pr, roomSvg, spotPt, W } from './roomArt';
+import { colorsOf } from './catalog';
+import { FRAMES, workSvg } from './work';
 
 const Drawing = React.memo(SvgXml); // la pièce n'est relue que si son dessin change
 const hourNow = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
@@ -34,6 +36,11 @@ export default function Room({ home, phase, cat, say, petLabel, onPet, spots, st
   const glass = { position: 'absolute', left: GLASS_BOX.x * k, top: GLASS_BOX.y * k, width: GLASS_BOX.w * k, height: GLASS_BOX.h * k };
   const g = Math.max(GLASS_BOX.h / VH, GLASS_BOX.w / VW) * k; // une unité du paysage (86 × 133), qui remplit la vitre
   const view = useMemo(() => viewSvg(land, phase), [land, phase]);
+  // À sa table, il travaille : la feuille posée sur la table, ses pattes et son stylo par-dessus (voir work.js).
+  const [wf, setWf] = useState(0), working = !!(cat && act.work && act.behind && !spots);
+  useEffect(() => { if (!working || still || calm) return undefined; const id = setInterval(() => setWf((x) => (x + 1) % FRAMES), 450); return () => clearInterval(id); }, [working, still, calm]);
+  const desk = working ? anchors(home)[act.behind] : null, deskY = desk ? (pr(act.x, desk.top[1], desk.top[2])[1] - cy) / s + 36 : 0;
+  const workXml = useMemo(() => (working && desk ? workSvg(act.work, still || calm ? 1 : wf, colorsOf(cat.look).base, { desk: false, dy: deskY }) : null), [working, act.work, wf, deskY, cat && JSON.stringify(cat.look)]);
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ width: '100%', aspectRatio: W / H, borderRadius: 16, overflow: 'hidden', backgroundColor: '#2B4438' }, style]}>
       {w ? <>
@@ -56,6 +63,7 @@ export default function Room({ home, phase, cat, say, petLabel, onPet, spots, st
           </View>
         ) : null}
         {front && cat && !spots ? <View style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none"><Drawing xml={front} width={w} height={(w * H) / W} /></View> : null}
+        {workXml ? <View style={{ position: 'absolute', left: (cx - 76 * s) * k, top: (cy - 186 * s) * k }} pointerEvents="none"><Drawing xml={workXml} width={152 * s * k} height={196 * s * k} /></View> : null}
         {(spots || []).map((p) => {
           const [x, y] = pr(...spotPt(home, p.kind || 'zone', p.id)), up = p.kind === 'zone' || !p.kind ? 26 : 18; // au pied du meuble, sans le cacher
           return (

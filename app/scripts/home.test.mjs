@@ -7,6 +7,7 @@ import { fits, footprint, PLACES, ZONES } from '../src/cat/places.js';
 import { saveCat } from '../src/cat/catalog.js';
 import { CATS } from '../src/bonsai/items.js';
 import { STAGES } from '../src/cat/stages.js';
+import { WORKS } from '../src/cat/work.js';
 import { readFileSync } from 'node:fs';
 
 const old = () => ({ coins: { past: 2000, spent: 1070, thru: '2026-12-20' }, lib: { own: { 'pot:celadon': 'a', 'stand:marbre': 'b', 'wall:raye': 'c', 'obj:globe': 'd', 'land:mer': 'e', 'leaf:or': 'f' }, set: { pot: 'celadon', stand: 'marbre', wall: 'raye', obj: 'globe', land: 'mer', leaf: 'or' } } });
@@ -106,6 +107,7 @@ test('la pièce et chaque article se dessinent, dans tous les aménagements', ()
 
 test('tout est traduit en russe et en anglais', async () => {
   const keys = new Set([...STAGES, ...Object.values(ZONES).map((p) => p.label), ...Object.values(PLACES.appart.bays).map((p) => p.label), ...Object.values(TINTS).flatMap((x) => Object.values(x).map((p) => p.label))]);
+  for (const w of Object.values(WORKS)) keys.add(w.label);
   for (const a of AISLES) { keys.add(a.label); for (const c of a.cats) { keys.add(c.label); for (const it of Object.values(c.items)) { keys.add(it.label); if (it.desc) keys.add(it.desc); } } }
   for (const f of ['cat/Room', 'cat/HomeCard', 'cat/Shop', 'cat/Guide', 'cat/Life', 'screens/Bonsai', 'screens/Today', 'components/discipline', 'components/WeekRecap', 'components/YearRecap', 'components/Intro']) {
     const src = readFileSync(new URL('../src/' + f + '.js', import.meta.url), 'utf8');

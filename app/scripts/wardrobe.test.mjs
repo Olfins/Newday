@@ -50,3 +50,19 @@ test('chaque paysage se dessine, de jour, au crépuscule et de nuit', () => {
   assert.ok(lands.length >= 10);
   for (const id of lands) for (const ph of ['day', 'dusk', 'night']) { const s = viewSvg(id, ph); assert.ok(!/NaN|undefined/.test(s), id + ph); assert.ok(s.length > 1500, id + ph); }
 });
+
+test('au travail : une activité nouvelle à chaque séance, et chacune se dessine', async () => {
+  const { WORK_IDS, nextWork, workSvg, workOf, FRAMES } = await import('../src/cat/work.js');
+  assert.ok(WORK_IDS.length >= 6);
+  let prev = null;
+  for (let i = 0; i < 60; i++) { const w = nextWork(prev); assert.ok(WORK_IDS.includes(w)); assert.notEqual(w, prev); prev = w; }
+  assert.equal(workOf('inconnu'), 'ecrire');
+  for (const id of WORK_IDS) {
+    const all = [];
+    for (let f = 0; f < FRAMES; f++) { const s = workSvg(id, f, '#D9874A'); assert.ok(!/NaN|undefined/.test(s), id + f); all.push(s); }
+    assert.ok(new Set(all).size >= 2, id + ' : l’activité doit bouger');
+    assert.ok(!/NaN/.test(workSvg(id, 0, '#1E1A18', { desk: false, dy: 12.5 })));
+  }
+  const { startWork } = await import('../src/bonsai/Pomodoro.js').catch(() => ({}));
+  if (startWork) { const s = {}; startWork(s, 0); const a = s.pomo.task; startWork(s, 0); assert.notEqual(s.pomo.task, a); }
+});

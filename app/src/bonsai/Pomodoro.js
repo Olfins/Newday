@@ -7,6 +7,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { C } from '../theme';
 import { Btn, Card, H, Mu, Row } from '../components/ui';
 import { t, tn } from '../i18n';
+import { nextWork } from '../cat/work';
 
 export const PRESETS = [
   { w: 25, b: 5, label: '25 / 5' },
@@ -21,7 +22,7 @@ export const BREAK_TEXT = {
   water: 'Pause : bois un verre d’eau.',
 };
 
-const blank = () => ({ ph: 'idle', end: 0, left: 0, paused: false, w: 25, b: 5, scene: null, days: {} });
+const blank = () => ({ ph: 'idle', end: 0, left: 0, paused: false, w: 25, b: 5, scene: null, task: null, days: {} });
 export const pomoOf = (S) => ({ ...blank(), ...(S.pomo || {}) });
 
 const randomBreak = (prev) => {
@@ -33,7 +34,7 @@ const randomBreak = (prev) => {
 const ensure = (s) => { s.pomo = { ...blank(), ...(s.pomo || {}) }; return s.pomo; };
 export function startWork(s, now) {
   const p = ensure(s);
-  Object.assign(p, { ph: 'work', end: now + p.w * 60000, left: 0, paused: false });
+  Object.assign(p, { ph: 'work', end: now + p.w * 60000, left: 0, paused: false, task: nextWork(p.task) }); // le chat change d'activité à chaque séance
 }
 export function startBreak(s, now) {
   const p = ensure(s);

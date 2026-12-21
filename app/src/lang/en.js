@@ -1529,4 +1529,10 @@ export default {
   'Combinaison d’astronaute': 'Astronaut suit',
   'Rare : le casque, le sac et tout le reste.': 'Rare: the helmet, the pack and all the rest.',
   'Rare': 'Rare',
+  'Il écrit dans son carnet.': 'Writing in a notebook.',
+  'Il tape à l’ordinateur.': 'Typing on the computer.',
+  'Il lit un gros livre.': 'Reading a big book.',
+  'Il peint une toile.': 'Painting a canvas.',
+  'Il arrose sa plante.': 'Watering a plant.',
+  'Il coud un petit cœur.': 'Sewing a little heart.',
 };
