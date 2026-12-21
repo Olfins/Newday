@@ -5,28 +5,28 @@
 //   et il faut atteindre le nombre voulu avant la fin de chaque semaine (comptée à partir du début du défi).
 // On peut cocher aujourd'hui, ou hier si on a oublié. Un jour (ou une semaine) raté plus ancien que la veille
 // interrompt le défi : il faut recommencer.
-// Réussi jusqu'au bout, il débloque un objet spécial pour le bonsaï et des pièces bonus.
+// Réussi jusqu'au bout, il débloque un vêtement spécial pour le chat (voir cat/home.js) et des pièces bonus.
 // s.ch = { on: [{ id, start, days: { 'AAAA-MM-JJ': 1 } }], won: { id: ['AAAA-MM-JJ', ...] } }
 import { addDays, daysBetween } from './dates';
 import { setPastWhy } from './bonsai/coins';
 
 export const CHALLENGES = [
-  { id: 'nophone', len: 30, name: 'Matin sans téléphone', rule: 'Pas de téléphone pendant la première heure après le réveil, week-end compris : tu gardes ton esprit pour toi.', reward: 'pot:aube', bonus: 300 },
-  { id: 'read', len: 30, name: '20 pages par jour', rule: 'Lire au moins 20 pages d’un livre, chaque jour.', reward: 'pot:encre', bonus: 350 },
-  { id: 'sport', len: 10, name: 'Sport tous les jours', rule: 'Bouger au moins 30 minutes chaque jour, sans exception : séance, course, marche rapide ou repos actif (étirements, mobilité).', reward: 'pot:cuivre', bonus: 200 },
-  { id: 'fear', len: 14, name: 'Sortir de sa zone de confort', rule: 'Chaque jour, une action qui te met mal à l’aise : parler à un inconnu, prendre la parole, appeler au lieu d’écrire, demander de l’aide, dire non…', reward: 'leaf:braise', bonus: 300 },
-  { id: 'docu', per: 3, weeks: 6, name: 'Documentaire attentif', rule: 'Un documentaire en entier, téléphone dans une autre pièce, sans rien faire d’autre. Puis écrire en cinq lignes ce que tu en retiens.', reward: 'leaf:glacier', bonus: 350 },
-  { id: 'write', len: 45, name: 'Journal du soir', rule: 'Une page chaque soir : ce que j’ai appris, ce que j’ai ressenti, ce que je ferai mieux demain.', reward: 'leaf:aurore', bonus: 450 },
-  { id: 'medit', len: 30, name: 'Vingt minutes de silence', rule: 'Vingt minutes assis, sans écran ni musique : méditer, prier ou simplement respirer.', reward: 'pot:zen', bonus: 300 },
-  { id: 'learn', per: 5, weeks: 6, name: 'Apprendre une compétence', rule: 'Une heure à apprendre quelque chose de nouveau et difficile : une langue, le code, un instrument, le dessin…', reward: 'pot:obsidienne', bonus: 400 },
-  { id: 'create', per: 4, weeks: 6, name: 'Créer et montrer', rule: 'Une vraie session de création : écrire, dessiner, filmer, monter, composer. Et chaque semaine, montrer ce que tu as fait à quelqu’un.', reward: 'leaf:lune', bonus: 400 },
-  { id: 'thanks', len: 30, name: 'Gratitude', rule: 'Chaque soir, écrire trois choses précises pour lesquelles tu es reconnaissant, et pourquoi.', reward: 'pot:lin', bonus: 300 },
-  { id: 'kind', len: 30, name: 'Une bonne action par jour', rule: 'Aider, rendre service ou faire plaisir à quelqu’un sans rien attendre en retour, et sans t’en vanter.', reward: 'leaf:olivier', bonus: 350 },
-  { id: 'nocomplain', len: 21, name: 'Zéro plainte', rule: 'Pas de plainte, de critique ni de médisance de la journée. Si ça t’échappe, transforme-la en solution.', reward: 'pot:jade', bonus: 300 },
-  { id: 'virtue', per: 5, weeks: 6, name: 'Une vertu par semaine', rule: 'Chaque semaine une vertu (patience, honnêteté, courage, humilité, tempérance…). Le soir, note comment tu l’as pratiquée ou ratée.', reward: 'leaf:pourpre', bonus: 400 },
-  { id: 'people', per: 2, weeks: 6, name: 'Les gens qui comptent', rule: 'Appeler ou voir un proche pour une vraie conversation : écouter vraiment, téléphone loin de la table.', reward: 'pot:nuit', bonus: 250 },
-  { id: 'sabbath', per: 1, weeks: 6, name: 'Sabbat numérique', rule: 'Un jour entier par semaine sans réseaux ni écrans de loisir : lire, marcher, voir du monde, penser.', reward: 'leaf:saule', bonus: 250 },
-  { id: 'lock75', len: 75, name: '75 jours de discipline', rule: 'Toutes tes habitudes du jour et deux pomodoros, sans exception.', reward: 'leaf:or', bonus: 750 },
+  { id: 'nophone', len: 30, name: 'Matin sans téléphone', rule: 'Pas de téléphone pendant la première heure après le réveil, week-end compris : tu gardes ton esprit pour toi.', reward: 'glasses:aube', bonus: 300 },
+  { id: 'read', len: 30, name: '20 pages par jour', rule: 'Lire au moins 20 pages d’un livre, chaque jour.', reward: 'neck:encre', bonus: 350 },
+  { id: 'sport', len: 10, name: 'Sport tous les jours', rule: 'Bouger au moins 30 minutes chaque jour, sans exception : séance, course, marche rapide ou repos actif (étirements, mobilité).', reward: 'hat:bandeau', bonus: 200 },
+  { id: 'fear', len: 14, name: 'Sortir de sa zone de confort', rule: 'Chaque jour, une action qui te met mal à l’aise : parler à un inconnu, prendre la parole, appeler au lieu d’écrire, demander de l’aide, dire non…', reward: 'neck:braise', bonus: 300 },
+  { id: 'docu', per: 3, weeks: 6, name: 'Documentaire attentif', rule: 'Un documentaire en entier, téléphone dans une autre pièce, sans rien faire d’autre. Puis écrire en cinq lignes ce que tu en retiens.', reward: 'hat:explorateur', bonus: 350 },
+  { id: 'write', len: 45, name: 'Journal du soir', rule: 'Une page chaque soir : ce que j’ai appris, ce que j’ai ressenti, ce que je ferai mieux demain.', reward: 'neck:aurore', bonus: 450 },
+  { id: 'medit', len: 30, name: 'Vingt minutes de silence', rule: 'Vingt minutes assis, sans écran ni musique : méditer, prier ou simplement respirer.', reward: 'top:zen', bonus: 300 },
+  { id: 'learn', per: 5, weeks: 6, name: 'Apprendre une compétence', rule: 'Une heure à apprendre quelque chose de nouveau et difficile : une langue, le code, un instrument, le dessin…', reward: 'hat:diplome', bonus: 400 },
+  { id: 'create', per: 4, weeks: 6, name: 'Créer et montrer', rule: 'Une vraie session de création : écrire, dessiner, filmer, monter, composer. Et chaque semaine, montrer ce que tu as fait à quelqu’un.', reward: 'hat:artiste', bonus: 400 },
+  { id: 'thanks', len: 30, name: 'Gratitude', rule: 'Chaque soir, écrire trois choses précises pour lesquelles tu es reconnaissant, et pourquoi.', reward: 'neck:lin', bonus: 300 },
+  { id: 'kind', len: 30, name: 'Une bonne action par jour', rule: 'Aider, rendre service ou faire plaisir à quelqu’un sans rien attendre en retour, et sans t’en vanter.', reward: 'neck:olivier', bonus: 350 },
+  { id: 'nocomplain', len: 21, name: 'Zéro plainte', rule: 'Pas de plainte, de critique ni de médisance de la journée. Si ça t’échappe, transforme-la en solution.', reward: 'neck:jade', bonus: 300 },
+  { id: 'virtue', per: 5, weeks: 6, name: 'Une vertu par semaine', rule: 'Chaque semaine une vertu (patience, honnêteté, courage, humilité, tempérance…). Le soir, note comment tu l’as pratiquée ou ratée.', reward: 'top:pourpre', bonus: 400 },
+  { id: 'people', per: 2, weeks: 6, name: 'Les gens qui comptent', rule: 'Appeler ou voir un proche pour une vraie conversation : écouter vraiment, téléphone loin de la table.', reward: 'top:nuit', bonus: 250 },
+  { id: 'sabbath', per: 1, weeks: 6, name: 'Sabbat numérique', rule: 'Un jour entier par semaine sans réseaux ni écrans de loisir : lire, marcher, voir du monde, penser.', reward: 'hat:fleurs', bonus: 250 },
+  { id: 'lock75', len: 75, name: '75 jours de discipline', rule: 'Toutes tes habitudes du jour et deux pomodoros, sans exception.', reward: 'hat:couronne', bonus: 750 },
 ];
 export const MAX_ACTIVE = 3;
 export const challengeOf = (id) => CHALLENGES.find((c) => c.id === id);

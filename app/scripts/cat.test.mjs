@@ -78,3 +78,11 @@ test('tous les textes du catalogue existent en russe et en anglais', () => {
   const labels = GROUPS.flatMap((g) => [g.label, ...g.fields.flatMap((f) => [f.label, f.same, ...Object.values(f.items).map((x) => x.label)])]).filter(Boolean);
   for (const l of labels) { assert.ok(ru[l], 'ru : ' + l); assert.ok(en[l], 'en : ' + l); }
 });
+
+test('la marche : chaque instant du pas se dessine, change, et la boucle se referme', () => {
+  const at = (step, extra) => catSvg(BASE_LOOK, { pose: 'walk', step, ...extra }).replace(/nd\d+/g, 'id');
+  const all = Array.from({ length: 16 }, (_, i) => at(i / 16));
+  assert.equal(new Set(all).size, 16);
+  for (const s of [...all, at(0.3, { weight: 3, care: 0.1, wear: { pull: '#3F5F7E', scarf: '#A8433A', hat: 'bonnet' } })]) assert.ok(!/NaN|undefined|null|Infinity/.test(s));
+  assert.equal(at(1), at(0));
+});

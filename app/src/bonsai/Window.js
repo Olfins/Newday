@@ -414,6 +414,16 @@ export const LandscapeArt = React.memo(function LandscapeArt({ id, phase, width 
   );
 });
 
+// Le paysage nu, sans cadre ni barreaux : derrière la baie vitrée du chat (src/cat/Room.js).
+export const Landscape = React.memo(function Landscape({ id, phase, width, still }) {
+  return (
+    <Svg width={width} height={(width * 165) / 86} viewBox="0 0 86 165">
+      <Sky phase={phase} />
+      <Scene id={id} phase={phase} still={still} />
+    </Svg>
+  );
+});
+
 // ——— La vie du paysage (couche animée, coordonnées locales × s) ———
 // Tout y va lentement (durées ×1,5 par rapport à la première version) et rien ne pulse.
 

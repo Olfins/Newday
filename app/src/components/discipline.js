@@ -8,7 +8,7 @@ import { t, tn, dec } from '../i18n';
 import { quoteOf } from '../quotes';
 import { gradeOf, scoreHistory, setSleep, SLEEP_OPTIONS, weekScore } from '../score';
 import { activeOf, CHALLENGES, challengeOf, isWeekly, MAX_ACTIVE, quitChallenge, startChallenge, statusOf, toggleChallenge, wins } from '../challenges';
-import { LEAVES, POTS } from '../bonsai/items';
+import { itemOf } from '../cat/home';
 import { Ring } from './Rings';
 import { Btn, Card, H, Mu, Row } from './ui';
 import { CheckIcon } from './icons';
@@ -142,11 +142,7 @@ export function WeekScoreCard({ S, T, mon }) {
 }
 
 // ---------- Défis de discipline ----------
-const rewardOf = (c) => {
-  const [cat, key] = c.reward.split(':');
-  const it = (cat === 'pot' ? POTS : LEAVES)[key];
-  return { label: it ? it.label : key, kind: cat === 'pot' ? 'Pot' : 'Feuillage' };
-};
+const rewardOf = (c) => itemOf(c.reward).label;
 
 export function ChallengesCard({ S, update, T }) {
   const [open, setOpen] = useState(false);
@@ -175,7 +171,7 @@ export function ChallengesCard({ S, update, T }) {
         <View style={{ marginTop: 12, padding: 12, borderRadius: 16, backgroundColor: C.accSoft, borderWidth: 1, borderColor: C.accLine }}>
           <Text style={{ color: C.tx, fontWeight: '600', fontSize: 15 }}>{t('Défi réussi :')} {t(challengeOf(won).name)}</Text>
           <Mu style={{ marginTop: 4, lineHeight: 18 }}>
-            {t('« {x} » est débloqué dans la boutique du bonsaï, et {n} pièces bonus t’attendent.', { x: t(rewardOf(challengeOf(won)).label), n: challengeOf(won).bonus })}
+            {t('« {x} » t’attend dans la boutique, au rayon Chat, avec {n} pièces bonus.', { x: t(rewardOf(challengeOf(won))), n: challengeOf(won).bonus })}
           </Mu>
           <Pressable onPress={() => setWon(null)} accessibilityRole="button" style={{ marginTop: 8, alignSelf: 'flex-start' }} hitSlop={6}>
             <Text style={{ color: C.pri, fontWeight: '600' }}>{t('Super')}</Text>
@@ -184,7 +180,7 @@ export function ChallengesCard({ S, update, T }) {
       ) : null}
 
       {!active.length && !open && !won ? (
-        <Mu style={{ marginTop: 8, lineHeight: 18 }}>{t('Des défis pour grandir : lire, apprendre, créer, prendre soin de ton esprit et de ton corps. Tiens jusqu’au bout pour débloquer un pot ou un feuillage spécial pour ton bonsaï.')}</Mu>
+        <Mu style={{ marginTop: 8, lineHeight: 18 }}>{t('Des défis pour grandir : lire, apprendre, créer, prendre soin de ton esprit et de ton corps. Tiens jusqu’au bout pour débloquer un vêtement spécial pour ton chat.')}</Mu>
       ) : null}
 
       {active.map((a) => {
@@ -250,7 +246,7 @@ export function ChallengesCard({ S, update, T }) {
                 </Row>
                 <Mu style={{ marginTop: 4, lineHeight: 18 }}>{t(c.rule)}</Mu>
                 <Row style={{ marginTop: 8, gap: 6, flexWrap: 'wrap' }}>
-                  <Text style={{ color: C.tx, fontSize: 12 }}>{t('Récompense')} : {t(rw.kind)} « {t(rw.label)} » + {c.bonus}</Text>
+                  <Text style={{ color: C.tx, fontSize: 12 }}>{t('Récompense')} : « {t(rw)} » + {c.bonus}</Text>
                   <Coin size={13} />
                 </Row>
                 <Row style={{ marginTop: 10, justifyContent: 'space-between' }}>

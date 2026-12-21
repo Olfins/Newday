@@ -8,6 +8,7 @@ import { t } from './i18n';
 import { rebank } from './bonsai/coins';
 import { withIds } from './tasks';
 import { isCategory, migrateCategories } from './cat/categories';
+import { moveHome, needsMove } from './cat/home';
 
 export const KEY = 'lockin.v1';
 
@@ -51,6 +52,8 @@ export function normalize(o) {
     s.tree = { since: (s.pet && s.pet.since) || today() };
     if (s.pet && s.coins && s.coins.spent) { s.tree.refund = s.coins.spent; s.coins.spent = 0; }
   }
+  // Le chat remplace le bonsaï : achats remboursés ou échangés, une seule fois (voir cat/home.js).
+  moveHome(s);
   // Anciennes données : la salle validée coche aussi l'habitude Salle.
   const gid = gymHabitId(s);
   if (gid) Object.keys(s.gym).forEach((k) => { const a = s.d[k] || (s.d[k] = []); if (!a.includes(gid)) a.push(gid); });
@@ -77,6 +80,8 @@ export function useStore() {
       .then((v) => {
         let o = null;
         try { o = JSON.parse(v); } catch (e) {}
+        // Avant de reprendre les achats du bonsaï, une copie des données telles qu'elles étaient (la première est gardée).
+        if (needsMove(o)) AsyncStorage.getItem(KEY + '.avant').then((c) => c || AsyncStorage.setItem(KEY + '.avant', v)).catch(() => {});
         setS(normalize(o));
       })
       .catch(() => setS(normalize(null)));
