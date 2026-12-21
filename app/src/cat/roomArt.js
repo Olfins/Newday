@@ -1,43 +1,65 @@
 // La pièce du chat, en perspective : murs de côté, sol fuyant, meubles en volume. Module pur : du texte SVG.
 // x : gauche/droite (−6,6 à 6,6), y : hauteur, z : profondeur (0 devant, 8 au mur du fond).
-// Chaque objet a UN contour derrière toutes ses formes : aucune couture. Lumière commune, en haut à gauche.
-// La baie vitrée est un vrai trou : le paysage (src/bonsai/Window.js) est placé derrière par Room.js.
-// Le chat est posé par-dessus par Room.js, pour pouvoir bouger sans redessiner la pièce.
+// Chaque meuble est décrit en volumes dans son propre repère (voir places.js) puis posé contre son mur :
+// la perspective se calcule toute seule. Un seul contour derrière toutes les formes d'un meuble : aucune couture.
+// La fenêtre est un vrai trou : le paysage est placé derrière par Room.js ; le chat est posé par-dessus.
 import { blob } from '../bonsai/lofi.js';
 import { LINE, lin, mix, P, S, sm, soft } from './draw.js';
-import { BEDS, itemOf, SOFAS, SPOTS } from './home.js';
+import { DUVETS, itemOf, RUGS, specOf, tintOf, WALLS } from './home.js';
+import { BAYS, DRAW_ORDER, footprint, frame, WIN, ZONES } from './places.js';
 
 export const W = 560, H = 420;
 const EYE = 5.6, D = 8, F = 368, HY = 150, CX = 280, XW = 6.6, SH = '#120D0A';
 const k = (z) => F / (z + D);
 export const pr = (x, y, z) => [CX + x * k(z), HY + (EYE - y) * k(z)];
 const f1 = (n) => String(Math.round(n * 10) / 10);
+let box = null; // les limites du dessin, pour cadrer les vignettes
+const see = (p) => { if (box) { box[0] = Math.min(box[0], p[0]); box[1] = Math.min(box[1], p[1]); box[2] = Math.max(box[2], p[0]); box[3] = Math.max(box[3], p[1]); } return p; };
 const path = (ps) => 'M' + ps.map((p) => f1(p[0]) + ' ' + f1(p[1])).join(' L') + ' Z';
-const quad = (ps) => path(ps.map((p) => pr(...p)));
-const ln = (a, b) => { const [p, q] = [pr(...a), pr(...b)]; return `M${f1(p[0])} ${f1(p[1])} L${f1(q[0])} ${f1(q[1])}`; };
+const quad = (ps) => path(ps.map((p) => see(pr(...p))));
+const ln = (a, b) => { const [p, q] = [see(pr(...a)), see(pr(...b))]; return `M${f1(p[0])} ${f1(p[1])} L${f1(q[0])} ${f1(q[1])}`; };
 let n = 0;
 const nid = () => 'rm' + ++n;
 
-// La place au sol des meubles fixes : [x0, x1, z0, z1]. Un test refuse tout chevauchement avec SPOTS et le chat.
-export const FEET = { chevet: [-3.15, -2.5, 6.9, 7.8], lit: [-6.5, -3.35, 2.2, 7.8], canape: [2.4, 5.7, 6, 7.7], commode: [5.35, 6.55, 2.1, 4.7], table: [1.75, 3.7, 1.25, 2.7] };
+// La vitre de la fenêtre, à l'écran, selon sa travée.
+export function glassBox(win) {
+  const x = (BAYS[win] || BAYS.c).x, [a, b] = pr(x - WIN.w / 2, WIN.y1, 8), [c, d] = pr(x + WIN.w / 2, WIN.y0, 8);
+  return { x: a, y: b, w: c - a, h: d - b };
+}
 
-// La vitre, en unités du dessin.
-const WX0 = -1.95, WX1 = 1.6, WY = 7.9;
-const [gx, gy] = pr(WX0, WY, 8), [gx1, gy1] = pr(WX1, 0.15, 8);
-export const GLASS_BOX = { x: gx, y: gy, w: gx1 - gx, h: gy1 - gy };
-
-// La taille du chat à la profondeur z, et là où il se tient selon le moment.
+// La taille du chat à la profondeur z ; celle d'un meuble ou d'un objet posé.
 export const catScale = (z) => 0.0262 * k(z);
-export const CAT_AT = {
-  day: { x: -0.75, y: 0, z: 1.35, pose: 'front' },
-  dusk: { x: 3.45, y: 1.45, z: 6.4, pose: 'sit' },
-  night: { x: -4.75, y: 1.9, z: 4.1, pose: 'sleep' },
-};
+const floorScale = (z) => 0.0232 * k(z);
+const objScale = (z) => 0.026 * k(z);
 // La lumière de la pièce : une couleur et sa force, mélangée à toutes les autres.
 export const ambient = (phase) => (phase === 'night' ? ['#0D2030', 0.42] : phase === 'dusk' ? ['#7A4218', 0.18] : ['#FFE7C2', 0.05]);
+const lum = (c) => { const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255); return 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2]; };
 
-// Les murs de la boutique, dans la lumière de cette pièce.
-const WALL_C = { base: '#5F8A76', lambris: '#5F8A76', vert: '#3E6351', bordeaux: '#7D3F40', raye: '#56806D', ocre: '#B98750', washi: '#CBBB97' };
+// ---------- Les surfaces : où le chat dort, s'assoit, où se posent les objets ----------
+// surf : la hauteur de la surface ; seat : où s'asseoir (u, t en fractions de w, d) ; sit : derrière une table.
+const SURF = {
+  bed: { bois: 1.82, futon: 0.84, barreaux: 1.86, cabane: 1.3, baldaquin: 1.95, nuage: 1.55 },
+  sofa: { velours: 1.15, pouf: 0.78, banane: 1.02, angle: 1.12, griffe: 1.15, club: 1.12, chesterfield: 1.15 },
+  table: { basse: 1.08, bureau: 1.75, ronde: 1.6, verre: 1.3 },
+  store: { classique: 2.68, buffet: 1.62, haute: 3.92 },
+};
+// Les points utiles de chaque meuble posé, en coordonnées de la pièce.
+export function anchors(home) {
+  const out = {};
+  Object.entries(home.at || {}).forEach(([zone, id]) => {
+    const it = itemOf(id), sp = specOf(id);
+    if (!it || !sp) return;
+    const f = frame(zone, sp), y = (SURF[it.cat.id] || {})[it.k] || 0, side = ZONES[zone].face === 'left' || ZONES[zone].face === 'right';
+    out[zone] = {
+      id, cat: it.cat.id, k: it.k, foot: footprint(zone, sp), side,
+      top: f(sp.w / 2, y, sp.d / 2), // le milieu de la surface
+      seat: f(sp.w * (it.k === 'angle' ? 0.4 : 0.5), y, sp.d * (it.cat.id === 'sofa' ? 0.62 : 0.5)),
+      sit: f(sp.w / 2, it.k === 'bureau' || it.k === 'ronde' ? 0.95 : 0, it.cat.id === 'table' ? -0.62 : sp.d / 2), // derrière la table, tourné vers nous
+      floor: f(sp.w / 2, 0, sp.d / 2),
+    };
+  });
+  return out;
+}
 
 const paint = (phase) => {
   const amb = ambient(phase), on = phase !== 'day', night = phase === 'night';
@@ -59,25 +81,25 @@ const paint = (phase) => {
     const d = `M${-10 * s} ${-15 * s} H${10 * s} L${7.5 * s} -1 Q0 ${1.5 * s} ${-7.5 * s} -1Z`;
     return L.map(([g, e]) => g + S(e, LINE, 2.2) + '</g>').join('') + S(d, LINE, 2.4) + L.map(([g, e, c]) => g + P(e, c) + S(`M0 0 V${f1(-22 * s)}`, dk(c, 0.4), 0.9, 0.5) + '</g>').join('') + P(d, t(pot)) + soft(5 * s, -7 * s, 5 * s, 7 * s, '#14201A', 0.3, 0.1);
   };
-  const lamp = (s, a) => {
-    const sh = `M${-8 * s} ${-31 * s} H${8 * s} L${13 * s} ${-14 * s} Q0 ${-11 * s} ${-13 * s} ${-14 * s}Z`, ft = `M${-5 * s} 0 Q${-8 * s} ${-9 * s} 0 ${-14 * s} Q${8 * s} ${-9 * s} ${5 * s} 0Z`;
-    return (on ? soft(0, -20 * s, 78 * s, 70 * s, '#FFC46E', a, 0.05) : '') + S(ft, LINE, 2) + S(sh, LINE, 2) + P(ft, t('#C48A6A')) + P(sh, on ? '#FFE3A6' : t('#F6E2C4')) + soft(0, -18 * s, 10 * s, 8 * s, '#FFFBE8', on ? 0.9 : 0.3, 0.1);
-  };
   const flame = (x, y) => (on ? soft(x, y - 3, 16, 16, '#FFC46E', 0.55, 0.05) : '') + P(`M${x} ${y - 7} Q${x + 3} ${y - 2} ${x} ${y} Q${x - 3} ${y - 2} ${x} ${y - 7}Z`, '#FFD98E');
-  const mug = () => toy([['M7 -10 q8 1 -1 7 l-.6 -2 q4 -2.4 1 -3Z', '#EADFC8'], ['M-7.5 -13 H7.5 L6.5 -1 Q0 2 -6.5 -1Z', '#EADFC8', `<ellipse cx="0" cy="-13" rx="7.4" ry="2.2" fill="${lt(t('#EADFC8'), 0.4)}"/><ellipse cx="0" cy="-12.6" rx="5.8" ry="1.5" fill="#4A2A22"/>`]], 9) + (on ? '' : S('M-2.5 -17 q-2.5 -4 0 -8 M3 -17 q2.5 -4 0 -9', '#FFF6E6', 1.2, 0.55));
+  const catHead = (x, y, r) => sm([[x - r, y], [x - r * 0.92, y - r * 0.7], [x - r * 0.85, y - r * 1.5], [x - r * 0.3, y - r * 1.02], [x + r * 0.3, y - r * 1.02], [x + r * 0.85, y - r * 1.5], [x + r * 0.92, y - r * 0.7], [x + r, y], [x + r * 0.6, y + r * 0.72], [x, y + r * 0.86], [x - r * 0.6, y + r * 0.72]]);
 
   // Les objets, posés en (0, 0), hauts d'environ 30.
   const OBJ = {
-    sablier: () => toy([['M-8 -4 Q-7 -13 -1.6 -15.5 Q-7 -18 -8 -27 H8 Q7 -18 1.6 -15.5 Q7 -13 8 -4Z', '#DCE9E4', P('M-6.6 -4 Q-5 -9.5 0 -10 Q5 -9.5 6.6 -4Z M-5.6 -23 H5.6 Q4 -18.4 0 -16.4 Q-4 -18.4 -5.6 -23Z', t('#DDB067')) + S('M0 -16 V-9', t('#DDB067'), 1)], ['M-10 -4 H10 V0 H-10Z', '#8F613D'], ['M-10 -31 H10 V-27 H-10Z', '#8F613D']], 11),
+    souris: () => S('M12 -3 q8 2 10 -4 t8 -2', LINE, 2.6) + S('M12 -3 q8 2 10 -4 t8 -2', t('#C9A9A0'), 1.2) + toy([[sm([[-13, -1], [-10, -8], [0, -12], [10, -6], [13, -1]]), '#9C8F86', soft(-6, -6, 3.4, 2.4, t('#E7B3AD'), 1, 0.7) + `<circle cx="-9" cy="-5" r="1.2" fill="${LINE}"/>`], [blob(-4, -11, 3.6, 3.4, { lumps: 3, depth: 0 }), '#9C8F86', soft(-4, -11, 2, 2, t('#E7B3AD'), 1, 0.7)]], 13),
+    cactus: () => toy([['M4 -20 Q11 -19 10 -27 Q12.6 -30 14.4 -27 Q15.4 -14 4 -14Z', '#6B9864'], [sm([[-6, -11], [-7, -24], [0, -33], [7, -24], [6, -11]]), '#6B9864', S('M-2.6 -29 V-12 M2.6 -29 V-12', dk(t('#6B9864'), 0.4), 0.8, 0.5) + soft(0, -33, 3.4, 2.4, t('#E58FA0'), 1, 0.7)], ['M-9 -12 H9 L7 0 H-7Z', '#D9A98C']], 11),
+    livres: () => toy([['M-15 -6 H13 V0 H-15Z', '#3F6350', S('M-13 -3 H11', t('#C9A66B'), 0.8, 0.8)], ['M-13 -12 H14 V-6 H-13Z', '#A8433A', S('M-11 -9 H12', t('#EADBC0'), 0.8, 0.8)], ['M-11 -17.5 H11 V-12 H-11Z', '#C99A35'], ['M-9 -22 H10 V-17.5 H-9Z', '#33496E']], 15),
+    cadre: () => toy([['M-12 -30 H12 V-2 H-12Z', '#B98A58', P('M-9 -27 H9 V-5 H-9Z', t('#F3E3C8')) + P(catHead(0, -13, 5.4), t('#C98A4E')) + P('M-7 -5 Q0 -11 7 -5Z', t('#C98A4E')) + soft(-3, -22, 6, 4, '#FFFFFF', 0.25, 0.1)], ['M-3 -2 L-7 1 H7 L3 -2Z', '#8F613D']], 13),
     lampe: () => glow(-22, 62, 0.45) + toy([['M-1.3 -24 H1.3 V-3 H-1.3Z', '#C9A66B'], ['M-9 -3 Q0 -6 9 -3 V0 H-9Z', '#C9A66B'], ['M-14 -21 Q-13 -31 0 -31.5 Q13 -31 14 -21 Q0 -18 -14 -21Z', on ? '#4FA27E' : '#2F6B55', on ? P('M-12.6 -21 Q0 -18.4 12.6 -21 Q0 -22.6 -12.6 -21Z', '#FFE9B0') : '']], 14),
+    bocal: () => toy([['M-9 -20 Q-11 -10 -9 -1 Q0 1.5 9 -1 Q11 -10 9 -20Z', '#CFE3E0', P('M-8 -12 Q0 -9 8 -12 L8.6 -2 Q0 0.4 -8.6 -2Z', t('#B97A4A')) + [[-4, -7], [3, -6], [0, -9.6], [5, -10], [-5, -11]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="${t('#8C5532')}"/>`).join('') + soft(-5, -15, 2, 5, '#FFFFFF', 0.5, 0.1)], ['M-10 -24 H10 V-19.5 H-10Z', '#A8433A'], [blob(0, -26, 3, 2.4, { lumps: 3, depth: 0 }), '#A8433A']], 11),
+    radio: () => S('M8 -20 L16 -34', t('#C9A66B'), 1.6) + toy([['M-17 -18 Q-17 -21 -14 -21 H14 Q17 -21 17 -18 V-1 H-17Z', '#9A4A3E', `<circle cx="-7.4" cy="-11" r="6.4" fill="${dk(t('#EADBC0'), 0.25)}"/>` + S('M-11 -13.6 H-4 M-12 -11 H-3 M-11 -8.4 H-4', LINE, 0.9, 0.6) + P('M2 -17.4 H14 V-11.4 H2Z', on ? '#FFE3A6' : t('#F3E6C8')) + `<circle cx="5" cy="-6" r="2" fill="${t('#C9A66B')}"/><circle cx="11" cy="-6" r="2" fill="${t('#C9A66B')}"/>`]], 17),
     globe: () => toy([['M-7 -2.5 Q0 -5 7 -2.5 V0 H-7Z', '#8F613D'], ['M-1.2 -7 H1.2 V-2 H-1.2Z', '#C9A66B'], [blob(0, -18, 11.5, 11.5, { lumps: 3, depth: 0, seed: 1 }), '#6FA9C9', P(blob(-4, -21, 5, 4, { lumps: 4, depth: 0.25, seed: 3 }) + blob(4.5, -14, 4.4, 4.8, { lumps: 4, depth: 0.25, seed: 8 }), t('#7FA065'))]], 13) + S('M9 -28 Q17 -17 8 -7', t('#C9A66B'), 1.8),
     pendule: () => toy([['M-13 0 Q-13 -29 0 -30 Q13 -29 13 0Z', '#8F613D', `<circle cx="0" cy="-16" r="8.4" fill="${t('#F3E6C8')}" stroke="${t('#C9A66B')}" stroke-width="1.6"/>` + S('M0 -16 V-22 M0 -16 L4 -14', LINE, 1.3)], ['M-15 -2.4 H15 V0 H-15Z', '#5C412D']], 14),
-    bougie: () => toy([['M-9 -16 H-2 V-1 H-9Z', '#F1E6CE'], ['M2 -23 H9 V-1 H2Z', '#F1E6CE'], ['M-12 -2 H12 L10 0 H-10Z', '#C9A66B']], 12) + flame(-5.5, -17) + flame(5.5, -24),
-    theiere: () => toy([['M9 -14 Q17 -15 17 -23 L20 -23 Q20 -9 10 -7Z', '#4E7A6B'], ['M-9 -17 Q-20 -18 -18 -9 Q-16 -4 -9 -5 L-10 -7.6 Q-14.6 -7 -15.4 -10.4 Q-15.4 -14.6 -9 -13.8Z', '#4E7A6B'], [sm([[-7, -21], [7, -21], [12.5, -11], [7, -0.6], [-7, -0.6], [-12.5, -11]]), '#4E7A6B'], ['M-7 -20 Q0 -26 7 -20 Q0 -18 -7 -20Z', '#5F8E7E'], [blob(0, -25, 2, 2, { lumps: 3, depth: 0 }), '#C9A66B']], 13),
-    cactus: () => toy([['M4 -20 Q11 -19 10 -27 Q12.6 -30 14.4 -27 Q15.4 -14 4 -14Z', '#6B9864'], [sm([[-6, -11], [-7, -24], [0, -33], [7, -24], [6, -11]]), '#6B9864', S('M-2.6 -29 V-12 M2.6 -29 V-12', dk(t('#6B9864'), 0.4), 0.8, 0.5) + soft(0, -33, 3.4, 2.4, t('#E58FA0'), 1, 0.7)], ['M-9 -12 H9 L7 0 H-7Z', '#D9A98C']], 11),
-    radio: () => S('M8 -20 L16 -34', t('#C9A66B'), 1.6) + toy([['M-17 -18 Q-17 -21 -14 -21 H14 Q17 -21 17 -18 V-1 H-17Z', '#9A4A3E', `<circle cx="-7.4" cy="-11" r="6.4" fill="${dk(t('#EADBC0'), 0.25)}"/>` + S('M-11 -13.6 H-4 M-12 -11 H-3 M-11 -8.4 H-4', LINE, 0.9, 0.6) + P('M2 -17.4 H14 V-11.4 H2Z', on ? '#FFE3A6' : t('#F3E6C8')) + `<circle cx="5" cy="-6" r="2" fill="${t('#C9A66B')}"/><circle cx="11" cy="-6" r="2" fill="${t('#C9A66B')}"/>`]], 17),
+    boule: () => toy([['M-11 -6 Q0 -9 11 -6 L9 0 H-9Z', '#8F613D'], [blob(0, -17, 12, 12, { lumps: 3, depth: 0 }), '#BFDCE6', P('M-11 -13 Q0 -10 11 -13 Q10 -8 0 -7 Q-10 -8 -11 -13Z', '#F6F4EE') + P(catHead(0, -14, 3.6), t('#3A3A40')) + [[-6, -24], [4, -26], [7, -19], [-3, -20], [1, -23]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1" fill="#FFFFFF"/>`).join('') + soft(-5, -23, 3, 4, '#FFFFFF', 0.55, 0.1)]], 13),
+    maneki: () => toy([[sm([[-11, 0], [-12, -12], [-8, -20], [8, -20], [12, -12], [11, 0]]), '#F4EEE2', soft(0, -8, 5, 5, t('#C9A66B'), 1, 0.7) + S('M-9 -17 Q0 -14 9 -17', t('#B5402F'), 2.2)], [sm([[-11, -20], [-11, -28], [-9, -36], [-4, -30], [4, -30], [9, -36], [11, -28], [11, -20], [0, -17]]), '#F4EEE2', S('M-6 -26 q2 -2 4 0 M2 -26 q2 -2 4 0', LINE, 1.1, 0.8) + soft(-8, -32, 2, 2.4, t('#E58FA0'), 1, 0.6) + soft(8, -32, 2, 2.4, t('#E58FA0'), 1, 0.6) + soft(0, -23, 1.6, 1.2, t('#E58FA0'), 1, 0.6)], [sm([[10, -20], [13, -26], [14, -36], [18, -38], [19, -30], [16, -20]]), '#F4EEE2', soft(16.5, -36, 2.6, 2.6, t('#C9A66B'), 1, 0.7)]], 14) + soft(0, -20, 26, 22, '#FFD98E', 0.18, 0.05),
+    aquarium: () => toy([['M-18 -30 H18 V-2 H-18Z', '#9CC6CF', P('M-17 -22 H17 V-3 H-17Z', t('#4F93A6')) + P('M-17 -22 Q-8 -24 0 -22 T17 -22', '#CFE8EC', 0.6) + P('M-16 -3 Q-8 -8 -4 -3Z M6 -3 Q11 -9 15 -3Z', t('#C9B07A')) + S('M-12 -3 q-2 -6 1 -11 M-9 -3 q2 -7 -1 -12 M10 -3 q-3 -5 0 -10', t('#5F8C60'), 1.6) + P(sm([[-2, -13], [3, -16], [8, -13], [3, -10]]), on ? '#F7A04A' : t('#F08A2E')) + P('M-2 -13 L-6 -16 L-6 -10Z', t('#F08A2E')) + `<circle cx="5" cy="-13.6" r=".8" fill="${LINE}"/>` + [[0, -19, 1], [-3, -24, 0.7]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#FFFFFF" stroke-width=".6"/>`).join('') + soft(-12, -24, 3, 6, '#FFFFFF', 0.4, 0.1)], ['M-19 -2 H19 V1 H-19Z', '#3A3A40'], ['M-19 -32 H19 V-29 H-19Z', '#3A3A40']], 19) + (on ? soft(0, -16, 30, 22, '#7FD0E0', 0.25, 0.05) : ''),
   };
-  // Les meubles à poser au sol, dans l'échelle du chat (debout, il mesure 165).
+  // Les petits meubles à poser au sol, dans l'échelle du chat (debout, il mesure 165).
   const wicker = '#B98A58', post = '#CDB58C';
   const FLOOR = {
     laine: () => S('M12 -4 q14 6 24 0 t16 1', LINE, 3.4) + S('M12 -4 q14 6 24 0 t16 1', t('#C4776E'), 1.8) + toy([[blob(0, -15, 16, 15, { lumps: 3, depth: 0 }), '#C4776E', S('M-13 -20 Q0 -30 12 -22 M-15 -13 Q0 -24 15 -14 M-12 -6 Q2 -16 14 -7 M-8 -27 Q-2 -14 -10 -3 M5 -29 Q12 -16 6 -2', dk(t('#C4776E'), 0.4), 1.2, 0.5)]], 16),
@@ -93,22 +115,205 @@ const paint = (phase) => {
       ['M-4 -40 H18 V-6 H-4Z', '#6E8F7A', `<ellipse cx="7" cy="-20" rx="7.6" ry="10" fill="#1E2A24"/>`], ['M-42 -7 Q0 -12 42 -7 V-1 Q0 4 -42 -1Z', '#6E8F7A'],
     ], 40) + S('M34 -92 V-74', t('#C9A66B'), 1.2) + toy([[blob(34, -70, 4.6, 4.6, { lumps: 5, depth: 0.15 }), '#C4776E']], 40),
   };
-  return { amb, on, night, t, dk, lt, toy, plant, lamp, mug, OBJ, FLOOR };
+  return { amb, on, night, t, dk, lt, toy, plant, flame, catHead, OBJ, FLOOR };
 };
 
 const g = (x, y, s, inner) => `<g transform="translate(${f1(x)} ${f1(y)}) scale(${Math.round(s * 1000) / 1000})">${inner}</g>`;
-// L'échelle d'un meuble posé au sol, à sa profondeur.
-const floorScale = (z) => 0.0232 * k(z);
 
-// La pièce entière. home : voir homeOf (home.js) ; only : une seule catégorie, sur fond vide (vignettes).
-function draw(home, phase, only) {
-  const { amb, on, night, t, dk, lt, plant, lamp, mug, OBJ, FLOOR } = paint(phase);
-  const want = (c) => !only || only === c;
+// ---------- Les meubles en volumes ----------
+// Chaque modèle dessine avec B (voir piece) dans son repère : u le long du mur, v vers le haut, t depuis le mur.
+// L'ordre compte : du mur vers nous, puis de u = 0 vers u = w.
+const WD = '#8F613D', BRASS = '#C9A66B';
+const MODELS = {
+  bed: {
+    bois: (B, w, d) => {
+      B.box(0, 0.32, 0, 3, 0, d, WD, 3);
+      B.box(0.32, w - 0.28, 0.12, 0.9, 0.05, d - 0.05, WD);
+      B.box(0.34, w - 0.3, 0.9, 1.42, 0.1, d - 0.1, '#EFE6D2', 3);
+      B.pil(0.85, 1.78, d * 0.28, 0.55, 0.42, '#EDE2C8'); B.pil(0.85, 1.78, d * 0.7, 0.55, 0.42, '#D9A441', '#EFE0B8');
+      B.duvet(1.3, w - 0.22, 1.38, 1.82, 0, d + 0.06);
+      B.box(w - 0.28, w, 0, 1.6, 0, d, WD, 3);
+    },
+    futon: (B, w, d) => {
+      B.box(0, w, 0, 0.22, 0, d, '#CDB98A', 1);
+      B.line([[0.05, 0.22, d * 0.33], [w - 0.05, 0.22, d * 0.33]], B.dk('#CDB98A', 0.3), 0.9, false); B.line([[0.05, 0.22, d * 0.66], [w - 0.05, 0.22, d * 0.66]], B.dk('#CDB98A', 0.3), 0.9, false);
+      B.box(0.12, w - 0.12, 0.22, 0.52, 0.12, d - 0.1, '#F1E8D6', 7);
+      B.pil(0.62, 0.7, d / 2, 0.52, 0.3, '#E2D6BE');
+      B.duvet(1.05, w - 0.16, 0.5, 0.84, 0.06, d - 0.02);
+    },
+    barreaux: (B, w, d) => {
+      const ir = '#2E2E34', bars = (u, v0, v1) => { for (let i = 1; i < 7; i++) B.line([[u, v0, (d * i) / 7], [u, v1, (d * i) / 7]], ir, 1.3); B.line([[u, v1, 0.07], [u, v1, d - 0.07]], ir, 2.4); B.line([[u, v0, 0.07], [u, v0, d - 0.07]], ir, 2.4); };
+      B.box(0, 0.14, 0, 2.9, 0, 0.14, ir, 1.4); bars(0.07, 1, 2.75); B.box(0, 0.14, 0, 2.9, d - 0.14, d, ir, 1.4);
+      B.ball(0.07, 2.98, 0.07, 0.13, BRASS); B.ball(0.07, 2.98, d - 0.07, 0.13, BRASS);
+      B.box(0.14, w - 0.14, 0.72, 0.95, 0.04, d - 0.04, ir, 1);
+      B.box(0.16, w - 0.16, 0.95, 1.45, 0.08, d - 0.08, '#F2EEE4', 3);
+      B.pil(0.75, 1.8, d * 0.3, 0.5, 0.4, '#F2EEE4'); B.pil(0.75, 1.8, d * 0.7, 0.5, 0.4, '#C4776E');
+      B.duvet(1.15, w - 0.2, 1.4, 1.86, 0, d + 0.05);
+      B.box(w - 0.14, w, 0, 1.95, 0, 0.14, ir, 1.4); bars(w - 0.07, 1.05, 1.8); B.box(w - 0.14, w, 0, 1.95, d - 0.14, d, ir, 1.4);
+      B.ball(w - 0.07, 2.03, 0.07, 0.12, BRASS); B.ball(w - 0.07, 2.03, d - 0.07, 0.12, BRASS);
+    },
+    cabane: (B, w, d) => {
+      const wd = '#D7B88A', E = 3.6, R = 5.2;
+      B.box(0, 0.18, 0, E, 0, 0.18, wd); B.box(w - 0.18, w, 0, E, 0, 0.18, wd);
+      B.line([[0.09, E, 0.09], [w - 0.09, E, 0.09]], wd, 3);
+      B.box(0.1, w - 0.1, 0, 0.42, 0.1, d - 0.1, '#BF9862', 2);
+      B.box(0.14, w - 0.14, 0.42, 0.92, 0.14, d - 0.12, '#F1E8D6', 4);
+      B.pil(0.75, 1.22, d * 0.32, 0.5, 0.38, '#EDE2C8'); B.pil(0.75, 1.22, d * 0.7, 0.5, 0.38, '#7FA08C');
+      B.duvet(1.15, w - 0.2, 0.88, 1.3, 0.05, d - 0.02);
+      B.box(0, 0.18, 0, E, d - 0.18, d, wd); B.box(w - 0.18, w, 0, E, d - 0.18, d, wd);
+      for (const u of [0.09, w - 0.09]) B.line([[u, E, 0.09], [u, R, d / 2], [u, E, d - 0.09]], wd, 3);
+      B.line([[0.09, R, d / 2], [w - 0.09, R, d / 2]], wd, 3.4); B.line([[0.09, E, d - 0.09], [w - 0.09, E, d - 0.09]], wd, 3);
+      // une guirlande de fanions sous le toit
+      const cs = ['#C4776E', '#E3BE86', '#7FA08C', '#6E7FA8'];
+      for (let i = 0; i < 9; i++) { const u0 = 0.3 + (i * (w - 0.6)) / 9, u1 = u0 + (w - 0.6) / 9; B.tri([[u0, E - 0.05, d - 0.1], [u1, E - 0.05, d - 0.1], [(u0 + u1) / 2, E - 0.5, d - 0.1]], cs[i % 4]); }
+    },
+    baldaquin: (B, w, d) => {
+      const wd = '#5A3A28', vo = '#EFE5D2';
+      B.box(0, 0.16, 0, 5.9, 0, 0.16, wd); B.box(w - 0.16, w, 0, 5.9, 0, 0.16, wd);
+      B.drape([[0.2, 5.75, 0.05], [w - 0.2, 5.75, 0.05], [w - 0.2, 1.1, 0.05], [0.2, 1.1, 0.05]], vo, 9);
+      B.box(0.08, w - 0.08, 0.15, 1.02, 0.04, d - 0.04, wd, 2);
+      B.box(0.12, w - 0.12, 1.02, 1.55, 0.1, d - 0.1, '#F4EEE2', 3);
+      B.pil(0.7, 1.9, d * 0.24, 0.45, 0.4, '#F4EEE2'); B.pil(0.7, 1.9, d * 0.56, 0.45, 0.4, BRASS); B.pil(0.75, 1.85, d * 0.82, 0.42, 0.36, '#F4EEE2');
+      B.duvet(1.2, w - 0.18, 1.5, 1.96, 0, d + 0.06);
+      B.box(0, 0.16, 0, 5.9, d - 0.16, d, wd); B.box(w - 0.16, w, 0, 5.9, d - 0.16, d, wd);
+      for (const [u0, u1] of [[0.08, 0.75], [w - 0.75, w - 0.08]]) B.drape([[u0, 5.75, d], [u1, 5.75, d], [(u0 + u1) / 2 + 0.12, 3, d], [u1 - 0.05, 0.9, d], [u0 + 0.05, 0.9, d], [(u0 + u1) / 2 - 0.12, 3, d]], vo, 5);
+      B.drape([[0, 5.95, d + 0.02], [w, 5.95, d + 0.02], ...Array.from({ length: 9 }, (_, i) => [w - (i * w) / 8, i % 2 ? 5.35 : 5.6, d + 0.02])], BRASS, 6);
+    },
+    nuage: (B, w, d) => {
+      for (let i = 0; i < 2; i++) { const u = 0.7 + i * 0.6; B.line([[u, 6.4, 0.4], [u, 4.4 - i * 0.6, 0.4]], '#D8D2C4', 0.8, false); B.star(u, 4.2 - i * 0.6, 0.4, 0.26, BRASS); }
+      const cl = '#F4F1EA', puffs = [];
+      for (let i = 0; i < 6; i++) { const u = 0.4 + (i * (w - 0.8)) / 5; puffs.push([u, 0.85, 0.5, 0.62], [u + 0.2, 0.7, d - 0.5, 0.7]); }
+      puffs.push([0.45, 1.5, d / 2, 0.62]);
+      B.puffs(puffs, cl);
+      B.pil(0.8, 1.62, d / 2, 0.55, 0.36, '#DCE7F0');
+      B.duvet(1.25, w - 0.3, 1.18, 1.55, 0.25, d - 0.15, 10);
+    },
+  },
+  sofa: {
+    velours: (B, w, d, c) => {
+      B.feet([[0.3, d - 0.25], [w - 0.3, d - 0.25]], 0.36, WD);
+      B.box(0.1, w - 0.1, 0.36, 2.05, 0, 0.62, c, 10);
+      B.box(0.45, w - 0.45, 0.36, 1.15, 0.5, d - 0.04, c, 7);
+      B.line([[w / 2, 1.15, 0.62], [w / 2, 1.15, d - 0.05], [w / 2, 0.45, d - 0.05]], B.dk(c, 0.45), 1.2, false);
+      B.pil(w * 0.72, 1.55, 0.8, 0.42, 0.42, lum(c) > 0.55 ? '#C9A23A' : '#E0B257');
+      B.box(0, 0.52, 0.36, 1.55, 0.12, d, c, 9); B.box(w - 0.52, w, 0.36, 1.55, 0.12, d, c, 9);
+    },
+    pouf: (B, w, d, c) => {
+      B.box(0.12, w - 0.12, 0.65, 1.1, 0, 0.6, c, 14);
+      B.box(0.05, w - 0.05, 0, 0.72, 0.12, d - 0.05, c, 16);
+      B.line([[w / 2, 0.72, 0.6], [w / 2, 0.72, d - 0.08], [w / 2, 0.06, d - 0.06]], B.dk(c, 0.45), 1.2, false);
+      for (const u of [w * 0.25, w * 0.75]) B.ball(u, 0.72, d * 0.62, 0.07, B.dk(c, 0.35));
+    },
+    banane: (B, w, d, c) => {
+      // une courbe : le dossier recule au milieu, les bouts reviennent vers nous
+      const N = 12, tc = (u) => 0.2 + 0.55 * (2 * u / w - 1) ** 2, U = Array.from({ length: N + 1 }, (_, i) => (i * w) / N);
+      B.feet([[0.5, tc(0.5) + 0.9], [w / 2, tc(w / 2) + 0.9], [w - 0.5, tc(w - 0.5) + 0.9]], 0.3, BRASS);
+      B.poly([...U.map((u) => [u, 1.9 - 0.5 * Math.abs(2 * u / w - 1) ** 3, tc(u)]), ...U.slice().reverse().map((u) => [u, 0.35, tc(u)])], c, 3);
+      B.poly([...U.map((u) => [u, 1.02, tc(u) + 0.15]), ...U.slice().reverse().map((u) => [u, 1.02, Math.min(d, tc(u) + 1.05)])], B.lt(c, 0.12), 3);
+      B.poly([...U.map((u) => [u, 1.02, Math.min(d, tc(u) + 1.05)]), ...U.slice().reverse().map((u) => [u, 0.3, Math.min(d, tc(u) + 1.05)])], B.dk(c, 0.12), 3);
+      B.line(U.slice(1, -1).map((u) => [u, 1.6 - 0.4 * Math.abs(2 * u / w - 1) ** 3, tc(u) + 0.02]), B.lt(c, 0.3), 1.4, false);
+    },
+    angle: (B, w, d, c) => {
+      B.feet([[0.3, 1.5], [w - 0.3, d - 0.2]], 0.3, WD);
+      B.box(0, w, 0.32, 2, 0, 0.55, c, 9);
+      B.box(0.4, w - 0.05, 0.32, 1.12, 0.45, 1.65, c, 6);
+      B.box(w - 1.55, w - 0.05, 0.32, 1.12, 1.6, d, c, 6);
+      B.line([[w / 3, 1.12, 0.55], [w / 3, 1.12, 1.6]], B.dk(c, 0.45), 1.1, false); B.line([[(2 * w) / 3 - 0.2, 1.12, 0.55], [(2 * w) / 3 - 0.2, 1.12, 1.6]], B.dk(c, 0.45), 1.1, false);
+      for (const [u, col] of [[w * 0.2, '#E3BE86'], [w * 0.45, B.lt(c, 0.35)], [w * 0.7, '#E3BE86']]) B.pil(u, 1.5, 0.75, 0.36, 0.36, col);
+      B.box(0, 0.45, 0.32, 1.45, 0.1, 1.65, c, 8);
+    },
+    griffe: (B, w, d, c) => {
+      const sisal = '#CDB58C', rope = (u0, u1, top) => { for (let v = 0.25; v < top - 0.1; v += 0.16) B.line([[u0, v, d - 0.2], [u1, v + 0.03, d - 0.2]], B.dk(sisal, 0.35), 0.9, false); };
+      B.box(0.45, w - 0.55, 0.32, 1.95, 0, 0.6, c, 9);
+      B.box(0.5, w - 0.6, 0.32, 1.15, 0.5, d - 0.05, c, 7);
+      B.box(0, 0.5, 0, 1.6, 0.15, d - 0.15, sisal, 2); rope(0.02, 0.48, 1.6);
+      B.box(0, 0.56, 1.6, 1.72, 0.08, d - 0.1, c, 4);
+      B.box(w - 0.6, w, 0, 2.6, 0.15, d - 0.15, sisal, 2); rope(w - 0.58, w - 0.02, 2.6);
+      B.box(w - 0.75, w, 2.6, 2.78, 0, d - 0.05, c, 5);
+      B.line([[w - 0.35, 2.6, d - 0.05], [w - 0.35, 2.05, d - 0.05]], BRASS, 1, false); B.ball(w - 0.35, 1.95, d - 0.05, 0.12, '#C4776E');
+      // la niche sous l'assise
+      B.hole(w / 2, 0.36, d - 0.02, 0.38, 0.22);
+    },
+    club: (B, w, d) => {
+      const c = '#9A5B33';
+      B.feet([[0.3, d - 0.25], [w - 0.3, d - 0.25]], 0.3, '#4A2E1E');
+      B.box(0.12, w - 0.12, 0.3, 2.1, 0, 0.6, c, 10);
+      B.box(0.5, w - 0.5, 0.3, 1.12, 0.5, d - 0.05, c, 7);
+      B.box(0, 0.55, 0.3, 1.62, 0.1, d, c, 11); B.box(w - 0.55, w, 0.3, 1.62, 0.1, d, c, 11);
+      for (const u of [0.27, w - 0.27]) for (let i = 0; i < 6; i++) B.ball(u, 0.45 + i * 0.2, d + 0.01, 0.035, BRASS);
+      B.shine(w * 0.35, 1.7, 0.3, c); B.shine(0.3, 1.45, d - 0.3, c);
+    },
+    chesterfield: (B, w, d) => {
+      const c = '#5E1F1D';
+      B.feet([[0.3, d - 0.25], [w - 0.3, d - 0.25], [w / 2, d - 0.25]], 0.3, '#3A2218');
+      B.box(0.15, w - 0.15, 0.3, 2.05, 0, 0.62, c, 9);
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) if ((i + r) % 2 === 0) B.ball(0.45 + (i * (w - 0.9)) / 8, 1.3 + r * 0.25, 0.64, 0.035, B.dk(c, 0.5));
+      for (let i = 0; i < 3; i++) B.box(0.6 + (i * (w - 1.2)) / 3 + 0.02, 0.6 + ((i + 1) * (w - 1.2)) / 3 - 0.02, 0.3, 1.15, 0.55, d - 0.05, c, 6);
+      for (const [u0, u1] of [[0, 0.62], [w - 0.62, w]]) {
+        B.box(u0, u1, 0.3, 1.95, 0.1, d, c, 12);
+        for (let r = 0; r < 4; r++) B.ball((u0 + u1) / 2 + (r % 2 ? 0.1 : -0.1), 0.6 + r * 0.32, d + 0.01, 0.035, B.dk(c, 0.5));
+      }
+      B.shine(w * 0.3, 1.85, 0.35, c); B.shine(w * 0.7, 1.05, d * 0.7, c);
+    },
+  },
+  table: {
+    basse: (B, w, d) => {
+      const c = '#CFA273', leg = B.dk(WD, 0.15);
+      for (const [u, t] of [[0.2, 0.15], [w - 0.2, 0.15], [0.2, d - 0.15], [w - 0.2, d - 0.15]]) B.box(u - 0.07, u + 0.07, 0, 0.9, t - 0.07, t + 0.07, leg, 2);
+      B.box(0, w, 0.9, 1.08, 0, d, c, 4);
+    },
+    bureau: (B, w, d, c) => {
+      const ch = '#6E4A33';
+      B.box(w / 2 - 0.42, w / 2 + 0.42, 0.95, 2.25, -0.98, -0.86, ch, 2); // la chaise, derrière
+      B.box(w / 2 - 0.42, w / 2 + 0.42, 0.82, 0.95, -0.98, -0.2, ch, 2);
+      B.box(0, 0.85, 0, 1.6, 0.03, d - 0.03, c, 2);
+      B.box(w - 0.14, w, 0, 1.6, 0.05, 0.19, c, 1.4); B.box(w - 0.14, w, 0, 1.6, d - 0.19, d - 0.05, c, 1.4);
+      B.box(-0.05, w + 0.05, 1.6, 1.75, -0.02, d + 0.02, c, 2);
+      B.drawer(0.08, 0.77, 0.88, 1.5, d - 0.03, c); B.drawer(0.08, 0.77, 0.12, 0.8, d - 0.03, c);
+    },
+    ronde: (B, w, d) => {
+      const c = '#B98450';
+      B.cyl(w / 2, -0.55, 0.42, 0, 0.95, '#7A5236'); // un tabouret, derrière
+      B.cyl(w / 2, d / 2, 0.55, 0, 0.12, c);
+      B.box(w / 2 - 0.1, w / 2 + 0.1, 0.12, 1.48, d / 2 - 0.1, d / 2 + 0.1, c, 3);
+      B.cyl(w / 2, d / 2, 0.9, 1.46, 1.6, c);
+    },
+    verre: (B, w, d) => {
+      for (const [u, t] of [[0.1, 0.1], [w - 0.1, 0.1], [0.1, d - 0.1], [w - 0.1, d - 0.1]]) B.box(u - 0.04, u + 0.04, 0, 1.2, t - 0.04, t + 0.04, BRASS, 1.4);
+      B.box(0.05, w - 0.05, 1.12, 1.2, 0.05, d - 0.05, BRASS, 1);
+      B.glass(-0.06, w + 0.06, 1.2, 1.3, -0.06, d + 0.06);
+    },
+  },
+  store: {
+    classique: (B, w, d, c) => {
+      B.feet([[0.15, d - 0.1], [w - 0.15, d - 0.1]], 0.15, B.dk(c, 0.4));
+      B.box(0, w, 0.15, 2.55, 0, d, c, 2);
+      B.box(-0.05, w + 0.05, 2.55, 2.68, -0.03, d + 0.05, B.dk(c, 0.12), 2);
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 2; i++) B.drawer(0.1 + i * (w / 2 - 0.05), w / 2 - 0.05 + i * (w / 2 - 0.05), 0.3 + r * 0.75, 0.95 + r * 0.75, d, c);
+    },
+    buffet: (B, w, d, c) => {
+      for (const [u, t] of [[0.2, 0.15], [w - 0.2, 0.15], [0.2, d - 0.15], [w - 0.2, d - 0.15]]) B.box(u - 0.05, u + 0.05, 0, 0.5, t - 0.05, t + 0.05, B.dk(c, 0.4), 1.4);
+      B.box(0, w, 0.5, 1.62, 0, d, c, 2);
+      const q = w / 4;
+      B.slats(0.08, q - 0.04, 0.6, 1.5, d, c); B.slats(3 * q + 0.04, w - 0.08, 0.6, 1.5, d, c);
+      B.drawer(q + 0.04, 3 * q - 0.04, 1.08, 1.5, d, c); B.drawer(q + 0.04, 3 * q - 0.04, 0.6, 1.02, d, c);
+    },
+    haute: (B, w, d, c) => {
+      B.feet([[0.12, d - 0.1], [w - 0.12, d - 0.1]], 0.12, B.dk(c, 0.4));
+      B.box(0, w, 0.12, 3.78, 0, d, c, 2);
+      B.box(-0.07, w + 0.07, 3.78, 3.92, -0.04, d + 0.07, B.dk(c, 0.12), 2);
+      for (let r = 0; r < 5; r++) B.drawer(0.1, w - 0.1, 0.25 + r * 0.7, 0.85 + r * 0.7, d, c, 2);
+    },
+  },
+};
+
+// La pièce entière. home : voir homeOf (home.js). opt.only : une partie seulement, sur fond vide (vignettes) ;
+// opt.zone : un seul meuble, pour le reposer devant le chat assis derrière.
+function draw(home, phase, opt = {}) {
+  const { amb, on, night, t, dk, lt, plant, flame, catHead, OBJ, FLOOR } = paint(phase);
+  const { only, zone: alone } = opt, want = (c) => !alone && (!only || only === c);
   const o = [], add = (...a) => o.push(...a);
   // Un meuble : des faces, un seul contour derrière toutes, bords arrondis (r).
-  const obj = (fs, r = 1.2) => add(
-    fs.map(([d]) => `<path d="${d}" fill="${LINE}" stroke="${LINE}" stroke-width="${r + 2}" stroke-linejoin="round"/>`).join(''),
-    fs.map(([d, c]) => `<path d="${d}" fill="${c}" stroke="${c}" stroke-width="${r}" stroke-linejoin="round"/>`).join(''));
   const cube = (x0, x1, y0, y1, z0, z1, c0) => {
     const c = t(c0), a = [];
     if (x0 > 0) a.push([quad([[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]]), dk(c, 0.13)]);
@@ -122,12 +327,107 @@ function draw(home, phase, only) {
     add(soft(f1(a[0]), f1(a[1]), f1(w), f1(h), SH, op, 0.6));
   };
   const grad = (q, d, rule) => add(q[0], rule ? `<path d="${d}" fill="${q[1]}" fill-rule="evenodd"/>` : P(d, q[1]));
-  const wd = '#8F613D', wall0 = WALL_C[home.wall] || WALL_C.base, wall = t(wall0);
-  const hole = quad([[WX0, 0.15, 8], [WX1, 0.15, 8], [WX1, WY, 8], [WX0, WY, 8]]);
+  const wall0 = (WALLS[home.wall] || WALLS.base).c, wall = t(wall0), bx = (BAYS[home.win] || BAYS.c).x, WX0 = bx - WIN.w / 2, WX1 = bx + WIN.w / 2;
+  const hole = path([[WX0, WIN.y0, 8], [WX1, WIN.y0, 8], [WX1, WIN.y1, 8], [WX0, WIN.y1, 8]].map((p) => pr(...p)));
+  const pil = (x, y, z, w, h, c, pat) => {
+    const [a, b] = see(pr(x, y, z)), X = w * k(z), Y = h * k(z), i = nid();
+    see([a - X, b - Y * 1.1]); see([a + X, b + Y]);
+    const d = sm([[a - X, b - Y], [a, b - Y * 1.12], [a + X, b - Y], [a + X * 0.93, b], [a + X, b + Y * 0.8], [a, b + Y], [a - X, b + Y * 0.8], [a - X * 0.93, b]]);
+    let sq = ''; if (pat) for (let j = 0; j < 24; j++) if ((j + Math.floor(j / 6)) % 2) sq += `M${f1(a - X + (j % 6) * X / 3)} ${f1(b - Y * 1.1 + Math.floor(j / 6) * Y * 0.55)}h${f1(X / 3)}v${f1(Y * 0.55)}h${f1(-X / 3)}Z`;
+    return S(d, LINE, 2.4) + P(d, t(c)) + `<clipPath id="${i}"><path d="${d}"/></clipPath><g clip-path="url(#${i})">${sq ? P(sq, t(pat), 0.6) : ''}${soft(f1(a - X * 0.3), f1(b - Y * 0.5), f1(X), f1(Y * 0.8), '#FFF3E0', 0.35, 0.1)}${soft(f1(a + X * 0.5), f1(b + Y * 0.9), f1(X * 1.2), f1(Y * 0.7), '#14201A', 0.3, 0.1)}</g>`;
+  };
 
-  if (want('shell')) {
-    // ---------- coque ----------
-    const fl = t('#9C6B45'), light = home.wall === 'washi' ? 0.7 : 1; // mur clair : des coins moins sombres
+  // Un meuble posé dans sa zone.
+  function piece(zone, id) {
+    const it = itemOf(id), sp = specOf(id), f = frame(zone, sp), L = [], col = tintOf(home, id);
+    const P3 = (u, v, tt) => see(pr(...f(u, v, tt))), K3 = (u, v, tt) => k(f(u, v, tt)[2]);
+    const fill = (d, c, r = 1.2, op) => L.push({ d, c, r, op });
+    const B = {
+      dk, lt,
+      box(u0, u1, v0, v1, t0, t1, c, r = 1.2) { const a = f(u0, v0, t0), b = f(u1, v1, t1); cube(Math.min(a[0], b[0]), Math.max(a[0], b[0]), v0, v1, Math.min(a[2], b[2]), Math.max(a[2], b[2]), c).forEach(([d, cc]) => fill(d, cc, r)); },
+      poly(pts, c, r = 1.2) { fill(sm(pts.map((p) => P3(...p))), t(c), r); },
+      tri(pts, c) { fill(path(pts.map((p) => P3(...p))), t(c), 1); },
+      drape(pts, c, folds) {
+        const q = pts.map((p) => P3(...p)), d = sm(q), x0 = Math.min(...q.map((p) => p[0])), x1 = Math.max(...q.map((p) => p[0])), y0 = Math.min(...q.map((p) => p[1])), y1 = Math.max(...q.map((p) => p[1]));
+        let fl = ''; for (let i = 1; i < folds; i++) { const x = x0 + ((x1 - x0) * i) / folds; fl += `M${f1(x)} ${f1(y0 + 3)} Q${f1(x + 2)} ${f1((y0 + y1) / 2)} ${f1(x - 1)} ${f1(y1 - 2)}`; }
+        const i = nid(); fill(d, t(c), 1.4); L.push({ raw: `<clipPath id="${i}"><path d="${d}"/></clipPath><g clip-path="url(#${i})">${S(fl, dk(t(c), 0.25), 2, 0.5)}</g>` });
+      },
+      line(pts, c, w = 1.2, out = true) { const d = 'M' + pts.map((p) => P3(...p).map(f1).join(' ')).join(' L'); L.push({ line: d, c: t(c), w, out }); },
+      ball(u, v, tt, r, c) { const [a, b] = P3(u, v, tt), R = r * K3(u, v, tt); L.push({ raw: `<circle cx="${f1(a)}" cy="${f1(b)}" r="${f1(R + 0.6)}" fill="${LINE}" opacity=".7"/><circle cx="${f1(a)}" cy="${f1(b)}" r="${f1(R)}" fill="${t(c)}"/>` + (R > 2 ? soft(f1(a - R * 0.3), f1(b - R * 0.3), f1(R * 0.5), f1(R * 0.4), '#FFFFFF', 0.5, 0.2) : '') }); },
+      star(u, v, tt, r, c) { const [a, b] = P3(u, v, tt), R = r * K3(u, v, tt); L.push({ raw: S('M' + Array.from({ length: 10 }, (_, e) => `${f1(a + Math.sin(e * 0.628) * R * (e % 2 ? 0.45 : 1))} ${f1(b - Math.cos(e * 0.628) * R * (e % 2 ? 0.45 : 1))}`).join('L') + 'Z', LINE, 1.6) + P('M' + Array.from({ length: 10 }, (_, e) => `${f1(a + Math.sin(e * 0.628) * R * (e % 2 ? 0.45 : 1))} ${f1(b - Math.cos(e * 0.628) * R * (e % 2 ? 0.45 : 1))}`).join('L') + 'Z', t(c)) }); },
+      pil(u, v, tt, w, h, c, pat) { const p = f(u, v, tt); L.push({ raw: pil(p[0], p[1], p[2], w, h, c, pat) }); },
+      // Des boules qui se fondent en une seule forme (un nuage) : tous les contours, puis tous les remplissages.
+      puffs(list, c) { list.forEach(([u, v, tt, r]) => { const [a, b] = P3(u, v, tt), R = r * K3(u, v, tt); see([a - R, b - R]); see([a + R, b + R]); fill(`M${f1(a - R)} ${f1(b)} a${f1(R)} ${f1(R * 0.82)} 0 1 0 ${f1(2 * R)} 0 a${f1(R)} ${f1(R * 0.82)} 0 1 0 ${f1(-2 * R)} 0Z`, t(c), 1); }); L.push({ raw: '' }); },
+      feet(list, h, c) { list.forEach(([u, tt]) => B.box(u - 0.08, u + 0.08, 0, h, tt - 0.08, tt + 0.08, c, 1.4)); },
+      cyl(u, tt, r, v0, v1, c) {
+        const p = f(u, 0, tt), [a, b1] = see(pr(p[0], v1, p[2])), [, b0] = pr(p[0], v0, p[2]), R = r * k(p[2]), ry = Math.abs(pr(p[0], v1, p[2] - r)[1] - pr(p[0], v1, p[2] + r)[1]) / 2, ry0 = Math.abs(pr(p[0], v0, p[2] - r)[1] - pr(p[0], v0, p[2] + r)[1]) / 2;
+        see([a - R, b1 - ry]); see([a + R, b0 + ry0]);
+        fill(`M${f1(a - R)} ${f1(b1)} L${f1(a - R)} ${f1(b0)} A${f1(R)} ${f1(ry0)} 0 0 0 ${f1(a + R)} ${f1(b0)} L${f1(a + R)} ${f1(b1)} Z`, dk(t(c), 0.15), 1.4);
+        if (v1 < EYE) fill(`M${f1(a - R)} ${f1(b1)} a${f1(R)} ${f1(ry)} 0 1 0 ${f1(2 * R)} 0 a${f1(R)} ${f1(ry)} 0 1 0 ${f1(-2 * R)} 0Z`, lt(t(c), 0.16), 1.4);
+      },
+      glass(u0, u1, v0, v1, t0, t1) {
+        const a = f(u0, v0, t0), b = f(u1, v1, t1), x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), z0 = Math.min(a[2], b[2]), z1 = Math.max(a[2], b[2]);
+        const top = quad([[x0, v1, z0], [x1, v1, z0], [x1, v1, z1], [x0, v1, z1]]), fr = quad([[x0, v0, z0], [x1, v0, z0], [x1, v1, z0], [x0, v1, z0]]);
+        L.push({ raw: P(top, t('#A9CFCB'), 0.42) + P(fr, t('#6E9C98'), 0.6) + S(top + fr, t('#E8F4F2'), 1, 0.8) + S(ln([x0 + 0.3, v1, z1 - 0.2], [x0 + 0.9, v1, z0 + 0.2]), '#FFFFFF', 1.4, 0.5) });
+      },
+      // La façade : un tiroir, des lattes, une niche.
+      drawer(u0, u1, v0, v1, tt, c, knobs = 1) {
+        const q = path([P3(u0, v0, tt + 0.01), P3(u1, v0, tt + 0.01), P3(u1, v1, tt + 0.01), P3(u0, v1, tt + 0.01)]), [a, b] = P3((u0 + u1) / 2, (v0 + v1) / 2, tt);
+        L.push({ raw: P(q, lt(t(c), 0.12)) + S(q, dk(t(c), 0.5), 0.8, 0.55) + (knobs === 2 ? [-1, 1].map((s) => { const [x, y] = P3((u0 + u1) / 2 + s * (u1 - u0) * 0.25, (v0 + v1) / 2, tt); return `<circle cx="${f1(x)}" cy="${f1(y)}" r="1.5" fill="${t(BRASS)}"/>`; }).join('') : `<circle cx="${f1(a)}" cy="${f1(b)}" r="1.7" fill="${t(BRASS)}"/>`) });
+      },
+      slats(u0, u1, v0, v1, tt, c) { let s = ''; for (let i = 1; i < 6; i++) { const u = u0 + ((u1 - u0) * i) / 6; s += 'M' + P3(u, v0, tt + 0.01).map(f1).join(' ') + ' L' + P3(u, v1, tt + 0.01).map(f1).join(' '); } B.drawer(u0, u1, v0, v1, tt, c); L.push({ raw: S(s, dk(t(c), 0.45), 0.9, 0.6) }); },
+      hole(u, v, tt, rx, ry) { const [a, b] = P3(u, v, tt), K = K3(u, v, tt); L.push({ raw: P(`M${f1(a - rx * K)} ${f1(b)} V${f1(b - ry * K * 2)} a${f1(rx * K)} ${f1(rx * K)} 0 0 1 ${f1(2 * rx * K)} 0 V${f1(b)}Z`, '#1E1612', 0.9) }); },
+      shine(u, v, tt, c) { const [a, b] = P3(u, v, tt); L.push({ raw: soft(f1(a), f1(b), f1(0.35 * K3(u, v, tt)), f1(0.12 * K3(u, v, tt)), lt(t(c), 0.6), 0.55, 0.2) }); },
+      duvet(u0, u1, v0, v1, t0, t1, r = 5) {
+        const du = DUVETS[home.duvet] || DUVETS.bleu, c = du.c, m = du.m ? t(du.m) : lt(t(c), 0.6);
+        B.box(u0, u1, v0, v1, t0, t1, c, r);
+        B.box(u0 - 0.05, u0 + 0.35, v1 - 0.06, v1 + 0.05, t0, t1, lt(c, 0.45), r); // le revers
+        if (!du.motif) return;
+        let pat = '';
+        if (du.motif === 'carreaux') {
+          for (let i = 0; u0 + 0.6 + i * 0.6 < u1; i++) pat += path([P3(u0 + 0.6 + i * 0.6, v1, t0), P3(u0 + 0.78 + i * 0.6, v1, t0), P3(u0 + 0.78 + i * 0.6, v1, t1), P3(u0 + 0.6 + i * 0.6, v1, t1)]) + path([P3(u0 + 0.6 + i * 0.6, v0, t1), P3(u0 + 0.78 + i * 0.6, v0, t1), P3(u0 + 0.78 + i * 0.6, v1, t1), P3(u0 + 0.6 + i * 0.6, v1, t1)]);
+          for (let j = 0; j < 3; j++) { const tt = t0 + ((t1 - t0) * (j + 0.6)) / 3.2; pat += path([P3(u0 + 0.4, v1, tt), P3(u1, v1, tt), P3(u1, v1, tt + 0.15), P3(u0 + 0.4, v1, tt + 0.15)]); }
+          L.push({ raw: P(pat, m, 0.45) });
+          return;
+        }
+        for (let i = 0; u0 + 0.75 + i * 0.75 < u1; i++) for (let j = 0; j < 3; j++) {
+          const tt = t0 + ((t1 - t0) * (j + 0.5)) / 3, [x, y] = P3(u0 + 0.75 + i * 0.75 + (j % 2) * 0.3, v1, tt), s = K3(u0, v1, tt) * 0.16;
+          if (du.motif === 'etoiles') { pat += P('M' + Array.from({ length: 8 }, (_, e) => `${f1(x + Math.cos(e * 0.785) * s * (e % 2 ? 0.42 : 1.15))} ${f1(y + Math.sin(e * 0.785) * s * (e % 2 ? 0.26 : 0.7))}`).join('L') + 'Z', m, 0.85); continue; }
+          for (let e = 0; e < 5; e++) pat += `<ellipse cx="${f1(x + Math.cos(e * 1.257) * s)}" cy="${f1(y + Math.sin(e * 1.257) * s * 0.55)}" rx="${f1(s * 0.72)}" ry="${f1(s * 0.42)}" fill="${m}" opacity=".8"/>`;
+          pat += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(s * 0.5)}" ry="${f1(s * 0.3)}" fill="${t('#F0C070')}"/>`;
+        }
+        L.push({ raw: pat });
+      },
+    };
+    if (it.cat.id === 'floor') { const p = f(sp.w / 2, 0, sp.d / 2), [a, b] = see(pr(...p)), s = floorScale(p[2]); see([a - 50 * s, b - (sp.tall ? 160 : 70) * s]); see([a + 50 * s, b + 6]); add(soft(f1(a + 3), f1(b), f1(46 * s), f1(8 * s), SH, 0.5, 0.45), g(a, b, s, FLOOR[it.k]())); return; }
+    MODELS[it.cat.id][it.k](B, sp.w, sp.d, col);
+    add(L.filter((x) => x.d || (x.line && x.out)).map((x) => (x.d ? `<path d="${x.d}" fill="${LINE}" stroke="${LINE}" stroke-width="${x.r + 2.2}" stroke-linejoin="round"/>` : S(x.line, LINE, x.w + 2.2))).join(''));
+    add(L.map((x) => (x.d ? `<path d="${x.d}" fill="${x.c}" stroke="${x.c}" stroke-width="${x.r}" stroke-linejoin="round"${x.op ? ` opacity="${x.op}"` : ''}/>` : x.line ? S(x.line, x.c, x.w) : x.raw)).join(''));
+    // ce qui est posé dessus
+    const ob = itemOf((home.on || {})[zone]);
+    if (ob) { const y = (SURF[it.cat.id] || {})[it.k] || 0, p = f(sp.w / 2, y, sp.d / 2), [a, b] = see(pr(...p)), s = objScale(p[2]); add(soft(f1(a + 2), f1(b), f1(15 * s), f1(4 * s), SH, 0.35, 0.3), g(a, b, s, OBJ[ob.k]())); }
+  }
+
+  if (want('shell')) shell();
+  if (want('rug')) rug();
+  if (!only || only === 'piece') {
+    for (const z of DRAW_ORDER) {
+      if (alone && z !== alone) continue;
+      const id = (home.at || {})[z], sp = specOf(id);
+      if (!sp) continue;
+      if (!alone && sp.cat !== 'floor') shadow(...footprint(z, sp), 0.42);
+      piece(z, id);
+    }
+  }
+  if (!only && !alone) {
+    add(hang(34, 26, 1, 11), hang(528, 22, 0.95, 17));
+    if (!night) grad(lin(0, 280, 0, 420, [[0, phase === 'dusk' ? '#FFB07A' : '#FFF0C0', 0.26], [1, '#FFF0C0', 0]]), quad([[WX0, 0, 7.9], [WX1, 0, 7.9], [WX1 + 0.4 * Math.sign(bx || 1), 0, 1.2], [WX0 + 0.4 * Math.sign(bx || 1), 0, 1.2]]));
+    const i = nid(); // coins un peu plus sombres
+    add(`<radialGradient id="${i}" cx=".5" cy=".52" r=".75"><stop offset=".5" stop-color="#050E0A" stop-opacity="0"/><stop offset="1" stop-color="#050E0A" stop-opacity="${night ? 0.55 : 0.32}"/></radialGradient><rect width="${W}" height="${H}" fill="url(#${i})"/>`);
+  }
+
+  function shell() {
+    const fl = t('#9C6B45'), light = lum(wall0) > 0.55 ? 0.7 : 1; // mur clair : des coins moins sombres
     grad(lin(0, 30, 0, 290, [[0, dk(wall, 0.24 * light), 1], [0.5, wall, 1], [1, lt(wall, 0.1), 1]]), `M0 0H${W}V${H}H0Z ${hole}`, true);
     grad(lin(0, 0, pr(-XW, 0, 8)[0], 0, [[0, dk(wall, 0.42 * light), 1], [1, dk(wall, 0.2 * light), 1]]), quad([[-XW, 0, -4], [-XW, 0, 8], [-XW, 10, 8], [-XW, 10, -4]]));
     grad(lin(W, 0, pr(XW, 0, 8)[0], 0, [[0, dk(wall, 0.3 * light), 1], [1, dk(wall, 0.12 * light), 1]]), quad([[XW, 0, -4], [XW, 0, 8], [XW, 10, 8], [XW, 10, -4]]));
@@ -137,43 +437,34 @@ function draw(home, phase, only) {
     let pl = '';
     for (let i = -6; i <= 6; i++) { pl += ln([i, 0, -3], [i, 0, 8]); for (const z of [(i * 3 + 24) % 8, (i * 3 + 28) % 8]) pl += ln([i, 0, z], [i + 1, 0, z]); }
     add(S(pl, dk(fl, 0.4), 0.9, 0.55));
-    // plinthes : elles s'arrêtent au cadre de la baie
-    const fx0 = WX0 - 0.22, fx1 = WX1 + 0.22;
-    add(P(quad([[-XW, 0, 8], [fx0, 0, 8], [fx0, 0.5, 8], [-XW, 0.5, 8]]) + ' ' + quad([[fx1, 0, 8], [XW, 0, 8], [XW, 0.5, 8], [fx1, 0.5, 8]]), lt(wall, 0.28)), P(quad([[-XW, 0, -4], [-XW, 0, 8], [-XW, 0.5, 8], [-XW, 0.5, -4]]), dk(wall, 0.08)), P(quad([[XW, 0, -4], [XW, 0, 8], [XW, 0.5, 8], [XW, 0.5, -4]]), wall));
+    add(P(quad([[-XW, 0, 8], [XW, 0, 8], [XW, 0.5, 8], [-XW, 0.5, 8]]), lt(wall, 0.28)), P(quad([[-XW, 0, -4], [-XW, 0, 8], [-XW, 0.5, 8], [-XW, 0.5, -4]]), dk(wall, 0.08)), P(quad([[XW, 0, -4], [XW, 0, 8], [XW, 0.5, 8], [XW, 0.5, -4]]), wall));
 
-    // ---------- baie vitrée : cadre, balcon, rideaux ----------
-    const frame = t('#5C412D'), B0 = GLASS_BOX.y + GLASS_BOX.h, x0 = GLASS_BOX.x, x1 = x0 + GLASS_BOX.w;
-    add(`<path d="${quad([[fx0, 0, 8], [fx1, 0, 8], [fx1, WY + 0.25, 8], [fx0, WY + 0.25, 8]])} ${hole}" fill="${frame}" fill-rule="evenodd"/>`);
-    add(P(`M${f1(x0)} ${f1(B0 - 7)}H${f1(x1)}V${f1(B0)}H${f1(x0)}Z`, t('#6B6A5C')), S(`M${f1(x0)} ${f1(B0 - 42)} H${f1(x1)} M${f1(x0)} ${f1(B0 - 9)} H${f1(x1)} ` + Array.from({ length: 9 }, (_, i) => `M${f1(x0 + 4 + i * 9)} ${f1(B0 - 42)} V${f1(B0 - 9)}`).join(' '), t('#33403A'), 1.3));
-    add(P(`M${f1(x0 + 6)} ${f1(GLASS_BOX.y)} h16 L${f1(x0 + 8)} ${f1(B0 - 50)} h-8 V${f1(GLASS_BOX.y + 70)}Z`, '#FFFFFF', night ? 0.05 : 0.12));
-    add(S(ln([(WX0 + WX1) / 2, 0.1, 8], [(WX0 + WX1) / 2, WY, 8]), frame, 3.2), S(hole, dk(frame, 0.4), 0.8, 0.6));
+    // ---------- la fenêtre : cadre, croisillons, appui, rideaux ----------
+    const frame0 = t('#F1E9DA'), fx0 = WX0 - 0.2, fx1 = WX1 + 0.2, mid = (WX0 + WX1) / 2, ym = WIN.y0 + (WIN.y1 - WIN.y0) * 0.62;
+    add(`<path d="${quad([[fx0, WIN.y0 - 0.2, 8], [fx1, WIN.y0 - 0.2, 8], [fx1, WIN.y1 + 0.2, 8], [fx0, WIN.y1 + 0.2, 8]])} ${hole}" fill="${frame0}" fill-rule="evenodd" stroke="${LINE}" stroke-width="1.6"/>`);
+    add(S(ln([mid, WIN.y0, 8], [mid, WIN.y1, 8]) + ln([WX0, ym, 8], [WX1, ym, 8]), LINE, 4.4), S(ln([mid, WIN.y0, 8], [mid, WIN.y1, 8]) + ln([WX0, ym, 8], [WX1, ym, 8]), frame0, 2.6));
+    add(S(hole, dk(frame0, 0.4), 0.8, 0.6));
+    const [gx, gy] = pr(WX0, WIN.y1, 8);
+    add(P(`M${f1(gx + 5)} ${f1(gy + 2)} h14 l-20 46 h-8 Z`, '#FFFFFF', night ? 0.05 : 0.12));
+    const sill = cube(fx0 - 0.15, fx1 + 0.15, WIN.y0 - 0.42, WIN.y0 - 0.2, 7.5, 8, '#F1E9DA');
+    add(sill.map(([d]) => `<path d="${d}" fill="${LINE}" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/>`).join(''), sill.map(([d, c]) => P(d, c)).join(''));
     const cu = t('#EFE2C4');
     const curt = (a, b) => {
-      const [x0, y0] = pr(a, 8.7, 7.8), [x1, y1] = pr(b, 0.1, 7.8), w = x1 - x0, ym = (y0 + y1) / 2;
-      const d = `M${f1(x0)} ${f1(y0)} H${f1(x1)} Q${f1(x1 - 1.5)} ${f1(ym)} ${f1(x1 + 1)} ${f1(y1)} q${f1(-w * 0.17)} 2.5 ${f1(-w * 0.34)} 0 q${f1(-w * 0.17)} 2.5 ${f1(-w * 0.34)} 0 q${f1(-w * 0.17)} 2.5 ${f1(-w * 0.38)} 0 Q${f1(x0 + 1.5)} ${f1(ym)} ${f1(x0)} ${f1(y0)}Z`;
+      const [x0, y0] = pr(a, 8.7, 7.8), [x1, y1] = pr(b, WIN.y0 - 0.6, 7.8), w = x1 - x0, ym2 = (y0 + y1) / 2;
+      const d = `M${f1(x0)} ${f1(y0)} H${f1(x1)} Q${f1(x1 - 1.5)} ${f1(ym2)} ${f1(x1 + 1)} ${f1(y1)} q${f1(-w * 0.17)} 2.5 ${f1(-w * 0.34)} 0 q${f1(-w * 0.17)} 2.5 ${f1(-w * 0.34)} 0 q${f1(-w * 0.17)} 2.5 ${f1(-w * 0.38)} 0 Q${f1(x0 + 1.5)} ${f1(ym2)} ${f1(x0)} ${f1(y0)}Z`;
       add(S(d, LINE, 1.6));
       grad(lin(f1(x0), 0, f1(x1), 0, [[0, dk(cu, 0.2), 1], [0.16, lt(cu, 0.15), 1], [0.36, dk(cu, 0.14), 1], [0.54, lt(cu, 0.15), 1], [0.74, dk(cu, 0.14), 1], [0.9, lt(cu, 0.1), 1], [1, dk(cu, 0.16), 1]]), d);
     };
-    curt(-2.75, -1.75); curt(1.4, 2.35);
-    add(S(ln([-3, 8.8, 7.8], [2.6, 8.8, 7.8]), LINE, 4), S(ln([-3, 8.8, 7.8], [2.6, 8.8, 7.8]), t('#C79A5E'), 2.4));
+    curt(WX0 - 0.95, WX0 - 0.1); curt(WX1 + 0.1, WX1 + 0.95);
+    add(S(ln([WX0 - 1.2, 8.8, 7.8], [WX1 + 1.2, 8.8, 7.8]), LINE, 4), S(ln([WX0 - 1.2, 8.8, 7.8], [WX1 + 1.2, 8.8, 7.8]), t('#C79A5E'), 2.4));
 
-    // ---------- murs : photos, étagère, guirlande ----------
+    // ---------- murs : photos, guirlande ----------
     const pic = (x, z0, z1, y0, y1, c, d) => {
       const p = (a, b) => [x, y0 + (y1 - y0) * b, z0 + (z1 - z0) * a], q4 = (m) => quad([p(m, m), p(1 - m, m), p(1 - m, 1 - m), p(m, 1 - m)]);
       add(S(q4(0), LINE, 1.6), P(q4(0), t('#F3E3D3')), P(q4(0.1), t(c)), P(quad([p(0.1, 0.1), p(0.9, 0.1), p(0.9, 0.34), p(0.6, 0.6), p(0.35, 0.32), p(0.1, 0.5)]), t(d)));
     };
-    for (const a of [[5, 5.8, 6.3, 7.8, '#EBCB9A', '#B4583F'], [6.1, 6.9, 5.2, 6.7, '#8FB4C4', '#5C7F6C'], [4.9, 5.7, 4.3, 5.7, '#F0C98C', '#B9705A'], [3.4, 4.6, 5.5, 7.6, '#9DBFC6', '#2F4A63']]) pic(-XW, ...a);
-    for (const a of [[3.5, 4.4, 6.5, 7.9, '#F0C68E', '#3F6350'], [4.3, 5.1, 4.8, 6.1, '#A9C4B0', '#5C7F6C'], [5.3, 6.2, 6.4, 7.8, '#E9CE96', '#A9503F']]) pic(XW, ...a);
-    obj(cube(2.95, 5.5, 5.35, 5.55, 7.4, 8, wd), 0.8);
-    {
-      const fs = []; let x = 3.1;
-      ['#C4776E', '#3F6350', '#E3BE86', '#7FA08C', '#B9863F', '#A9503F', '#6E7FA8'].forEach((c, i) => {
-        const w = 0.15 + (i % 3) * 0.04, h = 0.8 + ((i * 5) % 4) * 0.1;
-        fs.push([quad([[x, 5.55, 7.5], [x + w, 5.55, 7.5], [x + w, 5.55 + h, 7.5], [x, 5.55 + h, 7.5]]), t(c)]); x += w + 0.03;
-      });
-      obj(fs, 0.4);
-    }
-    top('etagere', () => plant(0.62, 9));
+    for (const a of [[5, 5.8, 6.3, 7.8, '#EBCB9A', '#B4583F'], [6.1, 6.9, 5.2, 6.7, '#8FB4C4', '#5C7F6C'], [3.4, 4.6, 5.9, 7.8, '#9DBFC6', '#2F4A63']]) pic(-XW, ...a);
+    for (const a of [[3.5, 4.4, 6.5, 7.9, '#F0C68E', '#3F6350'], [5.3, 6.2, 6.4, 7.8, '#E9CE96', '#A9503F']]) pic(XW, ...a);
     {
       let d = ''; const bs = [];
       for (let i = 0; i <= 60; i++) {
@@ -182,176 +473,114 @@ function draw(home, phase, only) {
       }
       add(S(d, dk(wall, 0.5), 0.8, 0.8), bs.map(([a, b]) => soft(f1(a), f1(b), 9, 9, '#FFD27E', on ? 0.5 : 0.25, 0.05) + `<circle cx="${f1(a)}" cy="${f1(b)}" r="1.7" fill="#FFE9B0"/>`).join(''));
     }
-
-    // ---------- table de nuit ----------
-    const c = FEET.chevet; shadow(...c, 0.3); obj(cube(c[0], c[1], 0, 1.9, c[2], c[3], wd));
-    { const [a, b] = pr(-2.82, 1.9, 7.3); add(g(a, b, 1, lamp(0.62, night ? 0.5 : 0.36))); }
   }
 
-  // Ce qu'on a posé à un emplacement du haut, sinon ce qui s'y trouve d'origine.
-  function top(spot, base) {
-    const sp = SPOTS[spot], it = itemOf(home.put[spot]), [a, b] = pr(sp.x, sp.y, sp.z);
-    if (it) add(soft(f1(a + 2), f1(b), f1(15 * sp.s), f1(4 * sp.s), SH, 0.35, 0.3));
-    add(g(a, b, it ? sp.s : 1, it ? OBJ[it.k]() : base()));
-  }
-  // Les meubles au sol, à leur place.
-  function floor(spot) {
-    const it = itemOf(home.put[spot]), sp = SPOTS[spot];
-    if (!it) return;
-    const [a, b] = pr(sp.x, 0, sp.z), s = floorScale(sp.z);
-    add(soft(f1(a + 3), f1(b), f1(46 * s), f1(8 * s), SH, 0.5, 0.45), g(a, b, s, FLOOR[it.k]()));
-  }
-  // Le motif du papier peint, dans la perspective ; il contourne la baie vitrée.
+  // Le motif du mur, dans la perspective, sur les trois murs ; il contourne la fenêtre.
   function motif() {
-    const m = home.wall, over = WY + 0.25;
-    if (m === 'raye') {
-      let d = '';
-      for (let i = 0; i < 17; i++) {
-        const x = -6.4 + i * 0.78, w = 0.34, lo = x + w > WX0 - 0.22 && x < WX1 + 0.22 ? over : 0.5;
-        d += quad([[x, lo, 8], [x + w, lo, 8], [x + w, 10, 8], [x, 10, 8]]);
-      }
-      for (const s of [-XW, XW]) for (let i = 0; i < 15; i++) { const z = -3.6 + i * 0.78; d += quad([[s, 0.5, z], [s, 0.5, z + 0.34], [s, 10, z + 0.34], [s, 10, z]]); }
-      add(P(d, lt(wall, 0.22), 0.5));
+    const m = home.wall, W3 = (w, a, b) => (w === 'b' ? [a, b, 8] : [w === 'l' ? -XW : XW, b, a]);
+    const span = (w) => (w === 'b' ? [-XW, XW] : [-3, 8]);
+    const wq = (w, a0, a1, b0, b1) => quad([W3(w, a0, b0), W3(w, a1, b0), W3(w, a1, b1), W3(w, a0, b1)]);
+    const wl = (w, a0, b0, a1, b1) => ln(W3(w, a0, b0), W3(w, a1, b1));
+    // une petite forme (en unités du mur, y vers le bas) posée à plat sur le mur
+    const at = (w, a, b, s) => { const p = pr(...W3(w, a, b)), q = pr(...W3(w, a + 0.01, b)), K = k(W3(w, a, b)[2]); return (x, y) => [p[0] + ((q[0] - p[0]) / 0.01) * x * s, p[1] + ((q[1] - p[1]) / 0.01) * x * s + K * y * s]; };
+    const shape = (T, pts) => sm(pts.map(([x, y]) => T(x, y)));
+    const id = nid(), c = (fn) => { o.push(fn); };
+    const clip = ['b', 'l', 'r'].map((w) => (w === 'b'
+      ? wq(w, -XW, WX0 - 0.2, 0.5, 10) + wq(w, WX1 + 0.2, XW, 0.5, 10) + wq(w, WX0 - 0.2, WX1 + 0.2, 0.5, WIN.y0 - 0.2) + wq(w, WX0 - 0.2, WX1 + 0.2, WIN.y1 + 0.2, 10)
+      : wq(w, -4, 8, 0.5, 10))).join(' ');
+    const begin = `<clipPath id="${id}"><path d="${clip}"/></clipPath><g clip-path="url(#${id})">`;
+    let inner = '';
+    const each = (step, bstep, fn, off = 0.5) => { for (const w of ['b', 'l', 'r']) { const [a0, a1] = span(w); let r = 0; for (let b = 0.9; b < 10; b += bstep, r++) for (let a = a0 + (r % 2) * step * off; a < a1; a += step) fn(w, a, b, r); } };
+    if (m === 'raye' || m === 'larges') {
+      const [p, wd] = m === 'raye' ? [0.78, 0.34] : [1.3, 0.62]; let d = '';
+      for (const w of ['b', 'l', 'r']) { const [a0, a1] = span(w); for (let a = a0; a < a1; a += p) d += wq(w, a, a + wd, 0.5, 10); }
+      inner += P(d, m === 'raye' ? lt(wall, 0.22) : t('#F1E4C4'), m === 'raye' ? 0.5 : 0.85);
     }
     if (m === 'lambris') {
-      const c = dk(wall, 0.16), y = 2.9;
-      add(P(quad([[-XW, 0.5, 8], [WX0 - 0.22, 0.5, 8], [WX0 - 0.22, y, 8], [-XW, y, 8]]) + ' ' + quad([[WX1 + 0.22, 0.5, 8], [XW, 0.5, 8], [XW, y, 8], [WX1 + 0.22, y, 8]]), c));
-      let d = '';
-      for (const s of [-XW, XW]) { add(P(quad([[s, 0.5, -4], [s, 0.5, 8], [s, y, 8], [s, y, -4]]), dk(wall, 0.3))); for (let z = -3; z < 8; z += 0.9) d += ln([s, 0.5, z], [s, y, z]); d += ln([s, y, -4], [s, y, 8]); }
-      for (let x = -6.2; x < 6.6; x += 0.7) if (x < WX0 - 0.3 || x > WX1 + 0.3) d += ln([x, 0.5, 8], [x, y, 8]);
-      add(S(d + ln([-XW, y, 8], [WX0 - 0.22, y, 8]) + ln([WX1 + 0.22, y, 8], [XW, y, 8]), dk(wall, 0.5), 1, 0.6));
+      const y = 2.4; let d = '', panel = '';
+      for (const w of ['b', 'l', 'r']) { const [a0, a1] = span(w); panel += wq(w, a0, a1, 0.5, y); for (let a = a0; a < a1; a += 0.7) d += wl(w, a, 0.5, a, y); d += wl(w, a0, y, a1, y); }
+      inner += P(panel, dk(wall, 0.16)) + S(d, dk(wall, 0.5), 1, 0.6);
     }
-    if (m === 'ocre' || m === 'washi') {
-      const c = m === 'ocre' ? lt(wall, 0.35) : dk(wall, 0.25);
-      if (m === 'ocre') for (const [x, y, a, b] of [[160, 110, 60, 34], [190, 220, 40, 50], [390, 120, 60, 36], [60, 150, 50, 90], [520, 180, 46, 80]]) add(soft(x, y, a, b, c, 0.35, 0.05));
-      else { let d = ''; for (let i = 0; i < 46; i++) { const x = i % 2 ? 345 + ((i * 37) % 200) : 8 + ((i * 53) % 190), y = 50 + ((i * 71) % 210); d += `M${x} ${y} q${6 + (i % 4) * 2} ${(i % 5) - 2} ${14 + (i % 3) * 5} ${(i % 3) - 1}`; } add(S(d, c, 0.8, 0.4)); }
+    if (m === 'boisclair') {
+      let d = '', alt = '', knot = '';
+      for (const w of ['b', 'l', 'r']) { const [a0, a1] = span(w); let i = 0; for (let a = a0; a < a1; a += 0.62, i++) { d += wl(w, a, 0.5, a, 10); if (i % 3 === 1) alt += wq(w, a, a + 0.62, 0.5, 10); if (i % 4 === 2) { const T = at(w, a + 0.3, 2 + ((i * 3.7) % 6), 0.09); knot += shape(T, [[-1, 0], [0, -0.6], [1, 0], [0, 0.6]]); } } }
+      inner += P(alt, lt(wall, 0.12), 0.7) + S(d, dk(wall, 0.35), 1, 0.7) + P(knot, dk(wall, 0.3), 0.7);
     }
-  }
-
-  const pil = (x, y, z, w, h, c, pat) => {
-    const [a, b] = pr(x, y, z), X = w * k(z), Y = h * k(z), i = nid();
-    const d = sm([[a - X, b - Y], [a, b - Y * 1.12], [a + X, b - Y], [a + X * 0.93, b], [a + X, b + Y * 0.8], [a, b + Y], [a - X, b + Y * 0.8], [a - X * 0.93, b]]);
-    let sq = ''; if (pat) for (let j = 0; j < 24; j++) if ((j + Math.floor(j / 6)) % 2) sq += `M${f1(a - X + (j % 6) * X / 3)} ${f1(b - Y * 1.1 + Math.floor(j / 6) * Y * 0.55)}h${f1(X / 3)}v${f1(Y * 0.55)}h${f1(-X / 3)}Z`;
-    add(S(d, LINE, 2.4), P(d, t(c)), `<clipPath id="${i}"><path d="${d}"/></clipPath><g clip-path="url(#${i})">${sq ? P(sq, t(pat), 0.6) : ''}${soft(f1(a - X * 0.3), f1(b - Y * 0.5), f1(X), f1(Y * 0.8), '#FFF3E0', 0.35, 0.1)}${soft(f1(a + X * 0.5), f1(b + Y * 0.9), f1(X * 1.2), f1(Y * 0.7), '#14201A', 0.3, 0.1)}</g>`);
-  };
-
-  if (want('bed')) {
-    // ---------- lit ----------
-    const bed = BEDS[home.bed] || BEDS.bleu;
-    shadow(...FEET.lit);
-    obj(cube(-6.5, -3.35, 0, 3.6, 7.45, 7.8, wd), 3);
-    obj(cube(-6.45, -3.4, 0, 0.9, 2.45, 7.4, wd));
-    obj(cube(-6.4, -3.5, 0.9, 1.55, 2.5, 7.4, '#EFE6D2'), 3);
-    pil(-5.7, 2.15, 6.9, 0.72, 0.62, '#D9A441', '#EFE0B8'); pil(-4.25, 2.15, 6.9, 0.72, 0.62, '#EDE2C8'); pil(-5, 1.95, 6.2, 0.62, 0.46, '#A9503F');
-    // couette : dessus, retombées et ourlet ondulé en une seule forme
-    const x0 = -6.55, x1 = -3.2, z0 = 2.25, z1 = 5.75, y = 1.85, c = t(bed.c), m = bed.m ? t(bed.m) : lt(c, 0.6);
-    const topPts = [[x0 + 0.02, y * 0.8, z0], [x0 + 0.05, y, z0 + 0.35], [x0 + 0.05, y, 4], [x0, y, z1], [-4.9, y + 0.13, z1 + 0.12], [x1, y, z1]], side = [[x1 + 0.2, 0.75, z1], [x1 + 0.28, 0.42, 4.9], [x1 + 0.2, 0.62, 4.1], [x1 + 0.28, 0.4, 3.3], [x1 + 0.2, 0.5, 2.6]];
-    const front = [[x1 - 0.05, 0.4, z0 - 0.1], [-3.9, 0.6, z0 - 0.15], [-4.6, 0.38, z0 - 0.15], [-5.3, 0.6, z0 - 0.15], [-6, 0.4, z0 - 0.15], [x0, 0.55, z0 - 0.1]];
-    const d = sm([...topPts, ...side, ...front].map((p) => pr(...p))), i = nid();
-    let pat = '';
-    if (bed.motif === 'carreaux') {
-      let q = '';
-      for (let a = 0; a < 5; a++) q += quad([[x0 + 0.2 + a * 0.7, y, z0], [x0 + 0.45 + a * 0.7, y, z0], [x0 + 0.45 + a * 0.7, y, z1], [x0 + 0.2 + a * 0.7, y, z1]]) + quad([[x0 + 0.2 + a * 0.7, 0.2, z0], [x0 + 0.45 + a * 0.7, 0.2, z0], [x0 + 0.45 + a * 0.7, y, z0], [x0 + 0.2 + a * 0.7, y, z0]]);
-      let r = ''; for (let b = 0; b < 5; b++) r += quad([[x0, y, z0 + 0.3 + b * 0.7], [x1, y, z0 + 0.3 + b * 0.7], [x1, y, z0 + 0.55 + b * 0.7], [x0, y, z0 + 0.55 + b * 0.7]]);
-      pat = P(q, m, 0.45) + P(r, m, 0.45);
-    } else if (bed.motif) {
-      for (let a = 0; a < 4; a++) for (let b = 0; b < 5; b++) {
-        const [x, yy] = pr(x0 + 0.5 + a * 0.85 + (b % 2) * 0.4, y, z0 + 0.4 + b * 0.75), s = k(z0 + 0.4 + b * 0.75) * 0.17;
-        if (bed.motif === 'etoiles') { pat += P('M' + Array.from({ length: 8 }, (_, e) => `${f1(x + Math.cos(e * 0.785) * s * (e % 2 ? 0.42 : 1.15))} ${f1(yy + Math.sin(e * 0.785) * s * (e % 2 ? 0.26 : 0.7))}`).join('L') + 'Z', m, 0.85); continue; }
-        for (let e = 0; e < 5; e++) pat += `<ellipse cx="${f1(x + Math.cos(e * 1.257) * s)}" cy="${f1(yy + Math.sin(e * 1.257) * s * 0.55)}" rx="${f1(s * 0.72)}" ry="${f1(s * 0.42)}" fill="${m}" opacity=".8"/>`;
-        pat += `<ellipse cx="${f1(x)}" cy="${f1(yy)}" rx="${f1(s * 0.5)}" ry="${f1(s * 0.3)}" fill="${t('#F0C070')}"/>`;
+    if (m === 'metro' || m === 'briques') {
+      const [tw, th] = m === 'metro' ? [0.72, 0.36] : [1, 0.44]; let d = '', var1 = '', var2 = '';
+      for (const w of ['b', 'l', 'r']) {
+        const [a0, a1] = span(w);
+        for (let r = 0, b = 0.5; b < 10; b += th, r++) {
+          d += wl(w, a0, b, a1, b);
+          for (let a = a0 - (r % 2) * tw * 0.5, i = 0; a < a1; a += tw, i++) { d += wl(w, a, b, a, b + th); if (m === 'briques' && (i * 7 + r * 3) % 5 === 0) var1 += wq(w, a + 0.04, a + tw - 0.04, b + 0.04, b + th - 0.04); if (m === 'briques' && (i * 5 + r * 2) % 7 === 0) var2 += wq(w, a + 0.04, a + tw - 0.04, b + 0.04, b + th - 0.04); }
+        }
       }
+      inner += m === 'metro' ? S(d, dk(wall, 0.2), 1, 0.8) + P(var1, '#FFFFFF', 0.1) : P(var1, dk(wall, 0.18), 0.8) + P(var2, lt(wall, 0.12), 0.8) + S(d, lt(wall, 0.42), 1.3, 0.85);
     }
-    const [xr, yf] = pr(x1, y, z0), [xr2, yr2] = pr(x1, y, z1), [gs, us] = lin(0, f1(yf - 5), 0, f1(yf + 46), [[0, SH, 0.06], [1, SH, 0.36]]);
-    add(S(d, LINE, 3), P(d, c), `<clipPath id="${i}"><path d="${d}"/></clipPath><g clip-path="url(#${i})">`, soft(120, 270, 110, 60, '#FFF1DC', 0.3, 0.1), pat,
-      P(path([[xr, yf], [xr2, yr2], [xr2 + 60, yr2], [xr2 + 60, yf + 70], [xr, yf + 70]]), dk(c, 0.24)), gs, P(path([[-20, yf], [xr, yf], [xr, yf + 80], [-20, yf + 80]]), us), soft(f1(xr), f1(yf + 14), 9, 34, lt(c, 0.05), 0.45, 0.1), soft(60, f1(yf), 130, 6, lt(c, 0.25), 0.6, 0.1));
-    for (const x of [-3.9, -4.6, -5.3, -6]) { const [a, b] = pr(x, 0.6, z0 - 0.15); add(S(`M${f1(a)} ${f1(b)} q-3 -14 1 -30`, dk(c, 0.5), 2.4, 0.22)); }
-    add('</g>');
-    const [a, b] = pr(-6.5, y + 0.05, 5.7), [a2] = pr(-3.25, y, 5.7), mid = (a + a2) / 2;
-    add(P(sm([[a, b - 1], [mid, b - 5], [a2, b - 1], [a2 + 3, b + 9], [mid, b + 8], [a - 6, b + 9]]), lt(c, 0.5)));
+    if (m === 'beton') {
+      let d = '', dots = '';
+      for (const w of ['b', 'l', 'r']) { const [a0, a1] = span(w); for (let a = a0; a < a1; a += 2.4) d += wl(w, a, 0.5, a, 10); for (let b = 1.9; b < 10; b += 1.6) d += wl(w, a0, b, a1, b); for (let a = a0 + 0.5; a < a1; a += 1.2) for (let b = 1.1; b < 10; b += 1.6) dots += shape(at(w, a, b, 0.07), [[-1, 0], [0, -1], [1, 0], [0, 1]]); }
+      for (const [x, y, a, b] of [[150, 120, 70, 40], [400, 90, 60, 30], [80, 200, 40, 60], [480, 210, 40, 70]]) inner += soft(x, y, a, b, lt(wall, 0.25), 0.35, 0.05);
+      inner += S(d, dk(wall, 0.18), 0.9, 0.6) + P(dots, dk(wall, 0.35), 0.8);
+    }
+    if (m === 'fleuri') {
+      let pet = '', mid = '', leaf = '';
+      each(0.95, 0.85, (w, a, b) => {
+        const T = at(w, a, b, 0.13);
+        for (let e = 0; e < 5; e++) { const ang = e * 1.257, cx = Math.cos(ang) * 0.95, cy = Math.sin(ang) * 0.95; pet += shape(T, [[cx - 0.6, cy], [cx, cy - 0.6], [cx + 0.6, cy], [cx, cy + 0.6]]); }
+        mid += shape(T, [[-0.5, 0], [0, -0.5], [0.5, 0], [0, 0.5]]);
+        leaf += shape(T, [[1.2, 1], [2.2, 1.2], [2.8, 2], [1.8, 1.9]]);
+      });
+      inner += P(leaf, t('#6E9C78'), 0.8) + P(pet, t('#F1E6D0'), 0.9) + P(mid, t('#D9A441'));
+    }
+    if (m === 'chats') {
+      let a1 = '', a2 = '';
+      each(1.15, 1.05, (w, a, b, r) => { const d = shape(at(w, a, b, 0.24), [[-1, 0], [-0.92, -0.7], [-0.85, -1.5], [-0.3, -1.02], [0.3, -1.02], [0.85, -1.5], [0.92, -0.7], [1, 0], [0.6, 0.72], [0, 0.86], [-0.6, 0.72]]); if ((Math.round(a * 3) + r) % 2) a1 += d; else a2 += d; });
+      inner += P(a1, t('#F7ECE4'), 0.95) + P(a2, t('#B9654E'), 0.75);
+    }
+    if (m === 'etoile') {
+      let st = '', dot = '';
+      each(0.9, 0.8, (w, a, b, r) => {
+        const j = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453, rnd = j - Math.floor(j), T = at(w, a + rnd * 0.5, b + rnd * 0.4, rnd > 0.75 ? 0.2 : 0.09);
+        if (rnd > 0.55) st += shape(T, [[0, -1], [0.22, -0.22], [1, 0], [0.22, 0.22], [0, 1], [-0.22, 0.22], [-1, 0], [-0.22, -0.22]]);
+        else dot += shape(T, [[-0.5, 0], [0, -0.5], [0.5, 0], [0, 0.5]]);
+      });
+      inner += soft(200, 90, 200, 40, '#6E7FB8', 0.18, 0.05) + P(dot, '#F3EBD2', 0.7) + P(st, '#F7E3A6', 0.95);
+      const T = at('l', 5.2, 7.6, 0.75); inner += P(shape(T, [[0, -1], [0.7, -0.7], [1, 0], [0.7, 0.7], [0, 1], [0.35, 0.45], [0.5, 0], [0.35, -0.45]]), '#F7E3A6');
+    }
+    if (m === 'ocre') for (const [x, y, a, b] of [[160, 110, 60, 34], [190, 220, 40, 50], [390, 120, 60, 36], [60, 150, 50, 90], [520, 180, 46, 80]]) inner += soft(x, y, a, b, lt(wall, 0.35), 0.35, 0.05);
+    if (m === 'washi') { let d = ''; for (let i = 0; i < 46; i++) { const x = i % 2 ? 345 + ((i * 37) % 200) : 8 + ((i * 53) % 190), y = 50 + ((i * 71) % 210); d += `M${x} ${y} q${6 + (i % 4) * 2} ${(i % 5) - 2} ${14 + (i % 3) * 5} ${(i % 3) - 1}`; } inner += S(d, dk(wall, 0.25), 0.8, 0.4); }
+    if (inner) c(begin + inner + '</g>');
   }
 
-  if (!only) floor('fenetre');
-
-  if (want('sofa')) {
-    // ---------- canapé : coque ronde, accoudoirs pris dans la masse ----------
-    const [x0, x1, z, z1] = FEET.canape, c = t((SOFAS[home.sofa] || SOFAS.bordeaux).c); shadow(x0, x1, z, z1);
-    const s = k(z), [a, yb] = pr(x0, 0.35, z), [b] = pr(x1, 0.35, z), bk = pr(0, 3.35, z1)[1], bl2 = pr(x0, 0, z)[0] + 6, br = pr(x1, 0, z)[0] - 6, ya = pr(0, 2.05, z)[1], ys = pr(0, 1.5, z)[1], yst = pr(0, 1.5, z1 - 0.5)[1], w = 0.42 * s, m = (a + b) / 2;
-    const legs = `M${f1(a + 7)} ${f1(yb)} v5 M${f1(b - 7)} ${f1(yb)} v5`;
-    add(S(legs, LINE, 5), S(legs, t(wd), 3));
-    const back = sm([[bl2 + 5, bk], [(bl2 + br) / 2, bk - 1.5], [br - 5, bk], [br + 1, bk + 7], [br + 2, yb - 14], [bl2 - 2, yb - 14], [bl2 - 1, bk + 7]]);
-    const seat = sm([[a + w, yst], [b - w, yst], [b - w + 3, ys + 3], [b - w + 2, yb], [a + w - 2, yb], [a + w - 3, ys + 3]]);
-    const armD = (l, r) => sm([[l + 2.5, ya - 5], [(l + r) / 2, ya - 7.5], [r - 2.5, ya - 5], [r + 0.4, ya + 2], [r, yb - 3], [r - 3, yb + 1], [l + 3, yb + 1], [l, yb - 3], [l - 0.4, ya + 2]]);
-    const A = armD(a, a + w), Bm = armD(b - w, b);
-    add([back, seat, A, Bm].map((d) => S(d, LINE, 2.8)).join(''));
-    grad(lin(0, f1(bk), 0, f1(yst + 4), [[0, lt(c, 0.22), 1], [0.3, c, 1], [1, dk(c, 0.36), 1]]), back); add(S(`M${f1(m)} ${f1(bk + 4)} V${f1(yst)}`, dk(c, 0.5), 1.4, 0.4));
-    grad(lin(0, f1(yst), 0, f1(yb), [[0, dk(c, 0.2), 1], [0.3, lt(c, 0.18), 1], [0.5, c, 1], [1, dk(c, 0.34), 1]]), seat);
-    add(S(`M${f1(m)} ${f1(yst + 2)} V${f1(ys + 9)} M${f1(a + w)} ${f1(ys + 9.5)} Q${f1(m)} ${f1(ys + 11)} ${f1(b - w)} ${f1(ys + 9.5)}`, dk(c, 0.5), 1.3, 0.4));
-    pil(4.85, 1.98, 6.7, 0.42, 0.42, home.sofa === 'ocre' ? '#EADBC0' : '#E0B257');
-    add(soft(f1(a + w + 3), f1(ys - 4), 6, 16, SH, 0.3, 0.2), soft(f1(b - w - 3), f1(ys - 4), 6, 16, SH, 0.3, 0.2));
-    const [ga, ua] = lin(0, f1(ya - 7), 0, f1(yb), [[0, lt(c, 0.3), 1], [0.35, lt(c, 0.04), 1], [1, dk(c, 0.22), 1]]); add(ga, P(A, ua), P(Bm, ua));
-  }
-
-  if (want('rug')) {
-    // ---------- tapis ----------
-    const x0 = -2.7, x1 = 3.9, z0 = 0.75, z1 = 4.4, K = { damier: '#EADFC4', jute: '#C6A26A', raye: '#EADFC4', persan: '#8E3A34' }, kind = K[home.rug] ? home.rug : 'damier', A = t(K[kind]);
-    const box = (m, e = m) => quad([[x0 + m, 0, z0 + e], [x1 - m, 0, z0 + e], [x1 - m, 0, z1 - e], [x0 + m, 0, z1 - e]]);
-    const ring = (r) => sm(Array.from({ length: 16 }, (_, i) => pr(0.6 + Math.cos(i * 0.3927) * 3.3 * r, 0, 2.55 + Math.sin(i * 0.3927) * 1.85 * r)));
-    const all = kind === 'jute' ? ring(1) : box(0);
+  function rug() {
+    const x0 = -2.9, x1 = 2.9, z0 = 0.85, z1 = 4.7, K = { damier: '#EADFC4', jute: '#C6A26A', raye: '#EADFC4', persan: '#8E3A34' }, kind = RUGS[home.rug] ? home.rug : 'damier', A = t(K[kind]);
+    const bx2 = (m, e = m) => quad([[x0 + m, 0, z0 + e], [x1 - m, 0, z0 + e], [x1 - m, 0, z1 - e], [x0 + m, 0, z1 - e]]);
+    const ring = (r) => sm(Array.from({ length: 16 }, (_, i) => see(pr(Math.cos(i * 0.3927) * 2.9 * r, 0, 2.75 + Math.sin(i * 0.3927) * 1.9 * r))));
+    const all = kind === 'jute' ? ring(1) : bx2(0);
     add(`<path d="${all}" fill="${A}" stroke="${LINE}" stroke-opacity=".55" stroke-width="5" stroke-linejoin="round"/><path d="${all}" fill="${A}" stroke="${A}" stroke-width="3.4" stroke-linejoin="round"/>`);
     if (kind === 'damier') {
-      let d = ''; const nx = 9, nz = 5, dx = (x1 - x0 - 0.3) / nx, dz = (z1 - z0 - 0.24) / nz;
+      let d = ''; const nx = 8, nz = 5, dx = (x1 - x0 - 0.3) / nx, dz = (z1 - z0 - 0.24) / nz;
       for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if ((i + j) % 2) { const a = x0 + 0.15 + i * dx, e = z0 + 0.12 + j * dz; d += quad([[a, 0, e], [a + dx, 0, e], [a + dx, 0, e + dz], [a, 0, e + dz]]); }
       add(P(d, t('#BF9558'), 0.75));
     }
     if (kind === 'jute') add(S([0.88, 0.74, 0.6, 0.46, 0.32, 0.17].map(ring).join(' '), dk(A, 0.35), 1.5, 0.5), S(ring(0.81), t('#EADFC4'), 3, 0.7));
     if (kind === 'raye') {
-      let d = ''; for (let i = 0; i < 8; i++) { const e = z0 + 0.2 + i * 0.44; d += quad([[x0 + 0.1, 0, e], [x1 - 0.1, 0, e], [x1 - 0.1, 0, e + 0.2], [x0 + 0.1, 0, e + 0.2]]); }
+      let d = ''; for (let i = 0; i < 8; i++) { const e = z0 + 0.2 + i * 0.46; d += quad([[x0 + 0.1, 0, e], [x1 - 0.1, 0, e], [x1 - 0.1, 0, e + 0.2], [x0 + 0.1, 0, e + 0.2]]); }
       add(P(d, t('#4B6C8C'), 0.85));
     }
     if (kind === 'persan') {
       const cr = t('#E3C893'), nv = t('#2E3F5E'), dia = (x, z, a, b) => quad([[x - a, 0, z], [x, 0, z + b], [x + a, 0, z], [x, 0, z - b]]), zc = (z0 + z1) / 2, xc = (x0 + x1) / 2;
-      let small = ''; for (let i = 0; i < 12; i++) for (const z of [z0 + 0.32, z1 - 0.32]) small += dia(x0 + 0.5 + i * 0.51, z, 0.13, 0.1);
-      for (let i = 0; i < 5; i++) for (const x of [x0 + 0.32, x1 - 0.32]) small += dia(x, z0 + 0.72 + i * 0.55, 0.12, 0.14);
-      add(P(box(0.14), nv), P(box(0.52), A), S(box(0.14) + box(0.52), cr, 1.4, 0.9), P(small, cr, 0.9), P(dia(xc, zc, 1.9, 0.95), nv), P(dia(xc, zc, 1.45, 0.72), cr), P(dia(xc, zc, 1.1, 0.54), A), P(dia(xc, zc, 0.45, 0.24), cr), P([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => dia(xc + a * 2.1, zc + b * 0.85, 0.36, 0.22)).join(''), cr, 0.8));
+      let small = ''; for (let i = 0; i < 11; i++) for (const z of [z0 + 0.32, z1 - 0.32]) small += dia(x0 + 0.5 + i * 0.49, z, 0.13, 0.1);
+      for (let i = 0; i < 5; i++) for (const x of [x0 + 0.32, x1 - 0.32]) small += dia(x, z0 + 0.75 + i * 0.58, 0.12, 0.14);
+      add(P(bx2(0.14), nv), P(bx2(0.52), A), S(bx2(0.14) + bx2(0.52), cr, 1.4, 0.9), P(small, cr, 0.9), P(dia(xc, zc, 1.7, 0.95), nv), P(dia(xc, zc, 1.3, 0.72), cr), P(dia(xc, zc, 1, 0.54), A), P(dia(xc, zc, 0.4, 0.24), cr), P([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => dia(xc + a * 1.9, zc + b * 0.9, 0.32, 0.22)).join(''), cr, 0.8));
     }
-  }
-
-  if (!only) {
-    // ---------- commode ----------
-    shadow(...FEET.commode);
-    obj(cube(5.35, 6.55, 0.15, 2.7, 2.1, 4.7, '#B98A58'), 2);
-    {
-      let d = '', kn = ''; const c = dk(t('#B98A58'), 0.13);
-      for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
-        const y0 = 0.35 + i * 0.77, z0 = 2.25 + j * 1.2, [a, b] = pr(5.34, y0 + 0.33, z0 + 0.54);
-        d += quad([[5.34, y0, z0], [5.34, y0 + 0.66, z0], [5.34, y0 + 0.66, z0 + 1.08], [5.34, y0, z0 + 1.08]]); kn += `<circle cx="${f1(a)}" cy="${f1(b)}" r="1.7" fill="${t('#C79A5E')}"/>`;
-      }
-      add(P(d, lt(c, 0.14)), S(d, dk(c, 0.5), 0.8, 0.5), kn);
-    }
-    { const [a, b] = pr(5.95, 2.7, 4.2); add(g(a, b, 1, lamp(0.85, night ? 0.5 : 0.36))); }
-    top('commode', () => plant(0.78, 4));
-
-    // ---------- table basse ----------
-    const [x0, x1, z0, z1] = FEET.table; shadow(x0, x1, z0, z1, 0.42);
-    for (const [x, z] of [[x0 + 0.2, z1 - 0.15], [x1 - 0.2, z1 - 0.15], [x0 + 0.2, z0 + 0.15], [x1 - 0.2, z0 + 0.15]]) { const d = ln([x, 0, z], [x, 0.9, z]); add(S(d, LINE, 6.4), S(d, t(mix(wd, '#14201A', 0.15)), 4.4)); }
-    obj(cube(x0, x1, 0.9, 1.08, z0, z1, '#CFA273'), 4);
-    obj([...cube(1.98, 2.72, 1.08, 1.2, 1.55, 2.2, '#3F6350'), ...cube(2.05, 2.66, 1.2, 1.31, 1.6, 2.15, '#C9A66B')], 0.6);
-    top('table', mug);
-    floor('gauche'); floor('droite');
-
-    // ---------- plantes suspendues, lumière ----------
-    add(hang(34, 26, 1, 11), hang(528, 22, 0.95, 17));
-    if (!night) grad(lin(0, 280, 0, 420, [[0, phase === 'dusk' ? '#FFB07A' : '#FFF0C0', 0.3], [1, '#FFF0C0', 0]]), quad([[WX0, 0, 7.9], [WX1, 0, 7.9], [WX1 + 0.1, 0, 0.6], [WX0 + 0.2, 0, 0.6]]));
-    const i = nid(); // coins un peu plus sombres
-    add(`<radialGradient id="${i}" cx=".5" cy=".52" r=".75"><stop offset=".5" stop-color="#050E0A" stop-opacity="0"/><stop offset="1" stop-color="#050E0A" stop-opacity="${night ? 0.55 : 0.32}"/></radialGradient><rect width="${W}" height="${H}" fill="url(#${i})"/>`);
   }
   function hang(x, len, s, seed) {
     const y = len + 16 * s, c = ['#4F7A56', '#6B9864', '#86B075'].map(t); let a = ''; const b = ['', '', ''];
     for (let v = 0; v < 6; v++) {
       const sx = x + (v - 2.5) * 5.4 * s, l = (30 + ((seed * (v + 3)) % 5) * 9) * s, dir = v < 3 ? -1 : 1;
       for (let q = 0; q * 7 * s < l; q++) {
-        // une feuille : deux arcs, tournée d'un côté puis de l'autre
         const lx = sx + dir * (4 * Math.sin(q * 0.8) + q * 0.8) * s, ly = y - 4 + q * 7 * s, r = (q % 2 ? 0.66 : -0.66), ux = Math.sin(r) * 4.8 * s, uy = Math.cos(r) * 4.8 * s;
         const d = `M${f1(lx + ux)} ${f1(ly - uy)}Q${f1(lx + uy)} ${f1(ly + ux)} ${f1(lx - ux)} ${f1(ly + uy)}Q${f1(lx - uy)} ${f1(ly - ux)} ${f1(lx + ux)} ${f1(ly - uy)}Z`;
         a += d; b[(q + v) % 3] += d;
@@ -360,17 +589,36 @@ function draw(home, phase, only) {
     const pot = `M${f1(x - 15 * s)} ${f1(y - 12 * s)} H${f1(x + 15 * s)} Q${f1(x + 13 * s)} ${f1(y + 5 * s)} ${x} ${f1(y + 6 * s)} Q${f1(x - 13 * s)} ${f1(y + 5 * s)} ${f1(x - 15 * s)} ${f1(y - 12 * s)}Z`;
     return S(`M${x} 0 L${f1(x - 14 * s)} ${f1(y - 12 * s)} M${x} 0 L${f1(x + 14 * s)} ${f1(y - 12 * s)}`, LINE, 1.2, 0.8) + S(pot, LINE, 2.4) + S(a, LINE, 2) + P(pot, t('#D9A98C')) + b.map((d, i) => P(d, c[i])).join('');
   }
+  void flame; void catHead; void plant;
   return o.join('');
 }
 
-const wrap = (inner, box) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${inner}</svg>`;
+const wrap = (inner, vb) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${inner}</svg>`;
 export const roomSvg = (home, phase) => wrap(draw(home, phase), `0 0 ${W} ${H}`);
+// Un seul meuble, à sa place, sur fond transparent : il passe devant le chat assis derrière lui.
+export const pieceSvg = (home, phase, zone) => wrap(draw(home, phase, { zone }), `0 0 ${W} ${H}`);
 
-// La vignette d'un article dans la boutique.
-const VIEW = { bed: '4 168 214 190', sofa: '330 178 118 128', rug: '146 288 300 118', wall: '0 0 250 210' };
-export function itemSvg(id) {
-  const it = itemOf(id), c = it.cat.id, home = { put: {}, [c]: it.k }, p = paint('day');
+// La vignette d'un article dans la boutique. tint : une couleur à essayer.
+export function itemSvg(id, tint) {
+  const it = itemOf(id), c = it.cat.id, p = paint('day');
   if (c === 'obj') return wrap(soft(1, 0, 17, 3, SH, 0.4, 0.3) + p.OBJ[it.k](), '-24 -38 48 42');
   if (c === 'floor') return wrap(soft(2, 0, 46, 6, SH, 0.45, 0.4) + p.FLOOR[it.k](), it.tall ? '-92 -158 184 166' : '-58 -76 116 84');
-  return wrap(draw(home, 'day', c === 'wall' ? 'shell' : c), VIEW[c]);
+  if (c === 'wall') return wrap(draw({ wall: it.k, win: 'c', at: {} }, 'day', { only: 'shell' }), '60 10 300 250');
+  if (c === 'rug') return wrap(draw({ rug: it.k, at: {} }, 'day', { only: 'rug' }), '150 240 260 150');
+  const home = c === 'duvet' ? { duvet: it.k, at: { centre: 'bed:bois' } } : { at: { centre: id }, tint: tint ? { [id]: tint } : {} };
+  box = [1e9, 1e9, -1e9, -1e9];
+  const svg = draw(home, 'day', { only: 'piece' }), [x0, y0, x1, y1] = box, m = 8;
+  box = null;
+  return wrap(svg, `${f1(x0 - m)} ${f1(y0 - m)} ${f1(x1 - x0 + 2 * m)} ${f1(y1 - y0 + 2 * m)}`);
+}
+
+// Où mettre le cercle à toucher : une zone (au sol), le dessus d'un meuble (objet) ou une travée (fenêtre).
+export function spotPt(home, kind, id) {
+  if (kind === 'top') { const a = anchors(home)[id]; return a ? [a.top[0], a.top[1] + 0.9, a.top[2]] : [0, 0, 4]; }
+  if (kind === 'bay') return [(BAYS[id] || BAYS.c).x, WIN.y0 + 1.4, 8];
+  // au bord avant du meuble (ou de la zone vide), côté pièce : les cercles ne se chevauchent pas
+  const z = ZONES[id], a = anchors(home)[id], [x0, x1, z0, z1] = a ? a.foot : [z.x0, z.x1, z.z0, z.z1];
+  if (z.face === 'left') return [x1, 0, (z0 + z1) / 2];
+  if (z.face === 'right') return [x0, 0, (z0 + z1) / 2];
+  return [(x0 + x1) / 2, 0, z0];
 }

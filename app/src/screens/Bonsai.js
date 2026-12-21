@@ -17,6 +17,7 @@ export default function Bonsai({ S, update, T, wide, openCreator, openGuide }) {
   const pomo = pp.ph === 'idle' ? null : pp.ph;
   // Pièces rendues : achats du bonsaï (cat/home.js), ou ceux d'un compagnon plus ancien (store.js).
   const back = S.lib && S.lib.back && !S.lib.back.seen ? S.lib.back.n : 0;
+  const back2 = S.lib && S.lib.back2 && !S.lib.back2.seen ? S.lib.back2.n : 0;
   const refund = S.tree && S.tree.refund && !S.tree.refundSeen ? S.tree.refund : 0;
   const note = (title, text, seen) => (
     <Card>
@@ -30,6 +31,7 @@ export default function Bonsai({ S, update, T, wide, openCreator, openGuide }) {
   return (
     <Grid wide={wide}>
       {back ? note(t('Tes pièces te reviennent'), t('Le bonsaï laisse la place à ton chat. Les {n} pièces dépensées pour ses pots, feuillages et décorations te sont rendues. Tes murs, objets et paysages sont gardés.', { n: back }), (s) => { s.lib.back.seen = 1; }) : null}
+      {back2 ? note(t('Ta pièce se libère'), t('Tu peux maintenant tout déplacer, et même la fenêtre. Ton canapé, ta table et ta commode te sont offerts. Les couleurs de canapé sont devenues gratuites, et trois objets quittent la boutique : les {n} pièces dépensées te sont rendues.', { n: back2 }), (s) => { s.lib.back2.seen = 1; }) : null}
       {refund ? note(t('Le compagnon laisse sa place'), t('Les {n} pièces dépensées pour l’ancien compagnon te sont rendues. Elles t’attendent dans la boutique.', { n: refund }), (s) => { s.tree.refundSeen = 1; }) : null}
       <HomeCard S={S} update={update} T={T} coins={wallet(S, T)} openCreator={openCreator} />
       <Shop S={S} update={update} T={T} />

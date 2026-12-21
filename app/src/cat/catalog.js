@@ -108,6 +108,8 @@ export const catOf = (S) => (S && S.cat && S.cat.look ? { name: S.cat.name || ''
 export const cleanName = (n) => String(n || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
 // Crée le chat, ou change son nom et son apparence (la date de création reste).
 export function saveCat(s, name, look, T) {
+  // Un nouveau chat arrive dans une pièce avec un lit, rien d'autre (voir places.js).
+  if (!s.cat) { s.lib = s.lib || {}; s.lib.room = s.lib.room || { win: 'c', at: { 'mur-g': 'bed:bois' }, on: {} }; }
   s.cat = { ...(s.cat || {}), name: cleanName(name), look: lookOf(look), since: (s.cat && s.cat.since) || T };
 }
 
