@@ -27,7 +27,10 @@ const Thumb = React.memo(function Thumb({ id, look, phase, tint }) {
   const xml = useMemo(() => (clothes ? null : c === 'land' ? viewSvg(k, phase) : itemSvg(id, tint)), [id, tint, phase]);
   if (c === 'land') return <View style={{ width: 64, height: 99, borderRadius: 6, overflow: 'hidden', borderWidth: 3, borderColor: '#F1E9DA' }}><SvgXml xml={xml} width="100%" height="100%" /></View>;
   if (c === 'hat' || c === 'glasses') return <Cat look={look} state={{ wear: itemOf(id).wear || {} }} size={102} head />;
-  // Écharpes et pulls : le haut du corps, en plus grand.
+  // Costumes et sacs : le chat entier ; bas et chaussures : le bas du corps, en plus grand.
+  if (c === 'suit' || c === 'bag') return <Cat look={look} state={{ wear: itemOf(id).wear || {} }} size={96} />;
+  if (c === 'legs' || c === 'feet') return <View style={{ position: 'absolute', top: c === 'feet' ? -98 : -62 }}><Cat look={look} state={{ wear: itemOf(id).wear || {} }} size={c === 'feet' ? 190 : 160} /></View>;
+  // Écharpes et hauts : le haut du corps, en plus grand.
   if (clothes) return <View style={{ position: 'absolute', top: c === 'neck' ? -12 : -6 }}><Cat look={look} state={{ wear: itemOf(id).wear || {} }} size={c === 'neck' ? 175 : 155} /></View>;
   return <SvgXml xml={xml} width="100%" height={c === 'wall' ? 110 : 92} preserveAspectRatio={c === 'wall' ? 'xMidYMid slice' : 'xMidYMid meet'} />;
 }, (a, b) => a.id === b.id && a.phase === b.phase && a.tint === b.tint && JSON.stringify(a.look) === JSON.stringify(b.look));
@@ -137,6 +140,11 @@ export default function Shop({ S, update, T }) {
                   style={({ pressed }) => ({ flexGrow: 1, alignItems: 'center', opacity: pressed ? 0.8 : 1 })}>
                   <View style={{ height: 110, width: '100%', borderRadius: 12, backgroundColor: '#24483B', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                     <Thumb id={it.id} look={look} phase={phase} tint={isTried && trying.tint ? trying.tint : home.tint[it.id]} />
+                    {it.rare ? (
+                      <View style={{ position: 'absolute', top: 6, left: 6, paddingVertical: 2, paddingHorizontal: 8, borderRadius: 6, backgroundColor: '#E0B23E' }}>
+                        <Text style={{ color: '#2A2230', fontSize: 11, fontWeight: '700' }}>{t('Rare')}</Text>
+                      </View>
+                    ) : null}
                     {on ? (
                       <View style={{ position: 'absolute', top: 6, right: 6, paddingVertical: 2, paddingHorizontal: 8, borderRadius: 6, backgroundColor: C.pri }}>
                         <Text style={{ color: C.onPri, fontSize: 11, fontWeight: '600' }}>{onLabel}</Text>

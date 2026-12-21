@@ -29,7 +29,7 @@ export const BEDS = {
   barreaux: { label: 'Lit à barreaux', price: 260, w: 4.1, d: 2.2, h: 2.9, desc: 'Du fer noir et des boules de laiton.' },
   cabane: { label: 'Lit cabane', price: 420, w: 4.1, d: 2.3, h: 5.2, tall: true, desc: 'Un toit pour rêver à l’abri.' },
   baldaquin: { label: 'Lit à baldaquin', price: 650, w: 4.2, d: 2.4, h: 6, tall: true, desc: 'Des voilages, comme un château.' },
-  nuage: { label: 'Lit nuage', price: 900, w: 4.1, d: 2.3, h: 1.7, desc: 'On dort littéralement sur un nuage.' },
+  nuage: { label: 'Lit nuage', rare: true, price: 900, w: 4.1, d: 2.3, h: 1.7, desc: 'On dort littéralement sur un nuage.' },
 };
 export const SOFAS = {
   velours: { label: 'Canapé de velours', price: 260, tints: 'fabric', w: 3.3, d: 1.7, h: 2.05, desc: 'Le classique, rond et moelleux.' },
@@ -38,7 +38,7 @@ export const SOFAS = {
   angle: { label: 'Grand canapé d’angle', price: 380, tints: 'fabric', w: 4.2, d: 2.5, h: 2, desc: 'De quoi s’allonger de tout son long.' },
   griffe: { label: 'Canapé griffoir', price: 340, tints: 'fabric', w: 3.6, d: 1.7, h: 2.8, desc: 'Accoudoirs en sisal, perchoir en haut.' },
   club: { label: 'Fauteuil club', price: 280, w: 2, d: 1.7, h: 2.1, desc: 'Un cuir fauve pour lire le soir.' },
-  chesterfield: { label: 'Chesterfield en cuir', price: 950, w: 4, d: 1.8, h: 2.1, desc: 'Cuir capitonné, le luxe absolu.' },
+  chesterfield: { label: 'Chesterfield en cuir', rare: true, price: 950, w: 4, d: 1.8, h: 2.1, desc: 'Cuir capitonné, le luxe absolu.' },
 };
 export const TABLES = {
   basse: { label: 'Table basse', price: 140, w: 2, d: 1.45, h: 1.08, desc: 'Basse et pratique, au milieu de tout.' },
@@ -74,8 +74,8 @@ export const THINGS = {
   globe: { label: 'Globe terrestre', price: 220, desc: 'Pour rêver de voyages.' },
   pendule: { label: 'Pendule', price: 260, desc: 'Son tic-tac berce les siestes.' },
   boule: { label: 'Boule à neige', price: 300, desc: 'Un chat minuscule sous la neige.' },
-  maneki: { label: 'Chat porte-bonheur', price: 480, desc: 'Sa patte dorée attire la chance.' },
-  aquarium: { label: 'Aquarium', price: 650, desc: 'Un poisson rouge. Le spectacle du jour.' },
+  maneki: { label: 'Chat porte-bonheur', rare: true, price: 480, desc: 'Sa patte dorée attire la chance.' },
+  aquarium: { label: 'Aquarium', rare: true, price: 650, desc: 'Un poisson rouge. Le spectacle du jour.' },
 };
 // Le linge du lit : il va sur n'importe quel lit.
 export const DUVETS = {
@@ -130,6 +130,10 @@ export const HATS = {
   sapin: { label: 'Bonnet sapin', price: 180, wear: { hat: 'bonnet', hatC: '#3F6350' }, desc: 'Vert forêt, pour les balades.' },
   paille: { label: 'Chapeau de paille', price: 220, wear: { hat: 'paille' }, desc: 'Pour les siestes au soleil.' },
   beret: { label: 'Béret bleu', price: 240, wear: { hat: 'beret' }, desc: 'Il se sent très artiste.' },
+  casquette: { label: 'Casquette', price: 160, wear: { hat: 'casquette', hatC: '#3B5079' }, desc: 'Les oreilles passent par deux trous.' },
+  bob: { label: 'Bob de plage', price: 170, wear: { hat: 'bob', hatC: '#E3BE86' }, desc: 'Les oreilles bien pliées dessous.' },
+  melon: { label: 'Chapeau melon', price: 320, wear: { hat: 'melon' }, desc: 'Très chic, avec deux trous pour les oreilles.' },
+  hautforme: { label: 'Haut-de-forme', price: 520, rare: true, wear: { hat: 'hautforme' }, desc: 'Rare : pour les soirées de gala.' },
   // Gagnés avec les défis de discipline.
   bandeau: { label: 'Bandeau de sport', ch: 'sport', wear: { hat: 'bandeau', hatC: '#A8433A' }, desc: 'Le bandeau de ceux qui bougent.' },
   explorateur: { label: 'Chapeau d’explorateur', ch: 'docu', wear: { hat: 'paille', hatC: '#A89B6A', hatC2: '#4F5B3A' }, desc: 'Pour les esprits curieux.' },
@@ -150,6 +154,8 @@ export const NECKS = {
   aurore: { label: 'Nœud aurore', ch: 'write', wear: { bow: '#F08A5D' }, desc: 'Les couleurs du jour qui se lève.' },
   olivier: { label: 'Nœud olivier', ch: 'kind', wear: { bow: '#7E8F5E' }, desc: 'Un nœud pour les cœurs généreux.' },
   jade: { label: 'Collier de jade', ch: 'nocomplain', wear: { bell: '#4E8C6A' }, desc: 'Le jade des jours sans plainte.' },
+  bandana: { label: 'Foulard rouge', price: 130, wear: { kerchief: '#A8433A' }, desc: 'Noué autour du cou, à pois blancs.' },
+  bandanableu: { label: 'Foulard bleu', price: 130, wear: { kerchief: '#3B5079' }, desc: 'Un foulard de cow-boy tranquille.' },
 };
 export const TOPS = {
   ...NONE,
@@ -160,6 +166,46 @@ export const TOPS = {
   zen: { label: 'Pull pierre', ch: 'medit', wear: { pull: '#8C8A84' }, desc: 'Un gris calme pour méditer.' },
   pourpre: { label: 'Pull pourpre', ch: 'virtue', wear: { pull: '#7A3354', pull2: '#D9B970' }, desc: 'Un pourpre sombre et noble.' },
   nuit: { label: 'Pull nuit étoilée', ch: 'people', wear: { pull: '#1B2240', pull2: '#E9E3C8' }, desc: 'Une nuit étoilée entre amis.' },
+  tshirt: { label: 'T-shirt blanc', price: 120, wear: { top: 'tshirt', topC: '#F1EEE6' }, desc: 'Le basique, tout doux.' },
+  mariniere: { label: 'T-shirt rayé', price: 150, wear: { top: 'tshirt', topC: '#F1EEE6', topC2: '#33496E' }, desc: 'Des rayures bleues de marin.' },
+  tshirtjaune: { label: 'T-shirt soleil', price: 130, wear: { top: 'tshirt', topC: '#E8B62E' }, desc: 'Jaune comme un matin d’été.' },
+  chemise: { label: 'Chemise ciel', price: 200, wear: { top: 'chemise', topC: '#BCD3E6' }, desc: 'Boutonnée jusqu’en haut.' },
+  bucheron: { label: 'Chemise à carreaux', price: 230, wear: { top: 'chemise', topC: '#A8433A', topC2: '#2A2230', motif: 'carreaux' }, desc: 'Pour couper du bois (ou dormir).' },
+  veste: { label: 'Veste en jean', price: 320, wear: { top: 'veste', topC: '#4F6F96', topC2: '#F1EEE6' }, desc: 'Délavée juste comme il faut.' },
+  costume: { label: 'Veste de costume', price: 480, wear: { top: 'costume', topC: '#2E3440', topC2: '#A8433A' }, desc: 'Avec la cravate, pour les grands rendez-vous.' },
+  smoking: { label: 'Smoking', price: 900, rare: true, wear: { top: 'costume', topC: '#1E1E24', topC2: '#1E1E24' }, desc: 'Rare : noir de jais, nœud noir.' },
+};
+export const LEGS = {
+  ...NONE,
+  jean: { label: 'Jean', price: 200, wear: { legs: 'long', legsC: '#4F6F96' }, desc: 'Un jean bleu qui suit chaque pas.' },
+  pantalon: { label: 'Pantalon gris', price: 220, wear: { legs: 'long', legsC: '#5F646E' }, desc: 'Va avec la veste de costume.' },
+  velours: { label: 'Pantalon velours', price: 240, wear: { legs: 'long', legsC: '#A8634A' }, desc: 'Côtelé, couleur noisette.' },
+  short: { label: 'Short beige', price: 140, wear: { legs: 'short', legsC: '#D8C7A0' }, desc: 'Pour les jours de soleil.' },
+  shortbleu: { label: 'Short de bain', price: 150, wear: { legs: 'short', legsC: '#4E8FB0' }, desc: 'Prêt pour la plage.' },
+};
+export const FEET = {
+  ...NONE,
+  baskets: { label: 'Baskets rouges', price: 180, wear: { feet: 'baskets', feetC: '#A8433A', feetC2: '#F1EEE6' }, desc: 'Lacées, semelle blanche.' },
+  basketsbleues: { label: 'Baskets bleues', price: 180, wear: { feet: 'baskets', feetC: '#3B5079', feetC2: '#F1EEE6' }, desc: 'Pour courir après les souris.' },
+  bottes: { label: 'Bottes de pluie', price: 200, wear: { feet: 'bottes', feetC: '#E8B62E' }, desc: 'Les flaques ne font plus peur.' },
+  bottescuir: { label: 'Bottes en cuir', price: 280, wear: { feet: 'bottes', feetC: '#6E4A33' }, desc: 'Solides, pour les longues balades.' },
+  chaussons: { label: 'Chaussons', price: 120, wear: { feet: 'pattes', feetC: '#D9A5A0' }, desc: 'Tout doux, pour la maison.' },
+};
+export const BAGS = {
+  ...NONE,
+  sacoche: { label: 'Sacoche', price: 220, wear: { bag: 'sacoche', bagC: '#8A5A3A' }, desc: 'En bandoulière, pour les croquettes.' },
+  dos: { label: 'Sac à dos', price: 260, wear: { bag: 'dos', bagC: '#4F7A63' }, desc: 'Prêt pour l’aventure.' },
+  tote: { label: 'Sac en toile', price: 150, wear: { bag: 'tote', bagC: '#E8DCC6' }, desc: 'Avec un petit cœur rouge.' },
+};
+// Les costumes entiers : ils remplacent tout le reste de la tenue tant qu'ils sont portés (voir draw.js, SUITS).
+export const SUITS = {
+  ...NONE,
+  abeille: { label: 'Costume d’abeille', price: 600, wear: { suit: 'abeille' }, desc: 'Rayé, avec des ailes et des antennes.' },
+  grenouille: { label: 'Costume de grenouille', price: 600, wear: { suit: 'grenouille' }, desc: 'Une capuche avec de gros yeux.' },
+  dinosaure: { label: 'Costume de dinosaure', price: 700, wear: { suit: 'dinosaure' }, desc: 'Des piques sur la tête et la queue.' },
+  chevalier: { label: 'Armure de chevalier', price: 800, wear: { suit: 'chevalier' }, desc: 'Un heaume, un plumet et du courage.' },
+  licorne: { label: 'Pyjama licorne', price: 750, wear: { suit: 'licorne' }, desc: 'Une corne dorée et une crinière arc-en-ciel.' },
+  astronaute: { label: 'Combinaison d’astronaute', price: 1200, rare: true, wear: { suit: 'astronaute' }, desc: 'Rare : le casque, le sac et tout le reste.' },
 };
 export const GLASSES = {
   ...NONE,
@@ -183,10 +229,14 @@ export const AISLES = [
     { id: 'land', label: 'Paysages', items: LANDS, base: 'jardin' },
   ] },
   { id: 'cat', label: 'Chat', cats: [
-    { id: 'hat', label: 'Chapeaux', items: HATS, base: 'none' },
+    { id: 'hat', label: 'Tête', items: HATS, base: 'none' },
+    { id: 'top', label: 'Haut', items: TOPS, base: 'none' },
+    { id: 'legs', label: 'Bas', items: LEGS, base: 'none' },
+    { id: 'feet', label: 'Pieds', items: FEET, base: 'none' },
     { id: 'neck', label: 'Autour du cou', items: NECKS, base: 'none' },
-    { id: 'top', label: 'Pulls', items: TOPS, base: 'none' },
     { id: 'glasses', label: 'Lunettes', items: GLASSES, base: 'none' },
+    { id: 'bag', label: 'Sacs', items: BAGS, base: 'none' },
+    { id: 'suit', label: 'Costumes', items: SUITS, base: 'none' },
   ] },
 ];
 const CATS = AISLES.flatMap((a) => a.cats);
@@ -252,7 +302,9 @@ export function bestSpot(home, id) {
   return ok.find((z) => home[key][z] === id) || ok.find((z) => !home[key][z]) || ok[0] || null;
 }
 // Les vêtements, tels que draw.js les attend.
-export const wearOf = (home) => Object.assign({}, ...['hat', 'neck', 'top', 'glasses'].map((c) => (catById(c).items[home[c]] || {}).wear));
+// Un costume entier remplace toutes les autres parties de la tenue.
+export const WEAR_PARTS = ['hat', 'top', 'legs', 'feet', 'neck', 'glasses', 'bag'];
+export const wearOf = (home) => (home.suit && home.suit !== 'none' && SUITS[home.suit] ? { ...SUITS[home.suit].wear } : Object.assign({}, ...WEAR_PARTS.map((c) => (catById(c).items[home[c]] || {}).wear)));
 
 // ---- Actions (sur la copie reçue de update) ----
 const libOf = (s) => {
@@ -268,7 +320,11 @@ export function install(s, id, spot) {
   const it = itemOf(id);
   if (!it || !hasItem(s, id)) return false;
   const l = libOf(s), r = l.room;
-  if (!it.cat.place && !it.cat.top) { if (it.k === it.cat.base) delete l.set[it.cat.id]; else l.set[it.cat.id] = it.k; return true; }
+  if (!it.cat.place && !it.cat.top) {
+    if (it.k === it.cat.base) delete l.set[it.cat.id]; else l.set[it.cat.id] = it.k;
+    if (WEAR_PARTS.includes(it.cat.id) && it.k !== 'none') delete l.set.suit; // s'habiller pièce par pièce ôte le costume
+    return true;
+  }
   if (!spotsFor(homeOf(s), id).includes(spot)) return false;
   putAway(s, id);
   if (it.cat.top) { r.on[spot] = id; return true; }

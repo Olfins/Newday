@@ -24,7 +24,7 @@ export default function Room({ home, phase, cat, say, petLabel, onPet, spots, st
   const [pets, setPets] = useState(0);
   const calm = useReduceMotion(), key = useRef(0);
   useEffect(() => { if (still) return undefined; const id = setInterval(() => setHour(hourNow()), 60000); return () => clearInterval(id); }, [still]);
-  const { land, hat, neck, top, glasses, ...rest } = home; // rest : ce qui change le dessin de la pièce
+  const { land, hat, neck, top, glasses, legs, feet, bag, suit, ...rest } = home; // rest : ce qui change le dessin de la pièce
   const xml = useMemo(() => roomSvg(home, phase), [JSON.stringify(rest), phase]);
   const act = still ? stillAt(home, phase) : routineAt(hour, home);
   const GLASS_BOX = glassBox(home.win);
