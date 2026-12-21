@@ -1,26 +1,89 @@
 // Le logement du chat : ce qui se vend dans la boutique, ce qui est installé, et la reprise des
-// achats faits pour le bonsaï. Module pur, testé dans scripts/home.test.mjs.
+// achats d'avant. Module pur, testé dans scripts/home.test.mjs.
 //
-// Données : s.lib = { own: { 'sofa:marine': date }, set: { wall, land, bed, sofa, rug, hat, neck, top, glasses },
-//                     put: { table: 'obj:globe' }, back: { n, seen } }
+// Données : s.lib = { own: { 'sofa:club': date }, set: { duvet, rug, wall, land, hat, … },
+//                     room: { win: 'c', at: { 'mur-g': 'bed:bois' }, on: { centre: 'obj:globe' } },
+//                     tint: { 'sofa:velours': 'emeraude' }, back, back2 }
 // Ajouter un article = ajouter une entrée ici (et son dessin dans roomArt.js ou draw.js si la forme est nouvelle).
 // price : à vendre ; ch : se gagne avec un défi (src/challenges.js) ; ni l'un ni l'autre : offert.
-import { LANDS, OBJECTS, WALLS } from '../bonsai/items.js';
+import { bayFree, BAYS, fits, PLACES, ZONES } from './places.js';
 
-// c : la couette ; motif : fleurs, carreaux ou etoiles (rien : unie) ; m : la couleur du motif.
+// ---- Les couleurs au choix (gratuites une fois le meuble acheté) ----
+export const TINTS = {
+  fabric: {
+    bordeaux: { label: 'Bordeaux', c: '#8E3F36' }, ocre: { label: 'Ocre', c: '#C08A3E' }, emeraude: { label: 'Émeraude', c: '#2F6B55' },
+    marine: { label: 'Marine', c: '#33496E' }, creme: { label: 'Crème', c: '#D9CBB0' }, rose: { label: 'Vieux rose', c: '#C48A86' },
+    gris: { label: 'Gris perle', c: '#8A8F94' }, moutarde: { label: 'Moutarde', c: '#C9A23A' },
+  },
+  wood: {
+    chene: { label: 'Chêne', c: '#B98A58' }, noyer: { label: 'Noyer', c: '#7A5236' }, blanc: { label: 'Blanc cassé', c: '#E6DECD' },
+    sauge: { label: 'Sauge', c: '#8BA58B' }, nuit: { label: 'Bleu nuit', c: '#34446A' }, rose: { label: 'Rose poudré', c: '#D7A19C' },
+  },
+};
+
+// ---- Les meubles : w le long du mur, d en profondeur, h la hauteur (unités de la pièce ; le chat debout ≈ 4,3).
+// tall : trop haut pour se mettre devant la fenêtre ou dans un coin. tints : la couleur se choisit.
 export const BEDS = {
+  bois: { label: 'Lit en bois', w: 4.1, d: 2.2, h: 3, desc: 'Le premier lit, simple et solide.' },
+  futon: { label: 'Futon', price: 150, w: 3.9, d: 2.1, h: 0.9, desc: 'Bas et ferme, posé sur un tatami.' },
+  barreaux: { label: 'Lit à barreaux', price: 260, w: 4.1, d: 2.2, h: 2.9, desc: 'Du fer noir et des boules de laiton.' },
+  cabane: { label: 'Lit cabane', price: 420, w: 4.1, d: 2.3, h: 5.2, tall: true, desc: 'Un toit pour rêver à l’abri.' },
+  baldaquin: { label: 'Lit à baldaquin', price: 650, w: 4.2, d: 2.4, h: 6, tall: true, desc: 'Des voilages, comme un château.' },
+  nuage: { label: 'Lit nuage', rare: true, price: 900, w: 4.1, d: 2.3, h: 1.7, desc: 'On dort littéralement sur un nuage.' },
+};
+export const SOFAS = {
+  velours: { label: 'Canapé de velours', price: 260, tints: 'fabric', w: 3.3, d: 1.7, h: 2.05, desc: 'Le classique, rond et moelleux.' },
+  pouf: { label: 'Pouf deux places', price: 120, tints: 'fabric', w: 2.8, d: 1.7, h: 1.1, desc: 'Un gros coussin pour deux.' },
+  banane: { label: 'Canapé banane', price: 300, tints: 'fabric', w: 3.6, d: 1.6, h: 1.9, desc: 'Une courbe folle des années 70.' },
+  angle: { label: 'Grand canapé d’angle', price: 380, tints: 'fabric', w: 4.2, d: 2.5, h: 2, desc: 'De quoi s’allonger de tout son long.' },
+  griffe: { label: 'Canapé griffoir', price: 340, tints: 'fabric', w: 3.6, d: 1.7, h: 2.8, desc: 'Accoudoirs en sisal, perchoir en haut.' },
+  club: { label: 'Fauteuil club', price: 280, w: 2, d: 1.7, h: 2.1, desc: 'Un cuir fauve pour lire le soir.' },
+  chesterfield: { label: 'Chesterfield en cuir', rare: true, price: 950, w: 4, d: 1.8, h: 2.1, desc: 'Cuir capitonné, le luxe absolu.' },
+};
+export const TABLES = {
+  basse: { label: 'Table basse', price: 140, w: 2, d: 1.45, h: 1.08, desc: 'Basse et pratique, au milieu de tout.' },
+  bureau: { label: 'Bureau', price: 220, tints: 'wood', w: 2.6, d: 1.2, h: 1.75, desc: 'Un tiroir, un plateau, au travail.' },
+  ronde: { label: 'Table ronde', price: 280, w: 1.8, d: 1.8, h: 1.6, desc: 'Un pied central, du bois tourné.' },
+  verre: { label: 'Table en verre', price: 520, w: 2.4, d: 1.4, h: 1.3, desc: 'Verre fumé et laiton : très chic.' },
+};
+export const STORES = {
+  classique: { label: 'Commode', price: 220, tints: 'wood', w: 2.6, d: 1.2, h: 2.55, desc: 'Six tiroirs pour tout ranger.' },
+  buffet: { label: 'Buffet bas', price: 180, tints: 'wood', w: 3.6, d: 1.1, h: 1.6, desc: 'Long, bas, sur de fins pieds.' },
+  haute: { label: 'Chiffonnier', price: 340, tints: 'wood', w: 1.6, d: 1.1, h: 3.9, tall: true, desc: 'Cinq tiroirs, tout en hauteur.' },
+};
+// Les petits meubles au sol.
+export const FURNITURE = {
+  laine: { label: 'Pelote de laine', price: 60, w: 1.1, d: 0.9, desc: 'Une pelote et son fil qui dépasse.' },
+  gamelle: { label: 'Gamelle', price: 80, w: 1.3, d: 0.9, desc: 'Toujours un peu de croquettes.' },
+  coussin: { label: 'Gros coussin', price: 120, w: 1.9, d: 0.95, desc: 'Un coussin rond pour les pauses.' },
+  griffoir: { label: 'Griffoir', price: 140, w: 1.4, d: 0.95, desc: 'Pour laisser le canapé tranquille.' },
+  plante: { label: 'Grande plante', price: 150, w: 1.2, d: 0.95, desc: 'Un peu de jungle à la maison.' },
+  panier: { label: 'Panier en osier', price: 180, w: 2.1, d: 0.95, desc: 'Un panier tressé, bien garni.' },
+  lampadaire: { label: 'Lampadaire', price: 240, w: 1.1, d: 1, tall: true, desc: 'Une lumière chaude pour lire.' },
+  arbre: { label: 'Arbre à chat', price: 420, w: 2.2, d: 1.6, tall: true, desc: 'Trois étages et une vue sur la rue.' },
+};
+// Les objets, à poser sur une table ou une commode. Les simples d'abord, les rares ensuite.
+export const THINGS = {
+  souris: { label: 'Souris en tissu', price: 40, desc: 'Sa proie préférée, un peu mâchouillée.' },
+  cactus: { label: 'Petit cactus', price: 70, desc: 'Il pique, mais il est gentil.' },
+  livres: { label: 'Pile de livres', price: 90, desc: 'Des histoires de chats, évidemment.' },
+  cadre: { label: 'Photo encadrée', price: 110, desc: 'Un portrait de famille, version féline.' },
+  lampe: { label: 'Lampe de banquier', price: 180, desc: 'Un vert profond et une lumière dorée.' },
+  bocal: { label: 'Bocal à friandises', price: 160, desc: 'Le couvercle ne résiste pas longtemps.' },
+  radio: { label: 'Vieille radio', price: 220, desc: 'Du jazz, tout bas.' },
+  globe: { label: 'Globe terrestre', price: 220, desc: 'Pour rêver de voyages.' },
+  pendule: { label: 'Pendule', price: 260, desc: 'Son tic-tac berce les siestes.' },
+  boule: { label: 'Boule à neige', price: 300, desc: 'Un chat minuscule sous la neige.' },
+  maneki: { label: 'Chat porte-bonheur', rare: true, price: 480, desc: 'Sa patte dorée attire la chance.' },
+  aquarium: { label: 'Aquarium', rare: true, price: 650, desc: 'Un poisson rouge. Le spectacle du jour.' },
+};
+// Le linge du lit : il va sur n'importe quel lit.
+export const DUVETS = {
   bleu: { label: 'Couette fleurie', c: '#577A9A', motif: 'fleurs', desc: 'Des fleurs claires sur un bleu doux.' },
   lin: { label: 'Lin crème', price: 180, c: '#D8C8A6', desc: 'Du lin lavé, frais et léger.' },
   sauge: { label: 'Prairie sauge', price: 220, c: '#6F8F6C', motif: 'fleurs', desc: 'Une sieste dans l’herbe haute.' },
   carreaux: { label: 'Plaid à carreaux', price: 280, c: '#9A4A3E', motif: 'carreaux', m: '#EADBC0', desc: 'Le plaid des dimanches de pluie.' },
   etoiles: { label: 'Nuit étoilée', price: 340, c: '#2E3F66', motif: 'etoiles', m: '#F0D69A', desc: 'De petites étoiles pour rêver.' },
-};
-export const SOFAS = {
-  bordeaux: { label: 'Velours bordeaux', c: '#8E3F36', desc: 'Le canapé rouge des débuts.' },
-  ocre: { label: 'Velours ocre', price: 240, c: '#C08A3E', desc: 'Un coin de soleil, même en hiver.' },
-  emeraude: { label: 'Velours émeraude', price: 260, c: '#2F6B55', desc: 'Un vert profond et élégant.' },
-  marine: { label: 'Velours marine', price: 260, c: '#33496E', desc: 'Un bleu calme pour le soir.' },
-  creme: { label: 'Bouclette crème', price: 320, c: '#D9CBB0', desc: 'Doux comme un mouton.' },
 };
 export const RUGS = {
   damier: { label: 'Damier crème', desc: 'Un damier crème et miel.' },
@@ -28,22 +91,36 @@ export const RUGS = {
   raye: { label: 'Rayé bleu', price: 200, desc: 'Des rayures de bord de mer.' },
   persan: { label: 'Tapis persan', price: 380, desc: 'Un vieux rouge et mille détails.' },
 };
-// tall : trop haut pour se mettre devant un autre meuble.
-export const FURNITURE = {
-  laine: { label: 'Pelote de laine', price: 60, desc: 'Une pelote et son fil qui dépasse.' },
-  gamelle: { label: 'Gamelle', price: 80, desc: 'Toujours un peu de croquettes.' },
-  coussin: { label: 'Gros coussin', price: 120, desc: 'Un coussin rond pour les pauses.' },
-  griffoir: { label: 'Griffoir', price: 140, desc: 'Pour laisser le canapé tranquille.' },
-  plante: { label: 'Grande plante', price: 150, desc: 'Un peu de jungle à la maison.' },
-  panier: { label: 'Panier en osier', price: 180, desc: 'Un panier tressé, bien garni.' },
-  lampadaire: { label: 'Lampadaire', price: 240, tall: true, desc: 'Une lumière chaude pour lire.' },
-  arbre: { label: 'Arbre à chat', price: 420, tall: true, desc: 'Trois étages et une vue sur la rue.' },
+// c : la couleur du mur ; les motifs sont dessinés dans roomArt.js.
+export const WALLS = {
+  base: { label: 'Sauge uni', c: '#5F8A76', desc: 'Un vert doux et calme.' },
+  vert: { label: 'Vert anglais', price: 120, c: '#3E6351', desc: 'Profond, comme une bibliothèque.' },
+  bordeaux: { label: 'Bordeaux', price: 120, c: '#7D3F40', desc: 'Chaud et feutré.' },
+  lambris: { label: 'Lambris', price: 200, c: '#5F8A76', desc: 'Des panneaux de bois en bas du mur.' },
+  raye: { label: 'Papier rayé', price: 220, c: '#56806D', desc: 'De fines rayures claires.' },
+  larges: { label: 'Grandes rayures', price: 240, c: '#D9B45A', desc: 'Moutarde et crème, très rétro.' },
+  ocre: { label: 'Enduit ocre', price: 260, c: '#B98750', desc: 'Un mur chaulé, comme dans le Sud.' },
+  boisclair: { label: 'Bois clair', price: 280, c: '#C9A479', desc: 'Des planches blondes, façon chalet.' },
+  metro: { label: 'Carreaux de métro', price: 300, c: '#E4E0D6', desc: 'Du carrelage blanc et brillant.' },
+  briques: { label: 'Briques', price: 320, c: '#A65A43', desc: 'Un vrai mur d’atelier.' },
+  washi: { label: 'Papier washi', price: 320, c: '#CBBB97', desc: 'Un papier japonais aux fibres claires.' },
+  beton: { label: 'Béton ciré', price: 340, c: '#9A9A94', desc: 'Gris, brut, très loft.' },
+  fleuri: { label: 'Papier fleuri', price: 380, c: '#2F4F6E', desc: 'Des petites fleurs sur fond bleu.' },
+  chats: { label: 'Papier à chats', price: 450, c: '#E5BFB6', desc: 'Des dizaines de petits chats.' },
+  etoile: { label: 'Ciel étoilé', price: 600, c: '#1D2747', desc: 'La nuit, même en plein jour.' },
 };
-const { none: _none, ...OLD_OBJECTS } = OBJECTS;
-export const THINGS = {
-  ...OLD_OBJECTS,
-  cactus: { label: 'Petit cactus', price: 70, desc: 'Il pique, mais il est gentil.' },
-  radio: { label: 'Vieille radio', price: 220, desc: 'Du jazz, tout bas.' },
+// Le paysage vu par la fenêtre (jour, crépuscule ou nuit selon l'heure du téléphone).
+export const LANDS = {
+  jardin: { label: 'Jardin japonais', desc: 'Un érable, une lanterne, du calme.' },
+  foret: { label: 'Forêt', price: 50, desc: 'Des sapins à perte de vue.' },
+  ferme: { label: 'Campagne', price: 50, desc: 'Des champs, une ferme, un moulin.' },
+  montagne: { label: 'Montagnes', price: 50, desc: 'Des sommets et un aigle.' },
+  mer: { label: 'Bord de mer', price: 50, desc: 'Des vagues et un voilier.' },
+  chine: { label: 'Chine', price: 50, desc: 'Une pagode dans la brume.' },
+  noel: { label: 'Village de Noël', price: 50, desc: 'Des toits sous la neige.' },
+  ville: { label: 'Grande ville', price: 50, desc: 'Des tours qui s’allument le soir.' },
+  paris: { label: 'Toits de Paris', price: 120, desc: 'Zinc, cheminées, et la tour au loin.' },
+  neige: { label: 'Montagne enneigée', price: 120, desc: 'Un chalet sous la neige.' },
 };
 
 const NONE = { none: { label: 'Rien' } };
@@ -53,6 +130,10 @@ export const HATS = {
   sapin: { label: 'Bonnet sapin', price: 180, wear: { hat: 'bonnet', hatC: '#3F6350' }, desc: 'Vert forêt, pour les balades.' },
   paille: { label: 'Chapeau de paille', price: 220, wear: { hat: 'paille' }, desc: 'Pour les siestes au soleil.' },
   beret: { label: 'Béret bleu', price: 240, wear: { hat: 'beret' }, desc: 'Il se sent très artiste.' },
+  casquette: { label: 'Casquette', price: 160, wear: { hat: 'casquette', hatC: '#3B5079' }, desc: 'Les oreilles passent par deux trous.' },
+  bob: { label: 'Bob de plage', price: 170, wear: { hat: 'bob', hatC: '#E3BE86' }, desc: 'Les oreilles bien pliées dessous.' },
+  melon: { label: 'Chapeau melon', price: 320, wear: { hat: 'melon' }, desc: 'Très chic, avec deux trous pour les oreilles.' },
+  hautforme: { label: 'Haut-de-forme', price: 520, rare: true, wear: { hat: 'hautforme' }, desc: 'Rare : pour les soirées de gala.' },
   // Gagnés avec les défis de discipline.
   bandeau: { label: 'Bandeau de sport', ch: 'sport', wear: { hat: 'bandeau', hatC: '#A8433A' }, desc: 'Le bandeau de ceux qui bougent.' },
   explorateur: { label: 'Chapeau d’explorateur', ch: 'docu', wear: { hat: 'paille', hatC: '#A89B6A', hatC2: '#4F5B3A' }, desc: 'Pour les esprits curieux.' },
@@ -73,6 +154,8 @@ export const NECKS = {
   aurore: { label: 'Nœud aurore', ch: 'write', wear: { bow: '#F08A5D' }, desc: 'Les couleurs du jour qui se lève.' },
   olivier: { label: 'Nœud olivier', ch: 'kind', wear: { bow: '#7E8F5E' }, desc: 'Un nœud pour les cœurs généreux.' },
   jade: { label: 'Collier de jade', ch: 'nocomplain', wear: { bell: '#4E8C6A' }, desc: 'Le jade des jours sans plainte.' },
+  bandana: { label: 'Foulard rouge', price: 130, wear: { kerchief: '#A8433A' }, desc: 'Noué autour du cou, à pois blancs.' },
+  bandanableu: { label: 'Foulard bleu', price: 130, wear: { kerchief: '#3B5079' }, desc: 'Un foulard de cow-boy tranquille.' },
 };
 export const TOPS = {
   ...NONE,
@@ -83,6 +166,46 @@ export const TOPS = {
   zen: { label: 'Pull pierre', ch: 'medit', wear: { pull: '#8C8A84' }, desc: 'Un gris calme pour méditer.' },
   pourpre: { label: 'Pull pourpre', ch: 'virtue', wear: { pull: '#7A3354', pull2: '#D9B970' }, desc: 'Un pourpre sombre et noble.' },
   nuit: { label: 'Pull nuit étoilée', ch: 'people', wear: { pull: '#1B2240', pull2: '#E9E3C8' }, desc: 'Une nuit étoilée entre amis.' },
+  tshirt: { label: 'T-shirt blanc', price: 120, wear: { top: 'tshirt', topC: '#F1EEE6' }, desc: 'Le basique, tout doux.' },
+  mariniere: { label: 'T-shirt rayé', price: 150, wear: { top: 'tshirt', topC: '#F1EEE6', topC2: '#33496E' }, desc: 'Des rayures bleues de marin.' },
+  tshirtjaune: { label: 'T-shirt soleil', price: 130, wear: { top: 'tshirt', topC: '#E8B62E' }, desc: 'Jaune comme un matin d’été.' },
+  chemise: { label: 'Chemise ciel', price: 200, wear: { top: 'chemise', topC: '#BCD3E6' }, desc: 'Boutonnée jusqu’en haut.' },
+  bucheron: { label: 'Chemise à carreaux', price: 230, wear: { top: 'chemise', topC: '#A8433A', topC2: '#2A2230', motif: 'carreaux' }, desc: 'Pour couper du bois (ou dormir).' },
+  veste: { label: 'Veste en jean', price: 320, wear: { top: 'veste', topC: '#4F6F96', topC2: '#F1EEE6' }, desc: 'Délavée juste comme il faut.' },
+  costume: { label: 'Veste de costume', price: 480, wear: { top: 'costume', topC: '#2E3440', topC2: '#A8433A' }, desc: 'Avec la cravate, pour les grands rendez-vous.' },
+  smoking: { label: 'Smoking', price: 900, rare: true, wear: { top: 'costume', topC: '#1E1E24', topC2: '#1E1E24' }, desc: 'Rare : noir de jais, nœud noir.' },
+};
+export const LEGS = {
+  ...NONE,
+  jean: { label: 'Jean', price: 200, wear: { legs: 'long', legsC: '#4F6F96' }, desc: 'Un jean bleu qui suit chaque pas.' },
+  pantalon: { label: 'Pantalon gris', price: 220, wear: { legs: 'long', legsC: '#5F646E' }, desc: 'Va avec la veste de costume.' },
+  velours: { label: 'Pantalon velours', price: 240, wear: { legs: 'long', legsC: '#A8634A' }, desc: 'Côtelé, couleur noisette.' },
+  short: { label: 'Short beige', price: 140, wear: { legs: 'short', legsC: '#D8C7A0' }, desc: 'Pour les jours de soleil.' },
+  shortbleu: { label: 'Short de bain', price: 150, wear: { legs: 'short', legsC: '#4E8FB0' }, desc: 'Prêt pour la plage.' },
+};
+export const FEET = {
+  ...NONE,
+  baskets: { label: 'Baskets rouges', price: 180, wear: { feet: 'baskets', feetC: '#A8433A', feetC2: '#F1EEE6' }, desc: 'Lacées, semelle blanche.' },
+  basketsbleues: { label: 'Baskets bleues', price: 180, wear: { feet: 'baskets', feetC: '#3B5079', feetC2: '#F1EEE6' }, desc: 'Pour courir après les souris.' },
+  bottes: { label: 'Bottes de pluie', price: 200, wear: { feet: 'bottes', feetC: '#E8B62E' }, desc: 'Les flaques ne font plus peur.' },
+  bottescuir: { label: 'Bottes en cuir', price: 280, wear: { feet: 'bottes', feetC: '#6E4A33' }, desc: 'Solides, pour les longues balades.' },
+  chaussons: { label: 'Chaussons', price: 120, wear: { feet: 'pattes', feetC: '#D9A5A0' }, desc: 'Tout doux, pour la maison.' },
+};
+export const BAGS = {
+  ...NONE,
+  sacoche: { label: 'Sacoche', price: 220, wear: { bag: 'sacoche', bagC: '#8A5A3A' }, desc: 'En bandoulière, pour les croquettes.' },
+  dos: { label: 'Sac à dos', price: 260, wear: { bag: 'dos', bagC: '#4F7A63' }, desc: 'Prêt pour l’aventure.' },
+  tote: { label: 'Sac en toile', price: 150, wear: { bag: 'tote', bagC: '#E8DCC6' }, desc: 'Avec un petit cœur rouge.' },
+};
+// Les costumes entiers : ils remplacent tout le reste de la tenue tant qu'ils sont portés (voir draw.js, SUITS).
+export const SUITS = {
+  ...NONE,
+  abeille: { label: 'Costume d’abeille', price: 600, wear: { suit: 'abeille' }, desc: 'Rayé, avec des ailes et des antennes.' },
+  grenouille: { label: 'Costume de grenouille', price: 600, wear: { suit: 'grenouille' }, desc: 'Une capuche avec de gros yeux.' },
+  dinosaure: { label: 'Costume de dinosaure', price: 700, wear: { suit: 'dinosaure' }, desc: 'Des piques sur la tête et la queue.' },
+  chevalier: { label: 'Armure de chevalier', price: 800, wear: { suit: 'chevalier' }, desc: 'Un heaume, un plumet et du courage.' },
+  licorne: { label: 'Pyjama licorne', price: 750, wear: { suit: 'licorne' }, desc: 'Une corne dorée et une crinière arc-en-ciel.' },
+  astronaute: { label: 'Combinaison d’astronaute', price: 1200, rare: true, wear: { suit: 'astronaute' }, desc: 'Rare : le casque, le sac et tout le reste.' },
 };
 export const GLASSES = {
   ...NONE,
@@ -91,22 +214,29 @@ export const GLASSES = {
   aube: { label: 'Lunettes de l’aube', ch: 'nophone', wear: { glasses: '#E8A07A' }, desc: 'La couleur du matin sans écran.' },
 };
 
-// Les deux rayons. place : l'article se pose à un emplacement au choix (SPOTS) ; sinon il remplace le précédent.
+// Les rayons. place : un meuble qui se pose dans une zone ; obj : sur un meuble ; sinon il remplace le précédent.
 export const AISLES = [
   { id: 'home', label: 'Appartement', cats: [
-    { id: 'bed', label: 'Lits', items: BEDS, base: 'bleu' },
-    { id: 'sofa', label: 'Canapés', items: SOFAS, base: 'bordeaux' },
-    { id: 'floor', label: 'Meubles', items: FURNITURE, place: true },
-    { id: 'obj', label: 'Objets', items: THINGS, place: true },
+    { id: 'bed', label: 'Lits', items: BEDS, place: true },
+    { id: 'sofa', label: 'Canapés', items: SOFAS, place: true },
+    { id: 'table', label: 'Tables', items: TABLES, place: true },
+    { id: 'store', label: 'Commodes', items: STORES, place: true },
+    { id: 'floor', label: 'Pour le chat', items: FURNITURE, place: true },
+    { id: 'obj', label: 'Objets', items: THINGS, top: true },
+    { id: 'duvet', label: 'Linge de lit', items: DUVETS, base: 'bleu' },
     { id: 'rug', label: 'Tapis', items: RUGS, base: 'damier' },
     { id: 'wall', label: 'Murs', items: WALLS, base: 'base' },
     { id: 'land', label: 'Paysages', items: LANDS, base: 'jardin' },
   ] },
   { id: 'cat', label: 'Chat', cats: [
-    { id: 'hat', label: 'Chapeaux', items: HATS, base: 'none' },
+    { id: 'hat', label: 'Tête', items: HATS, base: 'none' },
+    { id: 'top', label: 'Haut', items: TOPS, base: 'none' },
+    { id: 'legs', label: 'Bas', items: LEGS, base: 'none' },
+    { id: 'feet', label: 'Pieds', items: FEET, base: 'none' },
     { id: 'neck', label: 'Autour du cou', items: NECKS, base: 'none' },
-    { id: 'top', label: 'Pulls', items: TOPS, base: 'none' },
     { id: 'glasses', label: 'Lunettes', items: GLASSES, base: 'none' },
+    { id: 'bag', label: 'Sacs', items: BAGS, base: 'none' },
+    { id: 'suit', label: 'Costumes', items: SUITS, base: 'none' },
   ] },
 ];
 const CATS = AISLES.flatMap((a) => a.cats);
@@ -116,74 +246,120 @@ export function itemOf(id) {
   const [c, k] = String(id).split(':'), cat = catById(c);
   return cat && Object.hasOwn(cat.items, k) ? { id, cat, k, ...cat.items[k] } : null;
 }
-
-// Les emplacements. x, y, z : position dans la pièce ; w, d : place au sol ; s : taille des petits objets.
-// Aucun ne chevauche un meuble : vérifié dans scripts/home.test.mjs.
-export const SPOTS = {
-  table: { label: 'Table basse', cat: 'obj', x: 3.12, y: 1.08, z: 1.85, s: 1 },
-  commode: { label: 'Commode', cat: 'obj', x: 6, y: 2.7, z: 2.7, s: 0.85 },
-  etagere: { label: 'Étagère', cat: 'obj', x: 4.95, y: 5.55, z: 7.6, s: 0.66 },
-  fenetre: { label: 'Près de la fenêtre', cat: 'floor', tall: true, x: -1.75, y: 0, z: 6.7, w: 1.2, d: 1.3 },
-  gauche: { label: 'Devant le lit', cat: 'floor', x: -5.3, y: 0, z: 1.05, w: 1.9, d: 1.4 },
-  droite: { label: 'Devant la commode', cat: 'floor', x: 5.05, y: 0, z: 1, w: 1.9, d: 1.4 },
-};
-// Les emplacements possibles pour un article.
-export const spotsFor = (id) => {
+// Les mesures d'un meuble, pour places.js.
+export const specOf = (id) => { const it = itemOf(id); return it && it.cat.place ? { cat: it.cat.id, w: it.w, d: it.d, tall: !!it.tall } : null; };
+// Ce qui porte des objets.
+export const holds = (id) => /^(table|store):/.test(id || '');
+// La couleur d'un meuble : celle choisie, sinon la première.
+export function tintOf(home, id) {
   const it = itemOf(id);
-  return it && it.cat.place ? Object.keys(SPOTS).filter((k) => SPOTS[k].cat === it.cat.id && (!it.tall || SPOTS[k].tall)) : [];
-};
+  if (!it || !it.tints) return null;
+  const set = TINTS[it.tints], k = (home.tint || {})[id];
+  return (set[k] || Object.values(set)[0]).c;
+}
 
 export const hasItem = (S, id) => { const it = itemOf(id); return !!it && ((!it.price && !it.ch) || !!(S.lib && S.lib.own && S.lib.own[id])); };
 
-// Ce qui est installé et porté, complété et nettoyé : un article inconnu ou pas possédé est ignoré.
+// Ce qui est installé et porté, complété et nettoyé : un article inconnu, pas possédé ou mal placé est ignoré.
 export function homeOf(S) {
-  const lib = S.lib || {}, set = lib.set || {}, out = { put: {} };
-  CATS.forEach((c) => { if (!c.place) out[c.id] = set[c.id] && hasItem(S, c.id + ':' + set[c.id]) ? set[c.id] : c.base; });
+  const lib = S.lib || {}, set = lib.set || {}, room = lib.room || PLACES.appart.start, out = { at: {}, on: {}, win: BAYS[room.win] ? room.win : 'c', tint: { ...(lib.tint || {}) } };
+  CATS.forEach((c) => { if (!c.place && !c.top) out[c.id] = set[c.id] && hasItem(S, c.id + ':' + set[c.id]) ? set[c.id] : c.base; });
   const seen = new Set();
-  Object.keys(SPOTS).forEach((k) => {
-    const id = (lib.put || {})[k];
-    if (id && !seen.has(id) && hasItem(S, id) && spotsFor(id).includes(k)) { out.put[k] = id; seen.add(id); }
+  Object.keys(ZONES).forEach((z) => {
+    const id = (room.at || {})[z];
+    if (id && !seen.has(id) && hasItem(S, id) && fits(specOf(id), z, out.win)) { out.at[z] = id; seen.add(id); }
+  });
+  Object.keys(out.at).forEach((z) => {
+    const id = (room.on || {})[z];
+    if (holds(out.at[z]) && id && !seen.has(id) && hasItem(S, id) && itemOf(id).cat.top) { out.on[z] = id; seen.add(id); }
   });
   return out;
 }
-// Le même logement, avec un article en plus à l'essai (rien n'est enregistré).
-export function tryHome(home, id, spot) {
+// Les zones où l'article peut aller (meuble), ou les meubles qui peuvent le porter (objet).
+export function spotsFor(home, id) {
+  const it = itemOf(id);
+  if (!it) return [];
+  if (it.cat.top) return Object.keys(home.at).filter((z) => holds(home.at[z]));
+  return it.cat.place ? Object.keys(ZONES).filter((z) => fits(specOf(id), z, home.win)) : [];
+}
+// Le même logement, avec un article en plus à l'essai (rien n'est enregistré). Ce qui occupait la place est rangé.
+export function tryHome(home, id, spot, tint) {
   const it = itemOf(id);
   if (!it) return home;
-  if (!it.cat.place) return { ...home, [it.cat.id]: it.k };
-  const put = Object.fromEntries(Object.entries(home.put).filter(([, v]) => v !== id));
-  return { ...home, put: { ...put, [spot]: id } };
+  const out = { ...home, at: { ...home.at }, on: { ...home.on }, tint: { ...home.tint } };
+  if (tint) out.tint[id] = tint;
+  if (!it.cat.place && !it.cat.top) { out[it.cat.id] = it.k; return out; }
+  if (!spot) return out;
+  const key = it.cat.top ? 'on' : 'at';
+  Object.keys(out[key]).forEach((z) => { if (out[key][z] === id) { delete out[key][z]; if (key === 'at') delete out.on[z]; } });
+  if (key === 'at' && out.at[spot] !== id) delete out.on[spot];
+  out[key][spot] = id;
+  return out;
 }
 // Où proposer l'article : là où il est déjà, sinon la première place libre, sinon la première possible.
 export function bestSpot(home, id) {
-  const ok = spotsFor(id);
-  return ok.find((k) => home.put[k] === id) || ok.find((k) => !home.put[k]) || ok[0] || null;
+  const ok = spotsFor(home, id), key = itemOf(id) && itemOf(id).cat.top ? 'on' : 'at';
+  return ok.find((z) => home[key][z] === id) || ok.find((z) => !home[key][z]) || ok[0] || null;
 }
 // Les vêtements, tels que draw.js les attend.
-export const wearOf = (home) => Object.assign({}, ...['hat', 'neck', 'top', 'glasses'].map((c) => (catById(c).items[home[c]] || {}).wear));
+// Un costume entier remplace toutes les autres parties de la tenue.
+export const WEAR_PARTS = ['hat', 'top', 'legs', 'feet', 'neck', 'glasses', 'bag'];
+export const wearOf = (home) => (home.suit && home.suit !== 'none' && SUITS[home.suit] ? { ...SUITS[home.suit].wear } : Object.assign({}, ...WEAR_PARTS.map((c) => (catById(c).items[home[c]] || {}).wear)));
 
 // ---- Actions (sur la copie reçue de update) ----
-const libOf = (s) => { s.lib = s.lib || {}; for (const k of ['own', 'set', 'put']) s.lib[k] = s.lib[k] || {}; return s.lib; };
-// Installe un article possédé. spot : l'emplacement, pour ce qui se pose. Ce qui s'y trouvait est rangé.
+const libOf = (s) => {
+  s.lib = s.lib || {};
+  for (const k of ['own', 'set', 'tint']) s.lib[k] = s.lib[k] || {};
+  const r = s.lib.room = s.lib.room || JSON.parse(JSON.stringify(PLACES.appart.start));
+  r.at = r.at || {}; r.on = r.on || {}; r.win = r.win || 'c';
+  return s.lib;
+};
+// Installe un article possédé. spot : la zone (meuble) ou le meuble qui le porte (objet).
+// Ce qui s'y trouvait est rangé, avec ce qui était posé dessus.
 export function install(s, id, spot) {
   const it = itemOf(id);
   if (!it || !hasItem(s, id)) return false;
-  const l = libOf(s);
-  if (!it.cat.place) { if (it.k === it.cat.base) delete l.set[it.cat.id]; else l.set[it.cat.id] = it.k; return true; }
-  if (!spotsFor(id).includes(spot)) return false;
+  const l = libOf(s), r = l.room;
+  if (!it.cat.place && !it.cat.top) {
+    if (it.k === it.cat.base) delete l.set[it.cat.id]; else l.set[it.cat.id] = it.k;
+    if (WEAR_PARTS.includes(it.cat.id) && it.k !== 'none') delete l.set.suit; // s'habiller pièce par pièce ôte le costume
+    return true;
+  }
+  if (!spotsFor(homeOf(s), id).includes(spot)) return false;
   putAway(s, id);
-  l.put[spot] = id;
+  if (it.cat.top) { r.on[spot] = id; return true; }
+  if (r.at[spot]) delete r.on[spot];
+  r.at[spot] = id;
   return true;
 }
-// Range un objet posé : il reste à toi.
+// Range un article posé : il reste à toi. Un meuble rangé range aussi ce qu'il portait.
 export function putAway(s, id) {
-  const l = libOf(s);
-  Object.keys(l.put).forEach((k) => { if (l.put[k] === id) delete l.put[k]; });
+  const r = libOf(s).room;
+  for (const key of ['at', 'on']) Object.keys(r[key]).forEach((z) => { if (r[key][z] === id) { delete r[key][z]; if (key === 'at') delete r.on[z]; } });
+}
+// La couleur choisie pour un meuble.
+export function setTint(s, id, k) {
+  const it = itemOf(id);
+  if (!it || !it.tints || !TINTS[it.tints][k]) return false;
+  libOf(s).tint[id] = k;
+  return true;
+}
+// Déplace la fenêtre dans une autre travée, si aucun meuble haut ne la cache.
+export function canMoveWindow(home, bay) {
+  return !!BAYS[bay] && bayFree(bay, (z) => { const sp = specOf(home.at[z]); return !!(sp && sp.tall); });
+}
+export function moveWindow(s, bay) {
+  if (!canMoveWindow(homeOf(s), bay)) return false;
+  libOf(s).room.win = bay;
+  return true;
 }
 
-// ---- Reprise des achats du bonsaï ----
-// Ce qui n'a plus de place dans l'appartement est remboursé au prix payé ; les récompenses de défis
-// (sans prix) sont échangées contre un vêtement du même défi. Murs, objets et paysages sont gardés.
+// ---- Reprise des achats d'avant ----
+// 1. Le bonsaï : ce qui n'a plus de place est remboursé au prix payé ; les récompenses de défis
+//    (sans prix) sont échangées contre un vêtement du même défi.
+// 2. La pièce libre : les meubles fixes d'avant (canapé, table, commode) sont offerts et restent à leur place ;
+//    les couleurs de canapé deviennent gratuites (remboursées), les couettes deviennent du linge de lit,
+//    et trois objets du bonsaï quittent la boutique (remboursés).
 // Un article repris quitte s.lib.own : relancer la reprise, même sur un autre appareil, ne rembourse pas deux fois.
 export const REFUND = {
   'pot:gres': 120, 'pot:celadon': 220, 'pot:ardoise': 260, 'pot:indigo': 320, 'pot:craquele': 400, 'pot:laque': 280, 'pot:turquoise': 300, 'pot:porcelaine': 360, 'pot:kintsugi': 480,
@@ -197,15 +373,29 @@ export const SWAP = {
   'leaf:aurore': 'neck:aurore', 'leaf:glacier': 'hat:explorateur', 'leaf:lune': 'hat:artiste', 'leaf:braise': 'neck:braise', 'leaf:olivier': 'neck:olivier', 'leaf:pourpre': 'top:pourpre', 'leaf:saule': 'hat:fleurs', 'leaf:or': 'hat:couronne',
 };
 const GONE = ['leaf', 'pot', 'deco', 'stand', 'wood'];
+// La pièce libre : ce qui est remboursé, et les couettes qui changent de rayon.
+export const REFUND2 = { 'sofa:ocre': 240, 'sofa:emeraude': 260, 'sofa:marine': 260, 'sofa:creme': 320, 'obj:sablier': 150, 'obj:bougie': 140, 'obj:theiere': 200 };
+const OLD_BEDS = ['lin', 'sauge', 'carreaux', 'etoiles'];
+// Les anciennes places : où va ce qui y était posé.
+const OLD_SPOT = { table: ['on', 'centre'], commode: ['on', 'mur-d'], fenetre: ['at', 'fond-g'], gauche: ['at', 'coin-g'], droite: ['at', 'coin-d'] };
 
 // Faut-il reprendre quelque chose ? (sert à garder une copie des données d'avant)
 export const needsMove = (s) => {
   const l = s && s.lib;
-  return !!l && (Object.keys(l.own || {}).some((id) => id in REFUND || id in SWAP) || GONE.concat('obj').some((c) => (l.set || {})[c]));
+  if (!l) return !!(s && s.cat); // un chat sans achats : sa pièce d'avant devient la sienne
+  return !l.room || Object.keys(l.own || {}).some((id) => id in REFUND || id in SWAP) || GONE.concat('obj').some((c) => (l.set || {})[c]);
+};
+const refund = (s, n, key) => {
+  if (!n) return;
+  s.coins = s.coins || { past: 0, spent: 0, thru: null };
+  s.coins.spent = Math.max(0, (s.coins.spent || 0) - n);
+  s.lib[key] = { n: ((s.lib[key] && !s.lib[key].seen && s.lib[key].n) || 0) + n };
 };
 export function moveHome(s) {
   if (!needsMove(s)) return s;
-  const l = libOf(s);
+  const fresh = !s.lib || !s.lib.room, l = s.lib = s.lib || {};
+  for (const k of ['own', 'set', 'tint']) l[k] = l[k] || {};
+  // 1. le bonsaï
   let n = 0;
   Object.keys(l.own).forEach((id) => {
     if (id in REFUND) n += REFUND[id];
@@ -213,12 +403,26 @@ export function moveHome(s) {
     else return;
     delete l.own[id];
   });
-  if (l.set.obj) { const id = 'obj:' + l.set.obj; if (itemOf(id) && !Object.values(l.put).includes(id) && !l.put.table) l.put.table = id; }
+  if (l.set.obj && !(l.put && Object.values(l.put).includes('obj:' + l.set.obj))) { l.put = l.put || {}; if (!l.put.table) l.put.table = 'obj:' + l.set.obj; }
   GONE.concat('obj').forEach((c) => delete l.set[c]);
-  if (n) {
-    s.coins = s.coins || { past: 0, spent: 0, thru: null };
-    s.coins.spent = Math.max(0, (s.coins.spent || 0) - n);
-    l.back = { n: ((l.back && !l.back.seen && l.back.n) || 0) + n };
-  }
+  refund(s, n, 'back');
+  if (!fresh) return s;
+  // 2. la pièce libre : on reprend la pièce telle qu'elle était, meubles fixes compris
+  const day = new Date().toISOString().slice(0, 10), room = { win: 'c', at: { 'mur-g': 'bed:bois', 'fond-d': 'sofa:velours', centre: 'table:basse', 'mur-d': 'store:classique' }, on: {} };
+  for (const id of ['sofa:velours', 'table:basse', 'store:classique']) l.own[id] = l.own[id] || day;
+  const sofa = l.set.sofa;
+  if (sofa && TINTS.fabric[sofa]) l.tint['sofa:velours'] = sofa;
+  delete l.set.sofa;
+  OLD_BEDS.forEach((k) => { if (l.own['bed:' + k]) { l.own['duvet:' + k] = l.own['bed:' + k]; delete l.own['bed:' + k]; } });
+  if (l.set.bed) { if (l.set.bed !== 'bleu') l.set.duvet = l.set.bed; delete l.set.bed; }
+  let m = 0;
+  Object.keys(REFUND2).forEach((id) => { if (l.own[id]) { m += REFUND2[id]; delete l.own[id]; } });
+  Object.entries(l.put || {}).forEach(([spot, id]) => {
+    const to = OLD_SPOT[spot];
+    if (to && l.own[id] && !room[to[0]][to[1]]) room[to[0]][to[1]] = id;
+  });
+  delete l.put;
+  l.room = room;
+  refund(s, m, 'back2');
   return s;
 }
