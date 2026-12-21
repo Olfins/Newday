@@ -1,8 +1,9 @@
 // L'explication du suivi, diapositive par diapositive, juste après l'adoption du chat (et sur demande ensuite).
 // Ton de campagne de prévention : clair, calme, jamais culpabilisant. Sans rien gâcher : les étapes
 // suivantes, les états les plus marqués et la boutique restent des surprises.
-import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { useReduceMotion } from '../motion';
 import { C } from '../theme';
 import { t } from '../i18n';
 import { Btn, Row } from '../components/ui';
@@ -32,11 +33,34 @@ const SLIDES = [
 // visible ; cat : { name, look } ; onDone : fermée (finie ou passée).
 export default function Guide({ visible, S, cat, onDone }) {
   const [i, setI] = useState(0);
+  const calm = useReduceMotion();
+  // Glisser vers la gauche : la suivante ; vers la droite : la précédente. La diapositive suit le doigt.
+  const dx = useRef(new Animated.Value(0)).current, at = useRef(0);
+  at.current = i;
+  const go = (n, from) => {
+    const k = Math.max(0, Math.min(SLIDES.length - 1, n));
+    if (k === at.current) { Animated.spring(dx, { toValue: 0, useNativeDriver: Platform.OS !== 'web' }).start(); return; }
+    setI(k);
+    if (calm) { dx.setValue(0); return; }
+    dx.setValue(from != null ? from : (k > at.current ? 1 : -1) * 260);
+    Animated.timing(dx, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
+  };
+  const pan = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (e, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.3,
+    onMoveShouldSetPanResponderCapture: (e, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.6,
+    onPanResponderMove: (e, g) => dx.setValue(g.dx * ((at.current === 0 && g.dx > 0) || (at.current === SLIDES.length - 1 && g.dx < 0) ? 0.3 : 1)),
+    onPanResponderRelease: (e, g) => {
+      const n = g.dx < -50 || g.vx < -0.5 ? at.current + 1 : g.dx > 50 || g.vx > 0.5 ? at.current - 1 : at.current;
+      go(n, n !== at.current && n >= 0 && n < SLIDES.length ? g.dx + (n > at.current ? 260 : -260) : null);
+    },
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderTerminate: () => go(at.current),
+  })).current;
   if (!visible || !cat) return null;
   const sl = SLIDES[i], last = i === SLIDES.length - 1, name = cat.name || t('Ton chat');
   const vars = { x: name, n: sl.id === 'notice' ? CONFIG.grace : CONFIG.window };
   const wear = wearOf(homeOf(S));
-  const close = () => { setI(0); onDone(); };
+  const close = () => { setI(0); dx.setValue(0); onDone(); };
   const art = {
     hello: <Frame><Cat look={cat.look} state={{ wear, wave: true }} size={196} /></Frame>,
     needs: (
@@ -97,7 +121,8 @@ export default function Guide({ visible, S, cat, onDone }) {
               <Text style={{ color: C.acc, fontSize: 12, fontWeight: '700' }} accessibilityRole="header">{t('Prendre soin de {x}', { x: name }) + ' · ' + (i + 1) + '/' + SLIDES.length}</Text>
               {last ? null : <Pressable onPress={close} accessibilityRole="button" hitSlop={8}><Text style={{ color: C.mu, fontSize: 13, fontWeight: '600' }}>{t('Passer')}</Text></Pressable>}
             </Row>
-            {art}
+            <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: dx }], opacity: dx.interpolate({ inputRange: [-300, 0, 300], outputRange: [0.2, 1, 0.2] }) }}>
+            <View pointerEvents="none">{art}</View>
             <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, marginTop: 16 }}>{t(sl.title, vars)}</Text>
             <Text style={{ color: C.tx, fontSize: 15, lineHeight: 22, marginTop: 6, opacity: 0.9 }}>{t(sl.body, vars)}</Text>
             {/* Le « bon à savoir », comme sur une affiche de prévention. */}
@@ -108,12 +133,20 @@ export default function Guide({ visible, S, cat, onDone }) {
                 <Text style={{ color: C.tx, fontSize: 13, lineHeight: 19 }}>{t(sl.tip, vars)}</Text>
               </View>
             </View>
-            <Row style={{ justifyContent: 'center', gap: 6, marginTop: 16 }} accessible={false}>
-              {SLIDES.map((x, k) => <View key={x.id} style={{ width: k === i ? 18 : 6, height: 6, borderRadius: 3, backgroundColor: k === i ? C.acc : C.line }} />)}
+            </Animated.View>
+            {/* Les points : où on en est, et un raccourci vers chaque diapositive. */}
+            <Row style={{ justifyContent: 'center', gap: 2, marginTop: 10 }}>
+              {SLIDES.map((x, k) => (
+                <Pressable key={x.id} onPress={() => go(k)} hitSlop={4} accessibilityRole="button" accessibilityState={{ selected: k === i }} accessibilityLabel={t('Diapositive {a} sur {b}', { a: k + 1, b: SLIDES.length })}
+                  style={{ padding: 6 }}>
+                  <View style={{ width: k === i ? 18 : 7, height: 7, borderRadius: 4, backgroundColor: k === i ? C.acc : C.line }} />
+                </Pressable>
+              ))}
             </Row>
+            <Text style={{ color: C.mu, fontSize: 11, textAlign: 'center' }}>{t('Glisse pour passer d’une image à l’autre')}</Text>
             <Row style={{ marginTop: 16, gap: 10 }}>
-              {i ? <Btn label={t('Précédent')} ghost onPress={() => setI(i - 1)} style={{ flex: 1 }} /> : null}
-              <Btn label={last ? t('C’est parti') : t('Suivant')} active onPress={() => (last ? close() : setI(i + 1))} style={{ flex: 1 }} />
+              <Btn label={t('Précédent')} ghost disabled={!i} onPress={() => go(i - 1)} style={{ flex: 1 }} />
+              <Btn label={last ? t('C’est parti') : t('Suivant')} active onPress={() => (last ? close() : go(i + 1))} style={{ flex: 1 }} />
             </Row>
           </ScrollView>
         </View>

@@ -1326,4 +1326,6 @@ export default {
   'Prendre soin de {x}': 'Забота о {x}',
   'Bon à savoir': 'Полезно знать',
   'Précédent': 'Назад',
+  'Diapositive {a} sur {b}': 'Слайд {a} из {b}',
+  'Glisse pour passer d’une image à l’autre': 'Листай, чтобы переходить между картинками',
 };

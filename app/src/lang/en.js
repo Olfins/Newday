@@ -1326,4 +1326,6 @@ export default {
   'Prendre soin de {x}': 'Taking care of {x}',
   'Bon à savoir': 'Good to know',
   'Précédent': 'Previous',
+  'Diapositive {a} sur {b}': 'Slide {a} of {b}',
+  'Glisse pour passer d’une image à l’autre': 'Swipe to move between pictures',
 };
