@@ -8,11 +8,12 @@ import { addDays, cap, daysBetween, duration, fmt, hm, letter, letters, minutes,
 import { t, tn } from '../i18n';
 import { has, visibleTodos } from '../stats';
 import { gymCheckIn, gymCheckOut, gymDone, gymReset, removeEvent, setMood, toggleHabit } from '../store';
-import { AddRow, Btn, Card, DeleteBtn, H, Icon, Mu, Row, Spine, TypeMark } from './ui';
+import { AddRow, Btn, Card, DeleteBtn, H, Icon, Mu, Row, TypeMark } from './ui';
 import { MoodPicker } from './bits';
 import { BellIcon, CheckIcon, DumbbellIcon, MoodIcon, MOOD_LABELS, UmbrellaIcon } from './icons';
 import { isPaused, liveHabits } from '../pause';
 import HabitName from './HabitName';
+import { CategoryIcon } from './CategoryPicker';
 import { findTask, newTask } from '../tasks';
 
 // ---------- Sélecteur de jour (grands chiffres) ----------
@@ -87,7 +88,7 @@ export function DayHabits({ S, update, k, dot = 30 }) {
         return (
           <Wrap key={h.id} {...(editing ? {} : { onPress: toggle, accessibilityRole: 'checkbox', accessibilityState: { checked: on }, accessibilityLabel: h.n })}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line }}>
-            <Spine i={S.h.findIndex((x) => x.id === h.id)} style={{ opacity: on || rest ? 0.5 : 1 }} />
+            <CategoryIcon h={h} style={{ opacity: on || rest ? 0.5 : 1 }} />
             <HabitName h={h} update={update} editing={editing} setEditing={(b) => setRen(b ? h.id : null)} T={k}
               textStyle={{ color: on || rest ? C.mu : C.tx, fontSize: 15, textDecorationLine: on ? 'line-through' : 'none', opacity: rest ? 0.6 : 1 }} />
             {editing ? null : rest ? (

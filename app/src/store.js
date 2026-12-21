@@ -7,17 +7,18 @@ import { today } from './dates';
 import { t } from './i18n';
 import { rebank } from './bonsai/coins';
 import { withIds } from './tasks';
+import { isCategory, migrateCategories } from './cat/categories';
 
 export const KEY = 'lockin.v1';
 
 const starter = () => ({
   h: [
     // Les habitudes de départ, dans la langue du téléphone.
-    { id: 'gym', n: t('Salle'), e: '' },
-    { id: 'law', n: t('Étude'), e: '' },
-    { id: 'read', n: t('Lecture'), e: '' },
-    { id: 'vit', n: t('Vitamines'), e: '' },
-    { id: 'meal', n: t('Meal prep'), e: '' },
+    { id: 'gym', n: t('Salle'), e: '', c: 'sport' },
+    { id: 'law', n: t('Étude'), e: '', c: 'tete' },
+    { id: 'read', n: t('Lecture'), e: '', c: 'tete' },
+    { id: 'vit', n: t('Vitamines'), e: '', c: 'repas' },
+    { id: 'meal', n: t('Meal prep'), e: '', c: 'repas' },
   ],
   d: {}, // jour -> liste des habitudes validées
   m: {}, // jour -> humeur de 1 à 5
@@ -42,6 +43,7 @@ export function normalize(o) {
   s.gym = s.gym || {};
   s.ws = Array.isArray(s.ws) ? s.ws : [];
   s.h.forEach((h) => (h.e = ''));
+  migrateCategories(s);
   delete s.theme;
   // Le bonsaï remplace l'ancien compagnon. Les pièces suivent la date de début du suivi,
   // et les pièces dépensées pour l'ancien compagnon (tenues, déco) sont rendues une fois.
@@ -127,8 +129,10 @@ function flipHabit(s, k, id) {
   else a.splice(i, 1);
 }
 
-export function addHabit(s, name) {
-  s.h.push({ id: 'h' + Date.now(), n: name, e: '' });
+// c : la catégorie (src/cat/categories.js), obligatoire.
+export function addHabit(s, name, c) {
+  if (!isCategory(c)) throw new Error('catégorie manquante');
+  s.h.push({ id: 'h' + Date.now(), n: name, e: '', c });
 }
 
 // Renomme une habitude. Les jours cochés et les séries restent : ils suivent l'id, pas le nom.
@@ -192,7 +196,7 @@ export function gymHabitId(s) {
 }
 function gymHabitOn(s, k) {
   let id = gymHabitId(s);
-  if (!id) { s.h.unshift({ id: 'gym', n: t('Salle'), e: '' }); id = 'gym'; }
+  if (!id) { s.h.unshift({ id: 'gym', n: t('Salle'), e: '', c: 'sport' }); id = 'gym'; }
   const a = s.d[k] || (s.d[k] = []);
   if (!a.includes(id)) a.push(id);
 }

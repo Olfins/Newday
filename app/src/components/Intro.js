@@ -16,20 +16,21 @@ const STEPS = [
   { Icon: GearIcon, title: 'Tout se règle ici', body: 'La roue dentée en haut à droite : design, langue, rappels, agenda, synchronisation entre appareils et sauvegarde.' },
 ];
 
-export default function Intro({ S }) {
+// onReady : la visite est finie, ou n’a pas lieu d’être (la création du chat peut commencer).
+export default function Intro({ S, onReady }) {
   const [show, setShow] = useState(false);
   const [i, setI] = useState(0);
   useEffect(() => {
     if (!S) return;
     AsyncStorage.getItem(INTRO_KEY).then((v) => {
-      if (v) return;
+      if (v) return onReady();
       const fresh = !Object.values(S.d || {}).some((a) => a && a.length) && !(S.t || []).length;
       if (fresh) setShow(true);
-      else AsyncStorage.setItem(INTRO_KEY, '1').catch(() => {}); // déjà utilisateur : pas de visite
-    }).catch(() => {});
+      else { AsyncStorage.setItem(INTRO_KEY, '1').catch(() => {}); onReady(); } // déjà utilisateur : pas de visite
+    }).catch(onReady);
   }, [!!S]);
   if (!show) return null;
-  const done = () => { AsyncStorage.setItem(INTRO_KEY, '1').catch(() => {}); setShow(false); };
+  const done = () => { AsyncStorage.setItem(INTRO_KEY, '1').catch(() => {}); setShow(false); onReady(); };
   const st = STEPS[i];
   const last = i === STEPS.length - 1;
   return (

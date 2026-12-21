@@ -6,7 +6,6 @@ import { C, TYPES, typeOf } from '../theme';
 import { t } from '../i18n';
 import { SnowCap } from './Snow';
 import { CheckIcon, CloseIcon, PlusIcon } from './icons';
-import { bookOf } from '../bonsai/items';
 
 // Carte : une surface sobre avec un filet. Un léger dégradé de ton (même teinte) éclaire le haut.
 // glow et glowOn sont acceptés mais ignorés : plus de lueur colorée sur les cartes.
@@ -32,9 +31,6 @@ export const Metal = ({ radius = 0 }) => (C.metal ? (
 export const H = ({ children, style }) => <Text style={[s.h, style]}>{children}</Text>;
 export const Mu = ({ children, style }) => <Text style={[s.mu, style]}>{children}</Text>;
 export const Tx = ({ children, style, ...p }) => <Text {...p} style={[s.tx, style]}>{children}</Text>;
-
-// Le dos de livre d'une habitude : la couleur de son livre sur l'étagère du bonsaï (i : sa place dans S.h).
-export const Spine = ({ i, style }) => (i < 0 ? null : <View style={[{ width: 4, height: 16, borderRadius: 1.5, backgroundColor: bookOf(i) }, style]} />);
 
 export const Row = ({ children, style }) => <View style={[s.row, style]}>{children}</View>;
 

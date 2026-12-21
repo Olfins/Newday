@@ -21,11 +21,11 @@ export function demoYear() {
   const R = rng(2026);
   const S = {
     h: [
-      { id: 'gym', n: 'Salle', e: '', w: 3 },
-      { id: 'law', n: 'Étude', e: '' },
-      { id: 'read', n: 'Lecture', e: '' },
-      { id: 'vit', n: 'Vitamines', e: '' },
-      { id: 'meal', n: 'Meal prep', e: '', w: 2 },
+      { id: 'gym', n: 'Salle', e: '', c: 'sport', w: 3 },
+      { id: 'law', n: 'Étude', e: '', c: 'tete' },
+      { id: 'read', n: 'Lecture', e: '', c: 'tete' },
+      { id: 'vit', n: 'Vitamines', e: '', c: 'repas' },
+      { id: 'meal', n: 'Meal prep', e: '', c: 'repas', w: 2 },
     ],
     d: {}, m: {}, sl: {}, t: [], ev: {}, off: {}, x: [], gym: {}, ws: [],
     tree: { since: '2026-02-09' },

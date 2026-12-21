@@ -1,6 +1,7 @@
 // Nom d'une habitude, suivi d'un bouton « ⋯ » qui ouvre deux icônes : crayon (renommer)
 // et poubelle rouge (supprimer), avec entre les deux un parasol (mettre en vacances / reprendre,
 // voir src/pause.js) quand T, la date du jour, est donné.
+// L'icône de la catégorie, dans le même menu, ouvre le choix de la catégorie.
 // Le renommage garde l'historique : les jours cochés et les séries suivent l'id, pas le nom.
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -11,6 +12,7 @@ import { removeHabit, renameHabit } from '../store';
 import { pausedNow, togglePause } from '../pause';
 import { Field, Row } from './ui';
 import { CheckIcon, CloseIcon, UmbrellaIcon } from './icons';
+import { CategoryIcon, CategoryModal } from './CategoryPicker';
 
 export const DotsIcon = ({ size = 16, color = C.mu }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
@@ -42,6 +44,7 @@ const IconBtn = ({ children, onPress, a11y, danger, on }) => (
 export default function HabitName({ h, update, textStyle, editing, setEditing, T }) {
   const [v, setV] = useState(h.n);
   const [menu, setMenu] = useState(false); // les choix Renommer / Supprimer sont ouverts
+  const [cats, setCats] = useState(false); // choix de la catégorie ouvert
   useEffect(() => {
     if (!menu) return;
     const id = setTimeout(() => setMenu(false), 6000); // se referme tout seul
@@ -71,6 +74,7 @@ export default function HabitName({ h, update, textStyle, editing, setEditing, T
       {menu ? (
         <Row style={{ marginLeft: 8, gap: 6 }}>
           <IconBtn a11y={t('Renommer {x}', { x: h.n })} onPress={() => { setMenu(false); setV(h.n); setEditing(true); }}><PencilIcon size={15} /></IconBtn>
+          <IconBtn a11y={t('Changer la catégorie de {x}', { x: h.n })} onPress={() => { setMenu(false); setCats(true); }}><CategoryIcon h={h} size={16} color={C.tx} /></IconBtn>
           {T ? (
             <IconBtn on={pausedNow(h, T)} a11y={pausedNow(h, T) ? t('Reprendre {x}', { x: h.n }) : t('Mettre {x} en vacances', { x: h.n })}
               onPress={() => { setMenu(false); update((s) => togglePause(s, h.id, T)); }}>
@@ -91,6 +95,7 @@ export default function HabitName({ h, update, textStyle, editing, setEditing, T
         </Pressable>
       )}
       <View style={{ flex: 1 }} />
+      <CategoryModal h={h} visible={cats} onClose={() => setCats(false)} update={update} />
     </Row>
   );
 }

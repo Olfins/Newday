@@ -13,8 +13,11 @@ import { setupOf } from '../bonsai/items';
 import { GAIN, wallet } from '../bonsai/coins';
 import { PomoScene } from '../bonsai/PomoAnim';
 import { t, tn } from '../i18n';
+import { Btn } from '../components/ui';
+import Cat from '../cat/Cat';
+import { catOf, lookOf } from '../cat/catalog';
 
-export default function Bonsai({ S, update, T, wide, openAdd }) {
+export default function Bonsai({ S, update, T, wide, openAdd, openCreator }) {
   const gr = growthOf(S);
   const health = healthOf(S, T);
   const shelves = shelvesOf(S, T);
@@ -27,10 +30,22 @@ export default function Bonsai({ S, update, T, wide, openAdd }) {
   const pomo = pp.ph === 'idle' ? null : pp.ph;
   const bud = pp.ph === 'work' ? Math.max(0, Math.min(1, 1 - remaining(pp, timer.now) / (pp.w * 60000))) : pp.ph === 'break' ? 1 : 0;
   const refund = S.tree && S.tree.refund && !S.tree.refundSeen ? S.tree.refund : 0;
+  const cat = catOf(S);
   const pct = (x) => Math.round(100 * x) + ' %';
 
   return (
     <Grid wide={wide}>
+      <Card>
+        <Row style={{ gap: 14 }}>
+          <Cat look={cat ? cat.look : lookOf(null)} state={{ wave: !!cat }} size={110} />
+          <View style={{ flex: 1 }}>
+            <H>{cat ? cat.name : t('Ton chat t’attend')}</H>
+            <Mu>{cat ? t('Il s’installera bientôt ici, dans sa pièce.') : t('Crée-le à ton image, ou à celle de ton animal.')}</Mu>
+            <Btn label={cat ? t('Modifier mon chat') : t('Crée ton chat')} active={!cat} onPress={openCreator} style={{ marginTop: 10, alignSelf: 'flex-start' }} />
+          </View>
+        </Row>
+      </Card>
+
       <Card hero style={{ padding: 14 }}>
         <Row style={{ justifyContent: 'space-between', marginBottom: 10, paddingHorizontal: 2 }}>
           <Text style={{ color: C.acc, fontSize: 11, fontWeight: '600' }}>

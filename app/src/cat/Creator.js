@@ -1,0 +1,137 @@
+// L'écran « Crée ton chat » : au premier lancement, puis quand on veut le modifier.
+// Le chat reste visible en haut ; les rubriques et leurs options viennent du catalogue (catalog.js).
+import React, { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { C } from '../theme';
+import { t } from '../i18n';
+import { Btn, Field, Row } from '../components/ui';
+import { CheckIcon, CloseIcon } from '../components/icons';
+import { announce } from '../motion';
+import Cat from './Cat';
+import { BASE_LOOK, cleanName, FURS, GROUPS, lookOf, NAME_MAX, NOSES, randomLook, saveCat } from './catalog';
+
+// first : première création (« Plus tard » au lieu de fermer).
+export default function Creator({ visible, cat, update, T, onClose, first }) {
+  const [look, setLook] = useState(BASE_LOOK);
+  const [name, setName] = useState('');
+  const [tab, setTab] = useState(GROUPS[0].id);
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  useEffect(() => {
+    if (visible) { setLook(cat ? cat.look : lookOf(null)); setName(cat ? cat.name : ''); setTab(GROUPS[0].id); }
+  }, [visible]);
+  if (!visible) return null;
+
+  const group = GROUPS.find((g) => g.id === tab);
+  const ok = !!cleanName(name);
+  const save = () => {
+    if (!ok) return;
+    update((s) => saveCat(s, name, look, T));
+    announce(t('{x} est prêt.', { x: cleanName(name) }));
+    onClose();
+  };
+  const size = Math.max(120, Math.min(200, height * 0.24)); // sur un petit écran, le chat laisse la place aux options
+
+  return (
+    <Modal visible animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: C.bg }}>
+        <View accessibilityViewIsModal style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', paddingTop: insets.top + 12 }}>
+          <Row style={{ paddingHorizontal: 16 }}>
+            <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: C.titleW }}>
+              {first ? t('Crée ton chat') : t('Modifier mon chat')}
+            </Text>
+            {first ? null : (
+              <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer')} hitSlop={6}
+                style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card, borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.7 : 1 })}>
+                <CloseIcon size={18} color={C.tx} />
+              </Pressable>
+            )}
+          </Row>
+
+          <View style={{ marginHorizontal: 16, marginTop: 12, borderRadius: C.radius, backgroundColor: '#24483B', borderWidth: 1, borderColor: C.line, alignItems: 'center', paddingVertical: 4, overflow: 'hidden' }}>
+            <Cat look={look} state={{ wave: true }} size={size} label={t('Aperçu de ton chat')} />
+            <Btn label={t('Au hasard')} onPress={() => setLook(randomLook())} style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: 'rgba(4,7,6,0.55)' }} textStyle={{ color: '#F6EEDC' }} />
+          </View>
+
+          <Field value={name} onChangeText={setName} placeholder={t('Son nom')} accessibilityLabel={t('Son nom')} maxLength={NAME_MAX} returnKeyType="done" style={{ marginHorizontal: 16 }} />
+
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, backgroundColor: C.card, marginTop: 12, marginHorizontal: 16 }}>
+            {GROUPS.map((g) => {
+              const on = g.id === tab;
+              return (
+                <Pressable key={g.id} onPress={() => setTab(g.id)} accessibilityRole="tab" accessibilityState={{ selected: on }}
+                  style={{ flex: 1, minHeight: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.pri : 'transparent' }}>
+                  <Text numberOfLines={1} style={{ color: on ? C.onPri : C.mu, fontWeight: '600', fontSize: 13 }}>{t(g.label)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <ScrollView key={tab} style={{ flex: 1, marginTop: 4 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }} keyboardShouldPersistTaps="handled">
+            {group.fields.map((f) => <Options key={f.key} f={f} look={look} setLook={setLook} />)}
+          </ScrollView>
+
+          <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 14, borderTopWidth: 1, borderTopColor: C.line }}>
+            {ok ? null : <Text style={{ color: C.mu, fontSize: 13, marginBottom: 8 }}>{t('Donne-lui un nom pour continuer.')}</Text>}
+            <Row>
+              <Btn label={first ? t('Plus tard') : t('Annuler')} ghost onPress={onClose} style={{ flex: 1 }} />
+              <Btn label={first ? t('L’adopter') : t('Enregistrer')} active disabled={!ok} onPress={save} style={{ flex: 1 }} />
+            </Row>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+function Options({ f, look, setLook }) {
+  const cur = look[f.key];
+  const entries = Object.entries(f.items);
+  const set = (v) => setLook((l) => lookOf({ ...l, [f.key]: v }));
+  const toggle = (k) => set(cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]);
+  return (
+    <View accessibilityRole={f.many ? undefined : 'radiogroup'} accessibilityLabel={t(f.label)} style={{ marginTop: 14 }}>
+      <Text style={{ color: C.tx, fontSize: 15, fontWeight: '600', marginBottom: 8 }}>{t(f.label)}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {f.same ? <Swatch label={t(f.same)} on={cur == null} color={f.items[look.eyeL][f.color]} onPress={() => set(null)} /> : null}
+        {entries.map(([k, it]) => {
+          const on = f.many ? cur.includes(k) : cur === k;
+          const press = () => (f.many ? toggle(k) : set(k));
+          if (f.kind === 'color') return <Swatch key={k} label={t(it.label)} on={on} color={it[f.color] || autoColor(f.key, look)} onPress={press} />;
+          const shown = lookOf({ ...look, [f.key]: f.many ? [k] : k });
+          return (
+            <Pressable key={k} onPress={press} accessibilityRole={f.many ? 'checkbox' : 'radio'} accessibilityState={{ checked: on }} accessibilityLabel={t(it.label)}
+              style={({ pressed }) => ({ width: '31.5%', paddingVertical: 8, borderRadius: 14, alignItems: 'center', backgroundColor: C.card, borderWidth: 2, borderColor: on ? C.pri : C.line, opacity: pressed ? 0.7 : 1 })}>
+              <Cat look={shown} size={92} head={f.view === 'head'} />
+              <Text numberOfLines={2} style={{ color: on ? C.tx : C.mu, fontSize: 12, textAlign: 'center', marginTop: 2, paddingHorizontal: 4 }}>{t(it.label)}</Text>
+              {on ? <Check /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+// La couleur montrée pour « Assorties » : celle du pelage choisi.
+const autoColor = (key, look) => (key === 'nose' ? NOSES[FURS[look.fur].nose].c : FURS[look.fur].mark);
+
+const Check = () => (
+  <View style={{ position: 'absolute', right: 4, top: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: C.pri, alignItems: 'center', justifyContent: 'center' }}>
+    <CheckIcon size={12} color={C.onPri} width={3} />
+  </View>
+);
+
+function Swatch({ label, color, on, onPress }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label}
+      style={({ pressed }) => ({ width: '23%', alignItems: 'center', opacity: pressed ? 0.7 : 1 })}>
+      <View style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: on ? C.pri : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: color, borderWidth: 1, borderColor: C.ring }} />
+        {on ? <Check /> : null}
+      </View>
+      <Text numberOfLines={2} style={{ color: on ? C.tx : C.mu, fontSize: 12, textAlign: 'center', marginTop: 3 }}>{label}</Text>
+    </Pressable>
+  );
+}

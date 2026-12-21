@@ -88,6 +88,32 @@ export const DumbbellIcon = ({ size = 18, color = C.pri }) => (
     <Line x1="7" y1="12" x2="17" y2="12" /><Rect x="3" y="8" width="4" height="8" rx="1.5" /><Rect x="17" y="8" width="4" height="8" rx="1.5" />
   </Svg>
 );
+// Les catégories d'habitudes : cerveau, assiette, visage qui brille, trois petits points cerclés (pour ne pas les confondre avec le menu « ⋯ ») (et l'haltère ci-dessus).
+export const BrainIcon = ({ size = 18, color = C.pri }) => (
+  <Svg {...base(size, color)}>
+    <Path d="M12 5.6a2.9 2.9 0 0 0-5.5-1A3 3 0 0 0 4 8.8a3.4 3.4 0 0 0 .2 5.4 3.2 3.2 0 0 0 3.2 4.6A2.7 2.7 0 0 0 12 18.4z" />
+    <Path d="M12 5.6a2.9 2.9 0 0 1 5.5-1A3 3 0 0 1 20 8.8a3.4 3.4 0 0 1-.2 5.4 3.2 3.2 0 0 1-3.2 4.6A2.7 2.7 0 0 1 12 18.4z" />
+    <Path d="M8 9.4q1.7.1 2 1.7M7.2 14.6q1.8.1 2.5-1.3M16 9.4q-1.7.1-2 1.7M16.8 14.6q-1.8.1-2.5-1.3" />
+  </Svg>
+);
+export const PlateIcon = ({ size = 18, color = C.pri }) => (
+  <Svg {...base(size, color)}>
+    <Circle cx="12" cy="12" r="5" /><Circle cx="12" cy="12" r="2.3" />
+    <Path d="M2.5 5v3.6a1.5 1.5 0 0 0 3 0V5M4 5v14" /><Path d="M20.5 19V5q-2 2-2 7h2" />
+  </Svg>
+);
+export const GlowFaceIcon = ({ size = 18, color = C.pri }) => (
+  <Svg {...base(size, color)}>
+    <Path d="M14.6 6.2a7.3 7.3 0 1 0 3.2 4.2" /><Path d="M8 14.8q2.8 2.8 5.6 0" /><Path d="M7.4 11.4q.9-.9 1.8 0M12.4 11.4q.9-.9 1.8 0" />
+    <Path d="M19 2.4l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z" />
+  </Svg>
+);
+export const MoreIcon = ({ size = 18, color = C.pri }) => (
+  <Svg {...base(size, color)}>
+    <Circle cx="12" cy="12" r="9" />
+    <Circle cx="7.8" cy="12" r="1.2" fill={color} stroke="none" /><Circle cx="12" cy="12" r="1.2" fill={color} stroke="none" /><Circle cx="16.2" cy="12" r="1.2" fill={color} stroke="none" />
+  </Svg>
+);
 // Parasol de plage planté dans le sable : une habitude en vacances.
 export const UmbrellaIcon = ({ size = 16, color = C.tx }) => (
   <Svg {...base(size, color)}>

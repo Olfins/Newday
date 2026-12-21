@@ -6,11 +6,12 @@ import { addDays, cap, fmt, letters, mondayOf, toDate, weekNumber, weekOf } from
 import { dec, t, tn } from '../i18n';
 import { has, nh, pc, weekCount } from '../stats';
 import { addHabit, cycleFreq, gymDone, toggleHabit } from '../store';
-import { AddRow, Bar, Btn, Card, Dot, H, Icon, Mu, Row, Spine } from '../components/ui';
+import { AddRow, Bar, Btn, Card, Dot, H, Icon, Mu, Row } from '../components/ui';
 import { CheckIcon, DumbbellIcon, Face, UmbrellaIcon } from '../components/icons';
 import { isPaused, liveHabits, weekWant } from '../pause';
 import DayPanel from '../components/DayPanel';
 import HabitName from '../components/HabitName';
+import { CategoryIcon, CategoryPicker } from '../components/CategoryPicker';
 import { WeekScoreCard } from '../components/discipline';
 import WeekRecap, { recapOf } from '../components/WeekRecap';
 
@@ -20,6 +21,8 @@ export default function Week(p) {
   // Jour ouvert en détail. Aujourd'hui n'a pas de détail ici : il est déjà dans l'onglet Jour.
   const [sel, setSel] = useState(null);
   const [name, setName] = useState('');
+  const [cat, setCat] = useState(null); // catégorie de la nouvelle habitude (obligatoire)
+  const [ask, setAsk] = useState(false); // ajout tenté sans catégorie
   const [edit, setEdit] = useState(false);
   const [ren, setRen] = useState(null); // habitude en cours de renommage
   const [recap, setRecap] = useState(false); // bilan de la semaine affichée ouvert
@@ -41,8 +44,9 @@ export default function Week(p) {
   const add = () => {
     const v = name.trim();
     if (!v) return;
-    update((s) => addHabit(s, v));
-    setName('');
+    if (!cat) return setAsk(true);
+    update((s) => addHabit(s, v, cat));
+    setName(''); setCat(null); setAsk(false);
   };
   const title = toDate(days[0]).getDate() + ' – ' + fmt(days[6], { day: 'numeric', month: 'short' });
 
@@ -89,7 +93,7 @@ export default function Week(p) {
             <Row key={h.id} style={{ marginTop: 10, gap: 2 }}>
               <View style={{ flex: 1, paddingRight: 4 }}>
                 <Row style={{ gap: 8 }}>
-                  <Spine i={S.h.findIndex((x) => x.id === h.id)} />
+                  <CategoryIcon h={h} size={16} />
                   <HabitName h={h} update={update} editing={ren === h.id} setEditing={(b) => setRen(b ? h.id : null)} textStyle={{ color: C.tx }} T={T} />
                 </Row>
                 <Pressable onPress={() => update((s) => cycleFreq(s, h.id))} accessibilityRole="button"
@@ -120,7 +124,17 @@ export default function Week(p) {
           );
         })}
         <Mu style={{ marginTop: 12, fontSize: 12 }}>{t('Touche un rond pour corriger un jour. Touche « chaque jour » pour changer la fréquence.')}</Mu>
-        {edit ? <AddRow value={name} onChangeText={setName} onAdd={add} placeholder={t('Nouvelle habitude')} /> : null}
+        {edit ? (
+          <>
+            <AddRow value={name} onChangeText={setName} onAdd={add} placeholder={t('Nouvelle habitude')} />
+            {name.trim() ? (
+              <>
+                <CategoryPicker value={cat} onChange={(c) => { setCat(c); setAsk(false); }} style={{ marginTop: 10 }} />
+                {ask ? <Text accessibilityLiveRegion="polite" style={{ color: C.red, marginTop: 8, fontSize: 13 }}>{t('Choisis une catégorie.')}</Text> : null}
+              </>
+            ) : null}
+          </>
+        ) : null}
       </Card>
 
       <Card>

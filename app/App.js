@@ -25,6 +25,9 @@ import Calendar from './src/screens/Calendar';
 import Bonsai from './src/screens/Bonsai';
 import QuickAdd from './src/components/QuickAdd';
 import GymModule from './src/gym/GymModule';
+import Creator from './src/cat/Creator';
+import { catOf } from './src/cat/catalog';
+import { SortHabits } from './src/components/CategoryPicker';
 import { CoinRain } from './src/components/Coin';
 import Snow, { TabSnow } from './src/components/Snow';
 import { bank, earnedCoins, needsBank, takePastWhy, GAIN_LABEL } from './src/bonsai/coins';
@@ -71,6 +74,10 @@ function Main() {
   const [cd, setCd] = useState(T); // jour sélectionné
   const [add, setAdd] = useState(null); // type d'ajout ouvert avec le bouton +
   const [gym, setGym] = useState(false); // module Salle ouvert
+  // Au lancement, l'une après l'autre : la visite, la création du chat, puis le tri des habitudes.
+  const [toured, setToured] = useState(false);
+  const [later, setLater] = useState({}); // « Plus tard », jusqu'au prochain lancement
+  const [creator, setCreator] = useState(false); // modification du chat ouverte
   // Design choisi (Prestige, Chrome, Cognac ou Noël), mémorisé sur l'appareil.
   const [theme, setThemeName] = useState(null);
   const [settings, setSettings] = useState(false); // page Réglages ouverte (true, ou 'day' pour commencer par l'écran Jour)
@@ -141,6 +148,8 @@ function Main() {
 
   if (!S || !theme || !lang) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
 
+  const cat = catOf(S);
+  const firstCat = toured && !cat && !later.cat && !DEMO;
   const current = TABS.find((x) => x.id === tab);
   const Screen = current.screen;
   const pick = (id) => setTab(id);
@@ -192,7 +201,7 @@ function Main() {
         </View>
         {/* Conflit de synchro : visible sur tous les onglets jusqu'au choix. */}
         <Conflict sync={sync} />
-        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openGym={() => setGym(true)} openSettings={() => setSettings('day')} rem={rem} />
+        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openGym={() => setGym(true)} openSettings={() => setSettings('day')} openCreator={() => setCreator(true)} rem={rem} />
       </ScrollView>
 
       {/* « Noël » : les gros flocons et les cristaux tombent devant les cartes, mais derrière la barre d'onglets. */}
@@ -230,7 +239,9 @@ function Main() {
 
       <GymModule visible={gym} onClose={() => setGym(false)} S={S} update={update} T={T} />
       {rain ? <CoinRain key={rain.id} amount={rain.n} label={rain.label} onDone={() => setRain(null)} /> : null}
-      <Intro S={S} />
+      <Intro S={S} onReady={() => setToured(true)} />
+      <Creator visible={firstCat || creator} first={!cat} cat={cat} update={update} T={T} onClose={() => { setCreator(false); setLater((l) => ({ ...l, cat: true })); }} />
+      <SortHabits S={S} update={update} visible={toured && !firstCat && !creator && !!S.sortHabits && !later.sort} onLater={() => setLater((l) => ({ ...l, sort: true }))} />
       <Settings visible={!!settings} focus={settings} onClose={() => setSettings(false)} S={S} update={update} replace={replace} T={T} sync={sync} rem={rem} agenda={agenda}
         theme={C.name} lang={lang} onPalette={choosePalette} onLang={chooseLang} />
       <QuickAdd visible={!!add} initial={add || 'todo'} onClose={() => setAdd(null)} update={update} k={addDay} T={T} />

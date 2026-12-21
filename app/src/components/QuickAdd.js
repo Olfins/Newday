@@ -7,6 +7,7 @@ import { addEvent, addExam, addHabit } from '../store';
 import { newTask } from '../tasks';
 import { Btn, Field, Mu, Row } from './ui';
 import { t } from '../i18n';
+import { CategoryPicker } from './CategoryPicker';
 
 const KINDS = [
   { id: 'todo', label: 'Tâche' },
@@ -22,20 +23,24 @@ export default function QuickAdd({ visible, onClose, update, k, T, initial = 'to
   const [t1, setT1] = useState('');
   const [t2, setT2] = useState('');
   const [weekly, setWeekly] = useState(false);
+  const [cat, setCat] = useState(null); // catégorie de l'habitude (obligatoire)
   const [err, setErr] = useState('');
   const [kd, setKd] = useState(k); // date choisie
   const [open, setOpen] = useState(null); // sélecteur ouvert : 'date', 'start' ou 'end'
   const toggle = (w) => setOpen(open === w ? null : w);
 
   useEffect(() => {
-    if (visible) { setKind(initial); setName(''); setT1(''); setT2(''); setWeekly(false); setErr(''); setKd(k); setOpen(null); }
+    if (visible) { setKind(initial); setName(''); setT1(''); setT2(''); setWeekly(false); setCat(null); setErr(''); setKd(k); setOpen(null); }
   }, [visible, initial, k]);
 
   const save = () => {
     const n = name.trim();
     if (!n) return setErr(t('Écris un intitulé.'));
     if (kind === 'todo') update((s) => s.t.push(newTask(n, T)));
-    else if (kind === 'habit') update((s) => addHabit(s, n));
+    else if (kind === 'habit') {
+      if (!cat) return setErr(t('Choisis une catégorie.'));
+      update((s) => addHabit(s, n, cat));
+    }
     else if (kind === 'exam') update((s) => addExam(s, n, kd));
     else {
       if (t1 && t2 && t2 <= t1) return setErr(t('La fin doit être après le début.'));
@@ -72,6 +77,7 @@ export default function QuickAdd({ visible, onClose, update, k, T, initial = 'to
             returnKeyType="done"
             placeholder={t({ todo: 'Ex. : Faire les courses', event: 'Intitulé (ex. : Cours de droit)', exam: 'Ex. : Droit civil', habit: 'Ex. : Méditation' }[kind])}
           />
+          {kind === 'habit' ? <CategoryPicker value={cat} onChange={(c) => { setCat(c); setErr(''); }} style={{ marginTop: 12 }} /> : null}
           {kind === 'event' ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
               {TYPES.filter((x) => x.id !== 'ex').map((x) => (
