@@ -1,4 +1,4 @@
-// Petite visite au premier lancement : trois écrans (habitudes, bonsaï, réglages).
+// Petite visite au premier lancement : trois écrans (habitudes, chat, réglages).
 // Seulement pour un nouvel utilisateur (aucun jour suivi) ; vue une fois par appareil.
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
@@ -6,13 +6,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { C } from '../theme';
 import { t } from '../i18n';
 import { Btn, Row } from './ui';
-import { GearIcon, HomeIcon, TreeIcon } from './icons';
+import { CatIcon, GearIcon, HomeIcon } from './icons';
 
 export const INTRO_KEY = 'newday.intro';
 
 const STEPS = [
   { Icon: HomeIcon, title: 'Bienvenue dans Newday', body: 'Chaque jour, coche tes habitudes, note tes tâches, ton humeur et ton sommeil. L’écran Jour réunit tout ce qui compte aujourd’hui.' },
-  { Icon: TreeIcon, title: 'Fais pousser ton bonsaï', body: 'Chaque habitude cochée te rapporte des pièces. Ton bonsaï grandit avec ta régularité, et la boutique t’attend pour le décorer.' },
+  { Icon: CatIcon, title: 'Un chat qui vit avec toi', body: 'Tu vas créer ton chat. Il suit tes habitudes, grandit avec ta régularité, et les pièces gagnées meublent sa pièce.' },
   { Icon: GearIcon, title: 'Tout se règle ici', body: 'La roue dentée en haut à droite : design, langue, rappels, agenda, synchronisation entre appareils et sauvegarde.' },
 ];
 

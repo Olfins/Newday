@@ -67,16 +67,15 @@ test('chaque objet a une phrase d’ambiance courte, traduite', () => {
 
 test('la pièce ne lit jamais le thème de l’app', async () => {
   const fs = await import('node:fs');
-  for (const f of ['items.js', 'Library.js']) {
-    const src = fs.readFileSync(new URL('../src/bonsai/' + f, import.meta.url), 'utf8');
+  for (const f of ['bonsai/items.js', 'cat/roomArt.js', 'cat/Room.js']) {
+    const src = fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
     assert.doesNotMatch(src, /from '\.\.\/theme'|\bC\.(room|dark|glass)\b/, f);
   }
 });
 
-test('pas de neige dans la pièce : le bonsaï est à l’intérieur, même en design Noël', async () => {
+test('pas de neige dans la pièce : le chat est à l’intérieur, même en design Noël', async () => {
   const fs = await import('node:fs');
-  const src = fs.readFileSync(new URL('../src/bonsai/Bonsai.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(src, /C\.snow|SnowPad|PotSnow/);
+  for (const f of ['roomArt.js', 'Room.js', 'Life.js']) assert.doesNotMatch(fs.readFileSync(new URL('../src/cat/' + f, import.meta.url), 'utf8'), /C\.snow|SnowPad|Snow\b/, f);
 });
 
 test('la tranche d’une habitude a la couleur de son livre dans la pièce', () => {

@@ -56,10 +56,13 @@ test('la pièce et chaque article se dessinent', () => {
 test('tout est traduit en russe et en anglais', async () => {
   const keys = new Set([...STAGES, ...Object.values(SPOTS).map((p) => p.label)]);
   for (const a of AISLES) { keys.add(a.label); for (const c of a.cats) { keys.add(c.label); for (const it of Object.values(c.items)) { keys.add(it.label); if (it.desc) keys.add(it.desc); } } }
-  for (const f of ['cat/Room', 'cat/HomeCard', 'cat/Shop', 'screens/Bonsai', 'components/discipline']) {
+  for (const f of ['cat/Room', 'cat/HomeCard', 'cat/Shop', 'cat/Guide', 'cat/Life', 'screens/Bonsai', 'screens/Today', 'components/discipline', 'components/WeekRecap', 'components/YearRecap', 'components/Intro']) {
     const src = readFileSync(new URL('../src/' + f + '.js', import.meta.url), 'utf8');
     for (const m of src.matchAll(/\bt\('((?:[^'\\]|\\.)*)'/g)) keys.add(m[1]);
     for (const m of src.matchAll(/\btn\([^']*'[^']*', '([^']*)'/g)) keys.add(m[1]);
+    // Les textes rangés dans des tableaux : diapositives, besoins, profils de l'année.
+    for (const m of src.matchAll(/(?:title|body|tip): '((?:[^'\\]|\\.)*)'/g)) keys.add(m[1]);
+    for (const m of src.matchAll(/\[(?:'\w+', )?'([^']+)', '([^']+)'(?:, '([^']+)')?\]/g)) if (/[a-zé]{3}/i.test(m[1]) && !/^#/.test(m[1])) m.slice(f === 'cat/Guide' ? 1 : 1).forEach((x) => x && !/^\w+$/.test(x) && keys.add(x));
   }
   for (const l of ['ru', 'en']) {
     const dict = Object.values(await import('../src/lang/' + l + '.js'))[0];

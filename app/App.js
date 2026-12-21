@@ -26,34 +26,27 @@ import Bonsai from './src/screens/Bonsai';
 import QuickAdd from './src/components/QuickAdd';
 import GymModule from './src/gym/GymModule';
 import Creator from './src/cat/Creator';
+import Guide from './src/cat/Guide';
 import { catOf } from './src/cat/catalog';
 import { SortHabits } from './src/components/CategoryPicker';
 import { CoinRain } from './src/components/Coin';
 import Snow, { TabSnow } from './src/components/Snow';
 import { bank, earnedCoins, needsBank, takePastWhy, GAIN_LABEL } from './src/bonsai/coins';
-import { CalIcon, GearIcon, HomeIcon, PlusIcon, TreeIcon, WeekIcon } from './src/components/icons';
+import { CalIcon, CatIcon, GearIcon, HomeIcon, PlusIcon, WeekIcon } from './src/components/icons';
 
-// Quatre onglets : Jour (aujourd'hui), Semaine, Calendrier (avec les progrès), Bonsaï.
+// Quatre onglets : Jour (aujourd'hui), Semaine, Calendrier (avec les progrès), Chat.
 // Les noms sont traduits à l'affichage avec t.
 const TABS = [
   { id: 'day', label: 'Jour', title: 'Aujourd’hui', screen: Today, Icon: HomeIcon },
   { id: 'week', label: 'Semaine', screen: Week, Icon: WeekIcon },
   { id: 'cal', label: 'Calendrier', screen: Calendar, Icon: CalIcon },
-  { id: 'tree', label: 'Bonsaï', screen: Bonsai, Icon: TreeIcon },
+  { id: 'tree', label: 'Chat', screen: Bonsai, Icon: CatIcon },
 ];
 
 // En développement sur le web, http://localhost:8081/?annee ouvre une année d'exemple (src/demoYear.js).
 const DEMO = typeof __DEV__ !== 'undefined' && __DEV__ && Platform.OS === 'web' && typeof location !== 'undefined' && /[?&]annee\b/.test(location.search);
 
-// En développement sur le web, http://localhost:8081/?galerie montre toutes les variantes du bonsaï (src/bonsai/Gallery.js).
-const GALLERY = typeof __DEV__ !== 'undefined' && __DEV__ && Platform.OS === 'web' && typeof location !== 'undefined' && /[?&]galerie\b/.test(location.search);
-
 export default function App() {
-  if (GALLERY) {
-    // Chargée seulement ici : en production, GALLERY est faux et Metro retire ce module de l'app.
-    const Gallery = require('./src/bonsai/Gallery').default;
-    return <Gallery />;
-  }
   return (
     <SafeAreaProvider>
       <Main />
@@ -78,6 +71,7 @@ function Main() {
   const [toured, setToured] = useState(false);
   const [later, setLater] = useState({}); // « Plus tard », jusqu'au prochain lancement
   const [creator, setCreator] = useState(false); // modification du chat ouverte
+  const [guide, setGuide] = useState(false); // l'explication du suivi, rouverte à la main
   // Design choisi (Prestige, Chrome, Cognac ou Noël), mémorisé sur l'appareil.
   const [theme, setThemeName] = useState(null);
   const [settings, setSettings] = useState(false); // page Réglages ouverte (true, ou 'day' pour commencer par l'écran Jour)
@@ -150,6 +144,8 @@ function Main() {
 
   const cat = catOf(S);
   const firstCat = toured && !cat && !later.cat && !DEMO;
+  // Juste après l'adoption : l'explication du suivi, une fois.
+  const guideOn = !!cat && !creator && (guide || (toured && !DEMO && !S.cat.guided));
   const current = TABS.find((x) => x.id === tab);
   const Screen = current.screen;
   const pick = (id) => setTab(id);
@@ -201,7 +197,7 @@ function Main() {
         </View>
         {/* Conflit de synchro : visible sur tous les onglets jusqu'au choix. */}
         <Conflict sync={sync} />
-        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openGym={() => setGym(true)} openSettings={() => setSettings('day')} openCreator={() => setCreator(true)} rem={rem} />
+        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openGym={() => setGym(true)} openSettings={() => setSettings('day')} openCreator={() => setCreator(true)} openGuide={() => setGuide(true)} rem={rem} />
       </ScrollView>
 
       {/* « Noël » : les gros flocons et les cristaux tombent devant les cartes, mais derrière la barre d'onglets. */}
@@ -241,7 +237,8 @@ function Main() {
       {rain ? <CoinRain key={rain.id} amount={rain.n} label={rain.label} onDone={() => setRain(null)} /> : null}
       <Intro S={S} onReady={() => setToured(true)} />
       <Creator visible={firstCat || creator} first={!cat} cat={cat} update={update} T={T} onClose={() => { setCreator(false); setLater((l) => ({ ...l, cat: true })); }} />
-      <SortHabits S={S} update={update} visible={toured && !firstCat && !creator && !!S.sortHabits && !later.sort} onLater={() => setLater((l) => ({ ...l, sort: true }))} />
+      <Guide visible={guideOn} S={S} cat={cat} onDone={() => { setGuide(false); if (!S.cat.guided) update((s) => { s.cat.guided = 1; }); }} />
+      <SortHabits S={S} update={update} visible={toured && !firstCat && !creator && !guideOn && !!S.sortHabits && !later.sort} onLater={() => setLater((l) => ({ ...l, sort: true }))} />
       <Settings visible={!!settings} focus={settings} onClose={() => setSettings(false)} S={S} update={update} replace={replace} T={T} sync={sync} rem={rem} agenda={agenda}
         theme={C.name} lang={lang} onPalette={choosePalette} onLang={chooseLang} />
       <QuickAdd visible={!!add} initial={add || 'todo'} onClose={() => setAdd(null)} update={update} k={addDay} T={T} />

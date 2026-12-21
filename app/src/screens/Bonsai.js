@@ -1,22 +1,20 @@
-// L'onglet du chat : sa pièce et son état, la boutique, le pomodoro et les règles.
+// L'onglet du chat (le fichier garde son ancien nom) : sa pièce et son état, la boutique, le pomodoro et les règles.
 import React from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { C } from '../theme';
-import { Card, Grid, H, Mu } from '../components/ui';
-import { PomodoroCard, remaining, usePomodoro } from '../bonsai/Pomodoro';
-import { growthOf, healthOf } from '../bonsai/growth';
-import { setupOf } from '../bonsai/items';
+import { Btn, Card, Grid, H, Mu } from '../components/ui';
+import { PomodoroCard, usePomodoro } from '../bonsai/Pomodoro';
+import { growthOf } from '../bonsai/growth';
 import { GAIN, wallet } from '../bonsai/coins';
-import { PomoScene } from '../bonsai/PomoAnim';
+import CatArt from '../cat/CatArt';
 import HomeCard from '../cat/HomeCard';
 import Shop from '../cat/Shop';
 import { STAGES } from '../cat/stages';
 import { t } from '../i18n';
 
-export default function Bonsai({ S, update, T, wide, openCreator }) {
+export default function Bonsai({ S, update, T, wide, openCreator, openGuide }) {
   const timer = usePomodoro(S, update, T), pp = timer.p;
   const pomo = pp.ph === 'idle' ? null : pp.ph;
-  const bud = pp.ph === 'work' ? Math.max(0, Math.min(1, 1 - remaining(pp, timer.now) / (pp.w * 60000))) : pp.ph === 'break' ? 1 : 0;
   // Pièces rendues : achats du bonsaï (cat/home.js), ou ceux d'un compagnon plus ancien (store.js).
   const back = S.lib && S.lib.back && !S.lib.back.seen ? S.lib.back.n : 0;
   const refund = S.tree && S.tree.refund && !S.tree.refundSeen ? S.tree.refund : 0;
@@ -36,12 +34,12 @@ export default function Bonsai({ S, update, T, wide, openCreator }) {
       <HomeCard S={S} update={update} T={T} coins={wallet(S, T)} openCreator={openCreator} />
       <Shop S={S} update={update} T={T} />
       <PomodoroCard S={S} update={update} T={T} timer={timer}
-        art={<PomoScene g={growthOf(S).g} health={healthOf(S, T)} setup={setupOf(S)} pomo={pp.paused ? null : pomo} bud={bud} />} />
+        art={<View style={{ alignItems: 'center' }}><CatArt S={S} T={T} size={150} pose={pomo === 'break' ? 'sleep' : 'front'} cup={pomo === 'work'} mood={pomo === 'work' ? 'calm' : undefined} /></View>} />
       <Card>
         <H>{t('Comment ça marche')}</H>
         <Mu style={{ lineHeight: 20 }}>
           {t('Chaque habitude cochée compte pour toujours : ton chat grandit avec leur total et ne revient jamais en arrière.')}{'\n'}
-          {t('Étapes : {x}.', { x: STAGES.map((x) => t(x).toLowerCase()).join(', ') })}{'\n'}
+          {t('Étapes déjà atteintes : {x}. Les suivantes restent une surprise.', { x: STAGES.slice(0, growthOf(S).st + 1).map((x) => t(x).toLowerCase()).join(', ') })}{'\n'}
           {t('Son état suit tes habitudes récentes : le sport pour sa silhouette, le soin pour son pelage, l’intellectuel pour ses mots, la nutrition pour son énergie. Tout se rattrape, et les jours off ne comptent pas.')}
         </Mu>
         <H style={{ marginTop: 14 }}>{t('Les pièces')}</H>
@@ -49,6 +47,7 @@ export default function Bonsai({ S, update, T, wide, openCreator }) {
           {t('Chaque habitude cochée rapporte {h} pièces, et {all} de plus si tu fais toutes tes habitudes du jour. Une tâche faite : {t}. Un rendez-vous ou un cours passé : {ev}. Une séance de salle : {w} Un pomodoro terminé : {p}.', GAIN)}{'\n'}
           {t('Tu peux aussi cocher un jour oublié dans l’onglet Semaine : les pièces tombent pareil. Décocher les retire.')}
         </Mu>
+        {S.cat ? <Btn label={t('Revoir l’explication')} onPress={openGuide} style={{ marginTop: 14, alignSelf: 'flex-start' }} /> : null}
       </Card>
     </Grid>
   );

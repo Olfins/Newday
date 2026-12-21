@@ -16,8 +16,9 @@ import { closeYear, yearInvite, yearRecap } from '../year';
 import { insights } from '../insights';
 import { STAGES } from '../bonsai/growth';
 import { palette, setupOf } from '../bonsai/items';
-import { artBox, Bonsai, Enso, leafColors } from '../bonsai/Bonsai';
-import { standHeightOf } from '../bonsai/layout';
+import { leafColors } from './recapColors';
+import CatArt from '../cat/CatArt';
+import { STAGES as NAMES } from '../cat/stages';
 import { useReduceMotion } from '../motion';
 import { Btn, Card, Mu, Row } from './ui';
 import { CloseIcon, DumbbellIcon } from './icons';
@@ -54,49 +55,18 @@ const Big = ({ children, size = 84, style }) => (
 );
 
 const PROFILES = {
-  patient: ['Le jardinier patient', 'Jour après jour, tu es revenu arroser. C’est comme ça qu’un bonsaï devient ancien.'],
-  athlete: ['Le jardinier robuste', 'La salle a rythmé ton année. Des racines solides, un tronc qui s’épaissit.'],
-  focus: ['Le jardinier concentré', 'Des heures de pomodoro, sans te disperser. Ton bonsaï a poussé dans le calme.'],
-  sleeper: ['Le jardinier reposé', 'Tu as pris soin de tes nuits. Un arbre bien reposé traverse toutes les saisons.'],
-  sunny: ['Le jardinier lumineux', 'Ta bonne humeur a éclairé l’année. Ton bonsaï a poussé en plein soleil.'],
-  steady: ['Le jardinier qui revient toujours', 'Des hauts, des bas, mais tu n’as pas lâché. Les plus beaux bonsaïs ont des branches tordues.'],
-  seed: ['La jeune graine', 'Ton bonsaï vient d’être planté. Le meilleur reste à venir.'],
+  patient: ['Le compagnon patient', 'Jour après jour, tu es revenu. C’est comme ça qu’on gagne la confiance d’un chat.'],
+  athlete: ['Le compagnon sportif', 'La salle a rythmé ton année. Ton chat a suivi le mouvement.'],
+  focus: ['Le compagnon concentré', 'Des heures de pomodoro, sans te disperser. Ton chat a appris à ronronner en silence.'],
+  sleeper: ['Le compagnon reposé', 'Tu as pris soin de tes nuits. Ton chat, expert en siestes, approuve.'],
+  sunny: ['Le compagnon lumineux', 'Ta bonne humeur a éclairé l’année. Ton chat s’est installé au soleil.'],
+  steady: ['Le compagnon qui revient toujours', 'Des hauts, des bas, mais tu n’as pas lâché. Ton chat non plus.'],
+  seed: ['Le nouveau venu', 'Ton chat vient d’arriver. Le meilleur reste à venir.'],
 };
 
-// Le bonsaï du récap, dans un cadre plus large que TreeArt : le feuillage et l'ensō ne sont jamais coupés.
-// frame : la croissance qui fixe la taille du cadre (pour que l'arbre grandisse dedans sans être recadré).
-function Art({ g, frame = g, health = 0.9, setup, size }) {
-  const { H, W } = artBox(frame, setup.stand, setup.deco);
-  const sh = standHeightOf(H, frame);
-  const er = Math.min(W * 0.4, (H - sh) * 0.46);
-  const cy = -sh - (H - sh) * 0.5;
-  // Marges : un quart de la largeur sur les côtés, de quoi loger l'ensō et le haut du feuillage.
-  const PW = Math.max(W * 1.25, 2 * er + 24);
-  const top = Math.max(H * 1.12, -cy + er + 12);
-  const VH = top + 8;
-  return (
-    <Svg width={size} height={size * (VH / PW)} viewBox={`${-PW / 2} ${-top} ${PW} ${VH}`} style={{ overflow: 'visible' }}>
-      <Enso cx={0} cy={cy} r={er} color={C.hi} opacity={0.4} />
-      <Bonsai g={g} health={health} pot={setup.pot} stand={setup.stand} dark leaf={setup.leaf} deco={setup.deco} />
-    </Svg>
-  );
-}
-
-// Le bonsaï qui grandit du début à la fin de l'année (d'un coup si les animations sont réduites).
-function GrowingTree({ from, to, setup, size, still }) {
-  const [g, setG] = useState(still ? to : from);
-  useEffect(() => {
-    if (still) { setG(to); return; }
-    let i = 0;
-    const id = setInterval(() => {
-      i++;
-      const x = Math.min(1, i / 30);
-      setG(from + (to - from) * (1 - Math.pow(1 - x, 3)));
-      if (x >= 1) clearInterval(id);
-    }, 50);
-    return () => clearInterval(id);
-  }, [from, to, still]);
-  return <Art g={g} frame={to} setup={setup} size={size} />;
+// Le chat du récap (S : les données, pour son apparence et ses vêtements).
+function Art({ S, size, wave }) {
+  return <CatArt S={S} size={size * 1.1} mood="happy" wave={wave} />;
 }
 
 // Une étagère : un livre par tranche de fois où l'habitude a été faite.
@@ -130,7 +100,7 @@ const Tile = ({ label, value, sub, icon }) => (
 );
 
 // Les pages du récap, dans l'ordre. Chaque page : { id, color, body }.
-// tree : la largeur du bonsaï, selon la hauteur de l'écran.
+// tree : la taille du chat, selon la hauteur de l'écran.
 function pagesOf(r, S, setup, still, onClose, tree) {
   const y = r.year;
   const lc = leafColors(setup.leaf, 0.9);
@@ -144,9 +114,9 @@ function pagesOf(r, S, setup, still, onClose, tree) {
         <Caps>{t('Ton année')}</Caps>
         <Big size={120} style={{ marginTop: 8 }}>{String(y)}</Big>
         <View style={{ marginVertical: 18 }}>
-          <Art g={gOf(r.before)} health={0.85} setup={setup} size={tree * 0.85} />
+          <Art S={S} size={tree * 0.85} />
         </View>
-        <Legend>{t('Une année avec ton bonsaï.')}</Legend>
+        <Legend>{t('Une année avec ton chat.')}</Legend>
         <Mu style={{ marginTop: 28, fontSize: 13 }}>{t('Touche à droite pour continuer')}</Mu>
       </>
     ),
@@ -158,22 +128,22 @@ function pagesOf(r, S, setup, still, onClose, tree) {
       <>
         <Caps>{t('Croissance')}</Caps>
         <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 32, fontWeight: '500', textAlign: 'center', marginTop: 10 }}>
-          {r.to > r.from ? t('Ton bonsaï a grandi.') : t('Ton bonsaï s’est fortifié.')}
+          {r.to > r.from ? t('Ton chat a grandi.') : t('Ton chat a gagné en sagesse.')}
         </Text>
         <View style={{ marginVertical: 10 }}>
-          <GrowingTree from={gOf(r.before)} to={gOf(r.total)} setup={setup} size={tree} still={still} />
+          <Art S={S} size={tree} wave />
         </View>
         <Legend>
           {r.to > r.from
-            ? t('De « {a} » à « {b} ».', { a: t(STAGES[r.from].n), b: t(STAGES[r.to].n) })
-            : t('Toujours « {a} », avec des racines plus profondes.', { a: t(STAGES[r.to].n) })}
+            ? t('De « {a} » à « {b} ».', { a: t(NAMES[r.from]), b: t(NAMES[r.to]) })
+            : t('Toujours « {a} », et encore plus attaché à toi.', { a: t(NAMES[r.to]) })}
         </Legend>
         {r.steps.length ? (
           <View style={{ marginTop: 12, gap: 4, alignSelf: 'stretch' }}>
             {r.steps.map((s) => (
               <Row key={s.st} style={{ justifyContent: 'space-between', paddingVertical: 4, borderBottomWidth: 1, borderColor: tint(lc.light, 0.25) }}>
                 <Text style={{ color: C.mu, fontSize: 14 }}>{fmt(s.k, { day: 'numeric', month: 'long' })}</Text>
-                <Text style={{ color: C.tx, fontSize: 15, fontWeight: '600' }}>{t(STAGES[s.st].n)}</Text>
+                <Text style={{ color: C.tx, fontSize: 15, fontWeight: '600' }}>{t(NAMES[s.st])}</Text>
               </Row>
             ))}
           </View>
@@ -189,7 +159,7 @@ function pagesOf(r, S, setup, still, onClose, tree) {
         <Caps>{t('Cette année, tu as coché')}</Caps>
         <Big size={110} style={{ marginTop: 14 }}>{nb(r.bricks)}</Big>
         <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '500', textAlign: 'center' }}>{tn(r.bricks, 'habitude', 'habitudes')}</Text>
-        <Legend style={{ marginTop: 20 }}>{t('Chacune est une brique de ton bonsaï.')}</Legend>
+        <Legend style={{ marginTop: 20 }}>{t('Chacune a compté pour ton chat.')}</Legend>
         <Mu style={{ marginTop: 14, fontSize: 14, textAlign: 'center' }}>
           {tn(r.days, 'Sur {n} jour suivi', 'Sur {n} jours suivis') + ' · ' + t('{x} par jour en moyenne', { x: dec(r.bricks / Math.max(1, r.days)) })}
         </Mu>
@@ -264,7 +234,7 @@ function pagesOf(r, S, setup, still, onClose, tree) {
     body: (
       <>
         <Caps>{t('Le corps et l’esprit')}</Caps>
-        <Legend style={{ marginTop: 10, marginBottom: 20 }}>{t('Ce qui a nourri ton bonsaï cette année.')}</Legend>
+        <Legend style={{ marginTop: 10, marginBottom: 20 }}>{t('Ce qui a rendu ton chat heureux cette année.')}</Legend>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignSelf: 'stretch' }}>
           {r.gym ? <Tile label={t('Salle')} value={String(r.gym)} sub={tn(r.gym, 'séance', 'séances')} icon={<DumbbellIcon size={24} />} /> : null}
           {r.nights ? <Tile label={t('Sommeil')} value={dec(r.sleepAvg) + ' h'} sub={tn(r.nights, 'par nuit, sur {n} nuit notée', 'par nuit, sur {n} nuits notées')} /> : null}
@@ -280,7 +250,7 @@ function pagesOf(r, S, setup, still, onClose, tree) {
     id: 'links', color: lc.main,
     body: (
       <>
-        <Caps>{t('Ce que ton bonsaï a remarqué')}</Caps>
+        <Caps>{t('Ce que ton chat a remarqué')}</Caps>
         <View style={{ gap: 18, marginTop: 24, alignSelf: 'stretch' }}>
           {links.map((o) => (
             <Row key={o.id} style={{ gap: 12, alignItems: 'flex-start' }}>
@@ -299,13 +269,13 @@ function pagesOf(r, S, setup, still, onClose, tree) {
     id: 'profile', color: C.acc,
     body: (
       <>
-        <Caps>{t('Ton profil de jardinier')}</Caps>
+        <Caps>{t('Ton profil de l’année')}</Caps>
         <View style={{ marginVertical: 16 }}>
-          <Art g={gOf(r.total)} health={0.95} setup={setup} size={tree * 0.85} />
+          <Art S={S} size={tree * 0.85} wave />
         </View>
         <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 36, fontWeight: '500', textAlign: 'center' }}>{t(name)}</Text>
         <Legend style={{ marginTop: 12 }}>{t(line)}</Legend>
-        <Mu style={{ marginTop: 26, fontSize: 14, textAlign: 'center' }}>{t('Ton bonsaï t’attend en {y}.', { y: y + 1 })}</Mu>
+        <Mu style={{ marginTop: 26, fontSize: 14, textAlign: 'center' }}>{t('Ton chat t’attend en {y}.', { y: y + 1 })}</Mu>
         <Btn label={t('Fermer')} active onPress={onClose} style={{ marginTop: 18, minWidth: 160 }} />
       </>
     ),
@@ -393,10 +363,10 @@ export function YearInvite({ S, update, T, year, onOpen }) {
   return (
     <Card hero glow="b">
       <Row style={{ gap: 14 }}>
-        <Art g={gOf(r.total)} setup={setup} size={92} />
+        <CatArt S={S} T={T} head size={84} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.acc, fontSize: 11, fontWeight: '600' }}>{t('Ton année {y}', { y: year })}</Text>
-          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 16, lineHeight: 22, marginTop: 4 }}>{t('Ton année avec ton bonsaï est prête.')}</Text>
+          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 16, lineHeight: 22, marginTop: 4 }}>{t('Ton année avec ton chat est prête.')}</Text>
           <Mu style={{ marginTop: 2 }}>{tn(r.bricks, '{n} habitude cochée', '{n} habitudes cochées')}</Mu>
         </View>
       </Row>

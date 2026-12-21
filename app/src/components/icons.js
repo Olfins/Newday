@@ -55,6 +55,13 @@ export const TreeIcon = ({ size = 22, color = C.tx }) => (
     <Path d="M6.5 17h11l-1.2 3.5H7.7z" />
   </Svg>
 );
+// Le chat : une tête aux oreilles pointues.
+export const CatIcon = ({ size = 22, color = C.tx }) => (
+  <Svg {...base(size, color)}>
+    <Path d="M5 11 5.6 4.2 9.6 7.6Q12 6.9 14.4 7.6L18.4 4.2 19 11Q19.4 18.6 12 19.4 4.6 18.6 5 11z" />
+    <Path d="M9.4 12.2h.01M14.6 12.2h.01M11 15.2l1 .8 1-.8" />
+  </Svg>
+);
 // Réglages : une roue dentée.
 export const GearIcon = ({ size = 20, color = C.tx }) => (
   <Svg {...base(size, color)}>

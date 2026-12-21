@@ -7,9 +7,7 @@ import { has, visibleTodos } from '../stats';
 import { liveHabits } from '../pause';
 import { toggleOff } from '../store';
 import { Btn, Card, Mu, Row } from '../components/ui';
-import { TreeArt } from '../bonsai/Bonsai';
-import { growthOf } from '../bonsai/growth';
-import { setupOf } from '../bonsai/items';
+import CatArt from '../cat/CatArt';
 import { t } from '../i18n';
 import { ChallengesCard, QuoteCard, ScoreMini, SleepCard } from '../components/discipline';
 import WeekRecap, { RecapInvite } from '../components/WeekRecap';
@@ -42,7 +40,7 @@ export default function Today({ S, update, T, wide, openAdd, openGym, openSettin
         {summary}
         <QuoteCard T={T} />
         <Card hero style={{ alignItems: 'center', paddingVertical: 24 }}>
-          <View style={{ marginBottom: 12 }}><TreeArt g={growthOf(S).g} pot={setupOf(S).pot} stand={setupOf(S).stand} leaf={setupOf(S).leaf} deco={setupOf(S).deco} size={130} dark={C.dark} enso /></View>
+          <View style={{ height: 84, justifyContent: "flex-end", overflow: "hidden", marginBottom: 8 }}><CatArt S={S} T={T} pose="sleep" size={230} /></View>
           <Text style={{ fontFamily: C.serif, color: C.pri, fontSize: 30, fontWeight: '400' }}>{t('Repos')}</Text>
           <Mu style={{ marginTop: 8, textAlign: 'center' }}>{t('Jour off : il ne compte pas dans tes séries.')}</Mu>
           <Btn label={t('Annuler le jour off')} onPress={() => update((s) => toggleOff(s, k))} style={{ marginTop: 20 }} />

@@ -16,7 +16,9 @@ import { weekRecap } from '../recap';
 import { insights } from '../insights';
 import { growthOf, STAGES } from '../bonsai/growth';
 import { palette, setupOf } from '../bonsai/items';
-import { leafColors, TreeArt } from '../bonsai/Bonsai';
+import { leafColors } from './recapColors';
+import CatArt, { moodOfWeek } from '../cat/CatArt';
+import { STAGES as NAMES } from '../cat/stages';
 import { Btn, Card, Mu, Row } from './ui';
 import { DumbbellIcon, Face } from './icons';
 
@@ -110,9 +112,9 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
           </Pressable>
         </Row>
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 4, paddingBottom: 40 + insets.bottom, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
-          {/* Le bonsaï de la semaine : feuillage dense si la semaine a été régulière. */}
+          {/* Le chat de la semaine : tout content si la semaine a été régulière. */}
           <Card hero style={{ alignItems: 'center', paddingTop: 20 }}>
-            <TreeArt g={gr.g} health={r ? Math.max(0.35, r.health) : 0.7} pot={setup.pot} stand={setup.stand} leaf={setup.leaf} deco={setup.deco} size={170} dark enso />
+            <CatArt S={S} T={T} mood={moodOfWeek(r ? r.health : 0.7)} wave={!!r && r.health >= 0.6} size={180} />
             {sc ? (
               <>
                 <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 44, fontWeight: '500', marginTop: 10, fontVariant: ['tabular-nums'] }}>
@@ -126,7 +128,7 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
                 ) : null}
               </>
             ) : (
-              <Legend style={{ textAlign: 'center', marginTop: 12 }}>{t('Ton bonsaï attend ta première semaine.')}</Legend>
+              <Legend style={{ textAlign: 'center', marginTop: 12 }}>{t('Ton chat attend ta première semaine.')}</Legend>
             )}
           </Card>
 
@@ -139,9 +141,9 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
                 </Text>
                 <Legend style={{ marginTop: 4, fontSize: 14 }}>
                   {r.after > r.before
-                    ? t('Ton bonsaï est devenu « {x} » cette semaine.', { x: t(STAGES[r.after].n) })
-                    : next ? tn(next.at - r.total, 'Encore {n} brique avant « {x} ».', 'Encore {n} briques avant « {x} ».', { x: t(next.n) })
-                    : t('Ton bonsaï a atteint sa dernière étape.')}
+                    ? t('Ton chat est devenu « {x} » cette semaine.', { x: t(NAMES[r.after]) })
+                    : next ? tn(next.at - r.total, 'Encore {n} brique avant « {x} ».', 'Encore {n} briques avant « {x} ».', { x: t(NAMES[STAGES.indexOf(next)]) })
+                    : t('Ton chat a atteint sa dernière étape.')}
                 </Legend>
               </Card>
 
@@ -181,14 +183,14 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
               </View>
 
               <Card glow="b">
-                <Caps>{t('Ce que ton bonsaï a remarqué')}</Caps>
+                <Caps>{t('Ce que ton chat a remarqué')}</Caps>
                 {links.length ? links.map((o) => (
                   <Row key={o.id} style={{ gap: 10, marginTop: 12, alignItems: 'flex-start' }}>
                     <View style={{ marginTop: 1 }}><Leaf color={lc.main} vein={lc.light} /></View>
                     <Legend style={{ flex: 1 }}>{sentence(o)}</Legend>
                   </Row>
                 )) : (
-                  <Legend style={{ marginTop: 10, fontSize: 14 }}>{t('Continue à noter ton humeur et ton sommeil : ton bonsaï trouvera des liens.')}</Legend>
+                  <Legend style={{ marginTop: 10, fontSize: 14 }}>{t('Continue à noter ton humeur et ton sommeil : ton chat trouvera des liens.')}</Legend>
                 )}
                 {links.length ? <Mu style={{ fontSize: 11, marginTop: 12 }}>{t('Sur les 4 dernières semaines.')}</Mu> : null}
               </Card>
@@ -200,7 +202,7 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
   );
 }
 
-// La carte de l'écran Jour : un petit bonsaï, le score, et l'invitation à ouvrir le bilan.
+// La carte de l'écran Jour : la tête du chat, le score, et l'invitation à ouvrir le bilan.
 export function RecapInvite({ S, update, T, mon, onOpen }) {
   const r = recapOf(S, mon, T);
   if (!r) return null;
@@ -210,7 +212,7 @@ export function RecapInvite({ S, update, T, mon, onOpen }) {
   return (
     <Card hero glow="b">
       <Row style={{ gap: 14 }}>
-        <TreeArt g={gr.g} health={Math.max(0.35, r.health)} pot={setup.pot} stand={setup.stand} leaf={setup.leaf} deco={setup.deco} size={84} dark enso />
+        <CatArt S={S} T={T} mood={moodOfWeek(r.health)} head size={78} />
         <View style={{ flex: 1 }}>
           <Caps>{t('Bilan de la semaine')}</Caps>
           <Legend style={{ marginTop: 4 }}>{t('Ton bilan de la semaine est prêt.')}</Legend>
