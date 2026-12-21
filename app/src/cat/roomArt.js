@@ -412,7 +412,7 @@ function draw(home, phase, opt = {}) {
   if (want('rug')) rug();
   if (!only || only === 'piece') {
     for (const z of DRAW_ORDER) {
-      if (alone && z !== alone) continue;
+      if (alone && !alone.includes(z)) continue;
       const id = (home.at || {})[z], sp = specOf(id);
       if (!sp) continue;
       if (!alone && sp.cat !== 'floor') shadow(...footprint(z, sp), 0.42);
@@ -595,8 +595,13 @@ function draw(home, phase, opt = {}) {
 
 const wrap = (inner, vb) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${inner}</svg>`;
 export const roomSvg = (home, phase) => wrap(draw(home, phase), `0 0 ${W} ${H}`);
-// Un seul meuble, à sa place, sur fond transparent : il passe devant le chat assis derrière lui.
-export const pieceSvg = (home, phase, zone) => wrap(draw(home, phase, { zone }), `0 0 ${W} ${H}`);
+// Quelques meubles, à leur place, sur fond transparent : ceux qui passent devant le chat.
+export const pieceSvg = (home, phase, zones) => wrap(draw(home, phase, { zone: [].concat(zones) }), `0 0 ${W} ${H}`);
+// Les meubles devant le chat, là où il se tient (x, y, z) : tout entiers plus près de nous, et qui le croisent à l'écran.
+export function inFront(home, a) {
+  const cx = pr(a.x, a.y, a.z)[0], half = 60 * catScale(a.z);
+  return Object.entries(anchors(home)).filter(([z, m]) => z === a.behind || (m.foot[3] <= a.z + 0.05 && !(a.y > 0 && m.cat === 'floor') && (() => { const xs = [m.foot[0], m.foot[1]].flatMap((x) => [pr(x, 0, m.foot[2])[0], pr(x, 0, m.foot[3])[0]]); return Math.max(...xs) > cx - half && Math.min(...xs) < cx + half; })())).map(([z]) => z);
+}
 
 // La vignette d'un article dans la boutique. tint : une couleur à essayer.
 export function itemSvg(id, tint) {

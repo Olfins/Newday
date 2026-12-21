@@ -664,8 +664,8 @@ function Sleigh({ s, loop = false, delay = 0, onDone }) {
 
 // L'animation spéciale quand on touche la fenêtre.
 const SPECIAL = {
-  day: { jardin: 'flock', ville: 'plane', foret: 'flock', montagne: 'eagle', ferme: 'flock', chine: 'cranes', mer: 'flock', noel: 'sleigh' },
-  night: { jardin: 'star', ville: 'fireworks', foret: 'star', montagne: 'star', ferme: 'star', chine: 'lanterns', mer: 'star', noel: 'sleigh' },
+  day: { paris: 'plane', neige: 'eagle', jardin: 'flock', ville: 'plane', foret: 'flock', montagne: 'eagle', ferme: 'flock', chine: 'cranes', mer: 'flock', noel: 'sleigh' },
+  night: { paris: 'fireworks', neige: 'star', jardin: 'star', ville: 'fireworks', foret: 'star', montagne: 'star', ferme: 'star', chine: 'lanterns', mer: 'star', noel: 'sleigh' },
 };
 export const specialOf = (id, phase) => SPECIAL[phase === 'night' ? 'night' : 'day'][id] || 'flock';
 
@@ -696,6 +696,8 @@ export function WindowLife({ id, phase, s, burst, onBurstEnd }) {
   const flies = (count, a) => [...Array(count)].map((_, i) => <Firefly key={'f' + i} s={s} i={i} a={a} />);
   let life = null;
   if (id === 'ville') life = <Plane s={s} night={n} />;
+  else if (id === 'paris') life = n ? <ShootingStar s={s} delay={7000} /> : <>{birds()}<Plane s={s} night={n} delay={12000} /></>;
+  else if (id === 'neige') life = <>{[...Array(12)].map((_, i) => <Flake key={i} s={s} i={i} />)}{n ? <ShootingStar s={s} delay={8000} /> : null}</>;
   else if (id === 'foret') life = n ? flies(9, { x0: 4, x1: 82, y0: 116, y1: 160 }) : birds();
   else if (id === 'montagne') life = n ? <ShootingStar s={s} delay={6000} /> : <Bird s={s} y={34} dur={24000} delay={3000} size={11} flap={1350} color={bc} />;
   else if (id === 'ferme') life = <><Windmill s={s} k={k} />{n ? flies(4, { x0: 4, x1: 82, y0: 128, y1: 160 }) : birds()}</>;

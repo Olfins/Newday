@@ -11,7 +11,8 @@ import { Coin, CoinPill } from '../components/Coin';
 import { challengeOf } from '../challenges';
 import { buy, GAIN, wallet } from '../bonsai/coins';
 import { cardLabel, cardState } from '../bonsai/shopState';
-import { LandscapeArt, phaseNow } from '../bonsai/Window';
+import { phaseNow } from '../bonsai/Window';
+import { viewSvg } from './views';
 import Cat from './Cat';
 import { catOf, lookOf } from './catalog';
 import { AISLES, bestSpot, catById, hasItem, homeOf, install, itemOf, setTint, spotsFor, TINTS, tryHome, wearOf } from './home';
@@ -23,8 +24,8 @@ import { catState, drawState } from './state';
 const CLOTHES = AISLES[1].cats.map((c) => c.id);
 const Thumb = React.memo(function Thumb({ id, look, phase, tint }) {
   const [c, k] = id.split(':'), clothes = CLOTHES.includes(c);
-  const xml = useMemo(() => (c === 'land' || clothes ? null : itemSvg(id, tint)), [id, tint]);
-  if (c === 'land') return <LandscapeArt id={k} phase={phase} width={56} />;
+  const xml = useMemo(() => (clothes ? null : c === 'land' ? viewSvg(k, phase) : itemSvg(id, tint)), [id, tint, phase]);
+  if (c === 'land') return <View style={{ width: 64, height: 99, borderRadius: 6, overflow: 'hidden', borderWidth: 3, borderColor: '#F1E9DA' }}><SvgXml xml={xml} width="100%" height="100%" /></View>;
   if (c === 'hat' || c === 'glasses') return <Cat look={look} state={{ wear: itemOf(id).wear || {} }} size={102} head />;
   // Écharpes et pulls : le haut du corps, en plus grand.
   if (clothes) return <View style={{ position: 'absolute', top: c === 'neck' ? -12 : -6 }}><Cat look={look} state={{ wear: itemOf(id).wear || {} }} size={c === 'neck' ? 175 : 155} /></View>;

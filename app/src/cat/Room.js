@@ -4,12 +4,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { Landscape, specialOf, WindowLife } from '../bonsai/Window';
+import { specialOf, WindowLife } from '../bonsai/Window';
+import { viewSvg, VH, VW, VY } from './views';
 import { useReduceMotion } from '../motion';
 import { t } from '../i18n';
 import Life from './Life';
 import { routineAt, stillAt } from './routine';
-import { ambient, catScale, glassBox, H, pieceSvg, pr, roomSvg, spotPt, W } from './roomArt';
+import { ambient, catScale, glassBox, H, inFront, pieceSvg, pr, roomSvg, spotPt, W } from './roomArt';
 
 const Drawing = React.memo(SvgXml); // la pièce n'est relue que si son dessin change
 const hourNow = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
@@ -27,17 +28,18 @@ export default function Room({ home, phase, cat, say, petLabel, onPet, spots, st
   const xml = useMemo(() => roomSvg(home, phase), [JSON.stringify(rest), phase]);
   const act = still ? stillAt(home, phase) : routineAt(hour, home);
   const GLASS_BOX = glassBox(home.win);
-  // Assis derrière une table : la table repasse devant lui.
-  const front = useMemo(() => (act.behind ? pieceSvg(home, phase, act.behind) : null), [act.behind, JSON.stringify(rest), phase]);
+  // Les meubles plus près de nous que le chat repassent devant lui (assis derrière une table, sous la fenêtre…).
+  const near = inFront(home, act), front = useMemo(() => (near.length ? pieceSvg(home, phase, near) : null), [near.join(), JSON.stringify(rest), phase]);
   const k = w / W, s = catScale(act.z), [cx, cy] = pr(act.x, act.y, act.z);
   const glass = { position: 'absolute', left: GLASS_BOX.x * k, top: GLASS_BOX.y * k, width: GLASS_BOX.w * k, height: GLASS_BOX.h * k };
-  const g = Math.max(GLASS_BOX.h / 165, GLASS_BOX.w / 86) * k; // une unité du paysage (86 × 165), qui remplit la vitre
+  const g = Math.max(GLASS_BOX.h / VH, GLASS_BOX.w / VW) * k; // une unité du paysage (86 × 133), qui remplit la vitre
+  const view = useMemo(() => viewSvg(land, phase), [land, phase]);
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ width: '100%', aspectRatio: W / H, borderRadius: 16, overflow: 'hidden', backgroundColor: '#2B4438' }, style]}>
       {w ? <>
         <View style={[glass, { overflow: 'hidden' }]} pointerEvents="none">
-          <View style={{ position: 'absolute', left: (GLASS_BOX.w * k - 86 * g) / 2, top: (GLASS_BOX.h * k - 165 * g) / 2, width: 86 * g, height: 165 * g }}>
-            <Landscape id={land} phase={phase} width={86 * g} still={!!(still || calm)} />
+          <View style={{ position: 'absolute', left: (GLASS_BOX.w * k - 86 * g) / 2, top: (GLASS_BOX.h * k - VH * g) / 2 - VY * g, width: VW * g, height: 165 * g }}>
+            <View style={{ position: 'absolute', left: 0, top: VY * g }}><Drawing xml={view} width={VW * g} height={VH * g} /></View>
             {still || calm ? null : <WindowLife id={land} phase={phase} s={g} burst={burst} onBurstEnd={() => setBurst(null)} />}
           </View>
         </View>

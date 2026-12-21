@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { activityOf, DAY, routineAt, stillAt } from '../src/cat/routine.js';
-import { anchors } from '../src/cat/roomArt.js';
+import { anchors, inFront } from '../src/cat/roomArt.js';
 import { homeOf } from '../src/cat/home.js';
 
 const hours = Array.from({ length: 96 }, (_, i) => i / 4);
@@ -44,6 +44,9 @@ test('il suit ses meubles, où qu’ils soient', () => {
   // sous la fenêtre : sur le futon qui s'y trouve
   const win = routineAt(12.5, H({ 'fond-d': 'bed:futon' }, { win: 'd' }));
   assert.ok(win.y > 0.5 && Math.abs(win.x - 4.6) < 0.3, JSON.stringify(win));
+  // un meuble plus près de nous que le chat repasse devant lui
+  assert.deepEqual(inFront(FULL, routineAt(12.5, FULL)), ['centre']);
+  assert.deepEqual(inFront(FULL, routineAt(8, FULL)), []);
   assert.equal(stillAt(FULL, 'dusk').do, 'sofa');
   assert.equal(stillAt(FULL, 'night').pose, 'sleep');
 });
