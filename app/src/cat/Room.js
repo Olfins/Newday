@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { specialOf, WindowLife } from '../bonsai/Window';
-import { viewSvg, VH, VW, VY } from './views';
+import { painted, viewSvg, VH, VW, VY } from './views';
 import { useReduceMotion } from '../motion';
 import { t } from '../i18n';
 import Life from './Life';
@@ -492,7 +492,7 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
   const reg = (k2) => { let f = regs.current.get(k2); if (!f) { f = (n) => { if (n) nodes.current.set(k2, n); else nodes.current.delete(k2); }; regs.current.set(k2, f); } return f; };
   const c = X.cat, a = act;
   const endBurst = useCallback(() => setBurst(null), []);
-  const winLife = useMemo(() => (still || calm || !home.land ? null : <WindowLife id={home.land} phase={phase} s={g} burst={burst} onBurstEnd={endBurst} />), [still, calm, home.land, phase, g, burst, endBurst]);
+  const winLife = useMemo(() => (still || calm || !home.land ? null : <WindowLife id={home.land} painted={painted(home.land)} phase={phase} s={g} burst={burst} onBurstEnd={endBurst} />), [still, calm, home.land, phase, g, burst, endBurst]);
   const walkOn = !!(a && a.moving) && !calm, walkLeft = !!(a && a.left), petFn = !web && onPet ? onPet : null;
   const lifeEl = useMemo(() => {
     if (!cat || !a) return null;

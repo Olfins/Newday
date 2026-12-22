@@ -103,7 +103,7 @@ test('chaque ancien article est repris : prix exact, ou échange contre un vête
 });
 
 test('la pièce et chaque article se dessinent, dans tous les aménagements', () => {
-  const sound = (x, why) => assert.ok(!/NaN|undefined|null|Infinity/.test(x), why);
+  const sound = (x, why) => assert.ok(!/NaN|undefined|null|Infinity/.test(x.replace(/data:image[^"]+/g, '')), why); // le texte d'une image peut contenir n'importe quelles lettres
   const all = { win: 'g', at: { 'fond-c': 'bed:cabane', 'fond-d': 'sofa:griffe', 'mur-g': 'table:bureau', 'mur-d': 'store:buffet', centre: 'table:ronde', 'coin-g': 'floor:laine', 'coin-d': 'floor:gamelle' }, on: { 'mur-g': 'obj:aquarium', centre: 'obj:maneki' }, tint: {} };
   const La = freeOf(all);
   for (const ph of ['day', 'dusk', 'night']) { sound(drawn(homeOf({}), layoutOf({}), ph), ph); sound(drawn(all, La, ph), ph); sound(pieceArt('table:ronde', La.at['table:ronde'], { phase: ph }).svg, ph); }

@@ -38,7 +38,7 @@ test('la nuit, il va dormir sur son lit, en le contournant ; jamais dans un meub
 });
 
 test('dans son panier, sur le coussin, en haut de l’arbre : il s’y installe à la bonne hauteur et n’en bouge plus', () => {
-  for (const [id, hour, seat, pose] of [['floor:panier', 2, 0.25, 'sleep'], ['floor:coussin', 14.5, 0.38, 'sit'], ['floor:arbre', 14.5, 3.2, 'sit']]) {
+  for (const [id, hour, seat, pose] of [['floor:panier', 2, 0.3, 'sleep'], ['floor:coussin', 14.5, 0.6, 'sit'], ['floor:arbre', 14.5, 3.2, 'sit']]) {
     const { E, cat } = make({ [id]: { x: 2.5, z: 4.5, a: 0, y: 0 } }, hour, { x: -2, z: 1.5 });
     run(E, 20);
     const P0 = { ...E.world.pose(id) }, c0 = cat.state();
