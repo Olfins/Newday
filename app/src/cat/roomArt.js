@@ -46,7 +46,7 @@ export function glassBox(win) {
   return { x: a, y: b, w: c - a, h: d - b };
 }
 // La taille du chat à la profondeur z ; celle d'un meuble ou d'un objet posé.
-export const catScale = (z) => 0.0262 * k(z);
+export const catScale = (z) => 0.02 * k(z);
 export const floorScale = (z) => 0.0232 * k(z);
 export const objScale = (z) => 0.026 * k(z);
 // La lumière de la pièce : une couleur et sa force, mélangée à toutes les autres.

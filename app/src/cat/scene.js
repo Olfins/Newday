@@ -13,9 +13,9 @@ import { CX, D, EYE, F, HY, k, pr } from './view.js';
 
 const EYE_XZ = [0, -D];
 // Le chat, pour l'ordre : un petit cylindre (r), de la hauteur de sa pose (unités de la pièce).
-export const CAT_H = { sleep: 1.6, sit: 3.8, front: 4.3, walk: 4.2 };
+export const CAT_H = { sleep: 1.25, sit: 2.95, front: 3.35, walk: 3.25 };
 const catPrism = (c) => {
-  const r = c.pose === 'walk' ? 0.7 : 0.5, y = c.y || 0, h = CAT_H[c.pose] || 4;
+  const r = c.pose === 'walk' ? 0.7 : 0.5, y = c.y || 0, h = CAT_H[c.pose] || 3;
   return { part: 'cat', y0: y, y1: y + h, poly: Array.from({ length: 8 }, (_, i) => [c.x + r * Math.cos((i * Math.PI) / 4), c.z + r * Math.sin((i * Math.PI) / 4)]) };
 };
 

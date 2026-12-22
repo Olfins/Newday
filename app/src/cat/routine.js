@@ -23,6 +23,7 @@ const NEAR = {
   lampadaire: { pose: 'sit', dx: 0.95, y: 0, dz: 0.1 },
   plante: { pose: 'sit', dx: 1.05, y: 0, dz: 0.1 },
 };
+const TWO = ['velours', 'griffe', 'chesterfield'];
 const ORDER = Object.keys(NEAR);
 const RUG0 = { x: -0.75, z: 2.775 };
 
@@ -61,7 +62,8 @@ export function anchorsOf(at) {
         return null;
       };
       a.top = at3(it.w / 2, it.d / 2);
-      const su = it.w * (it.k === 'angle' ? 0.4 : 0.5), st = it.d * (cat === 'sofa' ? 0.62 : 0.5);
+      // sur un canapé à deux coussins, il prend une place, pas le milieu
+      const su = it.w * (it.k === 'angle' ? 0.4 : TWO.includes(it.k) ? 0.35 : 0.5), st = it.d * (cat === 'sofa' ? 0.62 : 0.5);
       a.seat = free([[su, st], ...[0.22, -0.22, 0.34, -0.34].map((f) => [Math.min(it.w * 0.85, Math.max(it.w * 0.15, su + f * it.w)), st])]);
       if (cat === 'bed') a.bed = free([[it.w / 2 + 0.4, it.d / 2], [it.w / 2 - 0.4, it.d / 2], [it.w / 2 + 0.4, it.d * 0.3], [it.w / 2 - 0.4, it.d * 0.3], [it.w / 2 + 0.4, it.d * 0.7], [it.w / 2 - 0.4, it.d * 0.7], [it.w / 2, it.d / 2]]);
       if (cat === 'table') { const chair = it.k === 'bureau' || it.k === 'ronde'; a.sit = at3(it.w / 2, -0.62, chair ? 0.95 : 0); a.chair = chair; a.desk = at3(it.w / 2, it.d / 2, h); }

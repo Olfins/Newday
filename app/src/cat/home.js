@@ -21,7 +21,7 @@ export const TINTS = {
   },
 };
 
-// ---- Les meubles : w le long du mur, d en profondeur, h la hauteur (unités de la pièce ; le chat debout ≈ 4,3).
+// ---- Les meubles : w le long du mur, d en profondeur, h la hauteur (unités de la pièce ; le chat debout ≈ 3,3).
 // tall : trop haut pour se mettre devant la fenêtre ou dans un coin. tints : la couleur se choisit.
 export const BEDS = {
   bois: { label: 'Lit en bois', w: 4.1, d: 2.2, h: 3, desc: 'Le premier lit, simple et solide.' },
