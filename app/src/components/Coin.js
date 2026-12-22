@@ -36,6 +36,14 @@ export function Coin({ size = 18 }) {
   );
 }
 
+// La même pièce en texte SVG, pour les calques dessinés à la main (les étiquettes des meubles à l'essai).
+export function coinXml(size = 12) {
+  const k = C.coin === 'gold' ? GOLD : CHROME;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="display:block;flex-shrink:0" aria-hidden="true"><path d="${EDGE}" fill="${k.edge}"/><path d="${FACE}" fill="${k.face}"/>`
+    + `<circle cx="11.7" cy="11.7" r="7.4" fill="none" stroke="${k.stamp}" stroke-width="0.7" opacity="0.5"/><path d="M7.8 15.6c0-4 2.6-6.6 7.6-7.2-.3 5-2.9 7.6-6.6 7.6-.4 0-.7-.1-1-.4z" fill="${k.stamp}" opacity="0.9"/>`
+    + `<path d="M8.4 15.4l4.6-4.6" stroke="${k.hi}" stroke-width="0.9" stroke-linecap="round"/><path d="M4.4 10.2 Q5.2 5.3 10 4.2 Q6.6 6.3 5.5 10.4 Z" fill="${k.hi}" opacity="0.6"/></svg>`;
+}
+
 // Une pastille « 120 » avec une pièce.
 export function CoinPill({ n, style, textColor, bg }) {
   return (

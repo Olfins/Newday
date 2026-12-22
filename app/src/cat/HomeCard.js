@@ -22,7 +22,8 @@ import { catState, drawState, statusLines } from './state';
 // Le nombre d'habitudes cochées aujourd'hui, la dernière fois qu'il l'a vu (le temps de la session).
 let seenDone = null;
 
-export default function HomeCard({ S, update, T, coins, openCreator }) {
+// paused : l'essayage de la boutique est ouvert par-dessus ; roomApi : la réf. où la pièce met ses gestes (Bonsai.js).
+export default function HomeCard({ S, update, T, coins, openCreator, paused, roomApi }) {
   const [n, setN] = useState(0); // caresses depuis l'ouverture de l'écran
   const cat = catOf(S), home = homeOf(S), gr = growthOf(S), st = catState(S, T), hour = new Date().getHours();
   const say = (i) => { const p = phraseOf(S, T, st, hour, i); return t(p.text, p.vars); };
@@ -43,7 +44,8 @@ export default function HomeCard({ S, update, T, coins, openCreator }) {
       </Row>
       <Room home={home} L={L} phase={phaseNow()} cheer={cheer} style={{ marginHorizontal: -6, width: undefined, alignSelf: 'stretch' }} say={cat ? say(n) : null} onPet={pet} petLabel={cat ? t('Caresser {x}', { x: cat.name }) : ''}
         cat={cat ? { look: cat.look, state: { ...drawState(st), wear: wearOf(home), wave: n % 2 === 1 } } : null}
-        onSave={(L2) => update((s) => saveLayout(s, L2))} stored={stored} owned={owned} onTint={(id, k) => update((s) => setTint(s, id, k))} onNote={(msg) => announce(msg)} />
+        onSave={(L2) => update((s) => saveLayout(s, L2))} stored={stored} owned={owned} onTint={(id, k) => update((s) => setTint(s, id, k))} onNote={(msg) => announce(msg)}
+        paused={paused} api={roomApi} />
 
       <>
         {!cat ? (

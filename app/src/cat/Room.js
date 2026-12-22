@@ -22,6 +22,7 @@ import { isPic, serialize } from './free';
 import { shapeOf } from './shapes';
 import { itemOf, TINTS } from './home';
 import { k as kz } from './view';
+import { Coin, coinXml } from '../components/Coin';
 
 const web = Platform.OS === 'web';
 const BW = 152, BH = 196, FEET = 186, HIGH = { sleep: 62, sit: 146, front: 168, walk: 164 };
@@ -55,7 +56,10 @@ const rn = (m) => [{ translateX: m.tx }, { translateY: m.ty }, { rotate: m.th + 
 // cat : { look, state } ou null ; say : sa bulle ; onPet : une caresse ; still : sans geste ni vie ;
 // onSave(L) : la pièce a changé (à garder) ; stored : les articles rangés ; onTint(id, k) : une couleur ;
 // onNote(texte) : un mot à annoncer ; cheer : un compteur (une habitude cochée : il saute de joie).
-export default function Room({ home, L, phase, cat, say, petLabel, onPet, still, onSave, stored = [], owned, onTint, onNote, cheer = 0, style }) {
+// L'essayage de la boutique (TryRoom.js) : paused (la pièce cachée dort, sans rien perdre) ; api (une réf. : la pièce y met
+// ses gestes, pour le catalogue) ; trial(id) : le prix d'un meuble à l'essai (0 : il est à toi) ; onChange() : un meuble
+// est entré dans la pièce ou en est sorti.
+export default function Room({ home, L, phase, cat, say, petLabel, onPet, still, onSave, stored = [], owned, onTint, onNote, cheer = 0, style, paused = false, api, trial, onChange }) {
   const [w, setW] = useState(0);
   const calm = useReduceMotion(), live = !still;
   const u = w / W, h = H * u;
@@ -67,7 +71,7 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
   const [s0, setS0] = useState(0.8); // l'échelle où Life est dessiné ; le calque du chat s'agrandit autour
   const [, setTick] = useState(0); // natif : on redessine à chaque image
   const [wf, setWf] = useState(0); // l'image du travail à la table
-  const props = useRef({}); props.current = { onSave, onPet, onNote, home, phase, onTint, u };
+  const props = useRef({}); props.current = { onSave, onPet, onNote, home, phase, onTint, u, trial, onChange };
   const root = useRef(null), tray = useRef(null), burstKey = useRef(0);
   const nodes = useRef(new Map()), arts = useRef(new Map()), extra = useRef({});
   const loop = useRef({ raf: 0, timer: 0, last: 0, on: true });
@@ -95,12 +99,13 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
         else if (e.type === 'store') play('store', 1, m, mute);
         else if (e.type === 'bring') play('bring', 1, m, mute);
         else if (e.type === 'drop' && sim.current && shapeOf(e.id) && !shapeOf(e.id).carry) sim.current.visit(e.id);
+        if ((e.type === 'bring' || e.type === 'store') && props.current.onChange) props.current.onChange(e);
       },
     });
   }
   const E = eng.current;
   // en développement, sur le web : la pièce se laisse piloter par les essais automatiques (window.__room)
-  if (E && web && typeof __DEV__ !== 'undefined' && __DEV__ && typeof window !== 'undefined') window.__room = { E, sim: sim.current };
+  if (E && !paused && web && typeof __DEV__ !== 'undefined' && __DEV__ && typeof window !== 'undefined') window.__room = { E, sim: sim.current };
   // La pièce figée : les poses de L, le chat à sa place du moment.
   const Ljson = JSON.stringify(L);
   const still0 = useMemo(() => {
@@ -190,7 +195,8 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
     if (ks.length !== keysRef.current.length || ks.some((k2) => !keysRef.current.includes(k2))) { keysRef.current = ks; setKeys(ks); pending = true; }
     for (const k2 of [...arts.current.keys()]) if (!seen.has(k2)) arts.current.delete(k2);
     drawWall(); drawCat(order); drawUi(order);
-    if (!web) { frameRef.current = { list }; setTick((n) => (n + 1) % 1e6); }
+    const tags = drawTags(order);
+    if (!web) { frameRef.current = { list, tags }; setTick((n) => (n + 1) % 1e6); }
     return pending;
   }
 
@@ -247,13 +253,43 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
     if (next.sel !== uiRef.current.sel || next.drag !== uiRef.current.drag) { uiRef.current = { ...uiRef.current, ...next }; if (trayApi.current.set) trayApi.current.set(uiRef.current); }
   }
 
+  // Les meubles à l'essai : une petite étiquette à leur prix, au-dessus d'eux ; elle les suit pendant qu'on les déplace.
+  // (refaite seulement quand la scène a bougé : la liste order est la même tant que rien ne bouge)
+  function drawTags(order) {
+    const P = props.current, X = extra.current;
+    if (!P.trial) return null;
+    if (X.tagOrder === order && X.tagU === u) return X.tags;
+    const top = new Map();
+    for (const e of order) {
+      if (e.key === 'cat' || !P.trial(e.id)) continue;
+      const pts = silhouette(e);
+      let b = top.get(e.id);
+      if (!b) { b = [Infinity, -Infinity, Infinity]; top.set(e.id, b); }
+      for (const [x, y] of pts) { if (x < b[0]) b[0] = x; if (x > b[1]) b[1] = x; if (y < b[2]) b[2] = y; }
+    }
+    const tags = [...top.entries()].map(([id, b]) => {
+      const n = P.trial(id), tw = 26 + 7 * String(n).length;
+      return { id, n, x: Math.min(w - tw / 2 - 4, Math.max(tw / 2 + 4, ((b[0] + b[1]) / 2) * u)), y: Math.max(22, b[2] * u - 3) };
+    });
+    X.tagOrder = order; X.tagU = u; X.tags = tags;
+    const box = nodes.current.get('tags');
+    if (web && box) {
+      const key = tags.map((g) => g.id + ':' + g.n).join();
+      if (box._k !== key) { box._k = key; box.innerHTML = tags.map((g) => tagHtml(g.n, t('À l’essai : {n} pièces', { n: g.n }))).join(''); }
+      tags.forEach((g, i) => { const el = box.children[i]; if (el) el.style.transform = `translate(${f2(g.x)}px,${f2(g.y)}px) translate(-50%,-100%)`; });
+    }
+    return tags;
+  }
+
   // La boucle : elle tourne tant que quelque chose bouge, puis s'endort (quatre coups par seconde pour le chat).
+  // (en pause, cachée sous l'essayage : elle enregistre ce qui ne l'est pas encore, puis ne dessine plus rien)
   useEffect(() => {
     const lp = loop.current;
+    if (paused) { if (E) E.flush(); return undefined; }
     lp.on = true;
     kick();
     return () => { lp.on = false; if (lp.raf) cancelAnimationFrame(lp.raf); if (lp.timer) clearTimeout(lp.timer); lp.raf = 0; lp.timer = 0; };
-  }, [w, still]);
+  }, [w, still, paused]);
   useEffect(() => { kick(); }, [keys, act, s0, Lkey, say]);
   // ce qui n'est pas encore enregistré l'est en quittant : l'onglet, la page, ou l'app qui passe en arrière-plan
   useEffect(() => {
@@ -425,7 +461,8 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
     const where = () => box || (box = root.current.getBoundingClientRect()), fresh = () => { box = null; };
     const mv = (e2) => {
       const p = e2.touches ? e2.touches[0] : e2, cx = p.clientX, cy = p.clientY;
-      if (!inside && cy < where().bottom - 4 && Math.hypot(cx - cx0, cy - cy0) > 8) inside = bringIn(id, cx, cy, true);
+      const r0 = where();
+      if (!inside && cy < r0.bottom - 4 && cy > r0.top && cx > r0.left && cx < r0.right && Math.hypot(cx - cx0, cy - cy0) > 8) inside = bringIn(id, cx, cy, true);
       else if (inside) { const r = where(), k2 = r.width / W; E.move((cx - r.left) / k2, (cy - r.top) / k2); kick(); }
       if (e2.cancelable && inside) e2.preventDefault();
     };
@@ -465,7 +502,20 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
   }, [cat && cat.look, cat && cat.state, phase, a, s0, u, still, w, walkOn, walkLeft, pets, petLabel, petFn]);
   const nat = frameRef.current;
   // ce dont la réglette a besoin, toujours à jour sans la redessiner
-  fns.current = { kick, bringIn, fromTray, onTint: (id, k2) => props.current.onTint && props.current.onTint(id, k2), onNote: (m) => props.current.onNote && props.current.onNote(m) };
+  fns.current = { kick, bringIn, fromTray, onTint: (id, k2) => props.current.onTint && props.current.onTint(id, k2), onNote: (m) => props.current.onNote && props.current.onNote(m),
+    trial: (id) => (props.current.trial ? props.current.trial(id) || 0 : 0) };
+  // ce que l'essayage peut faire dans la pièce (les mêmes gestes que la réglette)
+  if (api) {
+    api.current = {
+      flush: () => E && E.flush(),
+      layout: () => (E ? E.layout() : L),
+      has: (id) => { if (!E) return false; const L2 = E.layout(); return id === 'rug' ? !!L2.at.rug : isPic(id) ? !!L2.wall[id] : !!L2.at[id]; },
+      bringIn: (id) => bringIn(id),
+      grab: (id) => fromTray(id),
+      select: (id) => { if (E) { E.select(id); kick(); } },
+      putAway: (id) => { const ok = !!E && E.putAway(id); kick(); return ok; },
+    };
+  }
   const deskY = working && c ? (pr(c.c.x, act.desk[1], act.desk[2])[1] - pr(c.c.x, c.c.y, c.c.z)[1]) / c.s + 36 : 0;
   const workXml = useMemo(() => (working && cat ? fill(workSvg(act.work, still || calm ? 1 : wf, colorsOf(cat.look).base, { desk: false, dy: deskY })) : null), [working, act && act.work, wf, Math.round(deskY), cat && JSON.stringify(cat.look)]);
 
@@ -510,9 +560,16 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
             <svg width={w} height={h} style={{ position: 'absolute', left: 0, top: 0, zIndex: 950, pointerEvents: 'none', overflow: 'visible' }}>
               <path ref={reg('outline')} d="" fill="none" stroke="#F6EEDC" strokeOpacity="0.85" strokeWidth="2" strokeDasharray="6 5" strokeLinejoin="round" />
             </svg>
+            <div ref={reg('tags')} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, zIndex: 940, pointerEvents: 'none' }} />
             <div ref={reg('handle')} aria-label={t('Tourner')} style={{ position: 'absolute', left: 0, top: 0, width: 44, height: 44, zIndex: 960, visibility: 'hidden', pointerEvents: 'none' }}
               dangerouslySetInnerHTML={{ __html: HANDLE }} />
           </> : null}
+          {!web && live && nat.tags ? nat.tags.map((g) => (
+            <View key={'tag' + g.id} pointerEvents="none" style={{ position: 'absolute', left: g.x - (13 + 3.5 * String(g.n).length), top: g.y - 18, zIndex: 940, height: 18, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, borderRadius: 9, backgroundColor: 'rgba(246,238,220,0.92)' }}>
+              <Coin size={12} />
+              <Text style={{ color: '#2A2320', fontSize: 11, fontWeight: '700' }}>{g.n}</Text>
+            </View>
+          )) : null}
           {say && c && a && !a.moving ? (
             <View ref={reg('bubble')} pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, zIndex: 980, ...(web ? {} : { transform: [{ translateX: c.tx + 76 * c.s * u }, { translateY: c.ty + (FEET - (HIGH[a.pose] || 160)) * c.s * u - 9 }] }) }}>
               <Bubble text={say} w={w} x={c.tx + 76 * c.s * u} />
@@ -538,6 +595,8 @@ const Tray = React.memo(function Tray({ api, uiRef, trayRef, fns, E, tints, stor
   const selIt = ui.sel && ui.sel !== 'rug' ? itemOf(ui.sel) : null, tintSet = selIt && selIt.tints ? TINTS[selIt.tints] : null;
   const tintNow = tintSet ? ((tints || {})[ui.sel] && tintSet[tints[ui.sel]] ? tints[ui.sel] : Object.keys(tintSet)[0]) : null;
   const muted = E.muted(), dragging = ui.drag && !['rot', 'rugrot', 'win', 'pic'].includes(ui.drag);
+  // un meuble à l'essai (pas encore à toi) : il se retire (il retourne à la boutique) au lieu de se ranger
+  const held = dragging ? (E.dragging() || {}).id : null, heldPrice = held ? fns.current.trial(held) : 0, selPrice = ui.sel ? fns.current.trial(ui.sel) : 0;
   return (
     <View ref={trayRef} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 58, marginTop: 8, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, gap: 8, backgroundColor: ui.over ? '#7A5A2E' : '#22392F', borderWidth: 1, borderColor: dragging ? '#F0D69A' : 'transparent', borderStyle: 'dashed' }}>
       {/* la réserve reste montée (ses vignettes ne sont pas refaites à chaque geste) : on la cache, simplement */}
@@ -551,18 +610,24 @@ const Tray = React.memo(function Tray({ api, uiRef, trayRef, fns, E, tints, stor
         )}
       </View>
       {dragging ? (
-        <Text style={{ flex: 1, color: '#F6EEDC', fontSize: 14, textAlign: 'center' }}>{ui.over ? t('Lâche : il sera rangé.') : t('Glisse-le ici pour le ranger.')}</Text>
+        <Text style={{ flex: 1, color: '#F6EEDC', fontSize: 14, textAlign: 'center' }}>{heldPrice ? (ui.over ? t('Lâche : il sera retiré.') : t('Glisse-le ici pour le retirer.')) : ui.over ? t('Lâche : il sera rangé.') : t('Glisse-le ici pour le ranger.')}</Text>
       ) : ui.sel ? (
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <Text style={{ color: '#F6EEDC', fontSize: 14, fontWeight: '600' }}>{t(selIt ? selIt.label : 'Le tapis')}</Text>
+          {selPrice ? (
+            <View accessible accessibilityLabel={t('À l’essai : {n} pièces', { n: selPrice })} style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: 2, paddingLeft: 3, paddingRight: 7, borderRadius: 9, backgroundColor: 'rgba(246,238,220,0.14)' }}>
+              <Coin size={13} />
+              <Text style={{ color: '#F6EEDC', fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{selPrice}</Text>
+            </View>
+          ) : null}
           {tintSet ? Object.entries(tintSet).map(([k2, x]) => (
             <Pressable key={k2} onPress={() => fns.current.onTint(ui.sel, k2)} accessibilityRole="button" accessibilityState={{ selected: k2 === tintNow }} accessibilityLabel={t(x.label)} hitSlop={4}
               style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: x.c, borderWidth: k2 === tintNow ? 3 : 1, borderColor: k2 === tintNow ? '#F6EEDC' : 'rgba(246,238,220,0.35)' }} />
           )) : null}
           <View style={{ flex: 1 }} />
-          <Pressable onPress={() => { const id = ui.sel; if (E.putAway(id)) fns.current.onNote(t('{x} est rangé.', { x: t(selIt ? selIt.label : 'Le tapis') })); fns.current.kick(); }} accessibilityRole="button" hitSlop={4}
+          <Pressable onPress={() => { const id = ui.sel, gone = !!fns.current.trial(id); if (E.putAway(id)) fns.current.onNote(t(gone ? '{x} est retiré.' : '{x} est rangé.', { x: t(selIt ? selIt.label : 'Le tapis') })); fns.current.kick(); }} accessibilityRole="button" hitSlop={4}
             style={({ pressed }) => ({ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 10, backgroundColor: pressed ? '#3B5A4B' : '#2F4D40', borderWidth: 1, borderColor: 'rgba(246,238,220,0.3)' })}>
-            <Text style={{ color: '#F6EEDC', fontSize: 13 }}>{t('Ranger')}</Text>
+            <Text style={{ color: '#F6EEDC', fontSize: 13 }}>{selPrice ? t('Retirer') : t('Ranger')}</Text>
           </Pressable>
           <Pressable onPress={() => { E.select(null); fns.current.kick(); }} accessibilityRole="button" accessibilityLabel={t('Terminé')} hitSlop={6}
             style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#3B5A4B' : 'transparent' })}>
@@ -624,6 +689,12 @@ function Bubble({ text, w, x }) {
 }
 
 const ORIGIN = [0, 0], same = (x) => x;
+
+// L'étiquette d'un meuble à l'essai : une pièce et son prix, sur un petit fond crème (discrète, mais lisible sur tout).
+const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const tagHtml = (n, label) => `<div role="note" aria-label="${esc(label)}" style="position:absolute;left:0;top:0;display:flex;align-items:center;gap:3px;height:18px;padding:0 6px 0 3px;`
+  + `border-radius:9px;background:rgba(246,238,220,.93);box-shadow:0 1px 3px rgba(0,0,0,.3);font:700 11px/1 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#2A2320;`
+  + `white-space:nowrap;font-variant-numeric:tabular-nums;will-change:transform">${coinXml(13)}${n}</div>`;
 
 function hullOf(pts) {
   const P = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
