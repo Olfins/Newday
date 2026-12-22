@@ -57,7 +57,7 @@ export default function HomeCard({ S, update, T, coins, openCreator }) {
           <Text style={{ color: C.tx, fontSize: 14, lineHeight: 20 }}>
             {sel === 'win' ? t('Fenêtre : touche une place au fond de la pièce.')
               : selIt ? (selIt.cat.top ? t('« {x} » : touche le meuble où le poser.', { x: t(selIt.label) }) : t('« {x} » : touche une place dans la pièce.', { x: t(selIt.label) }))
-                : t('Touche un meuble pour le déplacer, ou choisis-en un rangé.')}
+                : t('Touche un meuble pour le déplacer, ou retire-le d’un geste avec ✕. La place reste vide.')}
           </Text>
           {selIt && selIt.cat.top && !spots.length ? <Mu style={{ marginTop: 6 }}>{t('Il faut d’abord une table ou une commode pour le poser.')}</Mu> : null}
           {tints ? (
@@ -72,12 +72,15 @@ export default function HomeCard({ S, update, T, coins, openCreator }) {
           {!sel ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, alignItems: 'center' }}>
               <Btn label={t('Fenêtre')} a11y={t('Déplacer la fenêtre')} onPress={() => setSel('win')} style={chip} textStyle={small} />
-              {stored.length ? <Mu>{t('Rangés :')}</Mu> : null}
+              {placed.length ? <Mu style={{ width: '100%' }}>{t('Dans la pièce :')}</Mu> : null}
+              {placed.map((id) => <Btn key={'x' + id} label={'✕ ' + t(itemOf(id).label)} a11y={t('Retirer {x} de la pièce', { x: t(itemOf(id).label) })} ghost style={chip} textStyle={small}
+                onPress={() => { update((s) => putAway(s, id)); announce(t('{x} est rangé.', { x: t(itemOf(id).label) })); }} />)}
+              {stored.length ? <Mu style={{ width: '100%' }}>{t('Rangés :')}</Mu> : null}
               {stored.map((it) => <Btn key={it.id} label={t(it.label)} a11y={t('Placer {x}', { x: t(it.label) })} onPress={() => setSel(it.id)} style={chip} textStyle={small} />)}
             </View>
           ) : null}
           <Row style={{ marginTop: 12 }}>
-            {selIt && isPut(sel) ? <Btn label={t('Ranger')} onPress={() => { const id = sel; setSel(null); update((s) => putAway(s, id)); announce(t('{x} est rangé.', { x: t(itemOf(id).label) })); }} /> : null}
+            {selIt && isPut(sel) ? <Btn label={t('Retirer de la pièce')} onPress={() => { const id = sel; setSel(null); update((s) => putAway(s, id)); announce(t('{x} est rangé.', { x: t(itemOf(id).label) })); }} /> : null}
             {sel ? <Btn label={t('Annuler')} ghost onPress={() => setSel(null)} /> : <Btn label={t('Terminé')} active onPress={() => setEdit(false)} />}
           </Row>
         </View>

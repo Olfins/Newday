@@ -129,3 +129,16 @@ test('la récompense de chaque défi existe et porte le nom du défi', () => {
   assert.equal(all.length, 16);
   for (const [, id, reward] of all) assert.equal(itemOf(reward).ch, id);
 });
+
+test('on peut tout retirer, même le lit : la pièce reste vide et le chat dort sur le tapis', async () => {
+  const { routineAt } = await import('../src/cat/routine.js');
+  const S = { cat: {}, lib: { own: {}, room: { win: 'c', at: { 'mur-g': 'bed:bois' }, on: {} } } };
+  putAway(S, 'bed:bois');
+  const h = homeOf(S);
+  assert.deepEqual(h.at, {});
+  for (const ph of ['day', 'dusk', 'night']) assert.ok(!/NaN|undefined/.test(roomSvg(h, ph)));
+  for (const hr of [3, 8, 12.5, 14, 15, 19]) { const a = routineAt(hr, h); assert.ok(Number.isFinite(a.x + a.y + a.z), String(hr)); assert.equal(a.y, 0, 'sans meuble, il reste au sol à ' + hr + ' h'); }
+  // le lit revient quand on veut, à n'importe quelle place libre
+  assert.ok(install(S, 'bed:bois', 'mur-d'));
+  assert.equal(homeOf(S).at['mur-d'], 'bed:bois');
+});

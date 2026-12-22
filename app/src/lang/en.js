@@ -1535,4 +1535,9 @@ export default {
   'Il peint une toile.': 'Painting a canvas.',
   'Il arrose sa plante.': 'Watering a plant.',
   'Il coud un petit cœur.': 'Sewing a little heart.',
+  'Retirer': 'Remove',
+  'Touche un meuble pour le déplacer, ou retire-le d’un geste avec ✕. La place reste vide.': 'Tap a piece to move it, or remove it in one tap with ✕. The spot stays empty.',
+  'Dans la pièce :': 'In the room:',
+  'Retirer {x} de la pièce': 'Remove {x} from the room',
+  'Retirer de la pièce': 'Remove from the room',
 };

@@ -1535,4 +1535,9 @@ export default {
   'Il peint une toile.': 'Он рисует картину.',
   'Il arrose sa plante.': 'Он поливает своё растение.',
   'Il coud un petit cœur.': 'Он вышивает маленькое сердечко.',
+  'Retirer': 'Убрать',
+  'Touche un meuble pour le déplacer, ou retire-le d’un geste avec ✕. La place reste vide.': 'Нажми на мебель, чтобы переставить её, или убери одним касанием ✕. Место останется пустым.',
+  'Dans la pièce :': 'В комнате:',
+  'Retirer {x} de la pièce': 'Убрать {x} из комнаты',
+  'Retirer de la pièce': 'Убрать из комнаты',
 };

@@ -15,7 +15,7 @@ import { phaseNow } from '../bonsai/Window';
 import { viewSvg } from './views';
 import Cat from './Cat';
 import { catOf, lookOf } from './catalog';
-import { AISLES, bestSpot, catById, hasItem, homeOf, install, itemOf, setTint, spotsFor, TINTS, tryHome, wearOf } from './home';
+import { AISLES, bestSpot, catById, hasItem, homeOf, install, itemOf, putAway, setTint, spotsFor, TINTS, tryHome, wearOf } from './home';
 import { ZONES } from './places';
 import Room from './Room';
 import { itemSvg } from './roomArt';
@@ -61,6 +61,8 @@ export default function Shop({ S, update, T }) {
     reset();
     if (kind === 'confirm') update((s) => { if (buy(s, T, it.id, it.price)) { if (trying && trying.tint) setTint(s, it.id, trying.tint); if (spot || !placed(it)) install(s, it.id, spot); } });
     if (kind === 'install') update((s) => install(s, it.id, spot));
+    // Retirer : un meuble ou un objet retourne dans tes affaires (la place reste vide) ; un vêtement s'enlève.
+    if (kind === 'remove') update((s) => (placed(it) ? putAway(s, it.id) : install(s, it.cat.id + ':none')));
   };
   const spots = tried && placed(tried)
     ? spotsFor(home, tried.id).map((k) => ({ id: k, kind: tried.cat.top ? 'top' : 'zone', on: k === trying.spot, label: t('Placer ici : {x}', { x: where(tried, k) }), onPress: () => setTrying({ ...trying, spot: k }) })) : null;
@@ -128,7 +130,8 @@ export default function Shop({ S, update, T }) {
             const chName = it.ch ? t(challengeOf(it.ch).name) : null;
             const won = chName ? (has ? t('Gagné avec « {x} »', { x: chName }) : t('À gagner avec le défi « {x} »', { x: chName })) : null;
             const onLabel = clothes ? t('Porté') : t('Installé'), still = on && !placed(it);
-            const label = {
+            const removable = st.kind === 'installed' && (placed(it) || (clothes && it.k !== 'none'));
+            const label = removable ? (placed(it) ? t('Retirer') : t('Enlever')) : {
               installed: onLabel, install: it.k === 'none' ? t('Enlever') : clothes ? t('Porter') : placed(it) ? t('Placer') : t('Installer'), locked: t('Défi'),
               confirm: clothes ? t('Acheter et porter ?') : t('Acheter et installer ?'), buy: String(it.price), short: String(it.price),
             }[st.kind];
@@ -156,7 +159,7 @@ export default function Shop({ S, update, T }) {
                   {free && it.k !== 'none' ? <Mu style={{ fontSize: 12 }}>{t('Offert')}</Mu> : null}
                   {won ? <Mu style={{ fontSize: 12, lineHeight: 16, textAlign: 'center', marginTop: 2 }}>{won}</Mu> : null}
                 </Pressable>
-                <Pressable onPress={() => act(it, st.kind)} disabled={dim || st.kind === 'installed'} accessibilityRole="button"
+                <Pressable onPress={() => act(it, removable ? 'remove' : st.kind)} disabled={dim || (st.kind === 'installed' && !removable)} accessibilityRole="button"
                   accessibilityLabel={st.kind === 'locked' ? won : st.kind === 'buy' || st.kind === 'short' ? t('Acheter {x} pour {n} pièces', { x: t(it.label), n: it.price }) : label + ' ' + t(it.label)}
                   style={({ pressed }) => ({ marginTop: 8, alignSelf: 'stretch', minHeight: 40, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, backgroundColor: strong ? C.pri : 'transparent', borderColor: strong ? C.pri : C.line, opacity: dim ? 0.45 : pressed ? 0.7 : 1 })}>
                   {st.kind === 'buy' || st.kind === 'short' ? <Coin size={15} /> : null}
