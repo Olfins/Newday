@@ -2,7 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AISLES, canMoveWindow, homeOf, install, itemOf, moveHome, moveWindow, putAway, REFUND, REFUND2, setTint, spotsFor, SWAP, TINTS, tryHome, wearOf } from '../src/cat/home.js';
-import { anchors, itemSvg, pieceSvg, roomSvg } from '../src/cat/roomArt.js';
+import { itemSvg, pieceArt, roomSvg } from '../src/cat/roomArt.js';
+import { layoutOf, migrate } from '../src/cat/free.js';
+import { depthOrder, entriesOf } from '../src/cat/scene.js';
+import { anchorsOf, goalAt } from '../src/cat/routine.js';
+// La pièce reprise d'un ancien aménagement (zones), et son dessin entier.
+const freeOf = (home) => migrate({ cat: {}, lib: { own: Object.fromEntries([...Object.values(home.at), ...Object.values(home.on)].map((id) => [id, 't'])), room: { win: home.win, at: home.at, on: home.on } } });
+const drawn = (home, L, ph) => { const at = { ...L.at }; delete at.rug; return roomSvg(home, L, ph, depthOrder(entriesOf(at))); };
 import { fits, footprint, PLACES, ZONES } from '../src/cat/places.js';
 import { saveCat } from '../src/cat/catalog.js';
 import { CATS } from '../src/bonsai/items.js';
@@ -99,10 +105,11 @@ test('chaque ancien article est repris : prix exact, ou échange contre un vête
 test('la pièce et chaque article se dessinent, dans tous les aménagements', () => {
   const sound = (x, why) => assert.ok(!/NaN|undefined|null|Infinity/.test(x), why);
   const all = { win: 'g', at: { 'fond-c': 'bed:cabane', 'fond-d': 'sofa:griffe', 'mur-g': 'table:bureau', 'mur-d': 'store:buffet', centre: 'table:ronde', 'coin-g': 'floor:laine', 'coin-d': 'floor:gamelle' }, on: { 'mur-g': 'obj:aquarium', centre: 'obj:maneki' }, tint: {} };
-  for (const ph of ['day', 'dusk', 'night']) { sound(roomSvg(homeOf({}), ph), ph); sound(roomSvg(all, ph), ph); sound(pieceSvg(all, ph, 'centre'), ph); }
+  const La = freeOf(all);
+  for (const ph of ['day', 'dusk', 'night']) { sound(drawn(homeOf({}), layoutOf({}), ph), ph); sound(drawn(all, La, ph), ph); sound(pieceArt('table:ronde', La.at['table:ronde'], { phase: ph }).svg, ph); }
   for (const c of AISLES[0].cats) if (c.id !== 'land') for (const k of Object.keys(c.items)) sound(itemSvg(c.id + ':' + k), c.id + k);
-  for (const z of Object.keys(ZONES)) for (const id of ['bed:baldaquin', 'sofa:banane', 'table:verre', 'store:classique', 'floor:arbre']) if (fits({ ...itemOf(id), cat: id.split(':')[0] }, z, 'c')) sound(roomSvg({ win: 'c', at: { [z]: id }, on: {}, tint: {} }, 'day'), id + z);
-  assert.ok(anchors(all).centre.top[1] > 1);
+  for (const z of Object.keys(ZONES)) for (const id of ['bed:baldaquin', 'sofa:banane', 'table:verre', 'store:classique', 'floor:arbre']) if (fits({ ...itemOf(id), cat: id.split(':')[0] }, z, 'c')) sound(drawn({ win: 'c', at: { [z]: id }, on: {}, tint: {} }, freeOf({ win: 'c', at: { [z]: id }, on: {} }), 'day'), id + z);
+  assert.ok(anchorsOf(La.at)['table:ronde'].top[1] > 1);
 });
 
 test('tout est traduit en russe et en anglais', async () => {
@@ -131,13 +138,13 @@ test('la récompense de chaque défi existe et porte le nom du défi', () => {
 });
 
 test('on peut tout retirer, même le lit : la pièce reste vide et le chat dort sur le tapis', async () => {
-  const { routineAt } = await import('../src/cat/routine.js');
   const S = { cat: {}, lib: { own: {}, room: { win: 'c', at: { 'mur-g': 'bed:bois' }, on: {} } } };
   putAway(S, 'bed:bois');
   const h = homeOf(S);
   assert.deepEqual(h.at, {});
-  for (const ph of ['day', 'dusk', 'night']) assert.ok(!/NaN|undefined/.test(roomSvg(h, ph)));
-  for (const hr of [3, 8, 12.5, 14, 15, 19]) { const a = routineAt(hr, h); assert.ok(Number.isFinite(a.x + a.y + a.z), String(hr)); assert.equal(a.y, 0, 'sans meuble, il reste au sol à ' + hr + ' h'); }
+  const L = { at: {}, wall: {}, win: { u: 0, v: 2.75 }, mute: false };
+  for (const ph of ['day', 'dusk', 'night']) assert.ok(!/NaN|undefined/.test(drawn(h, L, ph)));
+  for (const hr of [3, 8, 12.5, 14, 15, 19]) { const a = goalAt(hr, { at: {}, rug: null, win: L.win }); assert.ok(Number.isFinite(a.x + a.y + a.z), String(hr)); assert.equal(a.y, 0, 'sans meuble, il reste au sol à ' + hr + ' h'); }
   // le lit revient quand on veut, à n'importe quelle place libre
   assert.ok(install(S, 'bed:bois', 'mur-d'));
   assert.equal(homeOf(S).at['mur-d'], 'bed:bois');

@@ -1,8 +1,13 @@
-// Le placement au glisser : places libres sur la grille, calage contre les murs, collisions, ordre de dessin.
+// L'ancien placement par zones (home.js), gardé pour reprendre les pièces d'avant : places libres, calage contre
+// les murs, collisions. La pièce reprise (free.js) se dessine dans le bon ordre et se saisit par sa silhouette.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { canMoveWindow, clashes, dropSpot, homeOf, install, moveTo, specOf } from '../src/cat/home.js';
-import { drawOrder, roomSvg } from '../src/cat/roomArt.js';
+import { roomSvg } from '../src/cat/roomArt.js';
+import { layoutOf } from '../src/cat/free.js';
+import { depthOrder, entriesOf, pickAt } from '../src/cat/scene.js';
+import { pr } from '../src/cat/view.js';
+const orderOf = (L) => { const at = { ...L.at }; delete at.rug; return depthOrder(entriesOf(at)); };
 import { faceOf, footprint, GRID, overlap, parseKey, placeFor, ROOM } from '../src/cat/places.js';
 
 const own = (...ids) => Object.fromEntries(ids.map((id) => [id, 't']));
@@ -45,7 +50,8 @@ test('10 meubles déplacés d’affilée : jamais de chevauchement, jamais hors 
     for (const f of list) assert.ok(f[0] >= ROOM.x0 - 0.02 && f[1] <= ROOM.x1 + 0.02 && f[2] >= -0.02 && f[3] <= ROOM.z1 + 0.02);
     for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) assert.ok(!overlap(list[a], list[b]), `chevauchement au coup ${i}`);
   }
-  assert.ok(roomSvg(homeOf(s), 'day').length > 1000);
+  const L = layoutOf(s);
+  assert.ok(roomSvg(homeOf(s), L, 'day', orderOf(L)).length > 1000);
 });
 
 test('un meuble haut ne se cale pas devant la fenêtre ; il dit pourquoi', () => {
@@ -67,11 +73,11 @@ test('l’objet posé suit son meuble', () => {
   assert.equal(h.on[tb2], 'obj:globe');
 });
 
-test('ordre de dessin : ce qui est derrière d’abord', () => {
+test('ordre de dessin de la pièce reprise : ce qui est derrière d’abord', () => {
   const s = S0();
   moveTo(s, 'sofa:velours', 0, 7.5); moveTo(s, 'table:basse', 0, 2);
-  const h = homeOf(s), o = drawOrder(h), z = (id) => o.indexOf(Object.keys(h.at).find((k) => h.at[k] === id));
-  assert.ok(z('sofa:velours') < z('table:basse'));
+  const o = orderOf(layoutOf(s)).map((e) => e.id);
+  assert.ok(o.indexOf('sofa:velours') < o.indexOf('table:basse'), o.join(' '));
 });
 
 test('placer en deux temps : des places libres, espacées, jamais sur un autre meuble', async () => {
@@ -86,13 +92,12 @@ test('placer en deux temps : des places libres, espacées, jamais sur un autre m
   }
 });
 
-test('saisir : la silhouette du meuble, pas le rectangle autour', async () => {
-  const { hitBoxes, pickAt } = await import('../src/cat/roomArt.js');
+test('saisir : la silhouette du meuble, pas le rectangle autour', () => {
   const s = S0(); moveTo(s, 'sofa:velours', 0, 3);
-  const h = homeOf(s), B = hitBoxes(h), sofa = B.find((b) => b.id === 'sofa:velours');
+  const L = layoutOf(s), O = orderOf(L).filter((e) => e.id === 'sofa:velours'), sofa = O[0], P = L.at['sofa:velours'];
+  assert.equal(pickAt(O, ...pr(P.x, 0.8, P.z)).id, 'sofa:velours');
   const [x0, y0, x1, y1] = sofa.box;
-  assert.equal(pickAt(B, (x0 + x1) / 2, (y0 + y1) / 2).id, 'sofa:velours');
   let out = 0; // des points du rectangle hors du canapé ne le saisissent pas
-  for (let u = 0; u <= 1; u += 0.05) for (let v = 0; v <= 1; v += 0.05) { const p = pickAt([sofa], x0 + (x1 - x0) * u, y0 + (y1 - y0) * v); if (!p) out++; }
+  for (let u = 0; u <= 1; u += 0.05) for (let v = 0; v <= 1; v += 0.05) { const p = pickAt(O, x0 + (x1 - x0) * u, y0 + (y1 - y0) * v, 0); if (!p) out++; }
   assert.ok(out > 10, 'les coins vides du rectangle ne comptent pas');
 });

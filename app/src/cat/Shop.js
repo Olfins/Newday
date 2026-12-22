@@ -1,5 +1,5 @@
 // La boutique, en deux rayons : l'appartement et le chat. Toucher une carte essaie l'article, sans l'acheter :
-// dans la pièce, ou sur le chat. Ce qui se pose propose ses emplacements, à toucher dans la pièce.
+// dans la pièce (sur une place libre), ou sur le chat. Acheté, un meuble arrive dans la pièce : on l'y place du doigt.
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -15,8 +15,8 @@ import { phaseNow } from '../bonsai/Window';
 import { viewSvg } from './views';
 import Cat from './Cat';
 import { catOf, lookOf } from './catalog';
-import { AISLES, bestSpot, catById, hasItem, homeOf, install, itemOf, putAway, setTint, specOf, spotsFor, TINTS, tryHome, wearOf } from './home';
-import { spotLabel } from './places';
+import { AISLES, catById, hasItem, homeOf, install, itemOf, setTint, TINTS, tryHome, wearOf } from './home';
+import { bringIn, layoutOf, putAwayPiece, tryLayout } from './free';
 import Room from './Room';
 import { itemSvg } from './roomArt';
 import { catState, drawState } from './state';
@@ -40,32 +40,33 @@ export default function Shop({ S, update, T }) {
   const [aisle, setAisle] = useState('home');
   const [tab, setTab] = useState('bed');
   const [ask, setAsk] = useState(null); // l'article dont on demande la confirmation d'achat
-  const [trying, setTrying] = useState(null); // { id, spot, tint }
+  const [trying, setTrying] = useState(null); // { id, tint }
   const coins = wallet(S, T), phase = phaseNow(), home = homeOf(S), cat = catOf(S), look = cat ? cat.look : lookOf(null);
-  const group = AISLES.find((a) => a.id === aisle), shown = trying ? tryHome(home, trying.id, trying.spot, trying.tint) : home;
+  const L = useMemo(() => layoutOf(S), [S.lib]);
+  const group = AISLES.find((a) => a.id === aisle), shown = trying ? tryHome(home, trying.id, null, trying.tint) : home;
   const tried = trying ? itemOf(trying.id) : null, clothes = aisle === 'cat';
   const items = Object.keys(catById(tab).items).map((k) => itemOf(tab + ':' + k));
 
   const reset = () => { setAsk(null); setTrying(null); };
   const pick = (a, id) => { setAisle(a); setTab(id); reset(); };
-  const placed = (it) => it.cat.place || it.cat.top, key = (it) => (it.cat.top ? 'on' : 'at');
-  const isOn = (it) => (placed(it) ? Object.values(home[key(it)]).includes(it.id) : home[tab] === it.k);
-  const spotOf = (it) => (!placed(it) ? null : trying && trying.id === it.id ? trying.spot : bestSpot(home, it.id));
-  const tryOn = (it) => { setAsk(null); setTrying(trying && trying.id === it.id ? null : { id: it.id, spot: spotOf(it) }); };
+  const placed = (it) => it.cat.place || it.cat.top;
+  const isOn = (it) => (placed(it) ? !!(L.at[it.id] || L.wall[it.id]) : home[tab] === it.k);
+  const tryOn = (it) => { setAsk(null); setTrying(trying && trying.id === it.id ? null : { id: it.id }); };
   // Une couleur : à l'essai, et retenue si le meuble est déjà à toi.
-  const pickTint = (it, k) => { setAsk(null); setTrying({ id: it.id, spot: spotOf(it), tint: k }); if (hasItem(S, it.id)) update((s) => setTint(s, it.id, k)); };
-  const where = (it, z) => (it.cat.top ? t('Sur : {x}', { x: t(itemOf(home.at[z]).label) }) : t(spotLabel(z, specOf(it.id))));
+  const pickTint = (it, k) => { setAsk(null); setTrying({ id: it.id, tint: k }); if (hasItem(S, it.id)) update((s) => setTint(s, it.id, k)); };
+  // Poser (un meuble, un objet) : il arrive dans la pièce sur une place libre ; le reste s'installe.
+  const put = (s, it) => (placed(it) ? bringIn(s, it.id) : install(s, it.id));
   const act = (it, kind) => {
-    const spot = spotOf(it);
-    if (kind === 'buy') { setAsk(it.id); setTrying({ id: it.id, spot }); return; }
+    if (kind === 'buy') { setAsk(it.id); setTrying({ id: it.id }); return; }
     reset();
-    if (kind === 'confirm') update((s) => { if (buy(s, T, it.id, it.price)) { if (trying && trying.tint) setTint(s, it.id, trying.tint); if (spot || !placed(it)) install(s, it.id, spot); } });
-    if (kind === 'install') update((s) => install(s, it.id, spot));
+    if (kind === 'confirm') update((s) => { if (buy(s, T, it.id, it.price)) { if (trying && trying.tint) setTint(s, it.id, trying.tint); put(s, it); } });
+    if (kind === 'install') update((s) => put(s, it));
     // Retirer : un meuble ou un objet retourne dans tes affaires (la place reste vide) ; un vêtement s'enlève.
-    if (kind === 'remove') update((s) => (placed(it) ? putAway(s, it.id) : install(s, it.cat.id + ':none')));
+    if (kind === 'remove') update((s) => (placed(it) ? putAwayPiece(s, it.id) : install(s, it.cat.id + ':none')));
   };
-  const spots = tried && placed(tried)
-    ? spotsFor(home, tried.id).map((k) => ({ id: k, kind: tried.cat.top ? 'top' : 'zone', on: k === trying.spot, label: t('Placer ici : {x}', { x: where(tried, k) }), onPress: () => setTrying({ ...trying, spot: k }) })) : null;
+  // L'essai d'un meuble : la pièce avec lui, sur une place libre (rien n'est enregistré).
+  const shownL = tried && placed(tried) ? tryLayout(L, tried.id) : L;
+  const noRoom = !!tried && placed(tried) && !isOn(tried) && shownL === L;
 
   return (
     <Card>
@@ -96,12 +97,12 @@ export default function Shop({ S, update, T }) {
         <View style={{ marginTop: 12 }}>
           {clothes
             ? <View style={{ borderRadius: 16, backgroundColor: '#24483B', alignItems: 'center', paddingTop: 6 }}><Cat look={look} state={{ wear: wearOf(shown), wave: true }} size={230} /></View>
-            : <Room home={shown} phase={phase} cat={cat && !spots ? { look, state: { ...drawState(catState(S, T)), wear: wearOf(home) } } : null} spots={spots} still />}
+            : <Room home={shown} L={shownL} phase={phase} cat={cat ? { look, state: { ...drawState(catState(S, T)), wear: wearOf(home) } } : null} still />}
           <Row style={{ justifyContent: 'space-between', marginTop: 8, minHeight: 38, gap: 8 }}>
             {tried ? <>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: C.tx, fontSize: 13 }} numberOfLines={1}><Text style={{ color: C.mu }}>{t('Essai : ')}</Text>{t(tried.label)}</Text>
-                {spots ? <Mu style={{ fontSize: 12 }}>{!spots.length ? t('Il faut d’abord une table ou une commode pour le poser.') : spots.length > 1 ? t('Touche un cercle pour choisir la place.') : where(tried, trying.spot)}</Mu> : null}
+                {placed(tried) && !isOn(tried) ? <Mu style={{ fontSize: 12 }}>{noRoom ? t('Plus de place libre : range un meuble d’abord.') : t('Il arrivera dans ta pièce : tu le places du doigt.')}</Mu> : null}
               </View>
               <Pressable onPress={reset} accessibilityRole="button" hitSlop={6}
                 style={({ pressed }) => ({ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.7 : 1 })}>
@@ -124,9 +125,7 @@ export default function Shop({ S, update, T }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
           {items.map((it) => {
             const free = !it.price && !it.ch, has = hasItem(S, it.id), on = isOn(it), isTried = !!trying && trying.id === it.id;
-            // Un meuble déjà posé, essayé ailleurs : on peut le placer là.
-            const elsewhere = placed(it) && isTried && !!trying.spot && home[key(it)][trying.spot] !== it.id;
-            const st = cardState({ item: it, has, on: on && !elsewhere, coins, asking: ask === it.id });
+            const st = cardState({ item: it, has, on, coins, asking: ask === it.id });
             const chName = it.ch ? t(challengeOf(it.ch).name) : null;
             const won = chName ? (has ? t('Gagné avec « {x} »', { x: chName }) : t('À gagner avec le défi « {x} »', { x: chName })) : null;
             const onLabel = clothes ? t('Porté') : t('Installé'), still = on && !placed(it);

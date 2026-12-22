@@ -12,6 +12,7 @@ import { CONFIG } from './config';
 import Cat from './Cat';
 import { homeOf, wearOf } from './home';
 import Room from './Room';
+import { layoutOf } from './free';
 import { STAGES } from './stages';
 
 const BG = '#24483B';
@@ -109,7 +110,7 @@ export default function Guide({ visible, S, cat, onDone }) {
         </View>
       </Frame>
     ),
-    home: <Room home={homeOf(S)} phase="day" cat={{ look: cat.look, state: { wear } }} still />,
+    home: <Room home={homeOf(S)} L={layoutOf(S)} phase="day" cat={{ look: cat.look, state: { wear } }} still />,
     go: <Frame><Cat look={cat.look} state={{ wear, wave: true }} size={196} /></Frame>,
   }[sl.id];
   return (

@@ -1,61 +1,51 @@
-// La journée du chat : une activité à toute heure, jamais dans un meuble, et ses meubles changent ses habitudes.
+// La journée du chat : une activité à toute heure, des buts réels (jamais dans un meuble), et ses meubles,
+// où qu'ils soient et quel que soit leur sens, changent ses habitudes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activityOf, DAY, routineAt, stillAt } from '../src/cat/routine.js';
-import { anchors, inFront } from '../src/cat/roomArt.js';
-import { homeOf } from '../src/cat/home.js';
+import { activityOf, DAY, goalAt, stillGoal } from '../src/cat/routine.js';
+import { gridOf, stillPose } from '../src/cat/catSim.js';
+import { layoutOf } from '../src/cat/free.js';
+import { inPoly, prismsAt, shapeOf } from '../src/cat/shapes.js';
 
 const hours = Array.from({ length: 96 }, (_, i) => i / 4);
-const H = (at, o = {}) => ({ win: 'c', at, on: {}, tint: {}, ...o });
-const FULL = H({ 'mur-g': 'bed:bois', 'fond-d': 'sofa:velours', centre: 'table:basse', 'mur-d': 'store:classique', 'fond-g': 'floor:arbre', 'coin-g': 'floor:panier', 'coin-d': 'floor:gamelle' });
-const ROOMS = [homeOf({}), FULL, H({}), H({ 'fond-c': 'bed:futon', 'mur-g': 'table:bureau', 'fond-g': 'sofa:angle' }, { win: 'd' }), H({ centre: 'sofa:chesterfield', 'mur-d': 'bed:baldaquin', 'fond-d': 'table:ronde' }, { win: 'g' })];
-// Dedans : au sol, dans l'emprise d'un meuble (hors meubles où il monte).
-const inside = (home, a) => Object.entries(anchors(home)).find(([z, m]) => z !== a.behind && m.cat !== 'floor' && a.x > m.foot[0] && a.x < m.foot[1] && a.z > m.foot[2] && a.z < m.foot[3]);
+const P = (x, z, a = 0) => ({ x, z, a, y: 0 });
+const FULL = { 'bed:bois': P(-4.4, 5, -Math.PI / 2), 'sofa:velours': P(3, 6.4), 'table:basse': P(0.5, 3), 'store:classique': P(5.6, 3.5, -Math.PI / 2), 'floor:arbre': P(-2.8, 7), 'floor:panier': P(-5.2, 1.6), 'floor:gamelle': P(4.8, 1.4) };
+const ROOMS = [layoutOf({}).at, FULL, {}, { 'bed:futon': P(0, 6.6), 'table:bureau': P(-4.5, 3.5, Math.PI / 2), 'sofa:angle': P(3.5, 5.5, 0.6) }, { 'sofa:chesterfield': P(0, 3), 'bed:baldaquin': P(4.2, 5.2, -Math.PI / 2), 'table:ronde': P(-3.5, 5.8) }];
+const ctx = (at, win = { u: 0, v: 2.75 }) => ({ at, rug: at.rug || null, win });
+// au sol, dans l'emprise d'un meuble où il ne monte pas
+const inside = (at, a) => Object.entries(at).find(([id, p]) => id !== 'rug' && id !== a.on && id !== a.behind && shapeOf(id) && shapeOf(id).mass > 2.6 && prismsAt(shapeOf(id), p).some((q) => inPoly(q.poly, a.x, a.z)));
 
 test('une activité à toute heure, et la nuit il dort', () => {
   assert.equal(DAY[0][0], 0);
-  for (const home of ROOMS) for (const h of hours) { const a = routineAt(h, home); assert.ok(a && Number.isFinite(a.x + a.y + a.z), h); }
+  for (const at of ROOMS) for (const h of hours) { const a = goalAt(h, ctx(at)); assert.ok(a && Number.isFinite(a.x + a.y + a.z), h); }
   assert.equal(activityOf(3), 'sleep');
   assert.equal(activityOf(23), 'sleep');
   assert.equal(activityOf(8), 'coffee');
 });
 
-test('au sol, il n’est jamais dans un meuble, et la marche passe par un chemin libre', () => {
-  for (const home of ROOMS) for (const h of hours) {
-    const a = routineAt(h, home);
-    if (a.y === 0) assert.equal(inside(home, a), undefined, h + ' ' + a.do);
-    if (a.to != null) assert.equal(inside(home, { ...a, x: a.to }), undefined, 'chemin');
+test('là où il se tient sans bouger, il n’est jamais dans un meuble', () => {
+  for (const at of ROOMS) for (const h of hours) {
+    const a = stillPose({ at, wall: {}, win: { u: 0, v: 2.75 } }, 'day', h);
+    if (a.y === 0) assert.equal(inside(at, a), undefined, h + ' ' + a.do);
+    else assert.ok(a.on && prismsAt(shapeOf(a.on), at[a.on]).some((q) => inPoly(q.poly, a.x, a.z)), 'sur son meuble : ' + h + ' ' + a.do);
   }
 });
 
 test('il suit ses meubles, où qu’ils soient', () => {
-  assert.equal(routineAt(2, FULL).item, 'floor:panier');
-  const bed = routineAt(2, homeOf({}));
-  assert.equal(bed.pose, 'sleep'); assert.ok(bed.y > 1.5 && bed.x < -4, 'sur le lit, contre le mur de gauche');
-  assert.equal(routineAt(2, H({})).y, 0); // sans lit : sur le tapis
-  assert.equal(routineAt(19, FULL).y, 1.15); // le soir, sur le canapé
-  const moved = routineAt(19, H({ 'mur-g': 'sofa:velours' }));
-  assert.ok(moved.x < -4, 'le canapé déplacé, il le suit');
-  const w = routineAt(14, FULL);
-  assert.deepEqual([w.do, w.behind, w.work], ['write', 'centre', 'ecrire']); // à sa table, derrière elle
-  assert.equal(routineAt(15, FULL).do, 'item');
-  assert.equal(routineAt(15, H({ 'fond-g': 'floor:arbre' })).y, 3.2);
-  assert.equal(routineAt(15, H({ 'fond-c': 'sofa:pouf' })).pose, 'sleep');
+  assert.equal(goalAt(2, ctx(FULL)).item, 'floor:panier');
+  const bed = goalAt(2, ctx(layoutOf({}).at));
+  assert.equal(bed.pose, 'sleep'); assert.equal(bed.on, 'bed:bois'); assert.ok(bed.y > 1.5 && bed.x < -3.5, 'sur le lit, contre le mur de gauche');
+  assert.equal(goalAt(2, ctx({})).y, 0); // sans lit : sur le tapis
+  const sofa = goalAt(19, ctx(FULL));
+  assert.equal(sofa.on, 'sofa:velours'); assert.ok(sofa.y > 1);
+  const moved = goalAt(19, ctx({ 'sofa:velours': P(-4.5, 4, Math.PI / 2) }));
+  assert.ok(moved.x < -3.5, 'le canapé déplacé et tourné, il le suit');
+  assert.equal(goalAt(15, ctx({ 'floor:arbre': P(-2, 6) })).y, 3.2);
+  assert.equal(goalAt(15, ctx({ 'sofa:pouf': P(0, 5) })).pose, 'sleep');
   // sous la fenêtre : sur le futon qui s'y trouve
-  const win = routineAt(12.5, H({ 'fond-d': 'bed:futon' }, { win: 'd' }));
-  assert.ok(win.y > 0.5 && Math.abs(win.x - 4.6) < 0.3, JSON.stringify(win));
-  // un meuble plus près de nous que le chat repasse devant lui
-  assert.deepEqual(inFront(FULL, routineAt(12.5, FULL)), ['centre']);
-  assert.deepEqual(inFront(FULL, routineAt(8, FULL)), []);
-  assert.equal(stillAt(FULL, 'dusk').do, 'sofa');
-  assert.equal(stillAt(FULL, 'night').pose, 'sleep');
-});
-
-test('il vient voir le meuble posé : à côté, dans la pièce, sans être dessus', async () => {
-  const { visitAt } = await import('../src/cat/routine.js'), { anchors } = await import('../src/cat/roomArt.js');
-  for (const at of [{ 'free:3:2': 'table:basse' }, { 'free:-3:4': 'sofa:velours' }, { 'left:3:0': 'bed:bois' }, { 'back:0:0': 'store:classique' }, { 'right:5:0': 'floor:plante' }]) {
-    const home = { at, on: {}, win: 'c', tint: {} }, spot = Object.keys(at)[0], v = visitAt(home, spot), [x0, x1, z0, z1] = anchors(home)[spot].foot;
-    assert.ok(v && v.x >= -5.7 && v.x <= 5.7 && v.z >= 0.5 && v.z <= 6.9, spot);
-    assert.ok(!(v.x > x0 - 0.3 && v.x < x1 + 0.3 && v.z > z0 - 0.3 && v.z < z1 + 0.3), spot + ' : assis sur le meuble');
-  }
+  const win = goalAt(12.5, ctx({ 'bed:futon': P(4.5, 6.6) }, { u: 4.6, v: 2.75 }));
+  assert.ok(win.y > 0.5 && win.on === 'bed:futon', JSON.stringify(win));
+  assert.equal(stillGoal(ctx(FULL), 'dusk').do, 'sofa');
+  assert.equal(stillGoal(ctx(FULL), 'night').pose, 'sleep');
+  assert.ok(gridOf(FULL).some((c) => c === 0));
 });

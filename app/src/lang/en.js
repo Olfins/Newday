@@ -1545,4 +1545,17 @@ export default {
   'Trop haut pour cacher la fenêtre : posé à côté.': 'Too tall to block the window: placed next to it.',
   'Pas de place libre ici : il revient à sa place.': 'No free space here: it goes back to its spot.',
   '« {x} » : touche une place libre, ou fais-le glisser où tu veux.': '“{x}”: tap a free spot, or drag it wherever you like.',
+  // La pièce libre
+  'Pas de place libre pour {x}.': 'No free space for {x}.',
+  'La pièce : fais glisser un meuble du doigt pour le déplacer.': 'The room: drag a piece of furniture with your finger to move it.',
+  'Tourner': 'Rotate',
+  'Lâche : il sera rangé.': 'Let go: it will be put away.',
+  'Glisse-le ici pour le ranger.': 'Drag it here to put it away.',
+  'Fais glisser un meuble du doigt pour le déplacer ; deux doigts, ou la poignée, pour le tourner.': 'Drag a piece of furniture to move it; use two fingers, or the handle, to rotate it.',
+  'Remettre le son': 'Turn sound on',
+  'Couper le son': 'Turn sound off',
+  'Plus de place libre : range un meuble d’abord.': 'No free space left: put a piece away first.',
+  'Il arrivera dans ta pièce : tu le places du doigt.': 'It will arrive in your room: place it with your finger.',
+  'Le tapis': 'The rug',
+  'Un cadre': 'A picture',
 };

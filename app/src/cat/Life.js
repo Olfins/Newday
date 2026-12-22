@@ -25,18 +25,26 @@ function useLoop(ms, on, delay = 0) {
 
 // act : voir routine.js (pose, cup, wave, do, to) ; px(x) : abscisse à l'écran d'un point du sol à cette profondeur ;
 // at : [gauche, haut] de la boîte du chat à l'écran ; s : taille ; say, room : la bulle et la largeur de la pièce.
-export default function Life({ look, state, act, at, s, px, still, say, room, pets = 0, onPet, petLabel }) {
+// walk : { moving, left } — sa marche vient d'ailleurs (catSim.js : la pièce le déplace) ; noBubble : la bulle est dessinée ailleurs.
+export default function Life({ look, state, act, at, s, px, still, say, room, pets = 0, onPet, petLabel, walk: walkProp, noBubble }) {
   const calm = useReduceMotion() || still, live = !calm;
   const [blink, setBlink] = useState(false);
   const [flick, setFlick] = useState(false); // un petit coup de queue
-  const [walk, setWalk] = useState({ moving: false, left: false, frame: 0 });
+  const [walkSt, setWalk] = useState({ moving: false, left: false, frame: 0 });
+  const [stepF, setStepF] = useState(0); // le pas, quand sa marche vient d'ailleurs
+  const walk = walkProp ? { moving: !!walkProp.moving, left: !!walkProp.left, frame: stepF } : walkSt;
   const tx = useRef(new Animated.Value(0)).current, hop = useRef(new Animated.Value(0)).current, heart = useRef(new Animated.Value(0)).current;
   const breathe = useLoop(act.pose === 'sleep' ? 4200 : 3200, live);
   const steam = useLoop(2600, live && act.cup);
   const zz = useLoop(3600, live && act.pose === 'sleep');
   const stretch = useRef(new Animated.Value(0)).current;
   const W = BW * s, H = BH * s, top = (FEET - HIGH[act.pose]) * s;
-  const walking = act.do === 'walk' && live;
+  const walking = act.do === 'walk' && live && !walkProp;
+  useEffect(() => {
+    if (!walkProp || !walkProp.moving || !live) return undefined;
+    const id = setInterval(() => setStepF((f) => 1 - f), 260);
+    return () => clearInterval(id);
+  }, [walkProp && walkProp.moving, live]);
 
   // Cligner des yeux, de temps en temps.
   useEffect(() => {
@@ -131,7 +139,7 @@ export default function Life({ look, state, act, at, s, px, still, say, room, pe
   return (
     <Animated.View style={{ position: 'absolute', left: at[0], top: at[1], width: W, height: H, transform: [{ translateX: tx }, { translateY: lift }] }}>
       <Animated.View pointerEvents="none" style={{ width: W, height: H, transformOrigin: 'bottom', transform: [{ scaleX: walk.left ? -1 : 1 }, { scaleX: sx }, { scaleY: sy }] }}>
-        {walking
+        {walking || walkProp
           ? [layer(base, !walk.moving && !blink && !flick, 'f'), layer({ ...base, blink: true }, !walk.moving && blink, 'b'), layer({ ...base, flick: 1 }, !walk.moving && flick && !blink, 'k'),
             layer({ ...state, pose: 'walk', step: 0 }, walk.moving && walk.frame === 0, 'w0'), layer({ ...state, pose: 'walk', step: 0.5 }, walk.moving && walk.frame === 1, 'w1')]
           : [layer(base, !blink && !(flick && live), 'f'), live && pose !== 'sleep' ? layer({ ...base, blink: true }, blink, 'b') : null, live && pose !== 'sleep' ? layer({ ...base, flick: 1 }, flick && !blink, 'k') : null]}
@@ -150,7 +158,7 @@ export default function Life({ look, state, act, at, s, px, still, say, room, pe
         <Animated.Text pointerEvents="none" style={{ position: 'absolute', left: W * 0.72, top: top + 6, fontSize: 18, color: '#E36B7E',
           opacity: heart.interpolate({ inputRange: [0, 0.1, 0.7, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateY: heart.interpolate({ inputRange: [0, 1], outputRange: [0, -34] }) }] }}>♥</Animated.Text>
       ) : null}
-      {bubble}
+      {noBubble ? null : bubble}
       {onPet ? <Pressable onPress={onPet} accessibilityRole="button" accessibilityLabel={petLabel}
         style={{ position: 'absolute', left: W * 0.18, top: Math.min(top, H - 44), width: W * 0.64, height: Math.max(44, H - top) }} /> : null}
     </Animated.View>

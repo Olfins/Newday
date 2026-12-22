@@ -1545,4 +1545,17 @@ export default {
   'Trop haut pour cacher la fenêtre : posé à côté.': 'Слишком высокое, закроет окно: поставлено рядом.',
   'Pas de place libre ici : il revient à sa place.': 'Здесь нет свободного места: возвращается на своё.',
   '« {x} » : touche une place libre, ou fais-le glisser où tu veux.': '«{x}»: коснись свободного места или перетащи куда хочешь.',
+  // La pièce libre
+  'Pas de place libre pour {x}.': 'Нет свободного места: {x}.',
+  'La pièce : fais glisser un meuble du doigt pour le déplacer.': 'Комната: перетащи мебель пальцем, чтобы её передвинуть.',
+  'Tourner': 'Повернуть',
+  'Lâche : il sera rangé.': 'Отпусти — и вещь будет убрана.',
+  'Glisse-le ici pour le ranger.': 'Перетащи сюда, чтобы убрать.',
+  'Fais glisser un meuble du doigt pour le déplacer ; deux doigts, ou la poignée, pour le tourner.': 'Перетащи мебель пальцем, чтобы передвинуть; двумя пальцами или за ручку — чтобы повернуть.',
+  'Remettre le son': 'Включить звук',
+  'Couper le son': 'Выключить звук',
+  'Plus de place libre : range un meuble d’abord.': 'Свободного места нет: сначала убери что-нибудь.',
+  'Il arrivera dans ta pièce : tu le places du doigt.': 'Вещь появится в комнате: поставь её пальцем.',
+  'Le tapis': 'Ковёр',
+  'Un cadre': 'Картина',
 };

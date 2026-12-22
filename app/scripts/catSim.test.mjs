@@ -1,0 +1,178 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createEngine } from '../src/cat/engine.js';
+import { createCat, gridOf, stillPose } from '../src/cat/catSim.js';
+import { activityOf, goalAt } from '../src/cat/routine.js';
+import { inPoly, prismsAt, shapeOf } from '../src/cat/shapes.js';
+import { pr } from '../src/cat/view.js';
+
+const room = (at) => ({ at, wall: {}, win: { u: 0, v: 2.75 }, mute: false });
+const make = (at, hour, start = { x: 0, z: 1.2 }) => {
+  let seed = 3;
+  const cat = createCat({ ...start, hour: () => hour, rand: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) });
+  const E = createEngine(room(at), { cat });
+  return { E, cat };
+};
+const run = (E, s) => { for (let i = 0; i < Math.round(s * 60); i++) E.step(1 / 60); };
+// au sol, il n'est jamais dans un meuble qu'il ne peut pas pousser
+function inFurniture(E, c) {
+  if (c.y > 0.05 || c.air) return null;
+  for (const id of E.world.ids()) {
+    const sh = shapeOf(id);
+    if (sh.mass <= 2.6 && !sh.tall) continue;
+    if (E.world.prisms(id).some((p) => p.y0 < 1 && inPoly(p.poly, c.x, c.z))) return id;
+  }
+  return null;
+}
+
+test('la nuit, il va dormir sur son lit, en le contournant ; jamais dans un meuble en chemin', () => {
+  const at = { 'bed:bois': { x: -4.4, z: 5, a: -Math.PI / 2, y: 0 }, 'table:basse': { x: -2, z: 3, a: 0, y: 0 }, rug: { x: -0.75, z: 2.775, a: 0, y: 0 } };
+  const { E, cat } = make(at, 2, { x: 3, z: 1.5 });
+  let bad = null;
+  for (let i = 0; i < 60 * 14; i++) { E.step(1 / 60); const c = cat.state(); bad = bad || inFurniture(E, c); }
+  const c = cat.state();
+  assert.equal(bad, null, 'traversé : ' + bad);
+  assert.equal(c.pose, 'sleep');
+  assert.ok(c.y > 1.2, 'sur le lit : ' + JSON.stringify(c));
+  assert.ok(inPoly(E.world.prisms('bed:bois').flatMap((p) => p.poly).length ? E.world.prisms('bed:bois')[0].poly : [], c.x, c.z) || E.world.prisms('bed:bois').some((p) => inPoly(p.poly, c.x, c.z)));
+});
+
+test('dans son panier, sur le coussin, en haut de l’arbre : il s’y installe à la bonne hauteur et n’en bouge plus', () => {
+  for (const [id, hour, seat, pose] of [['floor:panier', 2, 0.25, 'sleep'], ['floor:coussin', 14.5, 0.38, 'sit'], ['floor:arbre', 14.5, 3.2, 'sit']]) {
+    const { E, cat } = make({ [id]: { x: 2.5, z: 4.5, a: 0, y: 0 } }, hour, { x: -2, z: 1.5 });
+    run(E, 20);
+    const P0 = { ...E.world.pose(id) }, c0 = cat.state();
+    assert.equal(c0.pose, pose, id + ' : ' + JSON.stringify(c0));
+    assert.ok(Math.abs(c0.y - seat) < 0.05, id + ' : à la hauteur de sa place (' + seat + '), pas sur le haut de sa forme : ' + c0.y.toFixed(2));
+    // dix secondes ensuite : plus un saut, plus un pas, et l'objet n'a pas bougé sous lui
+    let jumps = 0, wasAir = false, far = 0;
+    for (let i = 0; i < 600; i++) {
+      E.step(1 / 60);
+      const c = cat.state();
+      if (c.air && !wasAir) jumps++;
+      wasAir = c.air;
+      far = Math.max(far, Math.hypot(c.x - c0.x, c.z - c0.z), Math.abs(c.y - c0.y));
+    }
+    const P1 = E.world.pose(id);
+    assert.equal(jumps, 0, id + ' : il ressaute sans fin');
+    assert.ok(far < 0.05, id + ' : il bouge encore (' + far.toFixed(2) + ')');
+    assert.ok(Math.hypot(P1.x - P0.x, P1.z - P0.z) < 0.01, id + ' : le chat le pousse');
+    assert.ok(!E.awake(), id + ' : la pièce se rendort');
+  }
+});
+
+test('on bouge le meuble où il est : il sursaute et redescend, sans rester dedans', () => {
+  const at = { 'sofa:velours': { x: 0, z: 4.5, a: 0, y: 0 } };
+  const { E, cat } = make(at, 19, { x: 0, z: 1.5 });
+  run(E, 10);
+  assert.ok(cat.state().y > 0.8, 'sur le canapé');
+  // on saisit le canapé et on le tire
+  const P = E.world.pose('sofa:velours'), a = pr(P.x + 1.35, 0.7, P.z + 0.2);
+  assert.equal(E.hitAt(...a).id, 'sofa:velours', 'on prend le canapé par son accoudoir');
+  E.down(...a);
+  for (let i = 1; i <= 20; i++) { E.move(a[0] + i * 4, a[1]); E.step(1 / 60); }
+  E.up(a[0] + 80, a[1]);
+  run(E, 1.5);
+  const c = cat.state();
+  assert.ok(c.y < 0.05, 'redescendu : ' + JSON.stringify(c));
+  assert.equal(inFurniture(E, c), null);
+  // il y retourne, là où est le canapé maintenant
+  run(E, 14);
+  const d = cat.state(), Q = E.world.pose('sofa:velours');
+  assert.ok(d.y > 0.8 && Math.abs(d.x - Q.x) < 1.6, 'il revient sur le canapé déplacé : ' + JSON.stringify(d));
+});
+
+test('un meuble glissé sur lui : il saute de côté ; enfermé, il saute par-dessus', () => {
+  const { E, cat } = make({ 'sofa:angle': { x: 3.5, z: 2.5, a: 0, y: 0 } }, 10, { x: 0, z: 2.5 });
+  run(E, 0.5);
+  const P = E.world.pose('sofa:angle'), a = pr(P.x, 0.6, P.z), c0 = cat.state(), b = pr(c0.x + 0.8, 0.6, c0.z);
+  E.down(...a);
+  for (let i = 1; i <= 40; i++) { E.move(a[0] + ((b[0] - a[0]) * i) / 40, a[1] + ((b[1] - a[1]) * i) / 40); E.step(1 / 60); }
+  E.up(...b);
+  run(E, 1);
+  assert.equal(inFurniture(E, cat.state()), null);
+  // enfermé entre quatre meubles : il en sort quand même pour aller dormir sur le lit
+  const box = { 'store:buffet': { x: 0, z: 1.2, a: 0, y: 0 }, 'store:classique': { x: 0, z: 4.6, a: Math.PI, y: 0 }, 'table:bureau': { x: -2.2, z: 2.9, a: Math.PI / 2, y: 0 }, 'sofa:club': { x: 2.2, z: 2.9, a: -Math.PI / 2, y: 0 }, 'bed:futon': { x: 4.6, z: 6.3, a: 0, y: 0 } };
+  const m = make(box, 2, { x: 0, z: 2.9 });
+  run(m.E, 16);
+  const c = m.cat.state();
+  assert.ok(c.y > 0.5 && c.pose === 'sleep', 'sur le futon : ' + JSON.stringify(c));
+});
+
+test('il pousse les petits objets en passant', () => {
+  const at = { 'floor:laine': { x: 0, z: 2.5, a: 0, y: 0 } };
+  const { E } = make(at, 2, { x: -3, z: 2.5 }); // la nuit, il va sur le tapis… par la pelote
+  E.world.cat.set(-3, 2.5);
+  const l0 = E.world.pose('floor:laine');
+  for (let i = 0; i < 120; i++) { E.world.cat.drive(2.2, 0); E.world.step(1 / 60); }
+  const l1 = E.world.pose('floor:laine');
+  assert.ok(Math.hypot(l1.x - l0.x, l1.z - l0.z) > 0.3, 'la pelote a roulé');
+});
+
+test('sa journée suit les meubles, où qu’ils soient et quel que soit leur sens', () => {
+  const at = { 'table:bureau': { x: 2, z: 4, a: 0, y: 0 }, 'sofa:velours': { x: -3, z: 5.5, a: 0.4, y: 0 }, 'floor:arbre': { x: 5, z: 6.5, a: 0, y: 0 } };
+  const ctx = { at, rug: null, win: { u: 0, v: 2.75 } };
+  const w = goalAt(14.5, ctx);
+  assert.deepEqual([w.do, w.behind, w.work], ['write', 'table:bureau', 'ecrire']);
+  assert.ok(w.z > 4 && Math.abs(w.y - 0.95) < 1e-9, 'sur sa chaise, derrière la table');
+  // la table tournée vers le mur : la chaise est devant, il n'écrit pas (il irait de dos)
+  assert.notEqual(goalAt(14.5, { ...ctx, at: { ...at, 'table:bureau': { x: 2, z: 4, a: Math.PI, y: 0 } } }).do, 'write');
+  const s = goalAt(19, ctx);
+  assert.equal(s.on, 'sofa:velours'); assert.ok(s.y > 0.9);
+  assert.equal(goalAt(15.5, ctx).y, 3.2); // en haut de l'arbre
+  assert.equal(activityOf(8), 'coffee');
+  // sous la fenêtre : sur la commode basse qui s'y trouve
+  const win = goalAt(12.5, { at: { 'store:buffet': { x: 1, z: 7.2, a: 0, y: 0 } }, rug: null, win: { u: 1.2, v: 2.75 } });
+  assert.equal(win.on, 'store:buffet'); assert.ok(win.y > 1.4 && win.y < 2);
+  // sans rien : par terre, dégagé
+  const still = stillPose(room({ 'sofa:chesterfield': { x: -0.75, z: 2.8, a: 0, y: 0 }, rug: { x: -0.75, z: 2.775, a: 0, y: 0 } }), 'day');
+  const g = gridOf({ 'sofa:chesterfield': { x: -0.75, z: 2.8, a: 0, y: 0 } });
+  assert.ok(!prismsAt(shapeOf('sofa:chesterfield'), { x: -0.75, z: 2.8, a: 0, y: 0 }).some((p) => inPoly(p.poly, still.x, still.z)), 'pas dans le canapé');
+  assert.ok(g.length > 0);
+});
+
+test('à chaque heure, dans une pièce pleine (avec ou sans panier) : une fois arrivé, il se tient tranquille et la pièce se rendort', () => {
+  const full = ['bed:bois', 'sofa:velours', 'table:basse', 'table:bureau', 'store:haute', 'store:buffet', 'floor:plante', 'floor:lampadaire', 'floor:panier', 'floor:coussin', 'floor:laine', 'floor:gamelle', 'obj:globe', 'obj:lampe', 'obj:cactus', 'obj:livres', 'obj:radio', 'obj:souris', 'obj:bocal', 'floor:griffoir', 'floor:arbre'];
+  for (const ids of [full, full.filter((id) => id !== 'floor:panier' && id !== 'floor:arbre')]) {
+    for (const hour of [2, 7, 8, 12.5, 14.5, 15.5, 19, 22]) {
+      let seed = 5;
+      const cat = createCat({ x: 0, z: 1.2, hour: () => hour, rand: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) });
+      const E = createEngine(room({}), { cat });
+      for (const id of ids) E.bringIn(id);
+      run(E, 30);
+      let jumps = 0, wasAir = false, busy = 0;
+      for (let i = 0; i < 600; i++) { E.step(1 / 60); const c = cat.state(); if (c.air && !wasAir) jumps++; wasAir = c.air; if (cat.busy() || E.awake()) busy++; }
+      const where = hour + ' h, ' + ids.length + ' articles : ' + JSON.stringify(cat.state());
+      assert.equal(jumps, 0, 'il ressaute : ' + where);
+      assert.ok(busy < 30, 'la pièce ne se rendort pas (' + busy + ' images sur 600) : ' + where);
+    }
+  }
+});
+
+// (une journée accélérée dans une pièce pleine, des meubles bougés au hasard : il ne reste jamais à marcher sur place)
+export function lifeIn(dir, secs = 150, seed0 = 23) {
+  return Promise.all([import(dir + 'engine.js'), import(dir + 'catSim.js'), import(dir + 'shapes.js')]).then(([{ createEngine: mk }, { createCat: cc }, { shapeOf: so }]) => {
+    const ids = ['bed:bois', 'sofa:velours', 'table:basse', 'table:bureau', 'store:haute', 'store:buffet', 'floor:plante', 'floor:lampadaire', 'floor:panier', 'floor:coussin', 'floor:laine', 'floor:gamelle', 'obj:globe', 'obj:lampe', 'obj:cactus', 'obj:livres', 'obj:radio', 'obj:souris', 'obj:bocal', 'floor:griffoir'];
+    let seed = seed0, hour = 8, still = 0, longest = 0, last = null;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), dt = 1 / 60;
+    const cat = cc({ x: 0, z: 1.2, hour: () => hour, rand: rnd });
+    const E = mk(room({}), { cat });
+    for (const id of ids) E.bringIn(id);
+    for (let i = 0; i < secs * 60; i++) {
+      if (i % (60 * 50) === 0) hour = (hour + 3) % 24;
+      if (i % (60 * 7) === 0 && i > 0) {
+        const id = ids[Math.floor(rnd() * ids.length)], P = E.world.pose(id), sh = so(id);
+        if (P) { const a = pr(P.x, P.y + Math.min(sh.h * 0.5, 1), P.z), b = [a[0] + (rnd() - 0.5) * 200, a[1] + (rnd() - 0.5) * 100]; E.down(...a); for (let k = 1; k <= 12; k++) { E.move(a[0] + ((b[0] - a[0]) * k) / 12, a[1] + ((b[1] - a[1]) * k) / 12); E.step(dt); } E.up(...b); }
+      }
+      E.step(dt);
+      const c = cat.state();
+      if (last && c.pose === 'walk' && Math.hypot(c.x - last.x, c.z - last.z) < 1e-4) { still += dt; longest = Math.max(longest, still); } else still = 0;
+      last = c;
+    }
+    return longest;
+  });
+}
+test('bloqué en chemin, il cherche un autre chemin, puis il saute : jamais il ne marche sur place', async () => {
+  const longest = await lifeIn(new URL('../src/cat/', import.meta.url).href);
+  assert.ok(longest < 3, 'il a marché sur place ' + longest.toFixed(1) + ' s');
+});
