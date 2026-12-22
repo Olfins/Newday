@@ -6,7 +6,7 @@
 import { blob } from '../bonsai/lofi.js';
 import { LINE, lin, mix, P, S, sm, soft } from './draw.js';
 import { catById, DUVETS, itemOf, RUGS, specOf, tintOf, WALLS } from './home.js';
-import { BAYS, DRAW_ORDER, footprint, frame, WIN, ZONES } from './places.js';
+import { BAYS, faceOf, footprint, frame, paintOrder, WIN, ZONES } from './places.js';
 
 export const W = 560, H = 420;
 const EYE = 5.6, D = 8, F = 368, HY = 150, CX = 280, XW = 6.6, SH = '#120D0A';
@@ -43,13 +43,15 @@ const SURF = {
   table: { basse: 1.08, bureau: 1.75, ronde: 1.6, verre: 1.3 },
   store: { classique: 2.68, buffet: 1.62, haute: 3.92 },
 };
+// Les meubles posés, du fond vers nous.
+export const drawOrder = (home) => paintOrder(Object.entries(home.at || {}).filter(([, id]) => specOf(id)).map(([z, id]) => [z, footprint(z, specOf(id))]));
 // Les points utiles de chaque meuble posé, en coordonnées de la pièce.
 export function anchors(home) {
   const out = {};
   Object.entries(home.at || {}).forEach(([zone, id]) => {
     const it = itemOf(id), sp = specOf(id);
     if (!it || !sp) return;
-    const f = frame(zone, sp), y = (SURF[it.cat.id] || {})[it.k] || 0, side = ZONES[zone].face === 'left' || ZONES[zone].face === 'right';
+    const f = frame(zone, sp), y = (SURF[it.cat.id] || {})[it.k] || 0, side = faceOf(zone) === 'left' || faceOf(zone) === 'right';
     out[zone] = {
       id, cat: it.cat.id, k: it.k, foot: footprint(zone, sp), side,
       top: f(sp.w / 2, y, sp.d / 2), // le milieu de la surface
@@ -409,7 +411,7 @@ function draw(home, phase, opt = {}) {
   if (want('shell')) shell();
   if (want('rug')) rug();
   if (!only || only === 'piece') {
-    for (const z of DRAW_ORDER) {
+    for (const z of drawOrder(home)) {
       if (alone && !alone.includes(z)) continue;
       const id = (home.at || {})[z], sp = specOf(id);
       if (!sp) continue;
@@ -636,8 +638,65 @@ export function spotPt(home, kind, id) {
   if (kind === 'top') { const a = anchors(home)[id]; return a ? [a.top[0], a.top[1] + 0.9, a.top[2]] : [0, 0, 4]; }
   if (kind === 'bay') return [(BAYS[id] || BAYS.c).x, WIN.y0 + 1.4, 8];
   // au bord avant du meuble (ou de la zone vide), côté pièce : les cercles ne se chevauchent pas
-  const z = ZONES[id], a = anchors(home)[id], [x0, x1, z0, z1] = a ? a.foot : [z.x0, z.x1, z.z0, z.z1];
+  const a = anchors(home)[id], z = ZONES[id] || { face: faceOf(id) }, [x0, x1, z0, z1] = a ? a.foot : [z.x0, z.x1, z.z0, z.z1];
   if (z.face === 'left') return [x1, 0, (z0 + z1) / 2];
   if (z.face === 'right') return [x0, 0, (z0 + z1) / 2];
   return [(x0 + x1) / 2, 0, z0];
+}
+
+// ---- Le glisser (Room.js) ----
+// Un point de l'écran (unités du dessin) → le point du sol qu'il touche : [x, z], ou null au-dessus de l'horizon.
+export function toFloor(sx, sy) {
+  const kk = (sy - HY) / EYE;
+  return kk > 0.5 ? [(sx - CX) / kk, F / kk - D] : null;
+}
+// Ce qu'on peut saisir : chaque meuble (ses limites à l'écran) et chaque objet posé dessus, du fond vers nous.
+export function hitBoxes(home) {
+  const out = [], bare = { ...home, on: {} };
+  for (const z of drawOrder(home)) {
+    box = [1e9, 1e9, -1e9, -1e9];
+    draw(bare, 'day', { zone: [z] });
+    out.push({ kind: 'at', key: z, id: home.at[z], box });
+    box = null;
+  }
+  const A = anchors(home);
+  Object.entries(home.on || {}).forEach(([z, id]) => { const o = objAt(A, z); if (o) out.push({ kind: 'on', key: z, id, box: [o.x - 24 * o.s, o.y - 38 * o.s, o.x + 24 * o.s, o.y + 4 * o.s], o }); });
+  return out;
+}
+// Où se dessine l'objet posé sur un meuble : le point à l'écran et l'échelle (pour itemSvg, viewBox -24 -38 48 42).
+export function objAt(A, z) {
+  const a = A[z];
+  if (!a) return null;
+  const [x, y] = pr(...a.top);
+  return { x, y, s: objScale(a.top[2]) };
+}
+// La place que prendra le meuble : son emprise au sol, en pointillés (ok : place libre ; sinon, en rouge doux).
+export function ghostSvg(spot, spec, ok = true) {
+  const [x0, x1, z0, z1] = footprint(spot, spec), c = ok ? '#F0D69A' : '#E58C7A';
+  const d = path([[x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1]].map((p) => pr(...p)));
+  return wrap(`<path d="${d}" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round"/>`, `0 0 ${W} ${H}`);
+}
+// La grille du sol, tous les 0,5 (les cases de 0,25 sont trop serrées pour l'œil) : visible seulement pendant le glisser.
+let grid = null;
+export function gridSvg() {
+  if (grid) return grid;
+  const L = [];
+  for (let x = -6.5; x <= 6.51; x += 0.5) L.push(ln([x, 0, 0], [x, 0, 7.95]));
+  for (let z = 0; z <= 7.951; z += 0.5) L.push(ln([-6.55, 0, z], [6.55, 0, z]));
+  return (grid = wrap(`<path d="${L.join(' ')}" stroke="#F4E7C8" stroke-opacity="0.16" stroke-width="1"/>`, `0 0 ${W} ${H}`));
+}
+// Le point d'appui d'un meuble à l'écran (le milieu de son emprise, au sol) : ce qui suit le doigt.
+export function footPt(spot, spec) {
+  const [x0, x1, z0, z1] = footprint(spot, spec);
+  return pr((x0 + x1) / 2, 0, (z0 + z1) / 2);
+}
+// Ce qui est sous le doigt (x, y en unités du dessin) : le plus en avant, les objets avant les meubles.
+// min : la plus petite cible, en unités du dessin (44 px à l'écran).
+export function pickAt(boxes, x, y, min = 0) {
+  const list = [...boxes].sort((p, q) => (p.kind === q.kind ? 0 : p.kind === 'on' ? 1 : -1));
+  for (let i = list.length - 1; i >= 0; i--) {
+    const b = list[i], [x0, y0, x1, y1] = b.box, px = Math.max(0, (min - (x1 - x0)) / 2), py = Math.max(0, (min - (y1 - y0)) / 2);
+    if (x >= x0 - px && x <= x1 + px && y >= y0 - py && y <= y1 + py) return b;
+  }
+  return null;
 }

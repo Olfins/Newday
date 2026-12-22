@@ -1540,4 +1540,8 @@ export default {
   'Dans la pièce :': 'В комнате:',
   'Retirer {x} de la pièce': 'Убрать {x} из комнаты',
   'Retirer de la pièce': 'Убрать из комнаты',
+  'Fais glisser un meuble ou un objet du doigt pour le déplacer. Touche-le pour changer sa couleur, ou retire-le avec ✕.': 'Перетащи мебель или предмет пальцем, чтобы переставить. Коснись, чтобы сменить цвет, или убери его кнопкой ✕.',
+  'Place prise : posé juste à côté.': 'Место занято: поставлено рядом.',
+  'Trop haut pour cacher la fenêtre : posé à côté.': 'Слишком высокое, закроет окно: поставлено рядом.',
+  'Pas de place libre ici : il revient à sa place.': 'Здесь нет свободного места: возвращается на своё.',
 };

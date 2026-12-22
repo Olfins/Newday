@@ -6,7 +6,7 @@
 //                     tint: { 'sofa:velours': 'emeraude' }, back, back2 }
 // Ajouter un article = ajouter une entrée ici (et son dessin dans roomArt.js ou draw.js si la forme est nouvelle).
 // price : à vendre ; ch : se gagne avec un défi (src/challenges.js) ; ni l'un ni l'autre : offert.
-import { bayFree, BAYS, fits, PLACES, ZONES } from './places.js';
+import { around, BAYS, fits, footprint, hidesWindow, overlap, parseKey, placeFor, PLACES, ZONES } from './places.js';
 
 // ---- Les couleurs au choix (gratuites une fois le meuble acheté) ----
 export const TINTS = {
@@ -264,10 +264,15 @@ export const hasItem = (S, id) => { const it = itemOf(id); return !!it && ((!it.
 export function homeOf(S) {
   const lib = S.lib || {}, set = lib.set || {}, room = lib.room || PLACES.appart.start, out = { at: {}, on: {}, win: BAYS[room.win] ? room.win : 'c', tint: { ...(lib.tint || {}) } };
   CATS.forEach((c) => { if (!c.place && !c.top) out[c.id] = set[c.id] && hasItem(S, c.id + ':' + set[c.id]) ? set[c.id] : c.base; });
-  const seen = new Set();
-  Object.keys(ZONES).forEach((z) => {
-    const id = (room.at || {})[z];
-    if (id && !seen.has(id) && hasItem(S, id) && fits(specOf(id), z, out.win)) { out.at[z] = id; seen.add(id); }
+  const seen = new Set(), feet = [];
+  // les anciennes zones d'abord (dans leur ordre), puis les places libres ; deux meubles ne se chevauchent jamais
+  const keys = Object.keys(room.at || {}).filter((z) => ZONES[z] || parseKey(z)).sort((a, b) => (ZONES[b] ? 1 : 0) - (ZONES[a] ? 1 : 0) || Object.keys(ZONES).indexOf(a) - Object.keys(ZONES).indexOf(b));
+  keys.forEach((z) => {
+    const id = room.at[z], sp = specOf(id);
+    if (!id || seen.has(id) || !hasItem(S, id) || !fits(sp, z, out.win)) return;
+    const fp = footprint(z, sp);
+    if (feet.some((g) => overlap(g, fp))) return;
+    out.at[z] = id; seen.add(id); feet.push(fp);
   });
   Object.keys(out.at).forEach((z) => {
     const id = (room.on || {})[z];
@@ -280,7 +285,30 @@ export function spotsFor(home, id) {
   const it = itemOf(id);
   if (!it) return [];
   if (it.cat.top) return Object.keys(home.at).filter((z) => holds(home.at[z]));
-  return it.cat.place ? Object.keys(ZONES).filter((z) => fits(specOf(id), z, home.win)) : [];
+  if (!it.cat.place) return [];
+  const here = Object.keys(home.at).filter((z) => home.at[z] === id && !ZONES[z]); // sa place libre actuelle
+  return [...here, ...Object.keys(ZONES).filter((z) => fits(specOf(id), z, home.win))];
+}
+// Ce qu'un meuble posé à cette place chevaucherait : [clé, id].
+export function clashes(home, id, spot) {
+  const sp = specOf(id);
+  if (!sp) return [];
+  const fp = footprint(spot, sp);
+  return Object.entries(home.at).filter(([z, o]) => o !== id && overlap(footprint(z, specOf(o)), fp));
+}
+// Le glisser : où le meuble se pose si on le lâche avec son centre en (x, z) au sol.
+// { spot, why } — spot : la place libre la plus proche (null si aucune) ; why : pourquoi il n'est pas pile là.
+export function dropSpot(home, id, x, z) {
+  const sp = specOf(id);
+  if (!sp) return { spot: null, why: null };
+  const want = placeFor(sp, x, z);
+  let why = null;
+  for (const k of around(want, sp)) {
+    if (!fits(sp, k, home.win)) { if (k === want && hidesWindow(k, sp, home.win)) why = 'window'; continue; }
+    if (clashes(home, id, k).length) { if (k === want) why = 'taken'; continue; }
+    return { spot: k, why: k === want ? null : why || 'taken' };
+  }
+  return { spot: null, why: why || 'full' };
 }
 // Le même logement, avec un article en plus à l'essai (rien n'est enregistré). Ce qui occupait la place est rangé.
 export function tryHome(home, id, spot, tint) {
@@ -291,9 +319,16 @@ export function tryHome(home, id, spot, tint) {
   if (!it.cat.place && !it.cat.top) { out[it.cat.id] = it.k; return out; }
   if (!spot) return out;
   const key = it.cat.top ? 'on' : 'at';
-  Object.keys(out[key]).forEach((z) => { if (out[key][z] === id) { delete out[key][z]; if (key === 'at') delete out.on[z]; } });
-  if (key === 'at' && out.at[spot] !== id) delete out.on[spot];
-  out[key][spot] = id;
+  if (key === 'at') { // ce qui serait dessous est rangé, avec ce qu'il porte ; ce qu'il portait le suit
+    clashes(out, id, spot).forEach(([z]) => { delete out.at[z]; delete out.on[z]; });
+    const old = Object.keys(out.at).find((z) => out.at[z] === id), ob = old && out.on[old];
+    if (old) { delete out.at[old]; delete out.on[old]; }
+    out.at[spot] = id;
+    if (ob) out.on[spot] = ob;
+    return out;
+  }
+  Object.keys(out.on).forEach((z) => { if (out.on[z] === id) delete out.on[z]; });
+  out.on[spot] = id;
   return out;
 }
 // Où proposer l'article : là où il est déjà, sinon la première place libre, sinon la première possible.
@@ -325,12 +360,17 @@ export function install(s, id, spot) {
     if (WEAR_PARTS.includes(it.cat.id) && it.k !== 'none') delete l.set.suit; // s'habiller pièce par pièce ôte le costume
     return true;
   }
-  if (!spotsFor(homeOf(s), id).includes(spot)) return false;
-  putAway(s, id);
-  if (it.cat.top) { r.on[spot] = id; return true; }
-  if (r.at[spot]) delete r.on[spot];
-  r.at[spot] = id;
+  const home = homeOf(s);
+  if (!spotsFor(home, id).includes(spot) && !(it.cat.place && parseKey(spot) && fits(specOf(id), spot, home.win))) return false;
+  if (it.cat.top) { putAway(s, id); r.on[spot] = id; return true; }
+  const next = tryHome(home, id, spot); // le meuble emporte ce qu'il porte ; ce qui serait dessous est rangé
+  r.at = { ...next.at }; r.on = { ...next.on };
   return true;
+}
+// Le glisser, au relâchement : le meuble va à la place libre la plus proche. Renvoie la place prise, ou null.
+export function moveTo(s, id, x, z) {
+  const { spot } = dropSpot(homeOf(s), id, x, z);
+  return spot && install(s, id, spot) ? spot : null;
 }
 // Range un article posé : il reste à toi. Un meuble rangé range aussi ce qu'il portait.
 export function putAway(s, id) {
@@ -346,7 +386,7 @@ export function setTint(s, id, k) {
 }
 // Déplace la fenêtre dans une autre travée, si aucun meuble haut ne la cache.
 export function canMoveWindow(home, bay) {
-  return !!BAYS[bay] && bayFree(bay, (z) => { const sp = specOf(home.at[z]); return !!(sp && sp.tall); });
+  return !!BAYS[bay] && !Object.entries(home.at).some(([z, id]) => hidesWindow(z, specOf(id), bay));
 }
 export function moveWindow(s, bay) {
   if (!canMoveWindow(homeOf(s), bay)) return false;

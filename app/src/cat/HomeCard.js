@@ -11,8 +11,8 @@ import { announce } from '../motion';
 import { growthOf } from '../bonsai/growth';
 import { phaseNow } from '../bonsai/Window';
 import { catOf } from './catalog';
-import { canMoveWindow, homeOf, install, itemOf, moveWindow, putAway, setTint, spotsFor, TINTS, wearOf } from './home';
-import { BAYS, ZONES } from './places';
+import { canMoveWindow, homeOf, install, itemOf, moveWindow, putAway, setTint, specOf, spotsFor, TINTS, wearOf } from './home';
+import { BAYS, spotLabel } from './places';
 import Room from './Room';
 import { phraseOf } from './speech';
 import { STAGES } from './stages';
@@ -22,6 +22,7 @@ export default function HomeCard({ S, update, T, coins, openCreator }) {
   const [n, setN] = useState(0); // caresses depuis l'ouverture de l'écran
   const [edit, setEdit] = useState(false);
   const [sel, setSel] = useState(null); // l'article qu'on déplace
+  const [note, setNote] = useState(null); // pourquoi le dernier meuble lâché n'est pas pile là
   const cat = catOf(S), home = homeOf(S), gr = growthOf(S), st = catState(S, T), hour = new Date().getHours();
   const say = (i) => { const p = phraseOf(S, T, st, hour, i); return t(p.text, p.vars); };
   const pet = () => { setN(n + 1); announce(say(n + 1)); };
@@ -30,15 +31,21 @@ export default function HomeCard({ S, update, T, coins, openCreator }) {
   const placed = [...Object.values(home.at), ...Object.values(home.on)], isPut = (id) => placed.includes(id);
   const owned = Object.keys((S.lib && S.lib.own) || {}).concat('bed:bois').map(itemOf).filter((it, i, a) => it && (it.cat.place || it.cat.top) && a.findIndex((x) => x && x.id === it.id) === i);
   const stored = owned.filter((it) => !isPut(it.id)), selIt = sel && sel !== 'win' ? itemOf(sel) : null;
-  const where = (kind, z) => (kind === 'top' ? t('Sur : {x}', { x: t(itemOf(home.at[z]).label) }) : t(ZONES[z].label));
+  const where = (kind, z) => (kind === 'top' ? t('Sur : {x}', { x: t(itemOf(home.at[z]).label) }) : t(spotLabel(z, specOf(sel))));
+  const NOTES = { taken: 'Place prise : posé juste à côté.', window: 'Trop haut pour cacher la fenêtre : posé à côté.', full: 'Pas de place libre ici : il revient à sa place.' };
+  // Au glisser : le meuble lâché va à la place libre la plus proche (Drag.js).
+  const arrange = edit && !sel ? {
+    onMove: (id, spot) => { update((s) => install(s, id, spot)); announce(t(itemOf(id).label) + ', ' + t(itemOf(id).cat.top ? 'Sur : {x}' : spotLabel(spot, specOf(id)), { x: t((itemOf(home.at[spot]) || {}).label || '') })); },
+    onPick: (id) => { setNote(null); setSel(id); },
+    onNote: (why) => { setNote(why ? NOTES[why] : null); if (why) announce(t(NOTES[why])); },
+  } : null;
   const put = (kind, z) => { const id = sel; setSel(null); update((s) => install(s, id, z)); announce(t(itemOf(id).label) + ', ' + where(kind, z)); };
   let spots = null;
   if (edit && sel === 'win') spots = Object.keys(BAYS).filter((b) => canMoveWindow(home, b)).map((b) => ({ id: b, kind: 'bay', on: home.win === b, label: t('Mettre la fenêtre ici : {x}', { x: t(BAYS[b].label) }), onPress: () => { setSel(null); update((s) => moveWindow(s, b)); } }));
   else if (edit && selIt) {
     const kind = selIt.cat.top ? 'top' : 'zone', key = selIt.cat.top ? 'on' : 'at';
     spots = spotsFor(home, sel).map((z) => ({ id: z, kind, on: home[key][z] === sel, label: home[key][z] && home[key][z] !== sel ? t('Remplacer {x}', { x: t(itemOf(home[key][z]).label) }) : t('Placer ici : {x}', { x: where(kind, z) }), onPress: () => (home[key][z] === sel ? setSel(null) : put(kind, z)) }));
-  } else if (edit) spots = [...Object.entries(home.at).map(([z, id]) => ({ id: z, kind: 'zone', on: true, label: t('Déplacer {x}', { x: t(itemOf(id).label) }), onPress: () => setSel(id) })),
-    ...Object.entries(home.on).map(([z, id]) => ({ id: z, kind: 'top', on: true, label: t('Déplacer {x}', { x: t(itemOf(id).label) }), onPress: () => setSel(id) }))];
+  }
   const tints = selIt && selIt.tints ? TINTS[selIt.tints] : null, tintNow = tints ? (home.tint[sel] && tints[home.tint[sel]] ? home.tint[sel] : Object.keys(tints)[0]) : null;
   const chip = { paddingVertical: 8, paddingHorizontal: 12 }, small = { fontSize: 13 };
 
@@ -49,7 +56,7 @@ export default function HomeCard({ S, update, T, coins, openCreator }) {
         {cat ? <Btn label={t('Modifier')} a11y={t('Modifier mon chat')} ghost onPress={openCreator} style={{ paddingVertical: 6 }} textStyle={{ fontSize: 13 }} /> : null}
         <CoinPill n={coins} bg={C.chip} textColor={C.tx} />
       </Row>
-      <Room home={home} phase={phaseNow()} spots={spots} say={cat ? say(n) : null} onPet={pet} petLabel={cat ? t('Caresser {x}', { x: cat.name }) : ''}
+      <Room home={home} phase={phaseNow()} spots={spots} arrange={arrange} say={cat ? say(n) : null} onPet={pet} petLabel={cat ? t('Caresser {x}', { x: cat.name }) : ''}
         cat={cat ? { look: cat.look, state: { ...drawState(st), wear: wearOf(home), wave: n % 2 === 1 } } : null} />
 
       {edit ? (
@@ -57,8 +64,9 @@ export default function HomeCard({ S, update, T, coins, openCreator }) {
           <Text style={{ color: C.tx, fontSize: 14, lineHeight: 20 }}>
             {sel === 'win' ? t('Fenêtre : touche une place au fond de la pièce.')
               : selIt ? (selIt.cat.top ? t('« {x} » : touche le meuble où le poser.', { x: t(selIt.label) }) : t('« {x} » : touche une place dans la pièce.', { x: t(selIt.label) }))
-                : t('Touche un meuble pour le déplacer, ou retire-le d’un geste avec ✕. La place reste vide.')}
+                : t('Fais glisser un meuble ou un objet du doigt pour le déplacer. Touche-le pour changer sa couleur, ou retire-le avec ✕.')}
           </Text>
+          {note && !sel ? <Mu style={{ marginTop: 6 }}>{t(note)}</Mu> : null}
           {selIt && selIt.cat.top && !spots.length ? <Mu style={{ marginTop: 6 }}>{t('Il faut d’abord une table ou une commode pour le poser.')}</Mu> : null}
           {tints ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, alignItems: 'center' }}>
@@ -73,8 +81,13 @@ export default function HomeCard({ S, update, T, coins, openCreator }) {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, alignItems: 'center' }}>
               <Btn label={t('Fenêtre')} a11y={t('Déplacer la fenêtre')} onPress={() => setSel('win')} style={chip} textStyle={small} />
               {placed.length ? <Mu style={{ width: '100%' }}>{t('Dans la pièce :')}</Mu> : null}
-              {placed.map((id) => <Btn key={'x' + id} label={'✕ ' + t(itemOf(id).label)} a11y={t('Retirer {x} de la pièce', { x: t(itemOf(id).label) })} ghost style={chip} textStyle={small}
-                onPress={() => { update((s) => putAway(s, id)); announce(t('{x} est rangé.', { x: t(itemOf(id).label) })); }} />)}
+              {placed.map((id) => (
+                <View key={'x' + id} style={{ flexDirection: 'row', gap: 2 }}>
+                  <Btn label={t(itemOf(id).label)} a11y={t('Déplacer {x}', { x: t(itemOf(id).label) })} ghost style={chip} textStyle={small} onPress={() => { setNote(null); setSel(id); }} />
+                  <Btn label="✕" a11y={t('Retirer {x} de la pièce', { x: t(itemOf(id).label) })} ghost style={[chip, { minWidth: 44 }]} textStyle={small}
+                    onPress={() => { update((s) => putAway(s, id)); announce(t('{x} est rangé.', { x: t(itemOf(id).label) })); }} />
+                </View>
+              ))}
               {stored.length ? <Mu style={{ width: '100%' }}>{t('Rangés :')}</Mu> : null}
               {stored.map((it) => <Btn key={it.id} label={t(it.label)} a11y={t('Placer {x}', { x: t(it.label) })} onPress={() => setSel(it.id)} style={chip} textStyle={small} />)}
             </View>

@@ -5,7 +5,7 @@
 // x, y, z : là où il se tient ; to : pour la marche, l'autre bout du chemin ;
 // behind : la zone du meuble qui passe devant lui (assis derrière une table) ; work : son activité.
 import { anchors } from './roomArt.js';
-import { BAYS } from './places.js';
+import { BAYS, faceOf } from './places.js';
 
 // [heure de début, activité]. La dernière ligne commencée l'emporte.
 export const DAY = [[0, 'sleep'], [6.5, 'stretch'], [7.5, 'coffee'], [9.5, 'walk'], [12, 'window'], [14, 'item'], [16, 'walk'], [18, 'sofa'], [21.5, 'sleep']];
@@ -64,7 +64,7 @@ export function routineAt(hour, home) {
   if (act === 'walk') return { do: 'walk', pose: 'walk', x: -2.1, y: 0, z: 1.15, to: 0.55 };
   if (act === 'window') {
     // assis sous la fenêtre : sur le meuble qui s'y trouve, s'il est bas ; sinon par terre
-    const bx = (BAYS[home.win] || BAYS.c).x, under = Object.entries(A).find(([z, a]) => z.startsWith('fond-') && Math.abs(a.top[0] - bx) < 1.6 && a.cat !== 'floor');
+    const bx = (BAYS[home.win] || BAYS.c).x, under = Object.entries(A).find(([z, a]) => faceOf(z) === 'back' && Math.abs(a.top[0] - bx) < 1.6 && a.cat !== 'floor');
     if (under && under[1].top[1] < 2.75) return { do: 'window', pose: 'sit', x: bx + 0.2, y: under[1].top[1], z: under[1].top[2] };
     return { do: 'window', pose: 'sit', x: under ? bx + 1.6 : bx, y: 0, z: under ? 5.2 : 6.5 };
   }

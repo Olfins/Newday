@@ -1540,4 +1540,8 @@ export default {
   'Dans la pièce :': 'In the room:',
   'Retirer {x} de la pièce': 'Remove {x} from the room',
   'Retirer de la pièce': 'Remove from the room',
+  'Fais glisser un meuble ou un objet du doigt pour le déplacer. Touche-le pour changer sa couleur, ou retire-le avec ✕.': 'Drag a piece of furniture or an object to move it. Tap it to change its colour, or remove it with ✕.',
+  'Place prise : posé juste à côté.': 'That spot is taken: placed right next to it.',
+  'Trop haut pour cacher la fenêtre : posé à côté.': 'Too tall to block the window: placed next to it.',
+  'Pas de place libre ici : il revient à sa place.': 'No free space here: it goes back to its spot.',
 };

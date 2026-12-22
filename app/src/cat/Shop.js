@@ -15,8 +15,8 @@ import { phaseNow } from '../bonsai/Window';
 import { viewSvg } from './views';
 import Cat from './Cat';
 import { catOf, lookOf } from './catalog';
-import { AISLES, bestSpot, catById, hasItem, homeOf, install, itemOf, putAway, setTint, spotsFor, TINTS, tryHome, wearOf } from './home';
-import { ZONES } from './places';
+import { AISLES, bestSpot, catById, hasItem, homeOf, install, itemOf, putAway, setTint, specOf, spotsFor, TINTS, tryHome, wearOf } from './home';
+import { spotLabel } from './places';
 import Room from './Room';
 import { itemSvg } from './roomArt';
 import { catState, drawState } from './state';
@@ -54,7 +54,7 @@ export default function Shop({ S, update, T }) {
   const tryOn = (it) => { setAsk(null); setTrying(trying && trying.id === it.id ? null : { id: it.id, spot: spotOf(it) }); };
   // Une couleur : à l'essai, et retenue si le meuble est déjà à toi.
   const pickTint = (it, k) => { setAsk(null); setTrying({ id: it.id, spot: spotOf(it), tint: k }); if (hasItem(S, it.id)) update((s) => setTint(s, it.id, k)); };
-  const where = (it, z) => (it.cat.top ? t('Sur : {x}', { x: t(itemOf(home.at[z]).label) }) : t(ZONES[z].label));
+  const where = (it, z) => (it.cat.top ? t('Sur : {x}', { x: t(itemOf(home.at[z]).label) }) : t(spotLabel(z, specOf(it.id))));
   const act = (it, kind) => {
     const spot = spotOf(it);
     if (kind === 'buy') { setAsk(it.id); setTrying({ id: it.id, spot }); return; }
