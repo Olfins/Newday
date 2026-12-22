@@ -23,9 +23,9 @@ import { itemSvg } from './roomArt';
 const CLOTHES = AISLES[1].cats.map((c) => c.id);
 // la petite pièce du bandeau « Essayer dans ma pièce » : un mur, le sol, une fenêtre, un canapé
 const ROOM_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 58 44"><rect x="1" y="1" width="56" height="42" rx="7" fill="#5F8A76"/><path d="M1 30 L57 30 L57 36 Q57 43 50 43 L8 43 Q1 43 1 36 Z" fill="#B98A58"/><rect x="21" y="6" width="16" height="15" rx="1.5" fill="#DCEDF2" stroke="#2A1F1A" stroke-width="1.3"/><path d="M29 6 V21 M21 13.5 H37" stroke="#2A1F1A" stroke-width="1"/><path d="M9 27 Q9 22 14 22 L26 22 Q31 22 31 27 L31 33 L9 33 Z" fill="#8E3F36" stroke="#2A1F1A" stroke-width="1.3"/><path d="M7 29 Q7 26 10 26 L10 34 L7 34 Z M30 26 Q33 26 33 29 L33 34 L30 34 Z" fill="#7A352D" stroke="#2A1F1A" stroke-width="1.1"/><rect x="38" y="25" width="12" height="2.2" rx="1" fill="#7A5236" stroke="#2A1F1A" stroke-width="1"/><path d="M40 27 V33 M48 27 V33" stroke="#2A1F1A" stroke-width="1.3"/><circle cx="44" cy="22.5" r="2.3" fill="#E0B23E" stroke="#2A1F1A" stroke-width="0.9"/></svg>';
-const Thumb = React.memo(function Thumb({ id, look, phase, tint }) {
+const Thumb = React.memo(function Thumb({ id, look, phase, tint, duvet }) {
   const [c, k] = id.split(':'), clothes = CLOTHES.includes(c);
-  const xml = useMemo(() => (clothes ? null : c === 'land' ? viewSvg(k, phase) : itemSvg(id, tint)), [id, tint, phase]);
+  const xml = useMemo(() => (clothes ? null : c === 'land' ? viewSvg(k, phase) : itemSvg(id, tint, duvet)), [id, tint, phase, duvet]);
   if (c === 'land') return <View style={{ width: 64, height: 99, borderRadius: 6, overflow: 'hidden', borderWidth: 3, borderColor: '#F1E9DA' }}><SvgXml xml={xml} width="100%" height="100%" /></View>;
   if (c === 'hat' || c === 'glasses') return <Cat look={look} state={{ wear: itemOf(id).wear || {} }} size={102} head />;
   // Costumes et sacs : le chat entier ; bas et chaussures : le bas du corps, en plus grand.
@@ -34,7 +34,7 @@ const Thumb = React.memo(function Thumb({ id, look, phase, tint }) {
   // Écharpes et hauts : le haut du corps, en plus grand.
   if (clothes) return <View style={{ position: 'absolute', top: c === 'neck' ? -12 : -6 }}><Cat look={look} state={{ wear: itemOf(id).wear || {} }} size={c === 'neck' ? 175 : 155} /></View>;
   return <SvgXml xml={xml} width="100%" height={c === 'wall' ? 110 : 92} preserveAspectRatio={c === 'wall' ? 'xMidYMid slice' : 'xMidYMid meet'} />;
-}, (a, b) => a.id === b.id && a.phase === b.phase && a.tint === b.tint && JSON.stringify(a.look) === JSON.stringify(b.look));
+}, (a, b) => a.id === b.id && a.phase === b.phase && a.tint === b.tint && a.duvet === b.duvet && JSON.stringify(a.look) === JSON.stringify(b.look));
 
 // onTry({ id, tint }) : ouvre l'essayage dans la pièce, avec cet article (ou rien) ; notice : un mot après un paiement.
 export default function Shop({ S, update, T, onTry, notice }) {
@@ -162,7 +162,7 @@ export default function Shop({ S, update, T, onTry, notice }) {
                   accessibilityLabel={cardLabel({ action: still ? t(it.label) : t('Essayer {x}', { x: t(it.label) }), desc: it.desc ? t(it.desc) : null, notes: [on ? onLabel : null, free ? t('Offert') : null, won] })}
                   style={({ pressed }) => ({ flexGrow: 1, alignItems: 'center', opacity: pressed ? 0.8 : 1 })}>
                   <View style={{ height: 110, width: '100%', borderRadius: 12, backgroundColor: '#24483B', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                    <Thumb id={it.id} look={look} phase={phase} tint={isTried && trying.tint ? trying.tint : home.tint[it.id]} />
+                    <Thumb id={it.id} look={look} phase={phase} tint={isTried && trying.tint ? trying.tint : home.tint[it.id]} duvet={home.duvet} />
                     {it.rare ? (
                       <View style={{ position: 'absolute', top: 6, left: 6, paddingVertical: 2, paddingHorizontal: 8, borderRadius: 6, backgroundColor: '#E0B23E' }}>
                         <Text style={{ color: '#2A2230', fontSize: 11, fontWeight: '700' }}>{t('Rare')}</Text>

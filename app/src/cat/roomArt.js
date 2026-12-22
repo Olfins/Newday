@@ -95,7 +95,16 @@ const paint = (phase) => {
   const FLOOR = {
     laine: () => S('M12 -4 q14 6 24 0 t16 1', LINE, 3.4) + S('M12 -4 q14 6 24 0 t16 1', t('#C4776E'), 1.8) + toy([[blob(0, -15, 16, 15, { lumps: 3, depth: 0 }), '#C4776E', S('M-13 -20 Q0 -30 12 -22 M-15 -13 Q0 -24 15 -14 M-12 -6 Q2 -16 14 -7 M-8 -27 Q-2 -14 -10 -3 M5 -29 Q12 -16 6 -2', dk(t('#C4776E'), 0.4), 1.2, 0.5)]], 16),
     gamelle: () => toy([['M-22 -15 Q0 -20 22 -15 L27 -1 Q0 4 -27 -1Z', '#3F7A78', P('M-20 -15 Q0 -26 20 -15 Q0 -9 -20 -15Z', t('#9C6B45')) + [[-9, -17], [-1, -19], [7, -17], [2, -15], [-4, -14.6], [12, -15.4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="${t('#C08A5A')}"/>`).join('') + S('M-9 -6 q4 -4 8 0 q4 4 8 0', t('#EADBC0'), 1.8, 0.9)]], 25),
-    coussin: () => toy([[sm([[-38, -10], [-24, -21], [0, -24], [24, -21], [38, -10], [24, 0], [0, 2], [-24, 0]]), '#C99A35', S('M-34 -8 Q0 6 34 -8', dk(t('#C99A35'), 0.45), 1.4, 0.45) + soft(0, -19, 5, 2.4, dk(t('#C99A35'), 0.4), 0.7, 0.3)]], 38),
+    // Un gros coussin rond, vu d'un peu au-dessus : un côté épais et bombé cerclé d'un passepoil, un dessus en dôme dont
+    // les plis se rassemblent vers un bouton au milieu. La lumière vient de gauche, comme partout.
+    coussin: () => {
+      const c = '#C99A35', top = 'M-36 -21 C-36 -31 -18 -35 0 -35 C18 -35 36 -31 36 -21 C36 -15 19 -12 0 -12 C-19 -12 -36 -15 -36 -21Z';
+      const pleats = [-150, -114, -72, -34, 0, 34, 72, 114, 150].map((deg) => { const r = (deg * Math.PI) / 180, x = 34 * Math.sin(r), y = -23 + 11 * Math.cos(r) + (Math.cos(r) < 0 ? 0 : 1); return `M${f1(x * 0.1)} ${f1(-23 + (y + 23) * 0.1)} Q${f1(x * 0.55 + Math.cos(r) * 3)} ${f1(-23 + (y + 23) * 0.6)} ${f1(x)} ${f1(y)}`; }).join(' ');
+      const [gt, ut] = lin(-36, -35, 28, -12, [[0, lt(t(c), 0.32), 1], [0.5, lt(t(c), 0.1), 1], [1, dk(t(c), 0.1), 1]]);
+      return toy([[sm([[-38, -20], [-37.5, -9], [-25, -1], [0, 1.5], [25, -1], [37.5, -9], [38, -20], [30, -31], [0, -36], [-30, -31]]), c, S('M-36 -19 C-35 -13 -19 -10 0 -10 C19 -10 35 -13 36 -19', dk(t(c), 0.38), 1.7, 0.75)]], 38)
+        + gt + P(top, ut) + S(pleats, dk(t(c), 0.4), 1.1, 0.5) + soft(-13, -28, 12, 4, '#FFF3E0', 0.4, 0.2)
+        + `<circle cx="0" cy="-23" r="2.6" fill="${dk(t(c), 0.38)}"/><circle cx="-0.7" cy="-23.7" r="0.9" fill="${lt(t(c), 0.5)}"/>`;
+    },
     griffoir: () => toy([['M-8 -56 Q0 -60 8 -56 V-5 H-8Z', post, S(Array.from({ length: 11 }, (_, i) => `M-8 ${-52 + i * 4.3} q8 3 16 0`).join(' '), dk(t(post), 0.45), 1, 0.5)], [sm([[-13, -58], [0, -66], [13, -58], [11, -53], [-11, -53]]), '#3F6350'], ['M-26 -7 Q0 -11 26 -7 V-1 Q0 3 -26 -1Z', '#3F6350']], 26) + S('M11 -56 q9 10 5 21', t('#C9A66B'), 1.2) + toy([[blob(16, -32, 4.6, 4.6, { lumps: 5, depth: 0.15 }), '#C4776E']], 20),
     plante: () => plant(2.3, 6, '#B9704E'),
     panier: () => toy([['M-44 -22 Q0 -34 44 -22 L38 -2 Q0 5 -38 -2Z', wicker, S('M-42 -16 Q0 -6 42 -16 M-40 -9 Q0 1 40 -9 ' + Array.from({ length: 13 }, (_, i) => `M${-36 + i * 6} -20 l${f1((6 - i) * 0.4)} 19`).join(' '), dk(t(wicker), 0.5), 1.2, 0.45)], [sm([[-36, -22], [-18, -31], [18, -31], [36, -22], [16, -16], [-16, -16]]), '#EADBC0']], 44),
@@ -209,10 +218,33 @@ function model(it, sh, pose, part, pt, col, duvet) {
       add(bbOf(pts), () => fill(sm(pts.map((p) => P3(...p))), t(cc), r));
     },
     tri(pts, cc) { add(bbOf(pts), () => fill(path(pts.map((p) => P3(...p))), t(cc), 1)); },
-    // un tissu ; back : une toile de fond, vue seulement de devant (de dos, elle cacherait tout le lit)
-    drape(pts, cc, folds, back) {
+    // Un prisme droit : un contour convexe [[u, t], …] monté de v0 à v1 (une hauteur, ou une par sommet : un dessus en
+    // pente). Ses côtés tournés vers l'œil, chacun avec sa lumière : une suite de prismes fait une courbe (un canapé
+    // banane, un dossier en tonneau). o.skip : les côtés collés à un voisin (on ne les dessine pas) ; o.seams : les côtés
+    // qui portent une couture verticale à leur premier sommet (des côtes de velours).
+    // o.top === false : les côtés seuls ; o.walls === false : le dessus seul (un couvercle, de v0 = son point le plus bas au
+    // plus haut) : une rangée de tranches dessine tous ses côtés, puis tous ses dessus, d'une seule bande lisse
+    prism(poly, v0, v1, cc, r = 1.2, o = {}) {
+      const n = poly.length, top = Array.isArray(v1) ? v1 : poly.map(() => v1);
+      const sg = Math.sign(poly.reduce((acc, p, i) => { const q = poly[(i + 1) % n]; return acc + p[0] * q[1] - q[0] * p[1]; }, 0)) || 1;
+      const us = poly.map((p) => p[0]), ts = poly.map((p) => p[1]);
+      return add([Math.min(...us), Math.max(...us), v0, Math.max(...top), Math.min(...ts), Math.max(...ts)], () => {
+        const col0 = t(cc), skip = o.skip || [], seams = o.seams || [];
+        for (let i = 0; i < n && o.walls !== false; i++) {
+          if (skip.includes(i)) continue;
+          const a = poly[i], b = poly[(i + 1) % n], nu = sg * (b[1] - a[1]), nt = -sg * (b[0] - a[0]), len = Math.hypot(nu, nt) || 1;
+          if ((cam.u - a[0]) * nu + (cam.t - a[1]) * nt <= 0) continue;
+          fill(path([P3(a[0], v0, a[1]), P3(b[0], v0, b[1]), P3(b[0], top[(i + 1) % n], b[1]), P3(a[0], top[i], a[1])]), shade(col0, nu / len, nt / len), r);
+          if (seams.includes(i)) L.push({ line: 'M' + P3(a[0], v0 + 0.12, a[1]).map(f1).join(' ') + ' L' + P3(a[0], top[i] - 0.1, a[1]).map(f1).join(' '), c: dk(col0, 0.3), w: 1.1, out: false });
+        }
+        if (o.top !== false && cam.v > Math.min(...top)) fill(path(poly.map((p, i) => P3(p[0], top[i], p[1]))), lt(col0, 0.2), r);
+      });
+    },
+    // un tissu ; back : une toile de fond, vue seulement de devant (de dos, elle cacherait tout le lit) ;
+    // sharp : un contour droit, d'un point à l'autre (sinon une courbe douce qui passe par les points)
+    drape(pts, cc, folds, back, sharp) {
       add(bbOf(pts), () => {
-        const q = pts.map((p) => P3(...p)), d = sm(q), x0 = Math.min(...q.map((p) => p[0])), x1 = Math.max(...q.map((p) => p[0])), y0 = Math.min(...q.map((p) => p[1])), y1 = Math.max(...q.map((p) => p[1]));
+        const q = pts.map((p) => P3(...p)), d = sharp ? path(q) : sm(q), x0 = Math.min(...q.map((p) => p[0])), x1 = Math.max(...q.map((p) => p[0])), y0 = Math.min(...q.map((p) => p[1])), y1 = Math.max(...q.map((p) => p[1]));
         let fl = ''; for (let i = 1; i < folds; i++) { const x = x0 + ((x1 - x0) * i) / folds; fl += `M${f1(x)} ${f1(y0 + 3)} Q${f1(x + 2)} ${f1((y0 + y1) / 2)} ${f1(x - 1)} ${f1(y1 - 2)}`; }
         const i = nid(); fill(d, t(cc), 1.4); L.push({ raw: `<clipPath id="${i}"><path d="${d}"/></clipPath><g clip-path="url(#${i})">${S(fl, dk(t(cc), 0.25), 2, 0.5)}</g>` });
       }, back ? () => cam.t > pts[0][2] : undefined);
@@ -252,14 +284,29 @@ function model(it, sh, pose, part, pt, col, duvet) {
       }));
     },
     feet(list, h, cc) { list.forEach(([u, tt]) => B.box(u - 0.08, u + 0.08, 0, h, tt - 0.08, tt + 0.08, cc, 1.4)); },
+    // un cylindre debout : son côté ombré en travers (lumière à gauche, ombre propre, puis un peu de reflet au bord)
     cyl(u, tt, r, v0, v1, cc) {
-      add([u - r, u + r, v0, v1, tt - r, tt + r], () => {
-        const p = f(u, 0, tt), [a, b1] = see(pr(p[0], Y + v1, p[2])), [, b0] = pr(p[0], Y + v0, p[2]), R = r * k(p[2]);
+      return add([u - r, u + r, v0, v1, tt - r, tt + r], () => {
+        const p = f(u, 0, tt), [a, b1] = see(pr(p[0], Y + v1, p[2])), [, b0] = pr(p[0], Y + v0, p[2]), R = r * k(p[2]), col0 = t(cc);
         const ry = Math.abs(pr(p[0], Y + v1, p[2] - r)[1] - pr(p[0], Y + v1, p[2] + r)[1]) / 2, ry0 = Math.abs(pr(p[0], Y + v0, p[2] - r)[1] - pr(p[0], Y + v0, p[2] + r)[1]) / 2;
         see([a - R, b1 - ry]); see([a + R, b0 + ry0]);
-        fill(`M${f1(a - R)} ${f1(b1)} L${f1(a - R)} ${f1(b0)} A${f1(R)} ${f1(ry0)} 0 0 0 ${f1(a + R)} ${f1(b0)} L${f1(a + R)} ${f1(b1)} Z`, dk(t(cc), 0.15), 1.4);
-        if (Y + v1 < EYE) fill(`M${f1(a - R)} ${f1(b1)} a${f1(R)} ${f1(ry)} 0 1 0 ${f1(2 * R)} 0 a${f1(R)} ${f1(ry)} 0 1 0 ${f1(-2 * R)} 0Z`, lt(t(cc), 0.16), 1.4);
+        const [gd, gu] = lin(f1(a - R), 0, f1(a + R), 0, [[0, lt(col0, 0.1), 1], [0.35, col0, 1], [0.78, dk(col0, 0.24), 1], [1, dk(col0, 0.13), 1]]);
+        L.push({ raw: gd });
+        fill(`M${f1(a - R)} ${f1(b1)} L${f1(a - R)} ${f1(b0)} A${f1(R)} ${f1(ry0)} 0 0 0 ${f1(a + R)} ${f1(b0)} L${f1(a + R)} ${f1(b1)} Z`, gu, 1.4);
+        if (Y + v1 < EYE) fill(`M${f1(a - R)} ${f1(b1)} a${f1(R)} ${f1(ry)} 0 1 0 ${f1(2 * R)} 0 a${f1(R)} ${f1(ry)} 0 1 0 ${f1(-2 * R)} 0Z`, lt(col0, 0.16), 1.4);
       });
+    },
+    // de la corde enroulée autour du dernier cylindre (un griffoir) : l'arc de devant de chaque tour, tous les step
+    rings(u, tt, r, v0, v1, cc, step = 0.13) {
+      decal(() => {
+        const p = f(u, 0, tt), R = r * k(p[2]);
+        let dd = '';
+        for (let v = v0 + step / 2; v < v1 - step / 3; v += step) {
+          const [a, b] = pr(p[0], Y + v, p[2]), ry = Math.abs(pr(p[0], Y + v, p[2] - r)[1] - pr(p[0], Y + v, p[2] + r)[1]) / 2;
+          dd += `M${f1(a - R + 0.6)} ${f1(b)} A${f1(R)} ${f1(ry)} 0 0 0 ${f1(a + R - 0.6)} ${f1(b)}`;
+        }
+        L.push({ raw: S(dd, dk(t(cc), 0.38), 0.9, 0.75) });
+      }, undefined, prims.length - 1);
     },
     glass(u0, u1, v0, v1, t0, t1) {
       add([u0, u1, v0, v1, t0, t1], () => {
@@ -303,7 +350,9 @@ function model(it, sh, pose, part, pt, col, duvet) {
       decal(() => {
         let pat = '';
         for (let i = 0; u0 + 0.75 + i * 0.75 < u1; i++) for (let j = 0; j < 3; j++) {
-          const tt = t0 + ((t1 - t0) * (j + 0.5)) / 3, [x, y] = P3(u0 + 0.75 + i * 0.75 + (j % 2) * 0.3, v1, tt), sc = K3(u0, v1, tt) * 0.16;
+          const uu = u0 + 0.75 + i * 0.75 + (j % 2) * 0.3;
+          if (uu > u1 - 0.3) continue; // une fleur ne déborde jamais de la couette
+          const tt = t0 + ((t1 - t0) * (j + 0.5)) / 3, [x, y] = P3(uu, v1, tt), sc = K3(u0, v1, tt) * 0.16;
           if (du.motif === 'etoiles') { pat += P('M' + Array.from({ length: 8 }, (_, e) => `${f1(x + Math.cos(e * 0.785) * sc * (e % 2 ? 0.42 : 1.15))} ${f1(y + Math.sin(e * 0.785) * sc * (e % 2 ? 0.26 : 0.7))}`).join('L') + 'Z', m, 0.85); continue; }
           for (let e = 0; e < 5; e++) pat += `<ellipse cx="${f1(x + Math.cos(e * 1.257) * sc)}" cy="${f1(y + Math.sin(e * 1.257) * sc * 0.55)}" rx="${f1(sc * 0.72)}" ry="${f1(sc * 0.42)}" fill="${m}" opacity=".8"/>`;
           pat += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(sc * 0.5)}" ry="${f1(sc * 0.3)}" fill="${t('#F0C070')}"/>`;
@@ -597,10 +646,10 @@ export function roomSvg(home, L, phase, list, opt = {}) {
 // un pouf plus petit qu'un canapé d'angle), tous posés sur la même ligne de sol.
 const THUMB = { x: 0, z: 3.35, a: 0, y: 0 };
 const boxes = {};
-function furnBox(id, tint) {
+function furnBox(id, tint, duvet) {
   const it = itemOf(id), pt = paintOf('day');
   const sh = shapeOf(it.cat.id === 'duvet' ? 'bed:bois' : id), base = it.cat.id === 'duvet' ? itemOf('bed:bois') : it;
-  const fr = framed(() => shadowOf(sh, THUMB, '*').svg + model(base, sh, THUMB, '*', pt, tintColor(base.id, tint), it.cat.id === 'duvet' ? it.k : null), 0);
+  const fr = framed(() => shadowOf(sh, THUMB, '*').svg + model(base, sh, THUMB, '*', pt, tintColor(base.id, tint), it.cat.id === 'duvet' ? it.k : duvet || null), 0);
   return [fr.inner, fr.box];
 }
 function catBox(c, tall) {
@@ -612,13 +661,14 @@ function catBox(c, tall) {
   }
   return boxes[key];
 }
-export function itemSvg(id, tint) {
+// duvet : le linge du lit de la pièce, pour qu'un lit de la boutique ressemble à celui qu'on posera
+export function itemSvg(id, tint, duvet) {
   const it = itemOf(id), c = it.cat.id, p = paintOf('day');
-  if (c === 'obj') return wrap(soft(1, 0, 17, 3, SH, 0.4, 0.3) + p.OBJ[it.k](), '-24 -38 48 42');
+  if (c === 'obj') return wrap(soft(1, 0, 17, 3, SH, 0.4, 0.3) + p.OBJ[it.k](), '-32 -42 64 46'); // le même cadre que dans la pièce (bill) : rien n'est coupé
   if (c === 'floor') return wrap(soft(2, 0, 46, 6, SH, 0.45, 0.4) + p.FLOOR[it.k](), it.tall ? '-92 -158 184 166' : '-66 -106 132 114');
   if (c === 'wall') { const L = { u: 0, v: 2.75 }, gb = glassBox(L), [gd, gu] = lin(0, gb.y, 0, gb.y + gb.h, [[0, '#8FC0DD', 1], [1, '#DCEDF2', 1]]); return wrap(shellSvg(it.k, 'day') + gd + `<rect x="${f1(gb.x)}" y="${f1(gb.y)}" width="${f1(gb.w)}" height="${f1(gb.h)}" fill="${gu}"/>` + windowArt(L, 'day').inner, '60 10 300 250'); } // un ciel clair derrière la vitre
   if (c === 'rug') return wrap(rugArt(it.k, { x: 0, z: 2.775, a: 0 }, 'day').inner, '150 240 260 150');
-  const [svg, [x0, y0, x1, y1]] = furnBox(id, tint), [Wc, Hc] = c === 'duvet' ? [x1 - x0, y1 - y0] : catBox(c, !!it.tall), m = 8, cx = (x0 + x1) / 2;
+  const [svg, [x0, y0, x1, y1]] = furnBox(id, tint, c === 'bed' ? duvet : null), [Wc, Hc] = c === 'duvet' ? [x1 - x0, y1 - y0] : catBox(c, !!it.tall), m = 8, cx = (x0 + x1) / 2;
   const top = m + Hc * 0.06; // les courbes (rideaux, coussins) dépassent un peu de leurs points de contrôle
   return wrap(svg, `${f1(cx - Wc / 2 - m)} ${f1(y1 - Hc - top)} ${f1(Wc + 2 * m)} ${f1(Hc + top + m)}`);
 }

@@ -578,7 +578,7 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
         </> : null}
       </View>
       {live && w ? (
-        <Tray api={trayApi} uiRef={uiRef} trayRef={tray} fns={fns} E={E} tints={home.tint} stored={stored} owned={owned} />
+        <Tray api={trayApi} uiRef={uiRef} trayRef={tray} fns={fns} E={E} tints={home.tint} duvet={home.duvet} stored={stored} owned={owned} />
       ) : null}
     </View>
   );
@@ -587,7 +587,7 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
 // La réglette sous la pièce : ce qui est rangé ; le meuble choisi (ses couleurs, Ranger) ; pendant un geste, l'endroit
 // où le lâcher pour le ranger. Elle a son propre état, que Room lui donne par api.current.set : prendre et lâcher un
 // meuble ne redessine qu'elle (pas la pièce, ni le chat). fns.current : les gestes de Room, toujours à jour.
-const Tray = React.memo(function Tray({ api, uiRef, trayRef, fns, E, tints, stored: saved, owned }) {
+const Tray = React.memo(function Tray({ api, uiRef, trayRef, fns, E, tints, duvet, stored: saved, owned }) {
   const [ui, setUi] = useState(uiRef.current), [, setTick] = useState(0);
   // ce qui est rangé : ce qu'on a et qui n'est pas dans la pièce vivante (sans attendre qu'elle soit enregistrée)
   const now = owned ? E.layout() : null, stored = now ? owned.filter((id) => !(isPic(id) ? now.wall[id] : now.at[id])) : saved;
@@ -603,7 +603,7 @@ const Tray = React.memo(function Tray({ api, uiRef, trayRef, fns, E, tints, stor
       <View style={{ flex: 1, justifyContent: 'center', display: dragging || ui.sel ? 'none' : 'flex' }}>
         {stored.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 6, alignItems: 'center' }}>
-            {stored.map((id) => <Thumb key={id} id={id} tint={(tints || {})[id]} fns={fns} />)}
+            {stored.map((id) => <Thumb key={id} id={id} tint={(tints || {})[id]} duvet={duvet} fns={fns} />)}
           </ScrollView>
         ) : (
           <Text style={{ color: 'rgba(246,238,220,0.75)', fontSize: 13 }}>{t('Fais glisser un meuble du doigt pour le déplacer ; deux doigts, ou la poignée, pour le tourner.')}</Text>
@@ -645,8 +645,8 @@ const Tray = React.memo(function Tray({ api, uiRef, trayRef, fns, E, tints, stor
 
 const SoundIcon = React.memo(function SoundIcon({ muted }) { return <SvgXml xml={muted ? MUTED : SOUND} width={22} height={22} />; });
 // Une vignette des affaires : touche pour la sortir ; sur le web, glisse-la vers la pièce.
-const Thumb = React.memo(function Thumb({ id, tint, fns }) {
-  const xml = thumbXml(id, tint);
+const Thumb = React.memo(function Thumb({ id, tint, duvet, fns }) {
+  const xml = thumbXml(id, tint, duvet);
   const label = t(itemOf(id) ? itemOf(id).label : id === 'rug' ? 'Le tapis' : 'Un cadre');
   const onTap = () => fns.current.bringIn(id), onGrab = (ev) => fns.current.fromTray(id)(ev);
   if (web) {
@@ -662,13 +662,13 @@ const Thumb = React.memo(function Thumb({ id, tint, fns }) {
   );
 });
 const thumbs = new Map();
-function thumbXml(id, tint) {
-  const k = id + '|' + (tint || '');
-  if (!thumbs.has(k)) thumbs.set(k, thumbOf(id, tint));
+function thumbXml(id, tint, duvet) {
+  const k = id + '|' + (tint || '') + '|' + (duvet || '');
+  if (!thumbs.has(k)) thumbs.set(k, thumbOf(id, tint, duvet));
   return thumbs.get(k);
 }
-function thumbOf(id, tint) {
-  if (itemOf(id)) return fill(itemSvg(id, tint)).replace('preserveAspectRatio="none"', 'preserveAspectRatio="xMidYMid meet"');
+function thumbOf(id, tint, duvet) {
+  if (itemOf(id)) return fill(itemSvg(id, tint, duvet)).replace('preserveAspectRatio="none"', 'preserveAspectRatio="xMidYMid meet"');
   if (id === 'rug') return fill('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 46"><path d="M8 30 L44 30 L40 18 L12 18 Z" fill="#EADFC4" stroke="#2A1F1A" stroke-width="1.4"/><path d="M14 26 h24 M16 22 h20" stroke="#BF9558" stroke-width="2"/></svg>');
   return fill('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 46"><rect x="16" y="8" width="20" height="30" fill="#F3E3D3" stroke="#2A1F1A" stroke-width="1.4"/><rect x="18.5" y="10.5" width="15" height="25" fill="#8FB4C4"/><path d="M18.5 30 l5-7 4 4 6-8 v16 h-15Z" fill="#5C7F6C"/></svg>');
 }

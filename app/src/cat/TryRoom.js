@@ -33,10 +33,10 @@ const ROOM_BG = '#24483B';
 
 // Les vignettes (le même dessin que dans la pièce), faites une fois.
 const thumbs = new Map();
-function thumbXml(it, tint, phase) {
-  const c = it.cat.id, key = it.id + '|' + (tint || '') + '|' + (c === 'land' ? phase : '');
+function thumbXml(it, tint, phase, duvet) {
+  const c = it.cat.id, key = it.id + '|' + (tint || '') + '|' + (c === 'land' ? phase : '') + '|' + (c === 'bed' ? duvet || '' : '');
   if (!thumbs.has(key)) {
-    const svg = c === 'land' ? viewSvg(it.k, phase) : itemSvg(it.id, tint);
+    const svg = c === 'land' ? viewSvg(it.k, phase) : itemSvg(it.id, tint, duvet);
     thumbs.set(key, svg.replace(/ preserveAspectRatio="[^"]*"/, '').replace('<svg ', `<svg width="100%" height="100%" preserveAspectRatio="${c === 'wall' || c === 'land' ? 'xMidYMid slice' : 'xMidYMid meet'}" style="display:block" `));
   }
   return thumbs.get(key);
@@ -45,12 +45,12 @@ const Pic = React.memo(function Pic({ xml }) {
   if (web) return <div style={{ width: '100%', height: '100%' }} dangerouslySetInnerHTML={{ __html: xml }} />;
   return <SvgXml xml={xml} width="100%" height="100%" />;
 });
-function Thumb({ it, tint, phase, h }) {
+function Thumb({ it, tint, phase, h, duvet }) {
   const land = it.cat.id === 'land';
   return (
     <View style={{ height: h, width: '100%', borderRadius: 12, backgroundColor: ROOM_BG, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       <View style={land ? { width: h * 0.62, height: h - 10, borderRadius: 4, overflow: 'hidden', borderWidth: 2, borderColor: '#F1E9DA' } : { width: '100%', height: '100%', padding: it.cat.id === 'wall' ? 0 : 4 }}>
-        <Pic xml={thumbXml(it, tint, phase)} />
+        <Pic xml={thumbXml(it, tint, phase, duvet)} />
       </View>
     </View>
   );
@@ -71,14 +71,14 @@ function Price({ it, owned, small }) {
 
 // Une carte du catalogue. Sur le web, une carte qu'on peut poser se prend comme les affaires de la réglette : touchée,
 // elle arrive dans la pièce ; glissée vers la pièce, elle suit le doigt (ou la souris) jusqu'à sa place.
-const Card = React.memo(function Card({ id, tint, phase, owned, state, w, desc, grab, onTap }) {
+const Card = React.memo(function Card({ id, tint, phase, owned, state, w, desc, grab, onTap, duvet }) {
   const it = itemOf(id), locked = !owned && !!it.ch;
   const badge = state === 'trial' ? t('À l’essai') : state === 'room' ? t('Dans la pièce') : state === 'chosen' ? t('Choisi') : null;
   const a11y = [t(it.label), owned ? (it.price ? t('À toi') : t('Offert')) : locked ? t('Défi') : t('{n} pièces', { n: it.price }), badge].filter(Boolean).join(', ');
   const body = (
     <View style={{ width: w }}>
       <View>
-        <Thumb it={it} tint={tint} phase={phase} h={Math.round(w * 0.66)} />
+        <Thumb it={it} tint={tint} phase={phase} h={Math.round(w * 0.66)} duvet={duvet} />
         {it.rare ? (
           <View style={{ position: 'absolute', top: 4, left: 4, paddingVertical: 1, paddingHorizontal: 6, borderRadius: 6, backgroundColor: '#E0B23E' }}>
             <Text style={{ color: '#2A2230', fontSize: 10, fontWeight: '700' }}>{t('Rare')}</Text>
@@ -247,7 +247,7 @@ export default function TryRoom({ S, update, T, start, onClose }) {
   );
   const cards = items.map((it) => {
     const st = stateOf(it), mine = hasItem(S, it.id);
-    return <Card key={it.id} id={it.id} tint={tint[it.id]} phase={phase} owned={mine} state={st} w={cardW} desc={withDesc}
+    return <Card key={it.id} id={it.id} tint={tint[it.id]} phase={phase} owned={mine} state={st} w={cardW} desc={withDesc} duvet={set.duvet}
       grab={!isDecor(it) && !st ? grabOf(it.id) : null} onTap={tapOf(it.id)} />;
   });
 
@@ -316,14 +316,14 @@ export default function TryRoom({ S, update, T, start, onClose }) {
             {sheet === 'cart' ? <>
               <Text accessibilityRole="header" style={{ color: C.tx, fontSize: 18, fontWeight: '700', marginBottom: 6 }}>{n ? tn(n, '{n} article à l’essai', '{n} articles à l’essai') : t('Rien à l’essai pour l’instant.')}</Text>
               <ScrollView style={{ flexGrow: 0, maxHeight: height * 0.5 }}>
-                {bill.lines.map((l) => <Line key={l.id} id={l.id} price={l.price} tint={tint[l.id]} phase={phase} onRemove={() => drop(l.id)} />)}
+                {bill.lines.map((l) => <Line key={l.id} id={l.id} price={l.price} tint={tint[l.id]} phase={phase} duvet={set.duvet} onRemove={() => drop(l.id)} />)}
               </ScrollView>
               <Totals bill={bill} />
               <Btn label={t('Continuer l’essai')} onPress={() => setSheet(null)} style={{ marginTop: 12 }} />
             </> : sheet === 'recap' ? <>
               <Text accessibilityRole="header" style={{ color: C.tx, fontSize: 18, fontWeight: '700', marginBottom: 6 }}>{t('Récapitulatif')}</Text>
               <ScrollView style={{ flexGrow: 0, maxHeight: height * 0.45 }}>
-                {bill.lines.map((l) => <Line key={l.id} id={l.id} price={l.price} tint={tint[l.id]} phase={phase} />)}
+                {bill.lines.map((l) => <Line key={l.id} id={l.id} price={l.price} tint={tint[l.id]} phase={phase} duvet={set.duvet} />)}
               </ScrollView>
               <Totals bill={bill} />
               <Text style={{ color: C.mu, fontSize: 12, marginTop: 8, lineHeight: 17 }}>{t('Ta pièce sera enregistrée exactement comme tu l’as disposée. Ce que tu en as retiré reste à toi, rangé.')}</Text>
@@ -361,11 +361,11 @@ function Sheet({ children, onClose, insets }) {
   );
 }
 // Une ligne du panier : la vignette, le nom et son rayon, le prix ; « Retirer » s'il le faut.
-function Line({ id, price, tint, phase, onRemove }) {
+function Line({ id, price, tint, phase, onRemove, duvet }) {
   const it = itemOf(id);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.line }}>
-      <View style={{ width: 58 }}><Thumb it={it} tint={tint} phase={phase} h={42} /></View>
+      <View style={{ width: 58 }}><Thumb it={it} tint={tint} phase={phase} h={42} duvet={duvet} /></View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ color: C.tx, fontSize: 14, fontWeight: '600' }}>{t(it.label)}</Text>
         <Text numberOfLines={1} style={{ color: C.mu, fontSize: 12 }}>{t(it.cat.label)}</Text>

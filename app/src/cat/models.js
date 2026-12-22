@@ -8,8 +8,8 @@ export const lum = (c) => { const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i
 // Les surfaces : où le chat dort, s'assoit, où se posent les objets (hauteur du dessus, unités de la pièce).
 // surf : la hauteur de la surface ; seat : où s'asseoir (u, t en fractions de w, d) ; sit : derrière une table.
 export const SURF = {
-  bed: { bois: 1.82, futon: 0.84, barreaux: 1.86, cabane: 1.3, baldaquin: 1.95, nuage: 1.55 },
-  sofa: { velours: 1.15, pouf: 0.78, banane: 1.02, angle: 1.12, griffe: 1.15, club: 1.12, chesterfield: 1.15 },
+  bed: { bois: 1.82, futon: 0.8, barreaux: 1.86, cabane: 1.3, baldaquin: 1.95, nuage: 1.55 },
+  sofa: { velours: 1.15, pouf: 0.78, banane: 1.02, angle: 1.12, griffe: 1.12, club: 1.06, chesterfield: 1.15 },
   table: { basse: 1.08, bureau: 1.75, ronde: 1.6, verre: 1.3 },
   store: { classique: 2.68, buffet: 1.62, haute: 3.92 },
 };
@@ -26,11 +26,17 @@ export const MODELS = {
       B.box(w - 0.28, w, 0, 1.6, 0, d, WD, 3);
     },
     futon: (B, w, d) => {
-      B.box(0, w, 0, 0.22, 0, d, '#CDB98A', 1);
-      B.line([[0.05, 0.22, d * 0.33], [w - 0.05, 0.22, d * 0.33]], B.dk('#CDB98A', 0.3), 0.9, false); B.line([[0.05, 0.22, d * 0.66], [w - 0.05, 0.22, d * 0.66]], B.dk('#CDB98A', 0.3), 0.9, false);
-      B.box(0.12, w - 0.12, 0.22, 0.52, 0.12, d - 0.1, '#F1E8D6', 7);
-      B.pil(0.62, 0.7, d / 2, 0.52, 0.3, '#E2D6BE');
-      B.duvet(1.05, w - 0.16, 0.5, 0.84, 0.06, d - 0.02);
+      // Un futon japonais, tout en volumes (juste sous tous les angles) : un tatami de paille tressée bordé de galons
+      // sombres sur ses longs côtés, un matelas épais et moelleux, un petit oreiller de sarrasin, et la couette qui
+      // retombe sur les côtés du matelas, repliée à la tête.
+      const straw = '#CDBF89', heri = '#3D5244';
+      B.box(0, w, 0, 0.12, 0, 0.13, heri, 1.2);
+      B.box(0, w, 0, 0.12, 0.13, d - 0.13, straw, 1.2);
+      for (const tt of [0.18, 0.235, d - 0.235, d - 0.18]) B.line([[0.05, 0.12, tt], [w - 0.05, 0.12, tt]], B.dk(straw, 0.2), 0.8, false);
+      B.box(0, w, 0, 0.12, d - 0.13, d, heri, 1.2);
+      B.box(0.22, w - 0.22, 0.13, 0.47, 0.29, d - 0.29, '#F4EDE0', 6);
+      B.box(0.42, 1.06, 0.47, 0.68, d / 2 - 0.46, d / 2 + 0.46, '#C4776E', 10);
+      B.duvet(1.28, w - 0.3, 0.3, 0.8, 0.21, d - 0.21, 7);
     },
     barreaux: (B, w, d) => {
       const ir = '#2E2E34', bars = (u, v0, v1) => { for (let i = 1; i < 7; i++) B.line([[u, v0, (d * i) / 7], [u, v1, (d * i) / 7]], ir, 1.3); B.line([[u, v1, 0.07], [u, v1, d - 0.07]], ir, 2.4); B.line([[u, v0, 0.07], [u, v0, d - 0.07]], ir, 2.4); };
@@ -61,7 +67,7 @@ export const MODELS = {
     baldaquin: (B, w, d) => {
       const wd = '#5A3A28', vo = '#EFE5D2';
       B.box(0, 0.16, 0, 5.9, 0, 0.16, wd); B.box(w - 0.16, w, 0, 5.9, 0, 0.16, wd);
-      B.drape([[0.2, 5.75, 0.05], [w - 0.2, 5.75, 0.05], [w - 0.2, 1.1, 0.05], [0.2, 1.1, 0.05]], vo, 9, true);
+      B.drape([[0.2, 5.75, 0.05], [w - 0.2, 5.75, 0.05], [w - 0.2, 1.1, 0.05], [0.2, 1.1, 0.05]], vo, 9, true, true); // la toile du fond : droite, entre les montants
       B.box(0.08, w - 0.08, 0.15, 1.02, 0.04, d - 0.04, wd, 2);
       B.box(0.12, w - 0.12, 1.02, 1.55, 0.1, d - 0.1, '#F4EEE2', 3);
       B.pil(0.7, 1.9, d * 0.24, 0.45, 0.4, '#F4EEE2'); B.pil(0.7, 1.9, d * 0.56, 0.45, 0.4, BRASS); B.pil(0.75, 1.85, d * 0.82, 0.42, 0.36, '#F4EEE2');
@@ -94,13 +100,18 @@ export const MODELS = {
       for (const tt of [0.85, d - 0.35]) for (let i = 0; i < 4; i++) B.ball(0.5 + (i * (w - 1)) / 3 + (tt > 1 ? 0.2 : 0), 0.73, tt, 0.04, B.dk(c, 0.4));
     },
     banane: (B, w, d, c) => {
-      // une courbe : le dossier recule au milieu, les bouts reviennent vers nous
-      const N = 12, tc = (u) => 0.2 + 0.55 * (2 * u / w - 1) ** 2, U = Array.from({ length: N + 1 }, (_, i) => (i * w) / N);
-      B.feet([[0.5, tc(0.5) + 0.9], [w / 2, tc(w / 2) + 0.9], [w - 0.5, tc(w - 0.5) + 0.9]], 0.3, BRASS);
-      B.poly([...U.map((u) => [u, 1.9 - 0.5 * Math.abs(2 * u / w - 1) ** 3, tc(u)]), ...U.slice().reverse().map((u) => [u, 0.35, tc(u)])], c, 3);
-      B.line(U.slice(1, -1).map((u) => [u, 1.6 - 0.4 * Math.abs(2 * u / w - 1) ** 3, tc(u) + 0.02]), B.lt(c, 0.3), 1.4, false);
-      B.poly([...U.map((u) => [u, 1.02, tc(u) + 0.15]), ...U.slice().reverse().map((u) => [u, 1.02, Math.min(d, tc(u) + 1.05)])], B.lt(c, 0.12), 3);
-      B.poly([...U.map((u) => [u, 1.02, Math.min(d, tc(u) + 1.05)]), ...U.slice().reverse().map((u) => [u, 0.3, Math.min(d, tc(u) + 1.05)])], B.dk(c, 0.12), 3);
+      // Le canapé banane des années 70 : un long croissant de velours. Le dossier recule au milieu et revient vers nous
+      // aux deux bouts, en s'abaissant ; il porte des côtes verticales. L'assise suit la même courbe, sur un socle en
+      // retrait et des pieds dorés. Chaque tranche est un prisme : la courbe reste juste sous tous les angles, et sa
+      // forme de collision la suit (le chat s'assoit dans le creux).
+      const N = 8, U = Array.from({ length: N + 1 }, (_, i) => 0.04 + (i * (w - 0.08)) / N), x = (u) => (2 * u) / w - 1;
+      const tb = (u) => 0.06 + 0.56 * x(u) ** 2, th = 0.36, hb = (u) => 1.92 - 0.55 * Math.abs(x(u)) ** 2.2;
+      const tf = (u) => tb(u) + th + 1.02 - 0.48 * x(u) ** 2;
+      const side = (i) => [i < N - 1 ? 1 : -1, i > 0 ? 3 : -1]; // les côtés collés à la tranche voisine
+      B.feet([[w * 0.24, tf(w * 0.24) - 0.3], [w / 2, tf(w / 2) - 0.3], [w * 0.76, tf(w * 0.76) - 0.3], [w * 0.3, tb(w * 0.3) + 0.3], [w * 0.7, tb(w * 0.7) + 0.3]], 0.3, BRASS);
+      for (let i = 0; i < N; i++) { const a = U[i], b = U[i + 1]; B.prism([[a, tb(a)], [b, tb(b)], [b, tb(b) + th], [a, tb(a) + th]], 0.3, [hb(a), hb(b), hb(b), hb(a)], c, 1.2, { skip: side(i), seams: i < N - 1 ? [2] : [] }); }
+      for (let i = 0; i < N; i++) { const a = U[i], b = U[i + 1]; B.prism([[a, tb(a) + th], [b, tb(b) + th], [b, tf(b) - 0.08], [a, tf(a) - 0.08]], 0.3, 0.68, B.dk(c, 0.1), 1.2, { skip: [0, ...side(i)] }); }
+      for (let i = 0; i < N; i++) { const a = U[i], b = U[i + 1]; B.prism([[a, tb(a) + th - 0.02], [b, tb(b) + th - 0.02], [b, tf(b)], [a, tf(a)]], 0.68, 1.02, B.lt(c, 0.05), 1.2, { skip: [0, ...side(i)] }); }
     },
     angle: (B, w, d, c) => {
       B.feet([[0.3, 1.5], [w - 0.3, d - 0.2]], 0.3, WD);
@@ -112,34 +123,43 @@ export const MODELS = {
       B.box(0, 0.45, 0.32, 1.45, 0.1, 1.65, c, 8);
     },
     griffe: (B, w, d, c) => {
-      const sisal = '#CDB58C', rope = (u0, u1, top) => { for (let v = 0.25; v < top - 0.1; v += 0.16) B.line([[u0, v, d - 0.2], [u1, v + 0.03, d - 0.2]], B.dk(sisal, 0.35), 0.9, false); };
-      B.box(0.45, w - 0.55, 0.32, 1.95, 0, 0.6, c, 9);
-      B.box(0.5, w - 0.6, 0.32, 1.15, 0.5, d - 0.05, c, 7);
-      B.box(0, 0.5, 0, 1.6, 0.15, d - 0.15, sisal, 2); rope(0.02, 0.48, 1.6);
-      B.box(0, 0.56, 1.6, 1.72, 0.08, d - 0.1, c, 4);
-      B.box(w - 0.6, w, 0, 2.6, 0.15, d - 0.15, sisal, 2); rope(w - 0.58, w - 0.02, 2.6);
-      B.box(w - 0.75, w, 2.6, 2.78, 0, d - 0.05, c, 5);
-      B.line([[w - 0.35, 2.6, d - 0.05], [w - 0.35, 2.05, d - 0.05]], BRASS, 1, false); B.ball(w - 0.35, 1.95, d - 0.05, 0.12, '#C4776E');
-      // la niche sous l'assise
-      B.hole(w / 2, 0.36, d - 0.02, 0.38, 0.22);
+      // Un canapé pour chat : ses accoudoirs sont deux poteaux ronds entourés de corde de sisal. Celui de gauche porte un
+      // coussin rond ; celui de droite monte plus haut que le dossier jusqu'à un perchoir rond, d'où pend une balle.
+      // Entre les deux, un vrai canapé : un socle, une assise rembourrée, un dossier et ses deux coussins.
+      const sisal = '#CDB58C', r0 = 0.3, uL = r0 + 0.02, uR = w - r0 - 0.02, tm = d / 2;
+      B.feet([[0.85, 0.3], [w - 0.85, 0.3], [0.85, d - 0.3], [w - 0.85, d - 0.3]], 0.28, WD);
+      B.box(0.6, w - 0.6, 0.28, 2.0, 0.04, 0.5, c, 9);
+      B.box(0.74, w / 2 - 0.03, 1.12, 1.84, 0.45, 0.72, B.lt(c, 0.07), 10); B.box(w / 2 + 0.03, w - 0.74, 1.12, 1.84, 0.45, 0.72, B.lt(c, 0.07), 10);
+      B.box(0.6, w - 0.6, 0.28, 0.72, 0.45, d - 0.1, B.dk(c, 0.08), 4);
+      B.box(0.62, w - 0.62, 0.72, 1.12, 0.62, d - 0.04, B.lt(c, 0.04), 8);
+      B.cyl(uL, tm, r0, 0, 1.5, sisal); B.rings(uL, tm, r0, 0.04, 1.48, sisal);
+      B.cyl(uL, tm, r0 + 0.05, 1.5, 1.66, c);
+      B.cyl(uR, tm, r0, 0, 2.5, sisal); B.rings(uR, tm, r0, 0.04, 2.48, sisal);
+      B.cyl(w - 0.62, tm, 0.6, 2.5, 2.66, c);
+      B.line([[w - 1.04, 2.5, tm + 0.32], [w - 1.04, 1.98, tm + 0.32]], BRASS, 1, false); B.ball(w - 1.04, 1.88, tm + 0.32, 0.11, '#C4776E');
     },
     club: (B, w, d) => {
-      // un fauteuil club : dossier en tonneau qui descend en courbe vers des accoudoirs roulés, assise rebondie
-      const c = '#9A5B33', N = 10, arc = (u0, u1, v0, v1, k) => Array.from({ length: N + 1 }, (_, i) => { const u = u0 + ((u1 - u0) * i) / N, x = (2 * (u - u0)) / (u1 - u0) - 1; return [u, v1 - k * x * x]; }).concat([[u1, v0], [u0, v0]]);
-      B.feet([[0.3, 0.3], [w - 0.3, 0.3], [0.3, d - 0.25], [w - 0.3, d - 0.25]], 0.26, '#3E2618');
-      // le dossier : une épaisseur (derrière) puis sa face, au sommet arrondi qui rejoint les accoudoirs
-      B.poly(arc(0.05, w - 0.05, 0.26, 2.05, 0.62).map(([u, v]) => [u, v, 0.08]), B.dk(c, 0.18), 12);
-      B.poly(arc(0.12, w - 0.12, 0.26, 1.98, 0.58).map(([u, v]) => [u, v, 0.6]), c, 12);
-      // l'assise : un gros coussin, et le bourrelet de devant
-      B.box(0.52, w - 0.52, 0.26, 0.95, 0.55, d - 0.02, B.dk(c, 0.06), 9);
-      B.box(0.5, w - 0.5, 0.95, 1.18, 0.6, d - 0.08, c, 12);
-      // les accoudoirs : bas, avec un rouleau qui déborde un peu, et une rangée de clous dorés
-      for (const [u0, u1] of [[0, 0.56], [w - 0.56, w]]) {
-        B.box(u0 + 0.03, u1 - 0.03, 0.26, 1.18, 0.5, d - 0.02, B.dk(c, 0.05), 8);
-        B.box(u0, u1, 1.1, 1.42, 0.42, d + 0.02, c, 13);
-        for (let i = 0; i <= 5; i++) B.ball(u0 + 0.07 + ((u1 - u0 - 0.14) * i) / 5, 1.05, d - 0.01, 0.028, BRASS);
-      }
-      B.shine(w * 0.4, 1.68, 0.61, c); B.shine(w * 0.45, 1.1, d - 0.12, c);
+      // Un fauteuil club : un dossier en tonneau (un demi-cercle, vu de dessus) dont le haut descend en courbe jusqu'aux
+      // accoudoirs ; les accoudoirs avancent tout droit et finissent en rond ; une assise épaisse et rebondie entre eux,
+      // une rangée de clous dorés, de petits pieds. Cuir fauve, avec ses reflets. Tranches en prismes : juste sous tous
+      // les angles, et une forme de collision qui épouse le tonneau.
+      const c = '#9A5B33', N = 16, cx = w / 2, R = w / 2 - 0.02, th = 0.36, tc = R + 0.02, ha = 1.4, hm = 2.02, fr = d - 0.06;
+      const at = (r, f) => [cx + r * Math.cos(f), tc + r * Math.sin(f)], F = (i) => Math.PI * (1 + i / N - (0.4 * Math.sin((2 * Math.PI * i) / N)) / (2 * Math.PI)), hf = (f) => ha + (hm - ha) * Math.sin(f - Math.PI);
+      B.feet([[0.32, 0.4], [w - 0.32, 0.4], [0.32, d - 0.28], [w - 0.32, d - 0.28]], 0.26, '#3E2618');
+      // le tonneau : de l'accoudoir gauche, par le dos, à l'accoudoir droit
+      // (les côtés de toutes les tranches d'abord, puis tous les dessus : le haut du dossier reste une seule bande lisse)
+      const slice = (i) => [at(R, F(i)), at(R, F(i + 1)), at(R - th, F(i + 1)), at(R - th, F(i))], hs = (i) => [hf(F(i)), hf(F(i + 1)), hf(F(i + 1)), hf(F(i))];
+      for (let i = 0; i < N; i++) B.prism(slice(i), 0.26, hs(i), c, 1.2, { skip: [1, 3], top: false });
+      for (let i = 0; i < N; i++) B.prism(slice(i), Math.min(...hs(i)), hs(i), c, 1.2, { walls: false });
+      // les accoudoirs, au bout arrondi
+      const nose = (u0) => Array.from({ length: 7 }, (_, j) => [u0 + th / 2 + (th / 2) * Math.cos((j * Math.PI) / 6), fr - th / 2 + (th / 2) * Math.sin((j * Math.PI) / 6)]);
+      for (const u0 of [cx - R, cx + R - th]) B.prism([[u0, tc], [u0 + th, tc], ...nose(u0)], 0.26, ha, c, 3, { skip: [0] });
+      // l'assise : un socle, puis un gros coussin qui déborde un peu devant ; son dos suit le tonneau
+      const seat = (f) => [...Array.from({ length: N + 1 }, (_, i) => at(R - th, F(i))), [cx + R - th, f], [cx - R + th, f]];
+      B.prism(seat(fr - 0.1), 0.26, 0.7, B.dk(c, 0.08), 3);
+      B.prism(seat(fr - 0.02), 0.7, 1.06, B.lt(c, 0.04), 9);
+      for (let i = 0; i <= 6; i++) B.ball(cx - R + th + 0.08 + ((2 * (R - th) - 0.16) * i) / 6, 0.62, fr - 0.09, 0.03, BRASS);
+      B.shine(cx - 0.25, 1.75, tc - R + th + 0.02, c); B.shine(cx - 0.2, 1.06, fr - 0.3, c);
     },
     chesterfield: (B, w, d) => {
       const c = '#5E1F1D';

@@ -94,7 +94,8 @@ function record(cat, k, w, d) {
     box: (u0, u1, v0, v1, t0, t1) => add(rect(Math.min(u0, u1), Math.max(u0, u1), Math.min(t0, t1), Math.max(t0, t1)), v0, v1),
     feet: (list, h) => list.forEach(([u, t]) => add(rect(u - 0.08, u + 0.08, t - 0.08, t + 0.08), 0, h)),
     poly: (pts) => add(solid(pts.map(([u, , t]) => [u, t])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[1]))),
-    tri: none, drape: none, line: none, ball: none, star: none, pil: none, shine: none, hole: none, drawer: none, slats: none,
+    prism: (poly, v0, v1, cc, r, o) => (o && o.walls === false ? -1 : add(solid(poly), v0, Array.isArray(v1) ? Math.max(...v1) : v1)), // un couvercle seul ne compte pas
+    tri: none, drape: none, line: none, ball: none, star: none, pil: none, shine: none, hole: none, drawer: none, slats: none, rings: none,
     puffs: (list) => list.forEach(([u, v, t, r]) => add(ellipse(r, r * 0.85, 8, u, t), Math.max(0, v - r), v + r * 0.8)),
     cyl: (u, t, r, v0, v1) => add(ellipse(r, r, 10, u, t), v0, v1),
     glass: (u0, u1, v0, v1, t0, t1) => add(rect(u0, u1, t0, t1), v0, v1),
