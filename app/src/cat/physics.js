@@ -431,6 +431,37 @@ export function createWorld(items = [], opt = {}) {
     for (const O of list.values()) if (dependsOn(O, X)) { const o = O.body.getPosition(); O.body.setTransform(new Vec2(o.x + dx, o.y + dz), O.body.getAngle()); O.body.setAwake(true); }
     X.body.setTransform(new Vec2(pose.x, pose.z), X.body.getAngle()); X.body.setLinearVelocity(new Vec2(0, 0)); X.body.setAngularVelocity(0); X.body.setAwake(true);
   }
+  // Tourner d'un coup à l'angle a : sur place, sinon à la place libre la plus proche (à deux pas au plus, et sur le même
+  // dessus). Ce qui est posé dessus tourne avec lui. Faux si rien n'est libre : il n'a pas bougé.
+  function turn(id, a) {
+    const B = list.get(id);
+    if (!B || B.held) return false;
+    const p0 = poseOf(B), others = [...list.values()].filter((O) => O !== B && !dependsOn(O, B)).map(prisms);
+    const fits = (x, z) => {
+      let pose = { x, z, a, y: B.y };
+      const q = keepIn(B.sh, pose);
+      if (q) pose = { ...pose, x: q.x, z: q.z };
+      if (B.support && Math.abs(surfaceAt(pose.x, pose.z, id, B.y + 0.05).y - B.y) > 0.05) return null;
+      const mine = prismsAt(B.sh, pose);
+      return others.some((O) => depthBetween(mine, O).d > 0.02) ? null : pose;
+    };
+    let to = fits(p0.x, p0.z);
+    for (let r = 0.2; !to && r < 2.1; r += 0.2) for (let i = 0; !to && i < 16; i++) to = fits(p0.x + r * Math.cos((i * Math.PI) / 8), p0.z + r * Math.sin((i * Math.PI) / 8));
+    if (!to) return false;
+    const c = Math.cos(a - p0.a), s = Math.sin(a - p0.a);
+    for (const O of list.values()) {
+      if (!dependsOn(O, B)) continue;
+      const o = O.body.getPosition(), dx = o.x - p0.x, dz = o.y - p0.z;
+      O.body.setTransform(new Vec2(to.x + dx * c - dz * s, to.z + dx * s + dz * c), O.sh.fixed ? 0 : O.body.getAngle() + a - p0.a);
+      O.anchor = null; O.body.setAwake(true);
+    }
+    if (B.sh.fixed) B.flip = a;
+    B.body.setTransform(new Vec2(to.x, to.z), B.sh.fixed ? 0 : a);
+    B.body.setLinearVelocity(new Vec2(0, 0)); B.body.setAngularVelocity(0); B.body.setAwake(true);
+    B.anchor = null;
+    version++;
+    return true;
+  }
   function tryShift(X, dx, dz, Y) {
     const p = X.body.getPosition(), n = Math.hypot(dx, dz) || 1, k = 1 + 0.02 / n;
     let pose = { x: p.x + dx * k, z: p.y + dz * k, a: X.body.getAngle(), y: X.y };
@@ -486,7 +517,7 @@ export function createWorld(items = [], opt = {}) {
     prisms: (id) => (list.has(id) ? prisms(list.get(id)) : []),
     support: (id) => { const B = list.get(id); return B && B.support ? B.support.id : null; },
     onTop: (id) => { const B = list.get(id); return B ? [...list.values()].filter((O) => dependsOn(O, B)).map((O) => O.id) : []; },
-    grab, drive, hop, release, held: () => (held ? held.id : null), touching: () => !!held && touching(held),
+    grab, drive, hop, turn, release, held: () => (held ? held.id : null), touching: () => !!held && touching(held),
     target: () => target,
     step, unstick, moving, awake: () => moving().length > 0 || (cat.body && cat.body.isAwake() && !cat.air && Math.hypot(cat.vx, cat.vz) > 0), version: () => version,
     surfaceAt,

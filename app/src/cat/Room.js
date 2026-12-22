@@ -14,7 +14,7 @@ import Life from './Life';
 import { ambient, catScale, glassBox, H, itemSvg, overlaySvg, picArt, pieceArt, pr, rugArt, shellSvg, W, windowArt } from './roomArt';
 import { colorsOf } from './catalog';
 import { FRAMES, workSvg } from './work';
-import { createEngine } from './engine';
+import { createEngine, picPoly, rugPoly } from './engine';
 import { createCat, stillPose } from './catSim';
 import { depthOrder, entriesOf, silhouette } from './scene';
 import { idle, play, wake } from './sound';
@@ -238,18 +238,29 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
     const key = [c.pose, c.moving, c.left, c.do, !!c.cup, !!c.wave, c.work || '', c.behind || ''].join();
     if (!X.act || X.actKey !== key) { X.actKey = key; X.act = { do: c.do, pose: c.pose, cup: !!c.cup, wave: !!c.wave, work: c.work, behind: c.behind, desk: c.desk, moving: !!c.moving, left: !!c.left }; setAct(X.act); }
   }
-  // Ce qui est choisi : son contour, et la poignée pour le tourner.
+  // Ce qui est choisi : son contour, et ses deux boutons (tourner à gauche, la croix rouge à droite), en haut de lui.
   function drawUi(order) {
     if (!E || !web) return;
-    const sel = E.selected(), g = E.dragging(), o = nodes.current.get('outline'), hd = nodes.current.get('handle');
-    let d = '';
-    if (sel && sel !== 'rug') {
-      const pts = order.filter((e) => e.id === sel).flatMap((e) => silhouette(e));
+    const sel = E.selected(), g = E.dragging(), o = nodes.current.get('outline');
+    let d = '', pts = [];
+    if (sel === 'rug') { const r = E.rug(); if (r) pts = rugPoly(r).map(([x, z]) => pr(x, 0, z)); }
+    else if (sel) {
+      const q = isPic(sel) && E.wall()[sel];
+      pts = q ? picPoly(sel, q) : order.filter((e) => e.id === sel).flatMap((e) => silhouette(e));
       if (pts.length) d = 'M' + hullOf(pts).map(([x, y]) => `${f2(x * u)} ${f2(y * u)}`).join('L') + 'Z';
     }
     if (o && o._d !== d) { o.setAttribute('d', d); o._d = d; }
-    const hp = sel && (!g || g.kind === 'rot' || g.kind === 'rugrot') ? E.handleOf(sel) : null;
-    if (hd) { const vis = hp ? 'visible' : 'hidden'; if (hd.style.visibility !== vis) hd.style.visibility = vis; if (hp) hd.style.transform = `translate(${f2(Math.min(w - 22, Math.max(22, hp[0] * u)) - 22)}px,${f2(Math.min(h - 22, Math.max(22, hp[1] * u)) - 22)}px)`; }
+    const tn = nodes.current.get('turn'), rm = nodes.current.get('remove'), on = pts.length > 0 && !g;
+    for (const [n, vis] of [[tn, on && !isPic(sel)], [rm, on]]) if (n) { const v = vis ? 'visible' : 'hidden'; if (n.style.visibility !== v) n.style.visibility = v; }
+    if (on && tn && rm) {
+      const xs = pts.map((p) => p[0] * u), R0 = TOOL / 2, clampTo = (v, a, b) => Math.max(a, Math.min(b, v));
+      const top = colorsFor(sel) ? 82 : R0 + 2, y = clampTo(Math.min(...pts.map((p) => p[1])) * u, top, h - R0 - 2);
+      let x0 = Math.min(...xs), x1 = Math.max(...xs);
+      if (x1 - x0 < TOOL + 6) { const m = (x0 + x1) / 2; x0 = m - TOOL / 2 - 3; x1 = m + TOOL / 2 + 3; } // un petit objet : côte à côte
+      x0 = clampTo(x0, R0 + 2, w - 1.5 * TOOL - 8); x1 = clampTo(x1, x0 + TOOL + 6, w - R0 - 2);
+      const at = (n, x) => { const s = `translate(${f2(x - R0)}px,${f2(y - R0)}px)`; if (n._t !== s) { n.style.transform = s; n._t = s; } };
+      at(tn, x0); at(rm, isPic(sel) ? (x0 + x1) / 2 : x1);
+    }
     const next = { sel, drag: g ? g.kind : null };
     if (next.sel !== uiRef.current.sel || next.drag !== uiRef.current.drag) { uiRef.current = { ...uiRef.current, ...next }; if (trayApi.current.set) trayApi.current.set(uiRef.current); }
   }
@@ -310,28 +321,22 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
   const working = !!(act && act.work && act.desk && cat);
   useEffect(() => { if (!working || still || calm) return undefined; const id = setInterval(() => setWf((x) => (x + 1) % FRAMES), 450); return () => clearInterval(id); }, [working, still, calm]);
 
-  // ---- Les gestes (web) : toucher, souris, molette ----
+  // ---- Les gestes (web) : toucher, souris ----
   useEffect(() => {
     if (!web || still || !w || !root.current || !E) return undefined;
     const el = root.current;
-    // La place de la pièce et de la réglette : lue au début du geste, puis gardée jusqu'au bout. La relire à chaque
+    // La place de la pièce : lue au début du geste, puis gardée jusqu'au bout. La relire à chaque
     // mouvement du doigt peut obliger le navigateur à refaire sa mise en page au milieu d'une image. Un défilement ou un
     // changement de taille de la fenêtre l'oublie.
-    let box = null, trayBox;
-    const fresh = () => { box = null; trayBox = undefined; };
+    let box = null;
+    const fresh = () => { box = null; };
     const local = (cx, cy) => { const r = box || (box = el.getBoundingClientRect()), k2 = r.width / W; return [(cx - r.left) / k2, (cy - r.top) / k2]; };
-    const overTray = (cy) => {
-      if (trayBox === undefined) trayBox = tray.current && tray.current.getBoundingClientRect ? tray.current.getBoundingClientRect() : null;
-      return !!trayBox && cy >= trayBox.top - 6;
-    };
-    const handleAt = () => { const sel = E.selected(), hp = sel ? E.handleOf(sel) : null; return hp ? [Math.min(w - 22, Math.max(22, hp[0] * u)) / u, Math.min(h - 22, Math.max(22, hp[1] * u)) / u] : null; };
-    const onHandle = (sx, sy) => { const hp = handleAt(); return !!hp && Math.hypot(hp[0] - sx, hp[1] - sy) * u < 26; };
+    // tourner et retirer sont de vrais boutons : ils répondent eux-mêmes
+    const onTool = (ev) => !!(ev.target && ev.target.closest && ev.target.closest('[data-tool]'));
     let cur = null; // { id (le doigt), grab (on tient quelque chose), moved, sx, sy }
-    const setOver = (v) => { if (uiRef.current.over !== v) { uiRef.current = { ...uiRef.current, over: v }; if (trayApi.current.set) trayApi.current.set(uiRef.current); } };
     function start(cx, cy, id) {
       fresh();
       const [sx, sy] = local(cx, cy);
-      if (onHandle(sx, sy)) { const hp = handleAt(); E.rotStart(E.selected(), hp[0], hp[1]); cur = { id, grab: true, sx, sy, moved: false, rot: true }; kick(); return true; }
       const hit = E.down(sx, sy);
       cur = { id, grab: !!hit && hit.kind !== 'cat', sx, sy, moved: false };
       kick();
@@ -341,42 +346,26 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
       if (!cur) return;
       const [sx, sy] = local(cx, cy);
       if (Math.hypot(sx - cur.sx, sy - cur.sy) > 5) cur.moved = true;
-      if (cur.grab) { E.move(sx, sy); setOver(!!E.dragging() && !cur.rot && overTray(cy)); kick(); }
+      if (cur.grab) { E.move(sx, sy); kick(); }
     }
     function end(cx, cy) {
       if (!cur) return;
       wake(); // le son s'ouvre après le premier geste, au calme (jamais pendant : le doigt n'attend pas)
-      const [sx, sy] = local(cx, cy), was = cur;
+      const [sx, sy] = local(cx, cy);
       cur = null;
-      const r = E.up(sx, sy, { tray: !was.rot && overTray(cy) && !!E.dragging() });
-      setOver(false);
+      const r = E.up(sx, sy);
       if (r.tap && r.tap.kind === 'cat' && props.current.onPet) { setPets((n) => n + 1); props.current.onPet(); }
       if (r.tap && r.tap.kind === 'win' && !calm) setBurst((b) => b || { key: ++burstKey.current, type: specialOf(props.current.home.land, props.current.phase) });
       kick();
     }
     // le toucher : on ne bloque le défilement que si le doigt part d'un meuble
-    // deux doigts : on tourne ce qu'on tient, sinon ce qu'ils touchent, sinon ce qui est choisi
-    let twist = null, twistId = null;
     const ts = (ev) => {
-      if (ev.touches.length === 2) {
-        fresh();
-        const [a, b] = ev.touches, g = E.dragging(), m = local((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
-        const hit = [m, local(a.clientX, a.clientY), local(b.clientX, b.clientY)].map(([x, y]) => E.hitAt(x, y, 14)).find((h) => h && (h.kind === 'piece' || h.kind === 'rug'));
-        twistId = g && (g.kind === 'piece' || g.kind === 'carry') ? g.id : hit ? hit.id : E.selected();
-        if (twistId) {
-          if (cur && !g) { cur = null; E.cancel(); }
-          twist = Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX); ev.preventDefault(); return;
-        }
-      }
+      if (onTool(ev)) return;
       if (ev.touches.length > 1) return;
       const t0 = ev.changedTouches[0];
       if (start(t0.clientX, t0.clientY, t0.identifier)) ev.preventDefault();
     };
     const tm = (ev) => {
-      if (twist != null && ev.touches.length === 2) {
-        const [a, b] = ev.touches, ang = Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX);
-        E.twist(wrapA(ang - twist), twistId); twist = ang; ev.preventDefault(); kick(); return;
-      }
       if (!cur) return;
       const t0 = [...ev.changedTouches].find((x) => x.identifier === cur.id);
       if (!t0) return;
@@ -384,39 +373,29 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
       moveTo(t0.clientX, t0.clientY);
     };
     const te = (ev) => {
-      if (twist != null && ev.touches.length < 2) twist = null;
       if (!cur) return;
       const t0 = [...ev.changedTouches].find((x) => x.identifier === cur.id);
       if (!t0) return;
       if (cur.grab && ev.cancelable) ev.preventDefault();
-      if (ev.type === 'touchcancel' || (!cur.grab && cur.moved)) { cur = null; E.cancel(); setOver(false); kick(); return; }
+      if (ev.type === 'touchcancel' || (!cur.grab && cur.moved)) { cur = null; E.cancel(); kick(); return; }
       end(t0.clientX, t0.clientY);
     };
     // la souris
     const mm = (ev) => { moveTo(ev.clientX, ev.clientY); el.style.cursor = E.dragging() ? 'grabbing' : el.style.cursor; };
     const mu = (ev) => { window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); end(ev.clientX, ev.clientY); };
-    const md = (ev) => { if (ev.button !== 0) return; if (start(ev.clientX, ev.clientY, 'm')) ev.preventDefault(); window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu); };
-    const hover = (ev) => { if (cur) return; fresh(); const [sx, sy] = local(ev.clientX, ev.clientY), hit = onHandle(sx, sy) ? { kind: 'handle' } : E.hitAt(sx, sy); el.style.cursor = hit && hit.kind !== 'cat' ? 'grab' : hit ? 'pointer' : 'default'; };
-    const wheel = (ev) => {
-      // la molette tourne ce qui est sous la souris ; ailleurs, elle fait défiler la page
-      fresh();
-      const [sx, sy] = local(ev.clientX, ev.clientY), hit = E.hitAt(sx, sy), id = hit && (hit.kind === 'piece' || hit.kind === 'rug') ? hit.id : null;
-      if (!id) return;
-      ev.preventDefault();
-      E.twist(-ev.deltaY * 0.0022, id); kick();
-    };
+    const md = (ev) => { if (ev.button !== 0 || onTool(ev)) return; if (start(ev.clientX, ev.clientY, 'm')) ev.preventDefault(); window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu); };
+    const hover = (ev) => { if (cur) return; fresh(); const [sx, sy] = local(ev.clientX, ev.clientY), hit = E.hitAt(sx, sy); el.style.cursor = hit && hit.kind !== 'cat' ? 'grab' : hit ? 'pointer' : 'default'; };
     el.addEventListener('touchstart', ts, { passive: false });
     el.addEventListener('touchmove', tm, { passive: false });
     el.addEventListener('touchend', te, { passive: false });
     el.addEventListener('touchcancel', te, { passive: false });
     el.addEventListener('mousedown', md);
     el.addEventListener('mousemove', hover);
-    el.addEventListener('wheel', wheel, { passive: false });
     window.addEventListener('scroll', fresh, true); window.addEventListener('resize', fresh);
     Object.assign(el.style, { userSelect: 'none', webkitUserSelect: 'none', webkitTouchCallout: 'none', webkitTapHighlightColor: 'transparent' });
     return () => {
       el.removeEventListener('touchstart', ts); el.removeEventListener('touchmove', tm); el.removeEventListener('touchend', te); el.removeEventListener('touchcancel', te);
-      el.removeEventListener('mousedown', md); el.removeEventListener('mousemove', hover); el.removeEventListener('wheel', wheel);
+      el.removeEventListener('mousedown', md); el.removeEventListener('mousemove', hover);
       window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu);
       window.removeEventListener('scroll', fresh, true); window.removeEventListener('resize', fresh);
     };
@@ -502,9 +481,15 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
       walk={{ moving: walkOn, left: walkLeft }} noBubble pets={pets} petLabel={petLabel} onPet={petFn ? () => { setPets((n) => n + 1); petFn(); } : null} />;
   }, [cat && cat.look, cat && cat.state, phase, a, s0, u, still, w, walkOn, walkLeft, pets, petLabel, petFn]);
   const nat = frameRef.current;
+  const turnSel = () => { wake(); if (E && !E.turn()) props.current.onNote && props.current.onNote(t('Pas la place de tourner ici.')); kick(); };
+  const removeSel = () => {
+    const id = E && E.selected();
+    wake();
+    if (id && E.putAway(id) && props.current.onNote) props.current.onNote(t('{x} est retiré.', { x: t(nameOf(id)) }));
+    kick();
+  };
   // ce dont la réglette a besoin, toujours à jour sans la redessiner
-  fns.current = { kick, bringIn, fromTray, onTint: (id, k2) => props.current.onTint && props.current.onTint(id, k2), onNote: (m) => props.current.onNote && props.current.onNote(m),
-    trial: (id) => (props.current.trial ? props.current.trial(id) || 0 : 0) };
+  fns.current = { kick, bringIn, fromTray, turnSel, removeSel, onTint: (id, k2) => props.current.onTint && props.current.onTint(id, k2), onNote: (m) => props.current.onNote && props.current.onNote(m) };
   // ce que l'essayage peut faire dans la pièce (les mêmes gestes que la réglette)
   if (api) {
     api.current = {
@@ -562,8 +547,11 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
               <path ref={reg('outline')} d="" fill="none" stroke="#F6EEDC" strokeOpacity="0.85" strokeWidth="2" strokeDasharray="6 5" strokeLinejoin="round" />
             </svg>
             <div ref={reg('tags')} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, zIndex: 940, pointerEvents: 'none' }} />
-            <div ref={reg('handle')} aria-label={t('Tourner')} style={{ position: 'absolute', left: 0, top: 0, width: 44, height: 44, zIndex: 960, visibility: 'hidden', pointerEvents: 'none' }}
-              dangerouslySetInnerHTML={{ __html: HANDLE }} />
+            {[['turn', 'Tourner', TURN, turnSel], ['remove', 'Retirer', CROSS, removeSel]].map(([k2, label, svg, act2]) => (
+              <button key={k2} ref={reg(k2)} type="button" data-tool={k2} aria-label={t(label)} onClick={act2}
+                style={{ position: 'absolute', left: 0, top: 0, width: TOOL, height: TOOL, zIndex: 985, visibility: 'hidden', padding: 0, border: 0, background: 'none', cursor: 'pointer', touchAction: 'manipulation' }}
+                dangerouslySetInnerHTML={{ __html: svg }} />
+            ))}
           </> : null}
           {!web && live && nat.tags ? nat.tags.map((g) => (
             <View key={'tag' + g.id} pointerEvents="none" style={{ position: 'absolute', left: g.x - (13 + 3.5 * String(g.n).length), top: g.y - 18, zIndex: 940, height: 18, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, borderRadius: 9, backgroundColor: 'rgba(246,238,220,0.92)' }}>
@@ -577,83 +565,72 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
             </View>
           ) : null}
         </> : null}
+        {live && w ? <Tools api={trayApi} uiRef={uiRef} fns={fns} tints={home.tint} /> : null}
+        {live && w && bare ? <Sound E={E} fns={fns} corner /> : null}
       </View>
-      {live && w ? (
-        <Tray bare={bare} api={trayApi} uiRef={uiRef} trayRef={tray} fns={fns} E={E} tints={home.tint} duvet={home.duvet} stored={stored} owned={owned} />
-      ) : null}
+      {live && w && !bare ? <Tray trayRef={tray} fns={fns} E={E} tints={home.tint} duvet={home.duvet} stored={stored} owned={owned} /> : null}
     </View>
   );
 }
 
-// (bare : seulement les boutons du meuble choisi, par-dessus le haut de la pièce, et le son dans le coin.)
-// La réglette sous la pièce : ce qui est rangé ; le meuble choisi (ses couleurs, Ranger) ; pendant un geste, l'endroit
-// où le lâcher pour le ranger. Elle a son propre état, que Room lui donne par api.current.set : prendre et lâcher un
-// meuble ne redessine qu'elle (pas la pièce, ni le chat). fns.current : les gestes de Room, toujours à jour.
-const Tray = React.memo(function Tray({ bare, api, uiRef, trayRef, fns, E, tints, duvet, stored: saved, owned }) {
-  const [ui, setUi] = useState(uiRef.current), [, setTick] = useState(0);
-  // ce qui est rangé : ce qu'on a et qui n'est pas dans la pièce vivante (sans attendre qu'elle soit enregistrée)
-  const now = owned ? E.layout() : null, stored = now ? owned.filter((id) => !(isPic(id) ? now.wall[id] : now.at[id])) : saved;
-  useEffect(() => { api.current.set = setUi; setUi(uiRef.current); return () => { api.current.set = null; }; }, []);
-  const selIt = ui.sel && ui.sel !== 'rug' ? itemOf(ui.sel) : null, tintSet = selIt && selIt.tints ? TINTS[selIt.tints] : null;
-  const tintNow = tintSet ? ((tints || {})[ui.sel] && tintSet[tints[ui.sel]] ? tints[ui.sel] : Object.keys(tintSet)[0]) : null;
-  const muted = E.muted(), dragging = ui.drag && !['rot', 'rugrot', 'win', 'pic'].includes(ui.drag);
-  // un meuble à l'essai (pas encore à toi) : il se retire (il retourne à la boutique) au lieu de se ranger
-  const held = dragging ? (E.dragging() || {}).id : null, heldPrice = held ? fns.current.trial(held) : 0, selPrice = ui.sel ? fns.current.trial(ui.sel) : 0;
-  const sound = (
-    <Pressable onPress={() => { E.setMute(!muted); fns.current.kick(); setTick((n) => n + 1); }} accessibilityRole="button" accessibilityLabel={muted ? t('Remettre le son') : t('Couper le son')} hitSlop={6}
-      style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1, ...(bare ? { position: 'absolute', right: 6, bottom: 6, backgroundColor: 'rgba(20,32,26,0.45)' } : {}) })}>
-      <SoundIcon muted={muted} />
-    </Pressable>
-  );
-  if (bare && (dragging || !ui.sel)) return ui.drag ? null : sound;
+// Le bouton du son : dans le coin de la pièce (corner), ou au bout de la réglette.
+function Sound({ E, fns, corner }) {
+  const [, setTick] = useState(0), muted = E.muted();
   return (
-    <View ref={bare ? null : trayRef} style={{ ...(bare ? { position: 'absolute', left: 8, right: 8, top: 0 } : {}), flexDirection: 'row', alignItems: 'center', minHeight: bare ? 48 : 58, marginTop: 8, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, gap: 8, backgroundColor: ui.over ? '#7A5A2E' : '#22392F', borderWidth: 1, borderColor: dragging ? '#F0D69A' : 'transparent', borderStyle: 'dashed' }}>
-      {/* la réserve reste montée (ses vignettes ne sont pas refaites à chaque geste) : on la cache, simplement */}
-      <View style={{ flex: 1, justifyContent: 'center', display: dragging || ui.sel ? 'none' : 'flex' }}>
-        {bare ? null : stored.length ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 6, alignItems: 'center' }}>
-            {stored.map((id) => <Thumb key={id} id={id} tint={(tints || {})[id]} duvet={duvet} fns={fns} />)}
-          </ScrollView>
-        ) : (
-          <Text style={{ color: 'rgba(246,238,220,0.75)', fontSize: 13 }}>{t('Fais glisser un meuble du doigt pour le déplacer ; deux doigts, ou la poignée, pour le tourner.')}</Text>
-        )}
+    <View {...(web ? { dataSet: { tool: 'sound' } } : {})} style={corner ? { position: 'absolute', right: 6, bottom: 6, zIndex: 930 } : null}>
+      <Pressable onPress={() => { E.setMute(!muted); fns.current.kick(); setTick((n) => n + 1); }} accessibilityRole="button" accessibilityLabel={muted ? t('Remettre le son') : t('Couper le son')} hitSlop={6}
+        style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1, backgroundColor: corner ? 'rgba(20,32,26,0.45)' : 'transparent' })}>
+        <SoundIcon muted={muted} />
+      </Pressable>
+    </View>
+  );
+}
+// Les couleurs de ce qui est choisi, en haut de la pièce. Elles ont leur propre état, que Room leur donne par
+// api.current.set : choisir un meuble ne redessine qu'elles (pas la pièce, ni le chat). Hors du web, tourner et retirer
+// sont ici aussi.
+const Tools = React.memo(function Tools({ api, uiRef, fns, tints }) {
+  const [ui, setUi] = useState(uiRef.current);
+  useEffect(() => { api.current.set = setUi; setUi(uiRef.current); return () => { api.current.set = null; }; }, []);
+  const set = colorsFor(ui.sel);
+  if (!ui.sel || ui.drag || (web && !set)) return null;
+  const now = set ? ((tints || {})[ui.sel] && set[tints[ui.sel]] ? tints[ui.sel] : Object.keys(set)[0]) : null;
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 8, zIndex: 970, alignItems: 'center' }}>
+      <View {...(web ? { dataSet: { tool: 'colors' } } : {})} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, paddingHorizontal: 11, borderRadius: 21, backgroundColor: 'rgba(34,57,47,0.92)' }}>
+        {set ? Object.entries(set).map(([k2, x]) => (
+          <Pressable key={k2} onPress={() => fns.current.onTint(ui.sel, k2)} accessibilityRole="button" accessibilityState={{ selected: k2 === now }} accessibilityLabel={t(x.label)} hitSlop={5}
+            style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: x.c, borderWidth: k2 === now ? 3 : 1, borderColor: k2 === now ? '#F6EEDC' : 'rgba(246,238,220,0.35)' }} />
+        )) : null}
+        {web ? null : [['Tourner', TURN, 'turnSel'], ['Retirer', CROSS, 'removeSel']].filter(([, , f]) => f !== 'turnSel' || !isPic(ui.sel)).map(([label, svg, f]) => (
+          <Pressable key={f} onPress={() => fns.current[f]()} accessibilityRole="button" accessibilityLabel={t(label)}><SvgXml xml={svg} width={TOOL} height={TOOL} /></Pressable>
+        ))}
       </View>
-      {dragging ? (
-        <Text style={{ flex: 1, color: '#F6EEDC', fontSize: 14, textAlign: 'center' }}>{heldPrice ? (ui.over ? t('Lâche : il sera retiré.') : t('Glisse-le ici pour le retirer.')) : ui.over ? t('Lâche : il sera rangé.') : t('Glisse-le ici pour le ranger.')}</Text>
-      ) : ui.sel ? (
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <Text style={{ color: '#F6EEDC', fontSize: 14, fontWeight: '600' }}>{t(selIt ? selIt.label : 'Le tapis')}</Text>
-          {selPrice ? (
-            <View accessible accessibilityLabel={t('À l’essai : {n} pièces', { n: selPrice })} style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: 2, paddingLeft: 3, paddingRight: 7, borderRadius: 9, backgroundColor: 'rgba(246,238,220,0.14)' }}>
-              <Coin size={13} />
-              <Text style={{ color: '#F6EEDC', fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{selPrice}</Text>
-            </View>
-          ) : null}
-          {tintSet ? Object.entries(tintSet).map(([k2, x]) => (
-            <Pressable key={k2} onPress={() => fns.current.onTint(ui.sel, k2)} accessibilityRole="button" accessibilityState={{ selected: k2 === tintNow }} accessibilityLabel={t(x.label)} hitSlop={4}
-              style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: x.c, borderWidth: k2 === tintNow ? 3 : 1, borderColor: k2 === tintNow ? '#F6EEDC' : 'rgba(246,238,220,0.35)' }} />
-          )) : null}
-          <View style={{ flex: 1 }} />
-          <Pressable onPress={() => { const id = ui.sel, gone = !!fns.current.trial(id); if (E.putAway(id)) fns.current.onNote(t(gone ? '{x} est retiré.' : '{x} est rangé.', { x: t(selIt ? selIt.label : 'Le tapis') })); fns.current.kick(); }} accessibilityRole="button" hitSlop={4}
-            style={({ pressed }) => ({ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 10, backgroundColor: pressed ? '#3B5A4B' : '#2F4D40', borderWidth: 1, borderColor: 'rgba(246,238,220,0.3)' })}>
-            <Text style={{ color: '#F6EEDC', fontSize: 13 }}>{selPrice ? t('Retirer') : t('Ranger')}</Text>
-          </Pressable>
-          <Pressable onPress={() => { E.select(null); fns.current.kick(); }} accessibilityRole="button" accessibilityLabel={t('Terminé')} hitSlop={6}
-            style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#3B5A4B' : 'transparent' })}>
-            <Text style={{ color: '#F6EEDC', fontSize: 16 }}>✓</Text>
-          </Pressable>
-        </View>
-      ) : null}
-      {bare ? null : sound}
     </View>
   );
 });
+// La réglette de l'essayage, sous la pièce : ce qui est rangé.
+function Tray({ trayRef, fns, E, tints, duvet, stored: saved, owned }) {
+  // ce qui est rangé : ce qu'on a et qui n'est pas dans la pièce vivante (sans attendre qu'elle soit enregistrée)
+  const now = owned ? E.layout() : null, stored = now ? owned.filter((id) => !(isPic(id) ? now.wall[id] : now.at[id])) : saved;
+  return (
+    <View ref={trayRef} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 58, marginTop: 8, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, gap: 8, backgroundColor: '#22392F' }}>
+      {stored.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 6, alignItems: 'center' }}>
+          {stored.map((id) => <Thumb key={id} id={id} tint={(tints || {})[id]} duvet={duvet} fns={fns} />)}
+        </ScrollView>
+      ) : (
+        <Text style={{ flex: 1, color: 'rgba(246,238,220,0.75)', fontSize: 13 }}>{t('Fais glisser un meuble du doigt pour le déplacer ; touche-le pour le tourner ou le retirer.')}</Text>
+      )}
+      <Sound E={E} fns={fns} />
+    </View>
+  );
+}
 
 const SoundIcon = React.memo(function SoundIcon({ muted }) { return <SvgXml xml={muted ? MUTED : SOUND} width={22} height={22} />; });
 // Une vignette des affaires : touche pour la sortir ; sur le web, glisse-la vers la pièce.
 const Thumb = React.memo(function Thumb({ id, tint, duvet, fns }) {
   const xml = thumbXml(id, tint, duvet);
-  const label = t(itemOf(id) ? itemOf(id).label : id === 'rug' ? 'Le tapis' : 'Un cadre');
+  const label = t(nameOf(id));
   const onTap = () => fns.current.bringIn(id), onGrab = (ev) => fns.current.fromTray(id)(ev);
   if (web) {
     return (
@@ -709,6 +686,10 @@ function hullOf(pts) {
   return lo.slice(0, -1).concat(up.slice(0, -1));
 }
 
-const HANDLE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44" style="display:block"><circle cx="22" cy="22" r="17" fill="#22392F" fill-opacity=".92" stroke="#F6EEDC" stroke-width="2"/><path d="M14.5 21.5a7.5 7.5 0 0 1 13.2-4.6M29.5 22.5a7.5 7.5 0 0 1-13.2 4.6" fill="none" stroke="#F6EEDC" stroke-width="2.2" stroke-linecap="round"/><path d="M28.6 12.6v5.2h-5.2M15.4 31.4v-5.2h5.2" fill="none" stroke="#F6EEDC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const TOOL = 44; // la taille au doigt ; le rond dessiné est plus petit
+const TURN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44" style="display:block"><circle cx="22" cy="22" r="15" fill="#22392F" stroke="#F6EEDC" stroke-width="2"/><path d="M28.6 19.2a7.4 7.4 0 1 0 .6 5" fill="none" stroke="#F6EEDC" stroke-width="2.3" stroke-linecap="round"/><path d="M29.4 14.4v5.4h-5.4" fill="none" stroke="#F6EEDC" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CROSS = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44" style="display:block"><circle cx="22" cy="22" r="15" fill="#C8382E" stroke="#F6EEDC" stroke-width="2"/><path d="M17 17l10 10M27 17l-10 10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
+const nameOf = (id) => (itemOf(id) ? itemOf(id).label : id === 'rug' ? 'Le tapis' : 'Un cadre');
+const colorsFor = (id) => { const it = id && itemOf(id); return (it && it.tints && TINTS[it.tints]) || null; };
 const SOUND = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#F6EEDC"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="#F6EEDC" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const MUTED = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#F6EEDC" fill-opacity=".6"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke="#F6EEDC" stroke-width="1.8" stroke-linecap="round"/></svg>';

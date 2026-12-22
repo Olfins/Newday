@@ -1,7 +1,7 @@
 // Le geste et la vie de la pièce, sans écran (testé dans scripts/engine.test.mjs).
 //
 // On touche la pièce en (sx, sy), en unités du dessin (W × H) : down, move, up. Un toucher qui bouge saisit ce
-// qu'il touche ; un toucher immobile le choisit (pour le tourner ou le ranger). Ce qui est saisi suit le doigt au
+// qu'il touche ; un toucher immobile le choisit (pour le tourner ou le retirer). Ce qui est saisi suit le doigt au
 // point près et se pose là où on le lâche. Le moteur (physics.js) fait le reste : rien ne passe au travers, ce qui
 // est léger est poussé, ce qui est posé dessus suit ou tombe. Un objet qu'on porte passe au-dessus des meubles et
 // se pose sur celui qu'on vise. Le tapis glisse sous les meubles ; les cadres et la fenêtre glissent sur les murs.
@@ -16,6 +16,7 @@ export const LIFT = 0.18; // un meuble saisi se soulève un peu (à l'écran)
 export const HOVER = 0.32; // un objet porté passe au-dessus de ce qu'il survole
 const SLOP = 5; // au-delà de 5 unités de dessin, toucher devient glisser
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const QUARTER = Math.PI / 2;
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const signedArea = (P) => { let s = 0; for (let i = 0; i < P.length; i++) { const [x0, z0] = P[i], [x1, z1] = P[(i + 1) % P.length]; s += x0 * z1 - x1 * z0; } return s / 2; };
 const inside = (poly, x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [p, q] = poly[j]; if ((b > y) !== (q > y) && x < ((p - a) * (y - b)) / (q - b) + a) c = !c; } return c; };
@@ -53,7 +54,7 @@ export function rayEntry(prisms, sx, sy) {
 }
 
 // Les cadres, la fenêtre et le tapis, à l'écran (pour le toucher).
-const picPoly = (id, q) => { const p = PICS[id]; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => pr(...wallPt(q.w, q.u + (i * p.w) / 2, q.v + (j * p.h) / 2))); };
+export const picPoly = (id, q) => { const p = PICS[id]; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => pr(...wallPt(q.w, q.u + (i * p.w) / 2, q.v + (j * p.h) / 2))); };
 const winPoly = (win) => [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([i, j]) => pr(...wallPt('b', win.u + i * (WIN.w / 2 + 0.25), win.v - 0.3 + j * (WIN.h + 0.5))));
 // Le rayon de la base d'un objet (pour le poser juste devant un flanc).
 const baseR = (id) => { const sh = shapeOf(id); return sh ? Math.max(0.15, ...sh.prisms.filter((q) => q.y0 < 0.05).flatMap((q) => q.poly.map(([u, t]) => Math.hypot(u, t)))) : 0.3; };
@@ -147,7 +148,7 @@ export function createEngine(L, opt = {}) {
     if (was) { end(o); return { drop: was.id || was.kind }; }
     if (tap === undefined) return {};
     if (!tap || tap.kind === 'cat') { sel = null; rev++; return { tap }; }
-    sel = tap.kind === 'piece' || tap.kind === 'rug' ? tap.id : null;
+    sel = tap.kind === 'win' ? null : tap.id;
     rev++;
     return { tap };
   }
@@ -177,6 +178,7 @@ export function createEngine(L, opt = {}) {
       emit({ type: 'grab', id: 'rug', v: 3 });
     } else if (h.kind === 'pic') {
       const q = st.wall[h.id], w = q.w, p = onWall(w, sx, sy);
+      sel = h.id;
       drag = { kind: 'pic', id: h.id, w, du: p ? q.u - p.u : 0, dv: p ? q.v - p.v : 0 };
       emit({ type: 'grab', id: h.id, v: 1 });
     } else if (h.kind === 'win') {
@@ -207,18 +209,13 @@ export function createEngine(L, opt = {}) {
     } else if (g.kind === 'win') {
       const p = onWall('b', sx, sy), q = placeWindow(layout(), p.u + g.du, p.v + g.dv);
       if (q) { st.win = q; dirty = true; rev++; }
-    } else if (g.kind === 'rot' || g.kind === 'rugrot') {
-      const P = g.kind === 'rot' ? world.pose(g.id) : st.rug, q = planeAt(sx, sy, P.y || 0), ang = Math.atan2(q[1] - P.z, q[0] - P.x);
-      g.acc += wrapA(ang - g.last); g.last = ang;
-      if (g.kind === 'rot') world.drive({ a: g.a0 + g.acc, free: true });
-      else { st.rug = placeRug({ ...st.rug, a: g.a0 + g.acc }); dirty = true; rev++; }
     }
   }
   function end(o) {
     const g = drag;
     drag = null;
     if (!o.tray && settle(g.id)) { emit({ type: 'drop', id: g.id }); rev++; return; }
-    if (g.kind === 'piece' || g.kind === 'carry' || g.kind === 'rot') {
+    if (g.kind === 'piece' || g.kind === 'carry') {
       world.release();
       if (o.tray) { putAway(g.id); return; }
       emit({ type: 'drop', id: g.id });
@@ -232,35 +229,21 @@ export function createEngine(L, opt = {}) {
   }
 
   // ---- Tourner ----
-  // La poignée de la pièce choisie : au pied de son coin avant droit, à l'écran.
-  function handleOf(id) {
-    const P = id === 'rug' ? st.rug : world.pose(id);
-    if (!P) return null;
-    const pts = id === 'rug' ? rugPoly(P).map(([x, z]) => pr(x, 0, z)) : world.prisms(id).flatMap((p) => p.poly.map(([x, z]) => pr(x, P.y, z)));
-    const c = pr(P.x, P.y, P.z);
-    let best = pts[0];
-    for (const p of pts) if (p[0] + 0.6 * p[1] > best[0] + 0.6 * best[1]) best = p;
-    const dx = best[0] - c[0], dy = best[1] - c[1], n = Math.hypot(dx, dy) || 1;
-    return [best[0] + (dx / n) * 16, best[1] + (dy / n) * 16];
-  }
-  function rotStart(id, sx, sy) {
-    if (id === 'rug') { const q = planeAt(sx, sy, 0); drag = { kind: 'rugrot', id, a0: st.rug.a || 0, last: Math.atan2(q[1] - st.rug.z, q[0] - st.rug.x), acc: 0, sx, sy }; return true; }
-    if (!world.pose(id) || !world.grab(id)) return false;
-    const P = world.pose(id), q = planeAt(sx, sy, P.y), ang = Math.atan2(q[1] - P.z, q[0] - P.x);
-    drag = { kind: 'rot', id, a0: P.a, last: ang, acc: 0, sx, sy };
-    sel = id;
-    emit({ type: 'grab', id, v: 1 });
-    return true;
-  }
-  // Tourner de da (deux doigts, molette) : ce qu'on tient, sinon ce qui est choisi.
-  function twist(da, id0) {
-    const id = drag && (drag.kind === 'piece' || drag.kind === 'carry') ? drag.id : id0 || sel;
-    if (!id || !da) return false;
-    if (id === 'rug') { st.rug = placeRug({ ...st.rug, a: (st.rug.a || 0) + da }); dirty = true; rev++; return true; }
-    if (drag && drag.id === id) { const t = world.target(); world.drive({ a: (t ? t.a : world.pose(id).a) + da }); return true; }
-    if (!spin || spin.id !== id) { if (spin) endSpin(); if (!world.grab(id)) return false; spin = { id, a: world.pose(id).a }; sel = id; rev++; }
-    spin.a += da; spin.until = now + 0.35; spin.last = false;
-    world.drive({ a: spin.a, free: true });
+  // D'un appui, le quart de tour suivant (4 positions). Le meuble tourne sur place, avec ce qui est posé dessus ; s'il
+  // n'y tient pas, il s'écarte juste ce qu'il faut ; s'il n'y a pas la place non plus, on passe au quart d'après.
+  function turn(id = sel) {
+    if (!id || drag) return false;
+    if (spin) endSpin();
+    const next = (a, n) => wrapA((Math.round((a || 0) / QUARTER) + n) * QUARTER);
+    if (id === 'rug') { if (!st.rug) return false; st.rug = placeRug({ ...st.rug, a: next(st.rug.a, 1) }); }
+    else {
+      const P = world.pose(id);
+      if (!P || ![1, 2, 3].some((n) => world.turn(id, next(P.a, n)))) return false;
+      const f = fxOf(id);
+      f.ax = null; f.vx = 0; f.vq += 0.8;
+    }
+    dirty = true; rev++;
+    emit({ type: 'drop', id });
     return true;
   }
   // Un meuble peint lâché de travers finit son mouvement jusqu'au quart de tour le plus proche.
@@ -269,7 +252,7 @@ export function createEngine(L, opt = {}) {
     if (!P) return false;
     const a = squared(id, P.a);
     if (Math.abs(a - P.a) < 0.01) return false;
-    spin = { id, a, until: now + 0.6, last: true };
+    spin = { id, until: now + 0.6 };
     world.drive({ a, free: true });
     return true;
   }
@@ -348,7 +331,7 @@ export function createEngine(L, opt = {}) {
     const real = Math.min(dt, 0.5);
     dt = Math.min(dt, 1 / 30);
     now += dt;
-    if (spin && now > spin.until && (spin.last || !settle(spin.id))) endSpin();
+    if (spin && now > spin.until) endSpin();
     const events = world.step(dt);
     const held = world.held();
     let busy = false;
@@ -357,7 +340,7 @@ export function createEngine(L, opt = {}) {
       else if (e.type === 'hit') emit(e);
     }
     for (const id of world.ids()) {
-      const f = fxOf(id), sh = shapeOf(id), isHeld = id === held && drag && drag.kind !== 'rot';
+      const f = fxOf(id), sh = shapeOf(id), isHeld = id === held && !!drag;
       // soulever (un meuble ; un objet porté monte pour de vrai)
       if (!sh.carry) {
         if (isHeld) { f.vl += (140 * (LIFT - f.lift) - 18 * f.vl) * dt; f.lift += f.vl * dt; }
@@ -412,7 +395,7 @@ export function createEngine(L, opt = {}) {
   }
 
   const api = {
-    world, layout, order, hitAt, down, move, up, cancel, twist, rotStart, handleOf, bringIn, putAway, sync, step, awake, viewOf, surfaceUnder,
+    world, layout, order, hitAt, down, move, up, cancel, turn, bringIn, putAway, sync, step, awake, viewOf, surfaceUnder,
     rug: () => st.rug, wall: () => st.wall, win: () => st.win,
     selected: () => sel, select: (id) => { sel = id; rev++; },
     dragging: () => (drag ? { kind: drag.kind, id: drag.id, sx: drag.sx, sy: drag.sy } : null),
