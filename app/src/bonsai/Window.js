@@ -685,7 +685,8 @@ function Burst({ type, s, phase, onDone }) {
 }
 
 // La vie permanente du paysage + l'animation spéciale en cours (burst).
-export function WindowLife({ id, phase, s, burst, onBurstEnd }) {
+// painted : le paysage est une image peinte (src/cat/pics.js), qui a déjà son moulin et son voilier.
+export function WindowLife({ id, phase, s, burst, onBurstEnd, painted: pic }) {
   const n = phase === 'night';
   const k = toner(phase);
   const bc = phase === 'dusk' ? '#2A1E2E' : '#2B323A';
@@ -700,7 +701,7 @@ export function WindowLife({ id, phase, s, burst, onBurstEnd }) {
   else if (id === 'neige') life = <>{[...Array(12)].map((_, i) => <Flake key={i} s={s} i={i} />)}{n ? <ShootingStar s={s} delay={8000} /> : null}</>;
   else if (id === 'foret') life = n ? flies(9, { x0: 4, x1: 82, y0: 116, y1: 160 }) : birds();
   else if (id === 'montagne') life = n ? <ShootingStar s={s} delay={6000} /> : <Bird s={s} y={34} dur={24000} delay={3000} size={11} flap={1350} color={bc} />;
-  else if (id === 'ferme') life = <><Windmill s={s} k={k} />{n ? flies(4, { x0: 4, x1: 82, y0: 128, y1: 160 }) : birds()}</>;
+  else if (id === 'ferme') life = <>{pic ? null : <Windmill s={s} k={k} />}{n ? flies(4, { x0: 4, x1: 82, y0: 128, y1: 160 }) : birds()}</>;
   else if (id === 'chine') {
     life = (
       <>
@@ -711,8 +712,8 @@ export function WindowLife({ id, phase, s, burst, onBurstEnd }) {
   } else if (id === 'mer') {
     life = (
       <>
-        {n ? <><Beam s={s} /><ShootingStar s={s} delay={9000} /></> : birds('#3A4450')}
-        <Drift s={s} x0={4} x1={44} y={118} dur={30000} w={12} h={14}>{sailboat(k)}</Drift>
+        {n ? <>{pic ? null : <Beam s={s} />}<ShootingStar s={s} delay={9000} /></> : birds('#3A4450')}
+        {pic ? null : <Drift s={s} x0={4} x1={44} y={118} dur={30000} w={12} h={14}>{sailboat(k)}</Drift>}
       </>
     );
   } else if (id === 'noel') life = <>{[...Array(16)].map((_, i) => <Flake key={i} s={s} i={i} />)}{n ? <Sleigh s={s} loop delay={14000} /> : null}</>;

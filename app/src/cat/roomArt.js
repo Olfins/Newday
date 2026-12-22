@@ -6,9 +6,9 @@
 // chaque meuble ou objet, et le voile de lumière par-dessus. Un meuble est décrit en volumes dans son propre
 // repère (models.js) : ses faces visibles et l'ordre de ses parties se recalculent selon l'angle. Un seul
 // contour derrière toutes les formes d'un meuble : aucune couture.
-import { blob } from '../bonsai/lofi.js';
 import { LINE, lin, mix, P, S, sm, soft } from './draw.js';
-import { catById, DUVETS, itemOf, RUGS, tintOf, WALLS } from './home.js';
+import { catById, DUVETS, FURNITURE, itemOf, RUGS, THINGS, tintOf, WALLS } from './home.js';
+import { PIC } from './pics.js';
 import { BRASS, lum, MODELS } from './models.js';
 import { prismsAt, RUG as RUG_SIZE, shapeOf } from './shapes.js';
 import { PICS, WIN } from './free.js';
@@ -24,6 +24,8 @@ const quad = (ps) => path(ps.map((p) => see(pr(...p))));
 const ln = (a, b) => { const [p, q] = [see(pr(...a)), see(pr(...b))]; return `M${f1(p[0])} ${f1(p[1])} L${f1(q[0])} ${f1(q[1])}`; };
 let n = 0;
 const nid = () => 'rm' + ++n;
+const r3 = (v) => Math.round(v * 1000) / 1000;
+const SHIFT = { arbre: [-9, 5], panier: [0, 7], coussin: [0, 6], gamelle: [0, 5], griffoir: [0, 7], laine: [2, 3], lampadaire: [0, 2], plante: [0, 3], aquarium: [0, 1], livres: [0, 3], pendule: [0, 1], radio: [0, 2] };
 const wrap = (inner, vb) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${inner}</svg>`;
 // Dessine fn en relevant ses limites : { inner, box: [x0, y0, x1, y1] } (m : la marge, pour les traits et les ombres).
 function framed(fn, m = 6) {
@@ -55,71 +57,24 @@ export const tintColor = (id, tint) => tintOf({ tint: { [id]: tint } }, id);
 const paint = (phase) => {
   const amb = ambient(phase), on = phase !== 'day', night = phase === 'night';
   const t = (c) => mix(c, ...amb), dk = (c, a) => mix(c, '#14201A', a), lt = (c, a) => mix(c, '#FFF1DC', a);
-  // Un petit objet : [forme, couleur, détails]. Tous les contours d'abord, puis les volumes. w : demi-largeur.
-  const toy = (list, w = 14) => list.map(([d]) => S(d, LINE, 2.4)).join('') + list.map(([d, c, more, raw]) => {
-    if (raw) return P(d, c) + (more || '');
-    const [g, u] = lin(-w, 0, w, 0, [[0, lt(t(c), 0.24), 1], [0.45, t(c), 1], [1, dk(t(c), 0.28), 1]]);
-    return g + P(d, u) + (more || '');
-  }).join('');
   const glow = (y, r, a) => (on ? soft(0, y, r, r * 0.9, '#FFC46E', night ? a : a * 0.7, 0.05) : '');
-  // Une plante en pot, posée en (0, 0).
-  const plant = (s, seed, pot = '#CF8A68') => {
-    const py = -13 * s;
-    const L = [[-58, 0], [56, 0], [-36, 1], [34, 1], [-14, 2], [15, 2], [0, 3]].map(([r, i]) => {
-      const q = s * (0.9 + ((seed + i) % 3) * 0.07);
-      return [`<g transform="translate(0 ${f1(py)}) rotate(${r + (seed % 5) - 2})">`, `M0 0 C${f1(-7 * q)} ${f1(-9 * q)} ${f1(-5 * q)} ${f1(-22 * q)} 0 ${f1(-28 * q)} C${f1(5 * q)} ${f1(-22 * q)} ${f1(7 * q)} ${f1(-9 * q)} 0 0Z`, t(['#4F7A56', '#5F8C60', '#76A26C', '#8DB67A'][i])];
-    });
-    const d = `M${-10 * s} ${-15 * s} H${10 * s} L${7.5 * s} -1 Q0 ${1.5 * s} ${-7.5 * s} -1Z`;
-    return L.map(([g, e]) => g + S(e, LINE, 2.2) + '</g>').join('') + S(d, LINE, 2.4) + L.map(([g, e, c]) => g + P(e, c) + S(`M0 0 V${f1(-22 * s)}`, dk(c, 0.4), 0.9, 0.5) + '</g>').join('') + (() => { const [g, u] = lin(-10 * s, 0, 10 * s, 0, [[0, lt(t(pot), 0.22), 1], [0.45, t(pot), 1], [1, dk(t(pot), 0.3), 1]]); return g + P(d, u); })() + S(`M${f1(-9.2 * s)} ${f1(-12.6 * s)} H${f1(9.2 * s)}`, dk(t(pot), 0.35), 1.2, 0.6);
+  // Les petits objets (posés en (0, 0), hauts d'environ 30) et les petits meubles (dans l'échelle du chat : debout, il
+  // mesure 165) : des images peintes (pics.js), qui prennent la lumière du moment. SHIFT : de quoi asseoir l'image sur
+  // le sol (elle est vue d'un peu au-dessus) ou centrer ce qui compte. Le soir, les lampes s'allument.
+  const LAMP = { lampe: [-22, 62, 0.45, 13, 7, 2], lampadaire: [-136, 120, 0.5, 26, 20, 0] }; // halo : y, rayon, force ; abat-jour : rx, ry, x
+  const image = (k2) => {
+    const [src, w, h] = PIC[k2], [dx, dy] = SHIFT[k2] || [0, 0], i = nid(), L = on && LAMP[k2], m = amb[1] * (L ? 0.45 : 1), c = [1, 3, 5].map((q) => parseInt(amb[0].slice(q, q + 2), 16) / 255);
+    const row = (q) => [0, 1, 2].map((r) => (r === q ? r3(1 - m) : 0)).join(' ') + ` 0 ${r3(c[q] * m)}`;
+    const tint = `<filter id="${i}" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix type="matrix" values="${row(0)} ${row(1)} ${row(2)} 0 0 0 1 0"/></filter>`;
+    return (L ? glow(L[0], L[1], L[2]) : '') + tint + `<image href="${src}" x="${f1(dx - w / 2)}" y="${f1(dy - h)}" width="${w}" height="${h}" preserveAspectRatio="none" filter="url(#${i})"/>`
+      + (L ? soft(L[5], L[0] - (k2 === 'lampe' ? 5 : 0), L[3], L[4], '#FFDF96', 0.6, 0.35) : '');
   };
-  const flame = (x, y) => (on ? soft(x, y - 3, 16, 16, '#FFC46E', 0.55, 0.05) : '') + P(`M${x} ${y - 7} Q${x + 3} ${y - 2} ${x} ${y} Q${x - 3} ${y - 2} ${x} ${y - 7}Z`, '#FFD98E');
-  const catHead = (x, y, r) => sm([[x - r, y], [x - r * 0.92, y - r * 0.7], [x - r * 0.85, y - r * 1.5], [x - r * 0.3, y - r * 1.02], [x + r * 0.3, y - r * 1.02], [x + r * 0.85, y - r * 1.5], [x + r * 0.92, y - r * 0.7], [x + r, y], [x + r * 0.6, y + r * 0.72], [x, y + r * 0.86], [x - r * 0.6, y + r * 0.72]]);
-
-  // Les objets, posés en (0, 0), hauts d'environ 30.
-  const OBJ = {
-    souris: () => S('M12 -3 q8 2 10 -4 t8 -2', LINE, 2.6) + S('M12 -3 q8 2 10 -4 t8 -2', t('#C9A9A0'), 1.2) + toy([[sm([[-13, -1], [-10, -8], [0, -12], [10, -6], [13, -1]]), '#9C8F86', soft(-6, -6, 3.4, 2.4, t('#E7B3AD'), 1, 0.7) + `<circle cx="-9" cy="-5" r="1.2" fill="${LINE}"/>`], [blob(-4, -11, 3.6, 3.4, { lumps: 3, depth: 0 }), '#9C8F86', soft(-4, -11, 2, 2, t('#E7B3AD'), 1, 0.7)]], 13),
-    cactus: () => toy([['M4 -20 Q11 -19 10 -27 Q12.6 -30 14.4 -27 Q15.4 -14 4 -14Z', '#6B9864'], [sm([[-6, -11], [-7, -24], [0, -33], [7, -24], [6, -11]]), '#6B9864', S('M-2.6 -29 V-12 M2.6 -29 V-12', dk(t('#6B9864'), 0.4), 0.8, 0.5) + soft(0, -33, 3.4, 2.4, t('#E58FA0'), 1, 0.7)], ['M-9 -12 H9 L7 0 H-7Z', '#D9A98C']], 11),
-    livres: () => toy([['M-15 -6 H13 V0 H-15Z', '#3F6350', S('M-13 -3 H11', t('#C9A66B'), 0.8, 0.8)], ['M-13 -12 H14 V-6 H-13Z', '#A8433A', S('M-11 -9 H12', t('#EADBC0'), 0.8, 0.8)], ['M-11 -17.5 H11 V-12 H-11Z', '#C99A35'], ['M-9 -22 H10 V-17.5 H-9Z', '#33496E']], 15),
-    cadre: () => toy([['M-12 -30 H12 V-2 H-12Z', '#B98A58', P('M-9 -27 H9 V-5 H-9Z', t('#F3E3C8')) + P(catHead(0, -13, 5.4), t('#C98A4E')) + P('M-7 -5 Q0 -11 7 -5Z', t('#C98A4E')) + soft(-3, -22, 6, 4, '#FFFFFF', 0.25, 0.1)], ['M-3 -2 L-7 1 H7 L3 -2Z', '#8F613D']], 13),
-    lampe: () => glow(-22, 62, 0.45) + toy([['M-1.3 -24 H1.3 V-3 H-1.3Z', '#C9A66B'], ['M-9 -3 Q0 -6 9 -3 V0 H-9Z', '#C9A66B'], ['M-14 -21 Q-13 -31 0 -31.5 Q13 -31 14 -21 Q0 -18 -14 -21Z', on ? '#4FA27E' : '#2F6B55', on ? P('M-12.6 -21 Q0 -18.4 12.6 -21 Q0 -22.6 -12.6 -21Z', '#FFE9B0') : '']], 14),
-    bocal: () => toy([['M-9 -20 Q-11 -10 -9 -1 Q0 1.5 9 -1 Q11 -10 9 -20Z', '#CFE3E0', P('M-8 -12 Q0 -9 8 -12 L8.6 -2 Q0 0.4 -8.6 -2Z', t('#B97A4A')) + [[-4, -7], [3, -6], [0, -9.6], [5, -10], [-5, -11]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="${t('#8C5532')}"/>`).join('') + soft(-5, -15, 2, 5, '#FFFFFF', 0.5, 0.1)], ['M-10 -24 H10 V-19.5 H-10Z', '#A8433A'], [blob(0, -26, 3, 2.4, { lumps: 3, depth: 0 }), '#A8433A']], 11),
-    radio: () => S('M8 -20 L16 -34', t('#C9A66B'), 1.6) + toy([['M-17 -18 Q-17 -21 -14 -21 H14 Q17 -21 17 -18 V-1 H-17Z', '#9A4A3E', `<circle cx="-7.4" cy="-11" r="6.4" fill="${dk(t('#EADBC0'), 0.25)}"/>` + S('M-11 -13.6 H-4 M-12 -11 H-3 M-11 -8.4 H-4', LINE, 0.9, 0.6) + P('M2 -17.4 H14 V-11.4 H2Z', on ? '#FFE3A6' : t('#F3E6C8')) + `<circle cx="5" cy="-6" r="2" fill="${t('#C9A66B')}"/><circle cx="11" cy="-6" r="2" fill="${t('#C9A66B')}"/>`]], 17),
-    globe: () => toy([['M-7 -2.5 Q0 -5 7 -2.5 V0 H-7Z', '#8F613D'], ['M-1.2 -7 H1.2 V-2 H-1.2Z', '#C9A66B'], [blob(0, -18, 11.5, 11.5, { lumps: 3, depth: 0, seed: 1 }), '#6FA9C9', P(blob(-4, -21, 5, 4, { lumps: 4, depth: 0.25, seed: 3 }) + blob(4.5, -14, 4.4, 4.8, { lumps: 4, depth: 0.25, seed: 8 }), t('#7FA065'))]], 13) + S('M9 -28 Q17 -17 8 -7', t('#C9A66B'), 1.8),
-    pendule: () => toy([['M-13 0 Q-13 -29 0 -30 Q13 -29 13 0Z', '#8F613D', `<circle cx="0" cy="-16" r="8.4" fill="${t('#F3E6C8')}" stroke="${t('#C9A66B')}" stroke-width="1.6"/>` + S('M0 -16 V-22 M0 -16 L4 -14', LINE, 1.3)], ['M-15 -2.4 H15 V0 H-15Z', '#5C412D']], 14),
-    boule: () => toy([['M-11 -6 Q0 -9 11 -6 L9 0 H-9Z', '#8F613D'], [blob(0, -17, 12, 12, { lumps: 3, depth: 0 }), '#BFDCE6', P('M-11 -13 Q0 -10 11 -13 Q10 -8 0 -7 Q-10 -8 -11 -13Z', '#F6F4EE') + P(catHead(0, -14, 3.6), t('#3A3A40')) + [[-6, -24], [4, -26], [7, -19], [-3, -20], [1, -23]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1" fill="#FFFFFF"/>`).join('') + soft(-5, -23, 3, 4, '#FFFFFF', 0.55, 0.1)]], 13),
-    maneki: () => toy([[sm([[-11, 0], [-12, -12], [-8, -20], [8, -20], [12, -12], [11, 0]]), '#F4EEE2', soft(0, -8, 5, 5, t('#C9A66B'), 1, 0.7) + S('M-9 -17 Q0 -14 9 -17', t('#B5402F'), 2.2)], [sm([[-11, -20], [-11, -28], [-9, -36], [-4, -30], [4, -30], [9, -36], [11, -28], [11, -20], [0, -17]]), '#F4EEE2', S('M-6 -26 q2 -2 4 0 M2 -26 q2 -2 4 0', LINE, 1.1, 0.8) + soft(-8, -32, 2, 2.4, t('#E58FA0'), 1, 0.6) + soft(8, -32, 2, 2.4, t('#E58FA0'), 1, 0.6) + soft(0, -23, 1.6, 1.2, t('#E58FA0'), 1, 0.6)], [sm([[10, -20], [13, -26], [14, -36], [18, -38], [19, -30], [16, -20]]), '#F4EEE2', soft(16.5, -36, 2.6, 2.6, t('#C9A66B'), 1, 0.7)]], 14),
-    aquarium: () => toy([['M-18 -30 H18 V-2 H-18Z', '#9CC6CF', P('M-17 -22 H17 V-3 H-17Z', t('#4F93A6')) + P('M-17 -22 Q-8 -24 0 -22 T17 -22', '#CFE8EC', 0.6) + P('M-16 -3 Q-8 -8 -4 -3Z M6 -3 Q11 -9 15 -3Z', t('#C9B07A')) + S('M-12 -3 q-2 -6 1 -11 M-9 -3 q2 -7 -1 -12 M10 -3 q-3 -5 0 -10', t('#5F8C60'), 1.6) + P(sm([[-2, -13], [3, -16], [8, -13], [3, -10]]), on ? '#F7A04A' : t('#F08A2E')) + P('M-2 -13 L-6 -16 L-6 -10Z', t('#F08A2E')) + `<circle cx="5" cy="-13.6" r=".8" fill="${LINE}"/>` + [[0, -19, 1], [-3, -24, 0.7]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#FFFFFF" stroke-width=".6"/>`).join('') + soft(-12, -24, 3, 6, '#FFFFFF', 0.4, 0.1)], ['M-19 -2 H19 V1 H-19Z', '#3A3A40'], ['M-19 -32 H19 V-29 H-19Z', '#3A3A40']], 19) + (on ? soft(0, -16, 30, 22, '#7FD0E0', 0.25, 0.05) : ''),
-  };
-  // Les petits meubles à poser au sol, dans l'échelle du chat (debout, il mesure 165).
-  const wicker = '#B98A58', post = '#CDB58C';
-  const FLOOR = {
-    laine: () => S('M12 -4 q14 6 24 0 t16 1', LINE, 3.4) + S('M12 -4 q14 6 24 0 t16 1', t('#C4776E'), 1.8) + toy([[blob(0, -15, 16, 15, { lumps: 3, depth: 0 }), '#C4776E', S('M-13 -20 Q0 -30 12 -22 M-15 -13 Q0 -24 15 -14 M-12 -6 Q2 -16 14 -7 M-8 -27 Q-2 -14 -10 -3 M5 -29 Q12 -16 6 -2', dk(t('#C4776E'), 0.4), 1.2, 0.5)]], 16),
-    gamelle: () => toy([['M-22 -15 Q0 -20 22 -15 L27 -1 Q0 4 -27 -1Z', '#3F7A78', P('M-20 -15 Q0 -26 20 -15 Q0 -9 -20 -15Z', t('#9C6B45')) + [[-9, -17], [-1, -19], [7, -17], [2, -15], [-4, -14.6], [12, -15.4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="${t('#C08A5A')}"/>`).join('') + S('M-9 -6 q4 -4 8 0 q4 4 8 0', t('#EADBC0'), 1.8, 0.9)]], 25),
-    // Un gros coussin rond, vu d'un peu au-dessus : un côté épais et bombé cerclé d'un passepoil, un dessus en dôme dont
-    // les plis se rassemblent vers un bouton au milieu. La lumière vient de gauche, comme partout.
-    coussin: () => {
-      const c = '#C99A35', top = 'M-36 -21 C-36 -31 -18 -35 0 -35 C18 -35 36 -31 36 -21 C36 -15 19 -12 0 -12 C-19 -12 -36 -15 -36 -21Z';
-      const pleats = [-150, -114, -72, -34, 0, 34, 72, 114, 150].map((deg) => { const r = (deg * Math.PI) / 180, x = 34 * Math.sin(r), y = -23 + 11 * Math.cos(r) + (Math.cos(r) < 0 ? 0 : 1); return `M${f1(x * 0.1)} ${f1(-23 + (y + 23) * 0.1)} Q${f1(x * 0.55 + Math.cos(r) * 3)} ${f1(-23 + (y + 23) * 0.6)} ${f1(x)} ${f1(y)}`; }).join(' ');
-      const [gt, ut] = lin(-36, -35, 28, -12, [[0, lt(t(c), 0.32), 1], [0.5, lt(t(c), 0.1), 1], [1, dk(t(c), 0.1), 1]]);
-      return toy([[sm([[-38, -20], [-37.5, -9], [-25, -1], [0, 1.5], [25, -1], [37.5, -9], [38, -20], [30, -31], [0, -36], [-30, -31]]), c, S('M-36 -19 C-35 -13 -19 -10 0 -10 C19 -10 35 -13 36 -19', dk(t(c), 0.38), 1.7, 0.75)]], 38)
-        + gt + P(top, ut) + S(pleats, dk(t(c), 0.4), 1.1, 0.5) + soft(-13, -28, 12, 4, '#FFF3E0', 0.4, 0.2)
-        + `<circle cx="0" cy="-23" r="2.6" fill="${dk(t(c), 0.38)}"/><circle cx="-0.7" cy="-23.7" r="0.9" fill="${lt(t(c), 0.5)}"/>`;
-    },
-    griffoir: () => toy([['M-8 -56 Q0 -60 8 -56 V-5 H-8Z', post, S(Array.from({ length: 11 }, (_, i) => `M-8 ${-52 + i * 4.3} q8 3 16 0`).join(' '), dk(t(post), 0.45), 1, 0.5)], [sm([[-13, -58], [0, -66], [13, -58], [11, -53], [-11, -53]]), '#3F6350'], ['M-26 -7 Q0 -11 26 -7 V-1 Q0 3 -26 -1Z', '#3F6350']], 26) + S('M11 -56 q9 10 5 21', t('#C9A66B'), 1.2) + toy([[blob(16, -32, 4.6, 4.6, { lumps: 5, depth: 0.15 }), '#C4776E']], 20),
-    plante: () => plant(2.3, 6, '#B9704E'),
-    panier: () => toy([['M-44 -22 Q0 -34 44 -22 L38 -2 Q0 5 -38 -2Z', wicker, S('M-42 -16 Q0 -6 42 -16 M-40 -9 Q0 1 40 -9 ' + Array.from({ length: 13 }, (_, i) => `M${-36 + i * 6} -20 l${f1((6 - i) * 0.4)} 19`).join(' '), dk(t(wicker), 0.5), 1.2, 0.45)], [sm([[-36, -22], [-18, -31], [18, -31], [36, -22], [16, -16], [-16, -16]]), '#EADBC0']], 44),
-    lampadaire: () => glow(-136, 120, 0.5) + toy([['M-1.8 -122 H1.8 V-4 H-1.8Z', '#C9A66B'], ['M-16 -4 Q0 -8 16 -4 V0 Q0 3 -16 0Z', '#5C412D']], 14) + toy([['M-16 -152 H16 L25 -120 Q0 -114 -25 -120Z', on ? '#FFE3A6' : '#F0DDBB', '', on]], 25),
-    arbre: () => toy([
-      ['M-30 -60 H-20 V-6 H-30Z', post], ['M20 -98 H30 V-6 H20Z', post], ['M-10 -140 H0 V-92 H-10Z', post],
-      ...[[-26, -58, 28], [12, -96, 30], [-5, -138, 24]].map(([x, y, w]) => [`M${x - w} ${y - 6} Q${x} ${y - 10} ${x + w} ${y - 6} V${y} Q${x} ${y + 4} ${x - w} ${y}Z`, '#6E8F7A']),
-      ['M-4 -40 H18 V-6 H-4Z', '#6E8F7A', `<ellipse cx="7" cy="-20" rx="7.6" ry="10" fill="#1E2A24"/>`], ['M-42 -7 Q0 -12 42 -7 V-1 Q0 4 -42 -1Z', '#6E8F7A'],
-    ], 40) + S('M34 -92 V-74', t('#C9A66B'), 1.2) + toy([[blob(34, -70, 4.6, 4.6, { lumps: 5, depth: 0.15 }), '#C4776E']], 40),
-  };
-  return { amb, on, night, t, dk, lt, toy, plant, flame, catHead, OBJ, FLOOR };
+  const all = (o) => Object.fromEntries(Object.keys(o).map((k2) => [k2, () => image(k2)]));
+  const OBJ = all(THINGS), FLOOR = all(FURNITURE);
+  return { amb, on, night, t, dk, lt, OBJ, FLOOR };
 };
 
 
-const r3 = (v) => Math.round(v * 1000) / 1000;
 const g = (x, y, s, inner, flip) => `<g transform="translate(${f1(x)} ${f1(y)}) scale(${flip ? -r3(s) : r3(s)} ${r3(s)})">${inner}</g>`;
 
 // ---------- Les meubles en volumes, sous n'importe quel angle ----------

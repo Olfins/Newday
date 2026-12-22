@@ -48,7 +48,7 @@ test('les anciens pulls restent des pulls', () => {
 test('chaque paysage se dessine, de jour, au crépuscule et de nuit', () => {
   const lands = Object.keys(AISLES[0].cats.find((c) => c.id === 'land').items);
   assert.ok(lands.length >= 10);
-  for (const id of lands) for (const ph of ['day', 'dusk', 'night']) { const s = viewSvg(id, ph); assert.ok(!/NaN|undefined/.test(s), id + ph); assert.ok(s.length > 1500, id + ph); }
+  for (const id of lands) for (const ph of ['day', 'dusk', 'night']) { const s = viewSvg(id, ph).replace(/data:image[^"]+/g, (d) => 'x'.repeat(d.length)); assert.ok(!/NaN|undefined/.test(s), id + ph); assert.ok(s.length > 1500, id + ph); }
 });
 
 test('au travail : une activité nouvelle à chaque séance, et chacune se dessine', async () => {

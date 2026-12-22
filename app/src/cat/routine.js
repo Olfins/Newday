@@ -14,9 +14,9 @@ export const activityOf = (hour) => DAY.reduce((a, [h, id]) => (hour >= h ? id :
 
 // Ce qu'il fait près de chaque petit meuble : la pose et où se mettre (dx vers le milieu de la pièce ; y : dessus).
 const NEAR = {
-  arbre: { pose: 'sit', dx: -0.12, y: 3.2, dz: 0 }, // tout en haut
-  panier: { pose: 'sleep', dx: 0, y: 0.25, dz: -0.05 },
-  coussin: { pose: 'sit', dx: 0, y: 0.38, dz: 0 },
+  arbre: { pose: 'sit', dx: 0, y: 3.2, dz: 0 }, // tout en haut
+  panier: { pose: 'sleep', dx: 0, y: 0.3, dz: -0.05 },
+  coussin: { pose: 'sit', dx: 0, y: 0.6, dz: 0 },
   gamelle: { pose: 'sit', dx: 1, y: 0, dz: 0.1 },
   griffoir: { pose: 'front', dx: 0.95, y: 0, dz: 0.1, wave: true },
   laine: { pose: 'sit', dx: 1, y: 0, dz: 0.1 },
