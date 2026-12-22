@@ -58,8 +58,9 @@ const rn = (m) => [{ translateX: m.tx }, { translateY: m.ty }, { rotate: m.th + 
 // onNote(texte) : un mot à annoncer ; cheer : un compteur (une habitude cochée : il saute de joie).
 // L'essayage de la boutique (TryRoom.js) : paused (la pièce cachée dort, sans rien perdre) ; api (une réf. : la pièce y met
 // ses gestes, pour le catalogue) ; trial(id) : le prix d'un meuble à l'essai (0 : il est à toi) ; onChange() : un meuble
-// est entré dans la pièce ou en est sorti.
-export default function Room({ home, L, phase, cat, say, petLabel, onPet, still, onSave, stored = [], owned, onTint, onNote, cheer = 0, style, paused = false, api, trial, onChange }) {
+// est entré dans la pièce ou en est sorti. bare : pas de réglette (la page du chat) ; un meuble touché montre ses boutons
+// en haut de la pièce, et ce qui est rangé se retrouve dans l'inventaire (Shop.js).
+export default function Room({ home, L, phase, cat, say, petLabel, onPet, still, onSave, stored = [], owned, onTint, onNote, cheer = 0, style, paused = false, api, trial, onChange, bare = false }) {
   const [w, setW] = useState(0);
   const calm = useReduceMotion(), live = !still;
   const u = w / W, h = H * u;
@@ -578,16 +579,17 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
         </> : null}
       </View>
       {live && w ? (
-        <Tray api={trayApi} uiRef={uiRef} trayRef={tray} fns={fns} E={E} tints={home.tint} duvet={home.duvet} stored={stored} owned={owned} />
+        <Tray bare={bare} api={trayApi} uiRef={uiRef} trayRef={tray} fns={fns} E={E} tints={home.tint} duvet={home.duvet} stored={stored} owned={owned} />
       ) : null}
     </View>
   );
 }
 
+// (bare : seulement les boutons du meuble choisi, par-dessus le haut de la pièce, et le son dans le coin.)
 // La réglette sous la pièce : ce qui est rangé ; le meuble choisi (ses couleurs, Ranger) ; pendant un geste, l'endroit
 // où le lâcher pour le ranger. Elle a son propre état, que Room lui donne par api.current.set : prendre et lâcher un
 // meuble ne redessine qu'elle (pas la pièce, ni le chat). fns.current : les gestes de Room, toujours à jour.
-const Tray = React.memo(function Tray({ api, uiRef, trayRef, fns, E, tints, duvet, stored: saved, owned }) {
+const Tray = React.memo(function Tray({ bare, api, uiRef, trayRef, fns, E, tints, duvet, stored: saved, owned }) {
   const [ui, setUi] = useState(uiRef.current), [, setTick] = useState(0);
   // ce qui est rangé : ce qu'on a et qui n'est pas dans la pièce vivante (sans attendre qu'elle soit enregistrée)
   const now = owned ? E.layout() : null, stored = now ? owned.filter((id) => !(isPic(id) ? now.wall[id] : now.at[id])) : saved;
@@ -597,11 +599,18 @@ const Tray = React.memo(function Tray({ api, uiRef, trayRef, fns, E, tints, duve
   const muted = E.muted(), dragging = ui.drag && !['rot', 'rugrot', 'win', 'pic'].includes(ui.drag);
   // un meuble à l'essai (pas encore à toi) : il se retire (il retourne à la boutique) au lieu de se ranger
   const held = dragging ? (E.dragging() || {}).id : null, heldPrice = held ? fns.current.trial(held) : 0, selPrice = ui.sel ? fns.current.trial(ui.sel) : 0;
+  const sound = (
+    <Pressable onPress={() => { E.setMute(!muted); fns.current.kick(); setTick((n) => n + 1); }} accessibilityRole="button" accessibilityLabel={muted ? t('Remettre le son') : t('Couper le son')} hitSlop={6}
+      style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1, ...(bare ? { position: 'absolute', right: 6, bottom: 6, backgroundColor: 'rgba(20,32,26,0.45)' } : {}) })}>
+      <SoundIcon muted={muted} />
+    </Pressable>
+  );
+  if (bare && (dragging || !ui.sel)) return ui.drag ? null : sound;
   return (
-    <View ref={trayRef} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 58, marginTop: 8, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, gap: 8, backgroundColor: ui.over ? '#7A5A2E' : '#22392F', borderWidth: 1, borderColor: dragging ? '#F0D69A' : 'transparent', borderStyle: 'dashed' }}>
+    <View ref={bare ? null : trayRef} style={{ ...(bare ? { position: 'absolute', left: 8, right: 8, top: 0 } : {}), flexDirection: 'row', alignItems: 'center', minHeight: bare ? 48 : 58, marginTop: 8, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, gap: 8, backgroundColor: ui.over ? '#7A5A2E' : '#22392F', borderWidth: 1, borderColor: dragging ? '#F0D69A' : 'transparent', borderStyle: 'dashed' }}>
       {/* la réserve reste montée (ses vignettes ne sont pas refaites à chaque geste) : on la cache, simplement */}
       <View style={{ flex: 1, justifyContent: 'center', display: dragging || ui.sel ? 'none' : 'flex' }}>
-        {stored.length ? (
+        {bare ? null : stored.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 6, alignItems: 'center' }}>
             {stored.map((id) => <Thumb key={id} id={id} tint={(tints || {})[id]} duvet={duvet} fns={fns} />)}
           </ScrollView>
@@ -635,10 +644,7 @@ const Tray = React.memo(function Tray({ api, uiRef, trayRef, fns, E, tints, duve
           </Pressable>
         </View>
       ) : null}
-      <Pressable onPress={() => { E.setMute(!muted); fns.current.kick(); setTick((n) => n + 1); }} accessibilityRole="button" accessibilityLabel={muted ? t('Remettre le son') : t('Couper le son')} hitSlop={6}
-        style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-        <SoundIcon muted={muted} />
-      </Pressable>
+      {bare ? null : sound}
     </View>
   );
 });

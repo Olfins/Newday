@@ -1603,4 +1603,9 @@ export default {
   'Pose des meubles chez toi, déplace-les, puis paie le tout à la fin.': 'Place furniture in your room, move it around, then pay for it all at the end.',
   'Essayer': 'Try',
   'Essayer {x} dans ma pièce ({n} pièces)': 'Try {x} in my room ({n} coins)',
+  'Inventaire': 'Inventory',
+  'Cadres': 'Frames',
+  '{x} est dans ton inventaire.': '{x} is in your inventory.',
+  'Rien ici pour l’instant. Ce que tu achètes dans la boutique arrive ici.': 'Nothing here yet. What you buy in the shop shows up here.',
+  'Tu as déjà tout dans ce rayon.': 'You already have everything in this section.',
 };

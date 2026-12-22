@@ -239,6 +239,8 @@ export function bringIn(s, id, near) {
   saveLayout(s, L);
   return L.at[id];
 }
+// Le tapis revient au milieu de la pièce (il passe sous les meubles : il a toujours sa place).
+export function layRug(s) { const L = layoutOf(s); if (!L.at.rug) { L.at.rug = { x: 0, z: 2.775, a: 0, y: 0 }; saveLayout(s, L); } return L.at.rug; }
 function freeOnWall(L, id) {
   for (const w of ['l', 'b', 'r']) for (let u = -6; u <= 8; u += 0.5) for (let v = 4; v <= 8.5; v += 0.5) { const q = placePic(L, id, w, u, v); if (q && Math.abs(q.u - u) < 0.01 && Math.abs(q.v - v) < 0.01) return q; }
   return null;

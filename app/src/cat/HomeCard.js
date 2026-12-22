@@ -1,6 +1,6 @@
 // La carte principale de l'onglet : le chat chez lui, ce qu'il dit (une caresse change la phrase), son étape,
-// quatre lignes sur son état. Les meubles se prennent directement dans la pièce (Room.js) ; sous la pièce,
-// la réglette des affaires rangées.
+// quatre lignes sur son état. Les meubles se prennent directement dans la pièce (Room.js) ;
+// ce qui est rangé est dans l'inventaire, à côté de la boutique (Shop.js).
 import React, { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { C } from '../theme';
@@ -13,7 +13,7 @@ import { growthOf } from '../bonsai/growth';
 import { phaseNow } from '../bonsai/Window';
 import { catOf } from './catalog';
 import { homeOf, setTint, wearOf } from './home';
-import { layoutOf, ownedPieces, saveLayout, storedOf } from './free';
+import { layoutOf, saveLayout } from './free';
 import Room from './Room';
 import { phraseOf } from './speech';
 import { STAGES } from './stages';
@@ -32,8 +32,8 @@ export default function HomeCard({ S, update, T, coins, openCreator, paused, roo
   const done = ((S.d || {})[T] || []).length, [cheer, setCheer] = useState(0);
   useEffect(() => { if (seenDone !== null && done > seenDone) { setCheer((c) => c + 1); setN((x) => x + 1); } seenDone = done; }, [done]);
 
-  // La pièce, telle qu'elle est enregistrée ; ce qui est rangé ; tout ce qu'on a (la réglette suit la pièce vivante).
-  const L = useMemo(() => layoutOf(S), [S.lib]), stored = storedOf(S, L), owned = useMemo(() => ownedPieces(S), [S.lib]);
+  // La pièce, telle qu'elle est enregistrée.
+  const L = useMemo(() => layoutOf(S), [S.lib]);
 
   return (
     <Card hero style={{ padding: 14 }}>
@@ -44,7 +44,7 @@ export default function HomeCard({ S, update, T, coins, openCreator, paused, roo
       </Row>
       <Room home={home} L={L} phase={phaseNow()} cheer={cheer} style={{ marginHorizontal: -6, width: undefined, alignSelf: 'stretch' }} say={cat ? say(n) : null} onPet={pet} petLabel={cat ? t('Caresser {x}', { x: cat.name }) : ''}
         cat={cat ? { look: cat.look, state: { ...drawState(st), wear: wearOf(home), wave: n % 2 === 1 } } : null}
-        onSave={(L2) => update((s) => saveLayout(s, L2))} stored={stored} owned={owned} onTint={(id, k) => update((s) => setTint(s, id, k))} onNote={(msg) => announce(msg)}
+        onSave={(L2) => update((s) => saveLayout(s, L2))} bare onTint={(id, k) => update((s) => setTint(s, id, k))} onNote={(msg) => announce(msg)}
         paused={paused} api={roomApi} />
 
       <>

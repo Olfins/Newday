@@ -1603,4 +1603,9 @@ export default {
   'Pose des meubles chez toi, déplace-les, puis paie le tout à la fin.': 'Расставь мебель у себя, подвигай её, а заплати за всё в конце.',
   'Essayer': 'Примерить',
   'Essayer {x} dans ma pièce ({n} pièces)': 'Примерить в комнате: {x} (монет: {n})',
+  'Inventaire': 'Инвентарь',
+  'Cadres': 'Рамки',
+  '{x} est dans ton inventaire.': '{x} теперь в твоём инвентаре.',
+  'Rien ici pour l’instant. Ce que tu achètes dans la boutique arrive ici.': 'Здесь пока пусто. Всё, что купишь в магазине, появится здесь.',
+  'Tu as déjà tout dans ce rayon.': 'В этом разделе у тебя уже есть всё.',
 };
