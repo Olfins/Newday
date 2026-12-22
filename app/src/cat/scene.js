@@ -9,6 +9,7 @@
 // le poids de ce qu'elle recouvre à l'écran (une table glissée sous le bord d'une couette reste devant le lit).
 import { centroid, separator } from './geom.js';
 import { hull as hullOf, prismsAt, shapeOf } from './shapes.js';
+import { seatOn } from './views4.js';
 import { CX, D, EYE, F, HY, k, pr } from './view.js';
 
 const EYE_XZ = [0, -D];
@@ -48,7 +49,11 @@ export function entriesOf(at, cat) {
     }
     made.set(id, { pose: { x: pose.x, z: pose.z, a: pose.a, y: pose.y }, list: out.slice(at0) });
   }
-  if (cat) out.push(entry('cat', 'cat', 'cat', [catPrism(cat)], { x: cat.x, z: cat.z, a: 0, y: cat.y || 0 }));
+  if (cat) {
+    // sur un canapé vu de côté ou de dos : sa place à l'image, et le canapé devant lui (under)
+    const seat = cat.on && at && at[cat.on] ? seatOn(cat.on, at[cat.on], cat.z) : null, z = seat ? seat.z : cat.z;
+    out.push({ ...entry('cat', 'cat', 'cat', [catPrism({ ...cat, z })], { x: cat.x, z, a: 0, y: cat.y || 0 }), under: seat ? cat.on : null });
+  }
   return out;
 }
 function entry(key, id, part, prisms, pose) {
@@ -124,6 +129,8 @@ export const rel = (a, b) => Math.sign(vote(a, b));
 export function vote(a, b) {
   const s = a.box, t = b.box;
   if (s[2] < t[0] || t[2] < s[0] || s[3] < t[1] || t[3] < s[1]) return 0;
+  if (a.under === b.id) return -1e6;
+  if (b.under === a.id) return 1e6;
   let v = 0, sunk = 0, pos = 0, neg = 0;
   const zone = [Infinity, Infinity, -Infinity, -Infinity];
   for (let i = 0; i < a.prisms.length; i++) for (let j = 0; j < b.prisms.length; j++) {

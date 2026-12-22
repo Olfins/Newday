@@ -113,7 +113,7 @@ export function createCat(o = {}) {
   const me = { x: o.x ?? -0.75, y: o.on ? o.y || 0 : 0, z: o.z ?? 2.4, pose: o.pose || 'sit', left: false, moving: false, on: o.on || null };
   let goal = null, mode = 'idle', path = [], jump = null, after = null, onRec = null, think = 0, clock = 0, cool = 0, visit = null, pauseUntil = 0;
   let prog = { t: 0, d: Infinity, x: 0, z: 0 }, stuck = 0, hop = 0, hopV = 0, gridCache = null;
-  const out = () => ({ x: me.x, y: me.y + hop, z: me.z, pose: me.pose, left: me.left, moving: me.moving, air: mode === 'jump', ...(goal ? { do: me.moving || mode === 'jump' ? 'walk' : goal.do, cup: !me.moving && goal.cup && mode === 'idle', wave: !me.moving && goal.wave, work: mode === 'idle' && atGoal() ? goal.work : null, behind: goal.behind, desk: goal.desk, item: goal.item } : {}) });
+  const out = () => ({ x: me.x, y: me.y + hop, z: me.z, pose: me.pose, left: me.left, moving: me.moving, on: me.on, air: mode === 'jump', ...(goal ? { do: me.moving || mode === 'jump' ? 'walk' : goal.do, cup: !me.moving && goal.cup && mode === 'idle', wave: !me.moving && goal.wave, work: mode === 'idle' && atGoal() ? goal.work : null, behind: goal.behind, desk: goal.desk, item: goal.item } : {}) });
 
   const ctxOf = (E) => { const at = E.world.poses(), h = E.world.held(); if (h) delete at[h]; return { at, rug: E.rug(), win: E.win() }; };
   // La grille, refaite au plus deux fois par seconde (ou tout de suite si on le demande).

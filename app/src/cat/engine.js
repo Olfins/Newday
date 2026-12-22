@@ -84,7 +84,7 @@ export function createEngine(L, opt = {}) {
   }
   // L'ordre de la scène (du fond vers nous), recalculé seulement quand quelque chose a bougé.
   function order() {
-    const key = rev + ':' + (catPose ? [catPose.x, catPose.y, catPose.z, catPose.pose].join() : '');
+    const key = rev + ':' + (catPose ? [catPose.x, catPose.y, catPose.z, catPose.pose, catPose.on].join() : '');
     if (cached && cached.key === key) return cached.list;
     const list = depthOrder(entriesOf(visPoses(), catPose));
     cached = { key, list };

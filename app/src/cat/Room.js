@@ -222,7 +222,7 @@ export default function Room({ home, L, phase, cat, say, petLabel, onPet, still,
   function drawCat(order) {
     const c = src.cat();
     if (!c || !cat) return;
-    const i = order.findIndex((e) => e.key === 'cat'), z = 20 + 2 * Math.max(0, i), s = catScale(c.z), [cx, cy] = pr(c.x, c.y, c.z);
+    const i = order.findIndex((e) => e.key === 'cat'), z = 20 + 2 * Math.max(0, i), cz = i >= 0 ? order[i].pose.z : c.z, s = catScale(cz), [cx, cy] = pr(c.x, c.y, cz);
     const f = s / s0, tx = (cx - 76 * s) * u, ty = (cy - 186 * s) * u;
     const X = extra.current;
     X.cat = { tx, ty, f, z, s, c };
