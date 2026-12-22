@@ -47,6 +47,16 @@ function seatSpot(A) {
   return s ? { pose: 'sit', ...xyz(s[1].seat), x: s[1].seat[0] + (s[1].cat === 'bed' && !s[1].side ? 0.5 : 0) } : { pose: 'sit', ...RUG };
 }
 
+// Un meuble vient d'être posé : il se met devant, côté pièce, et le regarde (null si la place est inconnue).
+export function visitAt(home, spot) {
+  const a = anchors(home)[spot];
+  if (!a) return null;
+  const [x0, x1, z0, z1] = a.foot, c = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  if (a.side) { const left = x0 < 0; return { do: 'visit', pose: 'sit', x: c(left ? x1 + 0.9 : x0 - 0.9, -5.6, 5.6), y: 0, z: c((z0 + z1) / 2 - 0.4, 0.6, 6.8) }; }
+  // à côté, du côté du milieu de la pièce, sans le cacher
+  const mid = (x0 + x1) / 2;
+  return { do: 'visit', pose: 'sit', x: c(mid > 0 ? x0 - 0.8 : x1 + 0.8, -5.6, 5.6), y: 0, z: c(z0 + 0.2, 0.6, 6.8) };
+}
 // Dans la boutique : là où il est au moment de la journée, sans bouger.
 export function stillAt(home, phase) {
   const A = anchors(home);

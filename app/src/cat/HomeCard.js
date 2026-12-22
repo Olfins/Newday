@@ -1,6 +1,6 @@
 // La carte principale de l'onglet : le chat chez lui, ce qu'il dit (une caresse change la phrase), son étape,
 // quatre lignes sur son état, et « Aménager » pour déplacer ou ranger ce qu'on a acheté.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { C } from '../theme';
 import { t, tn } from '../i18n';
@@ -18,6 +18,9 @@ import { phraseOf } from './speech';
 import { STAGES } from './stages';
 import { catState, drawState, statusLines } from './state';
 
+// Le nombre d'habitudes cochées aujourd'hui, la dernière fois qu'il l'a vu (le temps de la session).
+let seenDone = null;
+
 export default function HomeCard({ S, update, T, coins, openCreator }) {
   const [n, setN] = useState(0); // caresses depuis l'ouverture de l'écran
   const [edit, setEdit] = useState(false);
@@ -26,6 +29,9 @@ export default function HomeCard({ S, update, T, coins, openCreator }) {
   const cat = catOf(S), home = homeOf(S), gr = growthOf(S), st = catState(S, T), hour = new Date().getHours();
   const say = (i) => { const p = phraseOf(S, T, st, hour, i); return t(p.text, p.vars); };
   const pet = () => { setN(n + 1); announce(say(n + 1)); };
+  // Une habitude cochée depuis la dernière fois : il saute de joie, et il dit autre chose.
+  const done = ((S.d || {})[T] || []).length, [cheer, setCheer] = useState(0);
+  useEffect(() => { if (seenDone !== null && done > seenDone) { setCheer((c) => c + 1); setN((x) => x + 1); } seenDone = done; }, [done]);
 
   // Aménager : on touche un meuble posé (ou rangé), puis une zone ; un objet, puis un meuble ; la fenêtre, puis une travée.
   const placed = [...Object.values(home.at), ...Object.values(home.on)], isPut = (id) => placed.includes(id);
@@ -56,7 +62,7 @@ export default function HomeCard({ S, update, T, coins, openCreator }) {
         {cat ? <Btn label={t('Modifier')} a11y={t('Modifier mon chat')} ghost onPress={openCreator} style={{ paddingVertical: 6 }} textStyle={{ fontSize: 13 }} /> : null}
         <CoinPill n={coins} bg={C.chip} textColor={C.tx} />
       </Row>
-      <Room home={home} phase={phaseNow()} spots={spots} arrange={arrange} say={cat ? say(n) : null} onPet={pet} petLabel={cat ? t('Caresser {x}', { x: cat.name }) : ''}
+      <Room home={home} phase={phaseNow()} spots={spots} arrange={arrange} cheer={cheer} style={{ marginHorizontal: -6, width: undefined, alignSelf: 'stretch' }} say={cat ? say(n) : null} onPet={pet} petLabel={cat ? t('Caresser {x}', { x: cat.name }) : ''}
         cat={cat ? { look: cat.look, state: { ...drawState(st), wear: wearOf(home), wave: n % 2 === 1 } } : null} />
 
       {edit ? (

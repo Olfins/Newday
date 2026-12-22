@@ -50,3 +50,12 @@ test('il suit ses meubles, où qu’ils soient', () => {
   assert.equal(stillAt(FULL, 'dusk').do, 'sofa');
   assert.equal(stillAt(FULL, 'night').pose, 'sleep');
 });
+
+test('il vient voir le meuble posé : à côté, dans la pièce, sans être dessus', async () => {
+  const { visitAt } = await import('../src/cat/routine.js'), { anchors } = await import('../src/cat/roomArt.js');
+  for (const at of [{ 'free:3:2': 'table:basse' }, { 'free:-3:4': 'sofa:velours' }, { 'left:3:0': 'bed:bois' }, { 'back:0:0': 'store:classique' }, { 'right:5:0': 'floor:plante' }]) {
+    const home = { at, on: {}, win: 'c', tint: {} }, spot = Object.keys(at)[0], v = visitAt(home, spot), [x0, x1, z0, z1] = anchors(home)[spot].foot;
+    assert.ok(v && v.x >= -5.7 && v.x <= 5.7 && v.z >= 0.5 && v.z <= 6.9, spot);
+    assert.ok(!(v.x > x0 - 0.3 && v.x < x1 + 0.3 && v.z > z0 - 0.3 && v.z < z1 + 0.3), spot + ' : assis sur le meuble');
+  }
+});

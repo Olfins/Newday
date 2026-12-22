@@ -28,6 +28,7 @@ function useLoop(ms, on, delay = 0) {
 export default function Life({ look, state, act, at, s, px, still, say, room, pets = 0, onPet, petLabel }) {
   const calm = useReduceMotion() || still, live = !calm;
   const [blink, setBlink] = useState(false);
+  const [flick, setFlick] = useState(false); // un petit coup de queue
   const [walk, setWalk] = useState({ moving: false, left: false, frame: 0 });
   const tx = useRef(new Animated.Value(0)).current, hop = useRef(new Animated.Value(0)).current, heart = useRef(new Animated.Value(0)).current;
   const breathe = useLoop(act.pose === 'sleep' ? 4200 : 3200, live);
@@ -42,6 +43,15 @@ export default function Life({ look, state, act, at, s, px, still, say, room, pe
     if (!live || act.pose === 'sleep') return undefined;
     let t1, t2, gone = false;
     const next = () => { t1 = setTimeout(() => { if (gone) return; setBlink(true); t2 = setTimeout(() => { setBlink(false); next(); }, 150); }, 2600 + Math.random() * 3600); };
+    next();
+    return () => { gone = true; clearTimeout(t1); clearTimeout(t2); };
+  }, [live, act.pose]);
+
+  // Un coup de queue, de temps en temps (pas en dormant ni en marchant).
+  useEffect(() => {
+    if (!live || act.pose === 'sleep') return undefined;
+    let t1, t2, gone = false;
+    const next = () => { t1 = setTimeout(() => { if (gone) return; setFlick(true); t2 = setTimeout(() => { setFlick(false); next(); }, 320); }, 3800 + Math.random() * 4200); };
     next();
     return () => { gone = true; clearTimeout(t1); clearTimeout(t2); };
   }, [live, act.pose]);
@@ -95,7 +105,8 @@ export default function Life({ look, state, act, at, s, px, still, say, room, pe
     <View key={key} style={{ position: 'absolute', left: 0, top: 0, opacity: on ? 1 : 0 }}><Cat look={look} state={st} size={H} /></View>
   );
   const sx = stretch.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] });
-  const sy = Animated.add(breathe.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, act.pose === 'sleep' ? 1.04 : 1.018, 1] }), stretch.interpolate({ inputRange: [0, 1], outputRange: [0, -0.08] }));
+  const slump = state.mood === 'low' ? 0.975 : 1; // las, il se tasse un peu
+  const sy = Animated.add(breathe.interpolate({ inputRange: [0, 0.5, 1], outputRange: [slump, slump * (act.pose === 'sleep' ? 1.04 : 1.018), slump] }), stretch.interpolate({ inputRange: [0, 1], outputRange: [0, -0.08] }));
   const lift = hop.interpolate({ inputRange: [0, 1], outputRange: [0, -Math.max(8, 30 * s)] });
 
   // La bulle : au-dessus de sa tête, ou à côté s'il est tout en haut de la pièce.
@@ -121,9 +132,9 @@ export default function Life({ look, state, act, at, s, px, still, say, room, pe
     <Animated.View style={{ position: 'absolute', left: at[0], top: at[1], width: W, height: H, transform: [{ translateX: tx }, { translateY: lift }] }}>
       <Animated.View pointerEvents="none" style={{ width: W, height: H, transformOrigin: 'bottom', transform: [{ scaleX: walk.left ? -1 : 1 }, { scaleX: sx }, { scaleY: sy }] }}>
         {walking
-          ? [layer(base, !walk.moving && !blink, 'f'), layer({ ...base, mood: 'closed' }, !walk.moving && blink, 'b'),
+          ? [layer(base, !walk.moving && !blink && !flick, 'f'), layer({ ...base, blink: true }, !walk.moving && blink, 'b'), layer({ ...base, flick: 1 }, !walk.moving && flick && !blink, 'k'),
             layer({ ...state, pose: 'walk', step: 0 }, walk.moving && walk.frame === 0, 'w0'), layer({ ...state, pose: 'walk', step: 0.5 }, walk.moving && walk.frame === 1, 'w1')]
-          : [layer(base, !blink, 'f'), live && pose !== 'sleep' ? layer({ ...base, mood: 'closed' }, blink, 'b') : null]}
+          : [layer(base, !blink && !(flick && live), 'f'), live && pose !== 'sleep' ? layer({ ...base, blink: true }, blink, 'b') : null, live && pose !== 'sleep' ? layer({ ...base, flick: 1 }, flick && !blink, 'k') : null]}
       </Animated.View>
       {act.cup && live ? [0, 1].map((i) => {
         const v = Animated.modulo(Animated.add(steam, i * 0.5), 1);

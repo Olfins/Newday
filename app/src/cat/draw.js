@@ -256,7 +256,7 @@ export function catLayers(look, state = {}) {
     K[n] = tint(K[n]);
   }
   const X = {
-    K, pattern, eyes, eye, ears, hair, W, care, mood, wear, tint, spots, tail,
+    K, pattern, eyes, eye, ears, hair, W, care, mood, wear, tint, spots, tail, blink: !!state.blink, flick: state.flick || 0,
     bw: 4.6 * W, T: pattern === 'tigre', fur: hair * 2.4 + (care < 0.5 ? 0.9 : 0), bushy: tail === 'touffue' ? 1 : hair,
     sock: pattern === 'bicolore' || pattern === 'calico' || spots.includes('chaussettes'),
   };
@@ -321,7 +321,17 @@ function scarfOf(X, cx = 0) {
     { d: sm(mir([[0, -80], [19 + W * 2, -80], [23 + W * 2, -74], [16 + W, -67], [0, -64.5]])), c: a, inner: S('M-14 -82 l-3 18 M-5 -82 l-1 20 M6 -82 l1 20 M14 -82 l3 18', b, 2, 0.8) + soft(0, -78, 26, 8, '#1A1020', 0.4, 0.4) }]));
 }
 
-function tailPart(X, tl) {
+// La queue dit l'humeur : haute et le bout relevé quand il est content, basse quand il est las ;
+// flick (-1 à 1) : un petit coup de queue. La base ne bouge pas, le bout bouge le plus.
+function tailMood(X, tl) {
+  if (X.noBend || tl.length < 3) return tl;
+  const dir = Math.sign(tl.at(-1)[0] - tl[0][0]) || 1;
+  const a = dir * ((X.mood === 'low' ? 0.38 : X.mood === 'happy' ? -0.12 : 0) + X.flick * 0.22), [ox, oy] = tl[0], n = tl.length - 1;
+  if (!a) return tl;
+  return tl.map(([x, y], i) => { const w = Math.pow(i / n, 1.4) * a, c = Math.cos(w), sn = Math.sin(w), dx = x - ox, dy = y - oy; return [r1(ox + dx * c - dy * sn), r1(oy + dx * sn + dy * c)]; });
+}
+function tailPart(X, tl0) {
+  const tl = tailMood(X, tl0);
   const { K, T, bushy, fur, sock, pattern, wear } = X, end = tl.at(-1), suit = wear.tailC && X.tint(wear.tailC);
   if (suit) {
     // dans un costume, la queue est habillée : lisse, à la couleur du costume
@@ -414,8 +424,12 @@ function headParts(X) {
     if (ears === 'pliees') return { d: sm([[s * 32, -112], [s * 34, -124], [s * 27, -134], [s * 15, -134], [s * 7, -122], [s * 18, -110]]), c };
     const t = ears === 'rondes' ? [[s * 35, -104], [s * 37.5, -126], [s * 31, -139], [s * 20, -138], [s * 7, -122]] : [[s * 31, -106], [s * (35.6 + big * 3), -124 - big * 2], [s * (38 + big * 4), -144 - big * 8], [s * (35 + big * 4), -147 - big * 8], [s * (21 + big), -138 - big * 3], [s * 6, -125]];
     // l'intérieur de l'oreille : la même forme, réduite, plus sombre au fond
+    // las, il baisse les oreilles : elles tournent vers l'extérieur autour de leur base
+    const droop = flat ? s * 0.3 : 0, rot = ([x, y]) => { const ox = s * 19, oy = -106, c = Math.cos(droop), n = Math.sin(droop); return [r1(ox + (x - ox) * c - (y - oy) * n), r1(oy + (x - ox) * n + (y - oy) * c)]; };
     const cx = s * 27, cy = -121, inn = t.map(([x, y]) => [cx + (x - cx) * 0.6, cy + (y - cy) * 0.66]);
-    return { d: sm([...t, [s * 18, -104]], {}), c, inner: P(sm([...inn, [s * 20, -108]]), mix(tint('#E3A196'), c, 0.12)) + soft(s * 24, -113, 13, 12, SH, 0.45, 0.1) + (hair || lynx ? P(`M${s * 19} -121 Q${s * 23} -131 ${s * 30} -135.5 Q${s * 27.5} -130 ${s * 33} -130.5 Q${s * 30} -125 ${s * 34.5} -122.5 L${s * 30} -110 Z`, K.pale, 0.8) : '') };
+    const turnIn = (inner) => (droop ? `<g transform="rotate(${r1((droop * 180) / Math.PI)} ${s * 19} -106)">${inner}</g>` : inner); // le dedans et les touffes tournent avec
+    if (droop) t.splice(0, t.length, ...t.map(rot));
+    return { d: sm([...t, [s * 18, -104]], {}), c, inner: turnIn(P(sm([...inn, [s * 20, -108]]), mix(tint('#E3A196'), c, 0.12)) + soft(s * 24, -113, 13, 12, SH, 0.45, 0.1) + (hair || lynx ? P(`M${s * 19} -121 Q${s * 23} -131 ${s * 30} -135.5 Q${s * 27.5} -130 ${s * 33} -130.5 Q${s * 30} -125 ${s * 34.5} -122.5 L${s * 30} -110 Z`, K.pale, 0.8) : '')) };
   };
   // Sous un chapeau, les oreilles sont cachées, pliées sur le côté, ou passent par deux trous (voir EARS).
   const rule = EARS[wear.hat] || 'show', back = [];
@@ -450,7 +464,7 @@ function headParts(X) {
   for (const s of [-1, 1]) { const dr = flat ? 5 : 0; out.push(S(`M${s * 20} -87 Q${s * 33} -91 ${s * (47 + ck)} ${-90 + dr} M${s * 20} -84 Q${s * 33} -84.5 ${s * (48 + ck)} ${-82 + dr} M${s * 19} -81.5 Q${s * 31} -79 ${s * (44 + ck)} ${-74.5 + dr}`, PAPER, 0.8, 0.7)); }
   const E = (s, c) => {
     const x = s * 15.8, y = -100.5, nar = turn && s > 0 ? 0.9 : 1; // nar : œil du côté qui fuit
-    if (mood === 'closed') return S(`M${x - 6.5} ${y} Q${x} ${y + 5.4} ${x + 6.5} ${y}`, LINE, 1.9, 0.95);
+    if (mood === 'closed' || X.blink) return S(`M${x - 6.5} ${y} Q${x} ${y + 5.4} ${x + 6.5} ${y}`, LINE, 1.9, 0.95);
     const D = eye === 'amande' ? sm([[x - s * 8, y + 1.2], [x - s * 4.6, y - 5.4], [x + s * 1.4, y - 7.2], [x + s * 8.8, y - 1.8], [x + s * 4.6, y + 5], [x - s * 3, y + 6]]) : `M${r1(x - 8.3 * nar)} ${y} a${r1(8.3 * nar)} 9.5 0 1 0 ${r1(16.6 * nar)} 0 a${r1(8.3 * nar)} 9.5 0 1 0 ${r1(-16.6 * nar)} 0Z`;
     const i = nid(), pr = eye === 'amande' ? [4.1, 6] : [r1(5.2 * nar), 7.1], C = (a, b, rx, ry, f, op = 1) => `<ellipse cx="${a}" cy="${b}" rx="${rx}" ry="${ry}" fill="${f}" opacity="${op}"/>`;
     return `<clipPath id="${i}"><path d="${D}"/></clipPath>` + P(D, c) + `<g clip-path="url(#${i})">` + soft(x, y + 6.4, 8.4, 6.6, mix(c, '#FFF4C8', 0.62), 0.95, 0.2) + S(D, mix(c, '#201418', 0.6), 3, 0.55) + C(x - s * 0.6, y, pr[0], pr[1], '#170E10') + C(x - 2.8, y - 3.6, 2.5, 2.9, '#FFFDF5') + C(x + 2.5, y + 3.4, 1.3, 1.4, '#FFFDF5', 0.85) + soft(x, y - 10, 11, 6, '#170E10', 0.6, 0.2)
@@ -589,7 +603,7 @@ function sleep(X) {
         : pattern === 'tachete' ? [[-4, -30], [8, -34], [20, -30], [30, -20], [14, -20]].map(([x, y]) => P(blob(x, y - up, 3.8, 3, { lumps: 4, seed: x + 60 }), K.mark, 0.75)).join('') : '';
   const b = body([
     { d: sm([[-40, -8], [-37, -26], [-18, -38 - up], [12, -40 - up], [36, -28 - up * 0.5], [44 + W, -10], [35, 0], [-30, 0]], { fur: fur * 0.8 }), c: K.base, inner: (pattern === 'uni' || T ? '' : soft(0, -4, 40, 12, K.pale, 0.8)) + marks + cloth },
-    { ...tailPart(X, [[44, -15], [35, -5], [14, -3], [-8, -4.5]]), fade: [44, -22, 26, -4] },
+    { ...tailPart({ ...X, noBend: 1 }, [[44, -15], [35, -5], [14, -3], [-8, -4.5]]), fade: [44, -22, 26, -4] },
   ], { light: [-40, 50] });
   const h = headParts({ ...X, mood: 'closed', wear: wear.hat === 'bulle' ? {} : { hat: wear.hat, hatC: wear.hatC, hatC2: wear.hatC2 }, fur: 0 }); // le casque d'astronaute s'ôte pour dormir
   return b + `<g transform="translate(-24 -19) rotate(-9) scale(.62) translate(0 98)">${h.back}${body(h.parts)}${h.face}</g>`;
