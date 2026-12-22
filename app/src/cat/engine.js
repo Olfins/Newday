@@ -7,7 +7,7 @@
 // se pose sur celui qu'on vise. Le tapis glisse sous les meubles ; les cadres et la fenêtre glissent sur les murs.
 // Les petits effets (soulever, balancer, rebondir, s'écraser un peu) ne touchent que l'image.
 import { createWorld, G } from './physics.js';
-import { PICS, placePic, placeRug, placeWindow, WIN } from './free.js';
+import { PICS, placePic, placeRug, placeWindow, squared, WIN } from './free.js';
 import { depthOrder, entriesOf, pickAt } from './scene.js';
 import { RUG, shapeOf } from './shapes.js';
 import { CX, D, EYE, F, HY, k, onPlane, onWall, pr, wallPt, XW } from './view.js';
@@ -217,6 +217,7 @@ export function createEngine(L, opt = {}) {
   function end(o) {
     const g = drag;
     drag = null;
+    if (!o.tray && settle(g.id)) { emit({ type: 'drop', id: g.id }); rev++; return; }
     if (g.kind === 'piece' || g.kind === 'carry' || g.kind === 'rot') {
       world.release();
       if (o.tray) { putAway(g.id); return; }
@@ -258,8 +259,18 @@ export function createEngine(L, opt = {}) {
     if (id === 'rug') { st.rug = placeRug({ ...st.rug, a: (st.rug.a || 0) + da }); dirty = true; rev++; return true; }
     if (drag && drag.id === id) { const t = world.target(); world.drive({ a: (t ? t.a : world.pose(id).a) + da }); return true; }
     if (!spin || spin.id !== id) { if (spin) endSpin(); if (!world.grab(id)) return false; spin = { id, a: world.pose(id).a }; sel = id; rev++; }
-    spin.a += da; spin.until = now + 0.35;
+    spin.a += da; spin.until = now + 0.35; spin.last = false;
     world.drive({ a: spin.a, free: true });
+    return true;
+  }
+  // Un meuble peint lâché de travers finit son mouvement jusqu'au quart de tour le plus proche.
+  function settle(id) {
+    const P = id && id !== 'rug' && world.pose(id);
+    if (!P) return false;
+    const a = squared(id, P.a);
+    if (Math.abs(a - P.a) < 0.01) return false;
+    spin = { id, a, until: now + 0.6, last: true };
+    world.drive({ a, free: true });
     return true;
   }
   function endSpin() { if (!spin) return; spin = null; world.release(); dirty = true; rev++; }
@@ -337,7 +348,7 @@ export function createEngine(L, opt = {}) {
     const real = Math.min(dt, 0.5);
     dt = Math.min(dt, 1 / 30);
     now += dt;
-    if (spin && now > spin.until) endSpin();
+    if (spin && now > spin.until && (spin.last || !settle(spin.id))) endSpin();
     const events = world.step(dt);
     const held = world.held();
     let busy = false;

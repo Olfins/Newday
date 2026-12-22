@@ -8,6 +8,7 @@
 // contour derrière toutes les formes d'un meuble : aucune couture.
 import { LINE, lin, mix, P, S, sm, soft } from './draw.js';
 import { catById, DUVETS, FURNITURE, itemOf, RUGS, THINGS, tintOf, WALLS } from './home.js';
+import { FURN } from './furn.js';
 import { PIC } from './pics.js';
 import { BRASS, lum, MODELS } from './models.js';
 import { prismsAt, RUG as RUG_SIZE, shapeOf } from './shapes.js';
@@ -347,6 +348,56 @@ function pillow(x, y, z, w, h, c, pat, pt) {
   let sq = ''; if (pat) for (let j = 0; j < 24; j++) if ((j + Math.floor(j / 6)) % 2) sq += `M${f1(a - X + (j % 6) * X / 3)} ${f1(b - Y * 1.1 + Math.floor(j / 6) * Y * 0.55)}h${f1(X / 3)}v${f1(Y * 0.55)}h${f1(-X / 3)}Z`;
   return S(d, LINE, 2.4) + P(d, t(c)) + `<clipPath id="${i}"><path d="${d}"/></clipPath><g clip-path="url(#${i})">${sq ? P(sq, t(pat), 0.6) : ''}${soft(f1(a - X * 0.3), f1(b - Y * 0.5), f1(X), f1(Y * 0.8), '#FFF3E0', 0.35, 0.1)}${soft(f1(a + X * 0.5), f1(b + Y * 0.9), f1(X * 1.2), f1(Y * 0.7), '#14201A', 0.3, 0.1)}</g>`;
 }
+// Un meuble peint (furn.js) : une image par côté. L'œil choisit la vue la plus proche ; l'image remplit le cadre du
+// volume à l'écran, donc le chat, les objets et les collisions tombent au même endroit qu'avec le modèle.
+// Une vue : d'où vient l'œil, vu du dessus (en degrés ; 0 : de face, 90 : du côté u = w, 180 : de dos) → [l'image,
+// retournée ?, la part de la profondeur que l'image montre (1 : tout ; 0,2 : à peine plus que la face)].
+const BED = { 0: [0, 0, 1], 90: [1, 0, 1], 180: [0, 1, 1], '-90': [2, 0, 1], 45: [3, 0, 1], 135: [3, 1, 1] };
+const SOFA = { 0: [0, 0, 1], 90: [1, 0, 0.4], 180: [2, 0, 0.4], '-90': [1, 1, 0.4], 45: [3, 0, 1], '-45': [3, 1, 1] };
+const VIEWS = {
+  bed: BED, sofa: SOFA,
+  'bed:bois': { ...BED, '-90': [2, 0, 0.1] }, 'bed:barreaux': { ...BED, '-90': [2, 0, 0.1] },
+  'bed:cabane': { ...BED, '-90': [1, 1, 1] }, // sa vue de la tête n'est pas la bonne : celle du pied
+  'sofa:angle': { 0: [0, 0, 1], 90: [1, 1, 0.4], 180: [2, 0, 0.4], '-90': [1, 0, 0.4], '-45': [3, 0, 1] },
+  'sofa:griffe': { 0: [0, 1, 1], 90: [1, 0, 0.4], 180: [2, 1, 0.4], '-90': [1, 1, 0.4], '-45': [3, 1, 1] }, // le perchoir est à droite
+  store: { 0: [0, 0, 0.5], 90: [1, 1, 0.5], 180: [2, 0, 0.5], '-90': [1, 0, 0.5], 45: [3, 1, 1], '-45': [3, 0, 1] },
+};
+export const isPainted = (id) => !!FURN[id];
+// La vue de face, de côté ou de dos la plus proche ; de trois quarts seulement quand on est bien entre les deux.
+function viewFor(id, phi) {
+  const V = VIEWS[id] || VIEWS[id.split(':')[0]], d = (phi * 180) / Math.PI, q = Math.round(d / 90) * 90, key = (a) => (a === -180 ? 180 : a);
+  const m = Math.floor(d / 90) * 90 + 45;
+  return (Math.abs(d - q) > 35 && V[m]) || V[key(q)];
+}
+// tint : la couleur du tissu ou du bois ; duvet : le linge d'un lit.
+function paintedModel(id, it, pose, pt, tint, duvet) {
+  const c = Math.cos(pose.a || 0), s = Math.sin(pose.a || 0), Y = pose.y || 0, ex = -pose.x, ez = -D - pose.z;
+  const [n0, flip, deep] = viewFor(id, Math.atan2(ex * c + ez * s, ex * s - ez * c)), [src, quilt] = FURN[id][n0];
+  // les 4 coins au sol, du plus près au plus loin ; on ne garde que la profondeur montrée par l'image
+  const C = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const u = (i * it.w) / 2, q = (j * it.d) / 2; return [pose.x + u * c + q * s, pose.z + u * s - q * c]; });
+  const zn = Math.min(...C.map((p) => p[1])), zf = zn + (Math.max(...C.map((p) => p[1])) - zn) * deep;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [px, pz] of C) for (const v of [0, it.h]) {
+    const [x, y] = see(pr(px, Y + v, Math.min(pz, zf))); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  const wd = x1 - x0, ht = y1 - y0, at = `x="${f1(-wd / 2)}" y="0" width="${f1(wd)}" height="${f1(ht)}" preserveAspectRatio="none"`;
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), [ac, m] = [rgb(pt.amb[0]), pt.amb[1]];
+  const filter = (i, rows) => `<filter id="${i}" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix type="matrix" values="${rows} 0 0 0 1 0"/></filter>`;
+  const i = nid(); let o = filter(i, ac.map((a, q) => [0, 1, 2].map((r) => (r === q ? r3(1 - m) : 0)).join(' ') + ` 0 ${r3(a * m)}`).join(' ')) + `<image href="${src}" ${at} filter="url(#${i})"/>`;
+  const du = it.cat.id === 'bed' ? DUVETS[duvet] || DUVETS.bleu : tint ? { c: tint } : null;
+  if (quilt && du) {
+    const j = nid(), col = rgb(pt.t(du.c));
+    o += filter(j, col.map((a) => `${r3(a * 1.59)} 0 0 0 0`).join(' ')) + `<image href="${quilt}" ${at} filter="url(#${j})"/>`;
+    if (du.motif) {
+      const mk = nid(), pn = nid(), white = nid(), e = f1(wd * 0.085), M = pt.t(du.m || mix(du.c, '#FFF1DC', 0.6));
+      const shape = du.motif === 'carreaux' ? '<path d="M0 3h10M3 0v10" stroke-width="2.6" stroke-opacity=".5" fill="none" stroke="' + M + '"/>'
+        : du.motif === 'etoiles' ? `<path d="M3 .8L3.6 2.4 5.2 3 3.6 3.6 3 5.2 2.4 3.6 .8 3 2.4 2.4ZM8 6.4l.4 1 1 .4-1 .4-.4 1-.4-1-1-.4 1-.4Z" fill="${M}"/>`
+          : [[2.8, 2.8], [7.8, 7.6]].map(([a, b]) => Array.from({ length: 5 }, (_, q) => `<circle cx="${f1(a + Math.cos(q * 1.257) * 1.1)}" cy="${f1(b + Math.sin(q * 1.257) * 1.1)}" r=".85" fill="${M}"/>`).join('') + `<circle cx="${a}" cy="${b}" r=".7" fill="${pt.t('#F0C070')}"/>`).join('');
+      o += filter(white, '0 0 0 0 1 0 0 0 0 1 0 0 0 0 1') + `<mask id="${mk}"><image href="${quilt}" ${at} filter="url(#${white})"/></mask><pattern id="${pn}" width="${e}" height="${e}" patternUnits="userSpaceOnUse" viewBox="0 0 10 10">${shape}</pattern><rect x="${f1(-wd / 2)}" y="0" width="${f1(wd)}" height="${f1(ht)}" fill="url(#${pn})" mask="url(#${mk})" opacity=".8"/>`;
+    }
+  }
+  return `<g transform="translate(${f1((x0 + x1) / 2)} ${f1(y0)})${flip ? ' scale(-1 1)' : ''}">${o}</g>`;
+}
 // L'ombre douce d'un meuble au sol, sous son emprise : { svg, box }.
 function shadowOf(sh, pose, part, op = 0.42) {
   const P0 = prismsAt(sh, pose).filter((p) => part === '*' || p.part === part), pts = P0.flatMap((p) => p.poly);
@@ -372,7 +423,7 @@ export function pieceArt(id, pose, opt = {}) {
   if (!it || !sh) return null;
   const pt = paintOf(opt.phase || 'day'), part = opt.part || 'main', withShadow = opt.shadow !== false;
   const sd = withShadow && sh.kind === 'model' && (part === 'main' || part === '*') ? shadowOf(sh, pose, part) : { svg: '', box: null };
-  const fr = framed(() => (sh.kind === 'bill' ? bill(it, pose, pt, withShadow) : model(it, sh, pose, part, pt, tintColor(id, opt.tint), opt.duvet)), 8);
+  const fr = framed(() => (sh.kind === 'bill' ? bill(it, pose, pt, withShadow) : FURN[id] ? paintedModel(id, it, pose, pt, tintColor(id, opt.tint), opt.duvet) : model(it, sh, pose, part, pt, tintColor(id, opt.tint), opt.duvet)), 8);
   if (sd.box) fr.box = [Math.floor(Math.min(fr.box[0], sd.box[0])), Math.floor(Math.min(fr.box[1], sd.box[1])), Math.ceil(Math.max(fr.box[2], sd.box[2])), Math.ceil(Math.max(fr.box[3], sd.box[3]))];
   fr.inner = sd.svg + fr.inner;
   return sprite(fr, { anchor: pr(pose.x, pose.y || 0, pose.z), k: k(pose.z) });
@@ -604,7 +655,7 @@ const boxes = {};
 function furnBox(id, tint, duvet) {
   const it = itemOf(id), pt = paintOf('day');
   const sh = shapeOf(it.cat.id === 'duvet' ? 'bed:bois' : id), base = it.cat.id === 'duvet' ? itemOf('bed:bois') : it;
-  const fr = framed(() => shadowOf(sh, THUMB, '*').svg + model(base, sh, THUMB, '*', pt, tintColor(base.id, tint), it.cat.id === 'duvet' ? it.k : duvet || null), 0);
+  const fr = framed(() => shadowOf(sh, THUMB, '*').svg + (FURN[base.id] ? paintedModel(base.id, base, THUMB, pt, tintColor(base.id, tint), it.cat.id === 'duvet' ? it.k : duvet) : model(base, sh, THUMB, '*', pt, tintColor(base.id, tint), null)), 0);
   return [fr.inner, fr.box];
 }
 function catBox(c, tall) {

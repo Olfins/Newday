@@ -27,9 +27,9 @@ export const BEDS = {
   bois: { label: 'Lit en bois', w: 4.1, d: 2.2, h: 3, desc: 'Le premier lit, simple et solide.' },
   futon: { label: 'Futon', price: 150, w: 3.9, d: 2.1, h: 0.9, desc: 'Bas et ferme, posé sur un tatami.' },
   barreaux: { label: 'Lit à barreaux', price: 260, w: 4.1, d: 2.2, h: 2.9, desc: 'Du fer noir et des boules de laiton.' },
-  cabane: { label: 'Lit cabane', price: 420, w: 4.1, d: 2.3, h: 5.2, tall: true, desc: 'Un toit pour rêver à l’abri.' },
-  baldaquin: { label: 'Lit à baldaquin', price: 650, w: 4.2, d: 2.4, h: 6, tall: true, desc: 'Des voilages, comme un château.' },
-  nuage: { label: 'Lit nuage', rare: true, price: 900, w: 4.1, d: 2.3, h: 1.7, desc: 'On dort littéralement sur un nuage.' },
+  cabane: { label: 'Lit cabane', price: 420, w: 4.1, d: 2.3, h: 4, tall: true, desc: 'Un toit pour rêver à l’abri.' },
+  baldaquin: { label: 'Lit à baldaquin', price: 650, w: 4.2, d: 2.4, h: 4.9, tall: true, desc: 'Des voilages, comme un château.' },
+  nuage: { label: 'Lit nuage', rare: true, price: 900, w: 4.1, d: 2.3, h: 2.1, desc: 'On dort littéralement sur un nuage.' },
 };
 export const SOFAS = {
   velours: { label: 'Canapé de velours', price: 260, tints: 'fabric', w: 3.3, d: 1.7, h: 2.05, desc: 'Le classique, rond et moelleux.' },
@@ -47,7 +47,7 @@ export const TABLES = {
   verre: { label: 'Table en verre', price: 520, w: 2.4, d: 1.4, h: 1.3, desc: 'Verre fumé et laiton : très chic.' },
 };
 export const STORES = {
-  classique: { label: 'Commode', price: 220, tints: 'wood', w: 2.6, d: 1.2, h: 2.55, desc: 'Six tiroirs pour tout ranger.' },
+  classique: { label: 'Commode', price: 220, tints: 'wood', w: 2.6, d: 1.2, h: 2.68, desc: 'Six tiroirs pour tout ranger.' },
   buffet: { label: 'Buffet bas', price: 180, tints: 'wood', w: 3.6, d: 1.1, h: 1.6, desc: 'Long, bas, sur de fins pieds.' },
   haute: { label: 'Chiffonnier', price: 340, tints: 'wood', w: 1.6, d: 1.1, h: 3.9, tall: true, desc: 'Cinq tiroirs, tout en hauteur.' },
 };

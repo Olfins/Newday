@@ -14,6 +14,13 @@ SHEETS = {
     'objets-d': [('laine', 38, 34), ('gamelle', 52, 34), ('coussin', 78, 54), ('griffoir', 54, 68)],
     'objets-e': [('plante', 84, 104), ('panier', 92, 58), ('lampadaire', 50, 154), ('arbre', 92, 148)],
 }
+# Les meubles : une planche par meuble, le même vu de 4 côtés (roomArt.js, VIEWS, dit lesquels). Tout ce qui est bleu
+# (la couette, le tissu, le bois peint) est mis à part, en gris, pour prendre la couleur choisie dans le jeu.
+FURN = {
+    'bed:bois': 'lit-bois', 'bed:futon': 'lit-futon', 'bed:barreaux': 'lit-barreaux', 'bed:cabane': 'lit-cabane',
+    'bed:baldaquin': 'lit-baldaquin', 'bed:nuage': 'lit-nuage', 'sofa:velours': 'canape-velours', 'sofa:angle': 'canape-angle',
+    'sofa:griffe': 'canape-griffoir', 'sofa:club': 'fauteuil-club', 'sofa:chesterfield': 'chesterfield', 'store:classique': 'commode',
+}
 LANDS = ['jardin', 'foret', 'ferme', 'montagne', 'mer', 'noel', 'paris']
 load = lambda n: Image.open(os.path.join(SRC, f'newday-{n}.png')).convert('RGB')
 
@@ -61,6 +68,30 @@ for k in LANDS:
     im = load(k); w = im.width; h = round(w * 133 / 86)  # le format de la fenêtre
     y = (im.height - h) // 2
     lands[k] = webp(im.crop((0, y, w, y + h)).resize((430, 665), Image.LANCZOS), 80)
+furn = {}
+for id_, sheet in FURN.items():
+    furn[id_] = []
+    for c in cut(load(sheet), [('',)] * 4):
+        c = c.resize((round(c.width * 0.8), round(c.height * 0.8)), Image.LANCZOS)
+        a = np.asarray(c).astype(np.float32); r, g, b, al = (a[..., i] for i in range(4))
+        # (le velours a été peint d'un bleu plus gris que les autres)
+        blue = nd.gaussian_filter(np.clip((b - r - (4 if id_ == 'sofa:velours' else 18)) / 14, 0, 1), 0.7)
+        blue = np.clip(nd.grey_dilation(blue, size=3) * 1.2, 0, 1)
+        lab, n = nd.label(blue > 0.3)
+        size = nd.sum(np.ones_like(lab), lab, range(1, n + 1))
+        blue = blue * np.isin(lab, [i + 1 for i in range(n) if size[i] > 150])
+        # dessous, l'image sans l'intérieur de cette partie : rien n'est enregistré deux fois
+        inside = nd.binary_erosion(blue > 0.95, iterations=2); under = a.copy(); under[inside] = 0
+        one = [webp(Image.fromarray(under.astype(np.uint8), 'RGBA'), 82)]
+        if (blue > 0.3).any():
+            y = 0.3 * r + 0.59 * g + 0.11 * b; y = np.clip(y / np.median(y[blue > 0.8]) * 160, 0, 255)
+            one.append(webp(Image.fromarray(np.dstack([y, y, y, blue * al]).astype(np.uint8), 'RGBA'), 76))
+        furn[id_].append(one)
+f = '// Les meubles peints par Gemini : fichier écrit par scripts/art/cut.py, ne pas modifier à la main.\n'
+f += '// Par meuble, ses 4 vues : [image, la partie à colorer (couette, tissu, bois peint) seule, en gris].\n'
+f += 'export const FURN = ' + json.dumps(furn, indent=1) + ';\n'
+open(os.path.join(os.path.dirname(__file__), '../../src/cat/furn.js'), 'w').write(f)
+print('meubles', len(f) // 1024, 'Ko')
 out = '// Les images peintes par Gemini : fichier écrit par scripts/art/cut.py, ne pas modifier à la main.\n'
 out += '// PIC : les petits objets, [image, largeur, hauteur], posés en (0, 0). LAND : les paysages de la fenêtre, de jour.\n'
 out += 'export const PIC = ' + json.dumps(pics, indent=1) + ';\nexport const LAND = ' + json.dumps(lands, indent=1) + ';\n'

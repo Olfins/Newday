@@ -8,6 +8,7 @@
 //   win : la fenêtre, sur le mur du fond (u : le milieu, v : le bas de la vitre).
 // Ce qui est possédé et absent de at (ou de wall) est rangé. L'ancienne pièce (s.lib.room, par zones) n'est
 // jamais modifiée : la première fois, elle est reprise telle quelle (voir migrate) ; revenir en arrière la retrouve.
+import { FURN } from './furn.js';
 import { BAYS, frame, PLACES, WIN as WIN0 } from './places.js';
 import { hasItem, homeOf, itemOf, specOf } from './home.js';
 import { footAt, prismsAt, shapeOf, topUnder } from './shapes.js';
@@ -76,14 +77,21 @@ export function ownedPieces(S) {
   return [...new Set(['bed:bois', ...own, 'rug', ...Object.keys(PICS)])].filter(placeable);
 }
 
+// Un meuble peint n'a que quatre côtés : il se pose au quart de tour le plus proche.
+export const squared = (id, a = 0) => (FURN[id] ? Math.round(a / (Math.PI / 2)) * (Math.PI / 2) : a);
+
 // ---- La pièce, lue des données ----
 const r3 = (n) => Math.round(n * 1000) / 1000;
 const poseOk = (p) => Array.isArray(p) && p.length >= 2 && p.slice(0, 4).every((n) => n == null || Number.isFinite(n));
 export function layoutOf(S) {
   const lib = (S && S.lib) || {}, f = lib.free;
   if (!f || f.v !== 1) return migrate(S);
-  const own = new Set(ownedPieces(S)), at = {}, wall = {};
+  const own = new Set(ownedPieces(S)), wall = {};
+  let at = {}, turned = false;
   Object.entries(f.at || {}).forEach(([id, p]) => { if (own.has(id) && !isPic(id) && poseOk(p)) at[id] = { x: p[0], z: p[1], a: p[2] || 0, y: p[3] || 0 }; });
+  // une pièce rangée quand les meubles tournaient librement : ils se remettent droits, et rien ne se chevauche
+  for (const id of Object.keys(at)) { const a = squared(id, at[id].a); if (Math.abs(a - at[id].a) > 0.02) { turned = true; at[id].a = a; } }
+  if (turned) at = untangle(at);
   Object.entries(f.wall || {}).forEach(([id, p]) => { if (own.has(id) && isPic(id) && Array.isArray(p) && ['l', 'b', 'r'].includes(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2])) wall[id] = { w: p[0], u: p[1], v: p[2] }; });
   const win = Array.isArray(f.win) && Number.isFinite(f.win[0]) && Number.isFinite(f.win[1]) ? { u: f.win[0], v: f.win[1] } : { u: 0, v: WIN0.y0 };
   return { at, wall, win, mute: !!f.mute };

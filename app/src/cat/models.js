@@ -8,7 +8,7 @@ export const lum = (c) => { const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i
 // Les surfaces : où le chat dort, s'assoit, où se posent les objets (hauteur du dessus, unités de la pièce).
 // surf : la hauteur de la surface ; seat : où s'asseoir (u, t en fractions de w, d) ; sit : derrière une table.
 export const SURF = {
-  bed: { bois: 1.82, futon: 0.8, barreaux: 1.86, cabane: 1.3, baldaquin: 1.95, nuage: 1.55 },
+  bed: { bois: 1.82, futon: 0.8, barreaux: 1.86, cabane: 1.72, baldaquin: 2.1, nuage: 1.55 },
   sofa: { velours: 1.15, pouf: 0.78, banane: 1.02, angle: 1.12, griffe: 1.12, club: 1.06, chesterfield: 1.15 },
   table: { basse: 1.08, bureau: 1.75, ronde: 1.6, verre: 1.3 },
   store: { classique: 2.68, buffet: 1.62, haute: 3.92 },
@@ -50,13 +50,13 @@ export const MODELS = {
       B.ball(w - 0.07, 2.03, 0.07, 0.12, BRASS); B.ball(w - 0.07, 2.03, d - 0.07, 0.12, BRASS);
     },
     cabane: (B, w, d) => {
-      const wd = '#D7B88A', E = 3.6, R = 5.2;
+      const wd = '#D7B88A', E = 2.8, R = 4;
       B.box(0, 0.18, 0, E, 0, 0.18, wd); B.box(w - 0.18, w, 0, E, 0, 0.18, wd);
       B.line([[0.09, E, 0.09], [w - 0.09, E, 0.09]], wd, 3);
-      B.box(0.1, w - 0.1, 0, 0.42, 0.1, d - 0.1, '#BF9862', 2);
-      B.box(0.14, w - 0.14, 0.42, 0.92, 0.14, d - 0.12, '#F1E8D6', 4);
-      B.pil(0.75, 1.22, d * 0.32, 0.5, 0.38, '#EDE2C8'); B.pil(0.75, 1.22, d * 0.7, 0.5, 0.38, '#7FA08C');
-      B.duvet(1.15, w - 0.2, 0.88, 1.3, 0.05, d - 0.02);
+      B.box(0.1, w - 0.1, 0, 0.84, 0.1, d - 0.1, '#BF9862', 2);
+      B.box(0.14, w - 0.14, 0.84, 1.34, 0.14, d - 0.12, '#F1E8D6', 4);
+      B.pil(0.75, 1.64, d * 0.32, 0.5, 0.38, '#EDE2C8'); B.pil(0.75, 1.64, d * 0.7, 0.5, 0.38, '#7FA08C');
+      B.duvet(1.15, w - 0.2, 1.3, 1.72, 0.05, d - 0.02);
       B.box(0, 0.18, 0, E, d - 0.18, d, wd); B.box(w - 0.18, w, 0, E, d - 0.18, d, wd);
       for (const u of [0.09, w - 0.09]) B.line([[u, E, 0.09], [u, R, d / 2], [u, E, d - 0.09]], wd, 3);
       B.line([[0.09, R, d / 2], [w - 0.09, R, d / 2]], wd, 3.4); B.line([[0.09, E, d - 0.09], [w - 0.09, E, d - 0.09]], wd, 3);
@@ -66,15 +66,15 @@ export const MODELS = {
     },
     baldaquin: (B, w, d) => {
       const wd = '#5A3A28', vo = '#EFE5D2';
-      B.box(0, 0.16, 0, 5.9, 0, 0.16, wd); B.box(w - 0.16, w, 0, 5.9, 0, 0.16, wd);
-      B.drape([[0.2, 5.75, 0.05], [w - 0.2, 5.75, 0.05], [w - 0.2, 1.1, 0.05], [0.2, 1.1, 0.05]], vo, 9, true, true); // la toile du fond : droite, entre les montants
+      B.box(0, 0.16, 0, 4.8, 0, 0.16, wd); B.box(w - 0.16, w, 0, 4.8, 0, 0.16, wd);
+      B.drape([[0.2, 4.65, 0.05], [w - 0.2, 4.65, 0.05], [w - 0.2, 1.1, 0.05], [0.2, 1.1, 0.05]], vo, 9, true, true); // la toile du fond : droite, entre les montants
       B.box(0.08, w - 0.08, 0.15, 1.02, 0.04, d - 0.04, wd, 2);
       B.box(0.12, w - 0.12, 1.02, 1.55, 0.1, d - 0.1, '#F4EEE2', 3);
       B.pil(0.7, 1.9, d * 0.24, 0.45, 0.4, '#F4EEE2'); B.pil(0.7, 1.9, d * 0.56, 0.45, 0.4, BRASS); B.pil(0.75, 1.85, d * 0.82, 0.42, 0.36, '#F4EEE2');
-      B.duvet(1.2, w - 0.18, 1.5, 1.96, 0, d + 0.06);
-      B.box(0, 0.16, 0, 5.9, d - 0.16, d, wd); B.box(w - 0.16, w, 0, 5.9, d - 0.16, d, wd);
-      for (const [u0, u1] of [[0.08, 0.75], [w - 0.75, w - 0.08]]) B.drape([[u0, 5.75, d], [u1, 5.75, d], [(u0 + u1) / 2 + 0.12, 3, d], [u1 - 0.05, 0.9, d], [u0 + 0.05, 0.9, d], [(u0 + u1) / 2 - 0.12, 3, d]], vo, 5);
-      B.drape([[0, 5.95, d + 0.02], [w, 5.95, d + 0.02], ...Array.from({ length: 9 }, (_, i) => [w - (i * w) / 8, i % 2 ? 5.35 : 5.6, d + 0.02])], BRASS, 6);
+      B.duvet(1.2, w - 0.18, 1.64, 2.1, 0, d + 0.06);
+      B.box(0, 0.16, 0, 4.8, d - 0.16, d, wd); B.box(w - 0.16, w, 0, 4.8, d - 0.16, d, wd);
+      for (const [u0, u1] of [[0.08, 0.75], [w - 0.75, w - 0.08]]) B.drape([[u0, 4.65, d], [u1, 4.65, d], [(u0 + u1) / 2 + 0.12, 3, d], [u1 - 0.05, 0.9, d], [u0 + 0.05, 0.9, d], [(u0 + u1) / 2 - 0.12, 3, d]], vo, 5);
+      B.drape([[0, 4.85, d + 0.02], [w, 4.85, d + 0.02], ...Array.from({ length: 9 }, (_, i) => [w - (i * w) / 8, i % 2 ? 4.25 : 4.5, d + 0.02])], BRASS, 6);
     },
     nuage: (B, w, d) => {
       const cl = '#F4F1EA', puffs = [];

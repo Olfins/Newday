@@ -70,7 +70,7 @@ test('un défi à gagner ou un article inconnu ne se paient pas et n’entrent p
 test('payer : tout est acheté, les pièces dépensées, et la pièce est exactement celle qu’on a disposée', () => {
   const s = player(2000), keep = JSON.parse(JSON.stringify(s));
   const { d } = trial(s, (L, dd) => {
-    L.at['sofa:velours'] = { ...L.at['sofa:velours'], x: L.at['sofa:velours'].x - 0.7, a: 0.4 };
+    L.at['sofa:velours'] = { ...L.at['sofa:velours'], x: L.at['sofa:velours'].x - 0.7, a: -1.571 };
     delete L.at['obj:globe']; // retiré : il va dans les affaires
     put(L, 'floor:arbre', { x: 4, z: 5 }); put(L, 'sofa:pouf', { x: -2, z: 6 });
     dd.set.wall = 'briques'; dd.set.duvet = 'etoiles';
