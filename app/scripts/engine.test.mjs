@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEngine, HOVER, rayEntry } from '../src/cat/engine.js';
 import { overlaps } from '../src/cat/geom.js';
-import { inRoom, ROOM } from '../src/cat/free.js';
+import { inRoom, layoutOf, ROOM } from '../src/cat/free.js';
 import { prismsAt, shapeOf } from '../src/cat/shapes.js';
 import { onPlane, pr } from '../src/cat/view.js';
 
@@ -133,6 +133,19 @@ test('la poignée fait tourner autour du meuble ; deux doigts aussi', () => {
   E.twist(-Math.PI / 4, 'table:bureau');
   run(E, 1);
   assert.ok(Math.abs(E.world.pose('table:bureau').a - Math.PI / 4) < 0.05);
+});
+
+test('un meuble peint se pose au quart de tour le plus proche, aussi dans une pièce déjà rangée', () => {
+  for (const [da, want] of [[0.6, 0], [1.1, Math.PI / 2], [-1, -Math.PI / 2]]) {
+    const E = createEngine(base({ 'bed:bois': { x: 0, z: 4, a: 0, y: 0 } }));
+    E.twist(da, 'bed:bois');
+    run(E, 2);
+    assert.ok(Math.abs(E.world.pose('bed:bois').a - want) < 0.03, da + ' : ' + E.world.pose('bed:bois').a);
+    assert.equal(E.awake(), false);
+  }
+  const L = layoutOf({ lib: { own: { 'sofa:velours': 1 }, free: { v: 1, at: { 'bed:bois': [-2, 4, 0.7, 0], 'sofa:velours': [2.5, 4, 1.2, 0] }, wall: {}, win: [0, 2.75] } } });
+  assert.equal(L.at['bed:bois'].a, 0);
+  for (const p of Object.values(L.at)) assert.ok(Math.abs(Math.sin(2 * p.a)) < 1e-6);
 });
 
 test('le tapis glisse sous les meubles ; les cadres glissent sur les murs', () => {

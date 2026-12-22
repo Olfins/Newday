@@ -46,13 +46,13 @@ test('l’ancienne pièce est reprise telle quelle, et elle n’est jamais modif
 test('enregistré puis relu : chaque chose revient exactement à sa place', () => {
   const S = { lib: { own: { 'sofa:club': 1, 'table:bureau': 1, 'obj:lampe': 1 } } };
   const L = layoutOf(S);
-  L.at['sofa:club'] = { x: 1.2345678, z: 4.3210987, a: 0.7777777, y: 0 };
+  L.at['sofa:club'] = { x: 1.2345678, z: 4.3210987, a: 1.5707963, y: 0 };
   L.at['table:bureau'] = { x: -2.5, z: 2.1, a: -0.31, y: 0 };
   L.at['obj:lampe'] = { x: -2.4, z: 1.7, a: 0, y: 1.75 };
   L.win = { u: -3.2, v: 2.1 };
   saveLayout(S, L);
   const R = layoutOf(S);
-  assert.deepEqual(R.at['sofa:club'], { x: 1.235, z: 4.321, a: 0.778, y: 0 });
+  assert.deepEqual(R.at['sofa:club'], { x: 1.235, z: 4.321, a: 1.571, y: 0 });
   assert.deepEqual(R.at['obj:lampe'], { x: -2.4, z: 1.7, a: 0, y: 1.75 });
   assert.deepEqual(R.win, { u: -3.2, v: 2.1 });
   // relire puis réécrire ne change rien (aucune dérive d'une ouverture à l'autre)
