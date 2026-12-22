@@ -62,8 +62,8 @@ export default function Room({ home: real, phase, cat, say, petLabel, onPet, spo
   const desk = working ? anchors(home)[act.behind] : null, deskY = desk ? (pr(act.x, desk.top[1], desk.top[2])[1] - cy) / s + 36 : 0;
   const workXml = useMemo(() => (working && desk ? workSvg(act.work, still || calm ? 1 : wf, colorsOf(cat.look).base, { desk: false, dy: deskY }) : null), [working, act.work, wf, deskY, cat && JSON.stringify(cat.look)]);
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} {...D.handlers}
-      style={[{ width: '100%', aspectRatio: W / H, borderRadius: 16, overflow: 'hidden', backgroundColor: '#2B4438' }, arrange ? { touchAction: 'none', userSelect: 'none', cursor: D.drag ? 'grabbing' : 'grab' } : null, style]}>
+    <View ref={D.ref} onLayout={(e) => setW(e.nativeEvent.layout.width)} {...D.handlers}
+      style={[{ width: '100%', aspectRatio: W / H, borderRadius: 16, overflow: 'hidden', backgroundColor: '#2B4438' }, arrange ? { userSelect: 'none', cursor: D.drag ? 'grabbing' : 'grab' } : null, style]}>
       {w ? <>
         <View style={[glass, { overflow: 'hidden' }]} pointerEvents="none">
           <View style={{ position: 'absolute', left: (GLASS_BOX.w * k - 86 * g) / 2, top: (GLASS_BOX.h * k - VH * g) / 2 - VY * g, width: VW * g, height: 165 * g }}>
@@ -92,9 +92,9 @@ export default function Room({ home: real, phase, cat, say, petLabel, onPet, spo
         ) : null}
         {front && cat && !busy ? <View style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none"><Drawing xml={front} width={w} height={(w * H) / W} /></View> : null}
         {workXml ? <View style={{ position: 'absolute', left: (cx - 76 * s) * k, top: (cy - 186 * s) * k }} pointerEvents="none"><Drawing xml={workXml} width={152 * s * k} height={196 * s * k} /></View> : null}
-        {D.drag ? <DragLayer drag={D.drag} without={D.without} home={real} phase={phase} w={w} h={(w * H) / W} pos={D.pos} lift={D.lift} /> : null}
+        {D.drag ? <DragLayer drag={D.drag} without={D.without} home={real} phase={phase} w={w} h={(w * H) / W} layer={D.layer} /> : null}
         {(spots || []).map((p) => {
-          const [x, y] = pr(...spotPt(home, p.kind || 'zone', p.id)), up = p.kind === 'zone' || !p.kind ? 26 : 18; // au pied du meuble, sans le cacher
+          const [x, y] = pr(...spotPt(home, p.kind || 'zone', p.id, p.spec)), up = p.kind === 'zone' || !p.kind ? 26 : 18; // au pied du meuble, sans le cacher
           return (
             <Pressable key={(p.kind || 'zone') + p.id} onPress={p.onPress} accessibilityRole="button" accessibilityState={{ selected: !!p.on }} accessibilityLabel={p.label}
               style={({ pressed }) => ({

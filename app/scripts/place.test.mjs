@@ -73,3 +73,26 @@ test('ordre de dessin : ce qui est derrière d’abord', () => {
   const h = homeOf(s), o = drawOrder(h), z = (id) => o.indexOf(Object.keys(h.at).find((k) => h.at[k] === id));
   assert.ok(z('sofa:velours') < z('table:basse'));
 });
+
+test('placer en deux temps : des places libres, espacées, jamais sur un autre meuble', async () => {
+  const { freeSpots } = await import('../src/cat/home.js');
+  const s = S0(); moveTo(s, 'sofa:velours', 0, 3); moveTo(s, 'table:basse', 3, 2);
+  const h = homeOf(s);
+  for (const id of ['sofa:velours', 'store:classique', 'floor:plante', 'bed:bois']) {
+    const L = freeSpots(h, id), mid = (k) => { const f = footprint(k, specOf(id)); return [(f[0] + f[1]) / 2, (f[2] + f[3]) / 2]; };
+    assert.ok(L.length >= 2, id);
+    for (const k of L) assert.equal(clashes(h, id, k).length, 0, id + ' ' + k);
+    for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) assert.ok(Math.hypot(mid(L[a])[0] - mid(L[b])[0], mid(L[a])[1] - mid(L[b])[1]) >= 2.4);
+  }
+});
+
+test('saisir : la silhouette du meuble, pas le rectangle autour', async () => {
+  const { hitBoxes, pickAt } = await import('../src/cat/roomArt.js');
+  const s = S0(); moveTo(s, 'sofa:velours', 0, 3);
+  const h = homeOf(s), B = hitBoxes(h), sofa = B.find((b) => b.id === 'sofa:velours');
+  const [x0, y0, x1, y1] = sofa.box;
+  assert.equal(pickAt(B, (x0 + x1) / 2, (y0 + y1) / 2).id, 'sofa:velours');
+  let out = 0; // des points du rectangle hors du canapé ne le saisissent pas
+  for (let u = 0; u <= 1; u += 0.05) for (let v = 0; v <= 1; v += 0.05) { const p = pickAt([sofa], x0 + (x1 - x0) * u, y0 + (y1 - y0) * v); if (!p) out++; }
+  assert.ok(out > 10, 'les coins vides du rectangle ne comptent pas');
+});

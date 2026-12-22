@@ -296,6 +296,23 @@ export function clashes(home, id, spot) {
   const fp = footprint(spot, sp);
   return Object.entries(home.at).filter(([z, o]) => o !== id && overlap(footprint(z, specOf(o)), fp));
 }
+// Le placement en deux temps (sans glisser) : quelques places libres bien réparties, une près de chaque coin
+// de la pièce d'origine ; jamais deux places trop proches, jamais celle où il est déjà.
+export function freeSpots(home, id) {
+  const sp = specOf(id), out = [], mid = (k) => { const f = footprint(k, sp); return [(f[0] + f[1]) / 2, (f[2] + f[3]) / 2]; };
+  if (!sp) return out;
+  const here = Object.keys(home.at).find((z) => home.at[z] === id);
+  for (const z of Object.values(ZONES)) {
+    if (z.only && !z.only.includes(sp.cat)) continue;
+    const { spot } = dropSpot(home, id, (z.x0 + z.x1) / 2, (z.z0 + z.z1) / 2);
+    if (!spot || spot === here) continue;
+    const [a, b] = mid(spot);
+    if (here) { const [c, d] = mid(here); if (Math.hypot(a - c, b - d) < 1.2) continue; }
+    if (out.some((k) => { const [c, d] = mid(k); return Math.hypot(a - c, b - d) < 2.4; })) continue;
+    out.push(spot);
+  }
+  return out;
+}
 // Le glisser : où le meuble se pose si on le lâche avec son centre en (x, z) au sol.
 // { spot, why } — spot : la place libre la plus proche (null si aucune) ; why : pourquoi il n'est pas pile là.
 export function dropSpot(home, id, x, z) {

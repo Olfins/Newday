@@ -1544,4 +1544,5 @@ export default {
   'Place prise : posé juste à côté.': 'That spot is taken: placed right next to it.',
   'Trop haut pour cacher la fenêtre : posé à côté.': 'Too tall to block the window: placed next to it.',
   'Pas de place libre ici : il revient à sa place.': 'No free space here: it goes back to its spot.',
+  '« {x} » : touche une place libre, ou fais-le glisser où tu veux.': '“{x}”: tap a free spot, or drag it wherever you like.',
 };

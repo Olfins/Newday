@@ -1544,4 +1544,5 @@ export default {
   'Place prise : posé juste à côté.': 'Место занято: поставлено рядом.',
   'Trop haut pour cacher la fenêtre : posé à côté.': 'Слишком высокое, закроет окно: поставлено рядом.',
   'Pas de place libre ici : il revient à sa place.': 'Здесь нет свободного места: возвращается на своё.',
+  '« {x} » : touche une place libre, ou fais-le glisser où tu veux.': '«{x}»: коснись свободного места или перетащи куда хочешь.',
 };

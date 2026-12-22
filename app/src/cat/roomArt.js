@@ -16,7 +16,8 @@ const f1 = (n) => String(Math.round(n * 10) / 10);
 let box = null; // les limites du dessin, pour cadrer les vignettes
 const see = (p) => { if (box) { box[0] = Math.min(box[0], p[0]); box[1] = Math.min(box[1], p[1]); box[2] = Math.max(box[2], p[0]); box[3] = Math.max(box[3], p[1]); } return p; };
 const path = (ps) => 'M' + ps.map((p) => f1(p[0]) + ' ' + f1(p[1])).join(' L') + ' Z';
-const quad = (ps) => path(ps.map((p) => see(pr(...p))));
+let faces = null; // les faces dessinées, pour savoir ce qui est sous le doigt
+const quad = (ps) => { const q = ps.map((p) => see(pr(...p))); if (faces) faces.push(q); return path(q); };
 const ln = (a, b) => { const [p, q] = [see(pr(...a)), see(pr(...b))]; return `M${f1(p[0])} ${f1(p[1])} L${f1(q[0])} ${f1(q[1])}`; };
 let n = 0;
 const nid = () => 'rm' + ++n;
@@ -235,12 +236,22 @@ const MODELS = {
       B.hole(w / 2, 0.36, d - 0.02, 0.38, 0.22);
     },
     club: (B, w, d) => {
-      const c = '#9A5B33';
-      B.feet([[0.3, d - 0.25], [w - 0.3, d - 0.25]], 0.3, '#4A2E1E');
-      B.box(0.12, w - 0.12, 0.3, 2.1, 0, 0.6, c, 10);
-      B.box(0.5, w - 0.5, 0.3, 1.12, 0.5, d - 0.05, c, 7);
-      B.box(0, 0.55, 0.3, 1.62, 0.1, d, c, 11); B.box(w - 0.55, w, 0.3, 1.62, 0.1, d, c, 11);
-      for (const u of [0.27, w - 0.27]) for (let i = 0; i < 6; i++) B.ball(u, 0.45 + i * 0.2, d + 0.01, 0.035, BRASS);
+      // un fauteuil club : dossier en tonneau qui descend en courbe vers des accoudoirs roulés, assise rebondie
+      const c = '#9A5B33', N = 10, arc = (u0, u1, v0, v1, k) => Array.from({ length: N + 1 }, (_, i) => { const u = u0 + ((u1 - u0) * i) / N, x = (2 * (u - u0)) / (u1 - u0) - 1; return [u, v1 - k * x * x]; }).concat([[u1, v0], [u0, v0]]);
+      B.feet([[0.3, 0.3], [w - 0.3, 0.3], [0.3, d - 0.25], [w - 0.3, d - 0.25]], 0.26, '#3E2618');
+      // le dossier : une épaisseur (derrière) puis sa face, au sommet arrondi qui rejoint les accoudoirs
+      B.poly(arc(0.05, w - 0.05, 0.26, 2.05, 0.62).map(([u, v]) => [u, v, 0.08]), B.dk(c, 0.18), 12);
+      B.poly(arc(0.12, w - 0.12, 0.26, 1.98, 0.58).map(([u, v]) => [u, v, 0.6]), c, 12);
+      // l'assise : un gros coussin, et le bourrelet de devant
+      B.box(0.52, w - 0.52, 0.26, 0.95, 0.55, d - 0.02, B.dk(c, 0.06), 9);
+      B.box(0.5, w - 0.5, 0.95, 1.18, 0.6, d - 0.08, c, 12);
+      // les accoudoirs : bas, avec un rouleau qui déborde un peu, et une rangée de clous dorés
+      for (const [u0, u1] of [[0, 0.56], [w - 0.56, w]]) {
+        B.box(u0 + 0.03, u1 - 0.03, 0.26, 1.18, 0.5, d - 0.02, B.dk(c, 0.05), 8);
+        B.box(u0, u1, 1.1, 1.42, 0.42, d + 0.02, c, 13);
+        for (let i = 0; i <= 5; i++) B.ball(u0 + 0.07 + ((u1 - u0 - 0.14) * i) / 5, 1.05, d - 0.01, 0.028, BRASS);
+      }
+      B.shine(w * 0.4, 1.68, 0.61, c); B.shine(w * 0.45, 1.1, d - 0.12, c);
     },
     chesterfield: (B, w, d) => {
       const c = '#5E1F1D';
@@ -345,23 +356,25 @@ function draw(home, phase, opt = {}) {
     const B = {
       dk, lt,
       box(u0, u1, v0, v1, t0, t1, c, r = 1.2) { const a = f(u0, v0, t0), b = f(u1, v1, t1); cube(Math.min(a[0], b[0]), Math.max(a[0], b[0]), v0, v1, Math.min(a[2], b[2]), Math.max(a[2], b[2]), c).forEach(([d, cc]) => fill(d, cc, r)); },
-      poly(pts, c, r = 1.2) { fill(sm(pts.map((p) => P3(...p))), t(c), r); },
-      tri(pts, c) { fill(path(pts.map((p) => P3(...p))), t(c), 1); },
+      poly(pts, c, r = 1.2) { const q = pts.map((p) => P3(...p)); if (faces) faces.push(q); fill(sm(q), t(c), r); },
+      tri(pts, c) { const q = pts.map((p) => P3(...p)); if (faces) faces.push(q); fill(path(q), t(c), 1); },
       drape(pts, c, folds) {
-        const q = pts.map((p) => P3(...p)), d = sm(q), x0 = Math.min(...q.map((p) => p[0])), x1 = Math.max(...q.map((p) => p[0])), y0 = Math.min(...q.map((p) => p[1])), y1 = Math.max(...q.map((p) => p[1]));
+        const q = pts.map((p) => P3(...p)), d = sm(q), _f = faces && faces.push(q), x0 = Math.min(...q.map((p) => p[0])), x1 = Math.max(...q.map((p) => p[0])), y0 = Math.min(...q.map((p) => p[1])), y1 = Math.max(...q.map((p) => p[1]));
         let fl = ''; for (let i = 1; i < folds; i++) { const x = x0 + ((x1 - x0) * i) / folds; fl += `M${f1(x)} ${f1(y0 + 3)} Q${f1(x + 2)} ${f1((y0 + y1) / 2)} ${f1(x - 1)} ${f1(y1 - 2)}`; }
         const i = nid(); fill(d, t(c), 1.4); L.push({ raw: `<clipPath id="${i}"><path d="${d}"/></clipPath><g clip-path="url(#${i})">${S(fl, dk(t(c), 0.25), 2, 0.5)}</g>` });
       },
-      line(pts, c, w = 1.2, out = true) { const d = 'M' + pts.map((p) => P3(...p).map(f1).join(' ')).join(' L'); L.push({ line: d, c: t(c), w, out }); },
-      ball(u, v, tt, r, c) { const [a, b] = P3(u, v, tt), R = r * K3(u, v, tt); L.push({ raw: `<circle cx="${f1(a)}" cy="${f1(b)}" r="${f1(R + 0.6)}" fill="${LINE}" opacity=".7"/><circle cx="${f1(a)}" cy="${f1(b)}" r="${f1(R)}" fill="${t(c)}"/>` + (R > 2 ? soft(f1(a - R * 0.3), f1(b - R * 0.3), f1(R * 0.5), f1(R * 0.4), '#FFFFFF', 0.5, 0.2) : '') }); },
+      line(pts, c, w = 1.2, out = true) { const q = pts.map((p) => P3(...p)), d = 'M' + q.map((p) => p.map(f1).join(' ')).join(' L');
+        if (faces) for (let i = 1; i < q.length; i++) { const [a, b] = q[i - 1], [x, y] = q[i], L2 = Math.hypot(x - a, y - b) || 1, e = Math.max(4, w * 2), nx = (-(y - b) / L2) * e, ny = ((x - a) / L2) * e; faces.push([[a + nx, b + ny], [x + nx, y + ny], [x - nx, y - ny], [a - nx, b - ny]]); } L.push({ line: d, c: t(c), w, out }); },
+      ball(u, v, tt, r, c) { const [a, b] = P3(u, v, tt), R = r * K3(u, v, tt); if (faces) faces.push([[a - R, b - R], [a + R, b - R], [a + R, b + R], [a - R, b + R]]); L.push({ raw: `<circle cx="${f1(a)}" cy="${f1(b)}" r="${f1(R + 0.6)}" fill="${LINE}" opacity=".7"/><circle cx="${f1(a)}" cy="${f1(b)}" r="${f1(R)}" fill="${t(c)}"/>` + (R > 2 ? soft(f1(a - R * 0.3), f1(b - R * 0.3), f1(R * 0.5), f1(R * 0.4), '#FFFFFF', 0.5, 0.2) : '') }); },
       star(u, v, tt, r, c) { const [a, b] = P3(u, v, tt), R = r * K3(u, v, tt); L.push({ raw: S('M' + Array.from({ length: 10 }, (_, e) => `${f1(a + Math.sin(e * 0.628) * R * (e % 2 ? 0.45 : 1))} ${f1(b - Math.cos(e * 0.628) * R * (e % 2 ? 0.45 : 1))}`).join('L') + 'Z', LINE, 1.6) + P('M' + Array.from({ length: 10 }, (_, e) => `${f1(a + Math.sin(e * 0.628) * R * (e % 2 ? 0.45 : 1))} ${f1(b - Math.cos(e * 0.628) * R * (e % 2 ? 0.45 : 1))}`).join('L') + 'Z', t(c)) }); },
       pil(u, v, tt, w, h, c, pat) { const p = f(u, v, tt); L.push({ raw: pil(p[0], p[1], p[2], w, h, c, pat) }); },
       // Des boules qui se fondent en une seule forme (un nuage) : tous les contours, puis tous les remplissages.
-      puffs(list, c) { list.forEach(([u, v, tt, r]) => { const [a, b] = P3(u, v, tt), R = r * K3(u, v, tt); see([a - R, b - R]); see([a + R, b + R]); fill(`M${f1(a - R)} ${f1(b)} a${f1(R)} ${f1(R * 0.82)} 0 1 0 ${f1(2 * R)} 0 a${f1(R)} ${f1(R * 0.82)} 0 1 0 ${f1(-2 * R)} 0Z`, t(c), 1); }); L.push({ raw: '' }); },
+      puffs(list, c) { list.forEach(([u, v, tt, r]) => { const [a, b] = P3(u, v, tt), R = r * K3(u, v, tt); if (faces) faces.push([[a - R, b - R], [a + R, b - R], [a + R, b + R], [a - R, b + R]]); see([a - R, b - R]); see([a + R, b + R]); fill(`M${f1(a - R)} ${f1(b)} a${f1(R)} ${f1(R * 0.82)} 0 1 0 ${f1(2 * R)} 0 a${f1(R)} ${f1(R * 0.82)} 0 1 0 ${f1(-2 * R)} 0Z`, t(c), 1); }); L.push({ raw: '' }); },
       feet(list, h, c) { list.forEach(([u, tt]) => B.box(u - 0.08, u + 0.08, 0, h, tt - 0.08, tt + 0.08, c, 1.4)); },
       cyl(u, tt, r, v0, v1, c) {
         const p = f(u, 0, tt), [a, b1] = see(pr(p[0], v1, p[2])), [, b0] = pr(p[0], v0, p[2]), R = r * k(p[2]), ry = Math.abs(pr(p[0], v1, p[2] - r)[1] - pr(p[0], v1, p[2] + r)[1]) / 2, ry0 = Math.abs(pr(p[0], v0, p[2] - r)[1] - pr(p[0], v0, p[2] + r)[1]) / 2;
         see([a - R, b1 - ry]); see([a + R, b0 + ry0]);
+        if (faces) faces.push([[a - R, b1 - ry], [a + R, b1 - ry], [a + R, b0 + ry0], [a - R, b0 + ry0]]);
         fill(`M${f1(a - R)} ${f1(b1)} L${f1(a - R)} ${f1(b0)} A${f1(R)} ${f1(ry0)} 0 0 0 ${f1(a + R)} ${f1(b0)} L${f1(a + R)} ${f1(b1)} Z`, dk(t(c), 0.15), 1.4);
         if (v1 < EYE) fill(`M${f1(a - R)} ${f1(b1)} a${f1(R)} ${f1(ry)} 0 1 0 ${f1(2 * R)} 0 a${f1(R)} ${f1(ry)} 0 1 0 ${f1(-2 * R)} 0Z`, lt(t(c), 0.16), 1.4);
       },
@@ -634,11 +647,11 @@ export function itemSvg(id, tint) {
 }
 
 // Où mettre le cercle à toucher : une zone (au sol), le dessus d'un meuble (objet) ou une travée (fenêtre).
-export function spotPt(home, kind, id) {
+export function spotPt(home, kind, id, spec) {
   if (kind === 'top') { const a = anchors(home)[id]; return a ? [a.top[0], a.top[1] + 0.9, a.top[2]] : [0, 0, 4]; }
   if (kind === 'bay') return [(BAYS[id] || BAYS.c).x, WIN.y0 + 1.4, 8];
   // au bord avant du meuble (ou de la zone vide), côté pièce : les cercles ne se chevauchent pas
-  const a = anchors(home)[id], z = ZONES[id] || { face: faceOf(id) }, [x0, x1, z0, z1] = a ? a.foot : [z.x0, z.x1, z.z0, z.z1];
+  const a = anchors(home)[id], z = ZONES[id] || { face: faceOf(id) }, [x0, x1, z0, z1] = a ? a.foot : spec && !ZONES[id] ? footprint(id, spec) : [z.x0, z.x1, z.z0, z.z1];
   if (z.face === 'left') return [x1, 0, (z0 + z1) / 2];
   if (z.face === 'right') return [x0, 0, (z0 + z1) / 2];
   return [(x0 + x1) / 2, 0, z0];
@@ -654,10 +667,12 @@ export function toFloor(sx, sy) {
 export function hitBoxes(home) {
   const out = [], bare = { ...home, on: {} };
   for (const z of drawOrder(home)) {
-    box = [1e9, 1e9, -1e9, -1e9];
+    box = [1e9, 1e9, -1e9, -1e9]; faces = [];
     draw(bare, 'day', { zone: [z] });
-    out.push({ kind: 'at', key: z, id: home.at[z], box });
-    box = null;
+    // ses faces (un meuble est fait de boîtes), sinon l'enveloppe de sa boîte (plantes, lampes…), un peu élargies
+    const polys = faces.length >= 3 ? faces.map((q) => grow(q, 3)) : [hull3d(footprint(z, specOf(home.at[z])), box[1])];
+    out.push({ kind: 'at', key: z, id: home.at[z], box, polys });
+    box = null; faces = null;
   }
   const A = anchors(home);
   Object.entries(home.on || {}).forEach(([z, id]) => { const o = objAt(A, z); if (o) out.push({ kind: 'on', key: z, id, box: [o.x - 24 * o.s, o.y - 38 * o.s, o.x + 24 * o.s, o.y + 4 * o.s], o }); });
@@ -690,13 +705,30 @@ export function footPt(spot, spec) {
   const [x0, x1, z0, z1] = footprint(spot, spec);
   return pr((x0 + x1) / 2, 0, (z0 + z1) / 2);
 }
+// La silhouette d'un meuble pour le toucher : l'enveloppe de la boîte (emprise × hauteur) vue à l'écran ;
+// la hauteur est retrouvée depuis le haut du dessin (top, à l'écran).
+export const depthScale = k;
+function hull3d([x0, x1, z0, z1], top) {
+  const h = Math.max(0.3, ...[z0, z1].map((z) => EYE - (top - HY) / k(z)));
+  const pts = [];
+  for (const x of [x0, x1]) for (const z of [z0, z1]) for (const y of [0, h]) pts.push(pr(x, y, z));
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], hi = [];
+  for (const p of pts) { while (lo.length > 1 && cross(lo.at(-2), lo.at(-1), p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of [...pts].reverse()) { while (hi.length > 1 && cross(hi.at(-2), hi.at(-1), p) <= 0) hi.pop(); hi.push(p); }
+  return [...lo.slice(0, -1), ...hi.slice(0, -1)];
+}
+const grow = (q, e) => { const cx = q.reduce((a, p) => a + p[0], 0) / q.length, cy = q.reduce((a, p) => a + p[1], 0) / q.length; return q.map(([x, y]) => { const d = Math.hypot(x - cx, y - cy) || 1; return [x + ((x - cx) / d) * e, y + ((y - cy) / d) * e]; }); };
+const inside = (poly, x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [p, q] = poly[j]; if ((b > y) !== (q > y) && x < ((p - a) * (y - b)) / (q - b) + a) c = !c; } return c; };
 // Ce qui est sous le doigt (x, y en unités du dessin) : le plus en avant, les objets avant les meubles.
 // min : la plus petite cible, en unités du dessin (44 px à l'écran).
 export function pickAt(boxes, x, y, min = 0) {
   const list = [...boxes].sort((p, q) => (p.kind === q.kind ? 0 : p.kind === 'on' ? 1 : -1));
   for (let i = list.length - 1; i >= 0; i--) {
     const b = list[i], [x0, y0, x1, y1] = b.box, px = Math.max(0, (min - (x1 - x0)) / 2), py = Math.max(0, (min - (y1 - y0)) / 2);
-    if (x >= x0 - px && x <= x1 + px && y >= y0 - py && y <= y1 + py) return b;
+    if (!(x >= x0 - px && x <= x1 + px && y >= y0 - py && y <= y1 + py)) continue;
+    if (px || py || !b.polys || b.polys.some((q) => inside(q, x, y))) return b; // un petit : toute sa zone de 44 px ; un grand : sa silhouette
+
   }
   return null;
 }

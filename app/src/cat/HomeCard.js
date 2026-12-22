@@ -11,9 +11,12 @@ import { announce } from '../motion';
 import { growthOf } from '../bonsai/growth';
 import { phaseNow } from '../bonsai/Window';
 import { catOf } from './catalog';
-import { canMoveWindow, homeOf, install, itemOf, moveWindow, putAway, setTint, specOf, spotsFor, TINTS, wearOf } from './home';
+import { canMoveWindow, freeSpots, homeOf, install, itemOf, moveWindow, putAway, setTint, specOf, spotsFor, TINTS, wearOf } from './home';
 import { BAYS, spotLabel } from './places';
 import Room from './Room';
+import { pr, spotPt } from './roomArt';
+// Des cercles qui ne se touchent pas à l'écran (64 unités du dessin : environ 46 px sur un téléphone).
+const apart = (home, kind, list, spec) => { const pts = []; return list.filter((z) => { const [x, y] = pr(...spotPt(home, kind, z, spec)); if (pts.some(([a, b]) => Math.hypot(a - x, b - y) < 64)) return false; pts.push([x, y]); return true; }); };
 import { phraseOf } from './speech';
 import { STAGES } from './stages';
 import { catState, drawState, statusLines } from './state';
@@ -50,7 +53,7 @@ export default function HomeCard({ S, update, T, coins, openCreator }) {
   if (edit && sel === 'win') spots = Object.keys(BAYS).filter((b) => canMoveWindow(home, b)).map((b) => ({ id: b, kind: 'bay', on: home.win === b, label: t('Mettre la fenêtre ici : {x}', { x: t(BAYS[b].label) }), onPress: () => { setSel(null); update((s) => moveWindow(s, b)); } }));
   else if (edit && selIt) {
     const kind = selIt.cat.top ? 'top' : 'zone', key = selIt.cat.top ? 'on' : 'at';
-    spots = spotsFor(home, sel).map((z) => ({ id: z, kind, on: home[key][z] === sel, label: home[key][z] && home[key][z] !== sel ? t('Remplacer {x}', { x: t(itemOf(home[key][z]).label) }) : t('Placer ici : {x}', { x: where(kind, z) }), onPress: () => (home[key][z] === sel ? setSel(null) : put(kind, z)) }));
+    spots = (selIt.cat.top ? spotsFor(home, sel) : apart(home, kind, freeSpots(home, sel), specOf(sel))).map((z) => ({ id: z, kind, spec: specOf(sel), on: home[key][z] === sel, label: home[key][z] && home[key][z] !== sel ? t('Remplacer {x}', { x: t(itemOf(home[key][z]).label) }) : t('Placer ici : {x}', { x: where(kind, z) }), onPress: () => (home[key][z] === sel ? setSel(null) : put(kind, z)) }));
   }
   const tints = selIt && selIt.tints ? TINTS[selIt.tints] : null, tintNow = tints ? (home.tint[sel] && tints[home.tint[sel]] ? home.tint[sel] : Object.keys(tints)[0]) : null;
   const chip = { paddingVertical: 8, paddingHorizontal: 12 }, small = { fontSize: 13 };
@@ -69,7 +72,7 @@ export default function HomeCard({ S, update, T, coins, openCreator }) {
         <View style={{ marginTop: 12 }}>
           <Text style={{ color: C.tx, fontSize: 14, lineHeight: 20 }}>
             {sel === 'win' ? t('Fenêtre : touche une place au fond de la pièce.')
-              : selIt ? (selIt.cat.top ? t('« {x} » : touche le meuble où le poser.', { x: t(selIt.label) }) : t('« {x} » : touche une place dans la pièce.', { x: t(selIt.label) }))
+              : selIt ? (selIt.cat.top ? t('« {x} » : touche le meuble où le poser.', { x: t(selIt.label) }) : t('« {x} » : touche une place libre, ou fais-le glisser où tu veux.', { x: t(selIt.label) }))
                 : t('Fais glisser un meuble ou un objet du doigt pour le déplacer. Touche-le pour changer sa couleur, ou retire-le avec ✕.')}
           </Text>
           {note && !sel ? <Mu style={{ marginTop: 6 }}>{t(note)}</Mu> : null}
