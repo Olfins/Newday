@@ -66,3 +66,23 @@ test('au travail : une activité nouvelle à chaque séance, et chacune se dessi
   const { startWork } = await import('../src/bonsai/Pomodoro.js').catch(() => ({}));
   if (startWork) { const s = {}; startWork(s, 0); const a = s.pomo.task; startWork(s, 0); assert.notEqual(s.pomo.task, a); }
 });
+
+test('chapeaux : aucune oreille ne passe jamais devant un chapeau (chaque chapeau × chaque oreille × poses × poids)', async () => {
+  const { catLayers, EARS: RULES } = await import('../src/cat/draw.js');
+  const { EARS: SHAPES } = await import('../src/cat/catalog.js');
+  const head = (look, st) => catLayers(lookOf(look), { ...st, __head: 1 });
+  let n = 0;
+  for (const ears of Object.keys(SHAPES)) for (const pose of ['front', 'sit', 'walk']) for (const weight of [0, 3]) {
+    const st = { pose, weight }, bare = head({ ears }, { ...st, wear: {} }), hidden = head({ ears }, { ...st, wear: { hat: 'bonnet' } });
+    const earD = bare.parts.map((p) => p.d).filter((d) => !hidden.parts.some((q) => q.d === d)); // les oreilles : ce que le bonnet fait disparaître
+    assert.ok(earD.length >= 2, ears);
+    for (const [hat, rule] of Object.entries(RULES)) {
+      const h = head({ ears }, { ...st, wear: { hat } }), inParts = earD.filter((d) => h.parts.some((p) => p.d === d)).length;
+      for (const d of earD) assert.ok(!h.face.includes(d) && !h.back.includes(d), `${hat} / ${ears} / ${pose} : oreille par-dessus le chapeau`);
+      if (rule === 'hide' || rule === 'fold') assert.equal(inParts, 0, `${hat} / ${ears} : oreilles visibles alors qu’elles devraient être ${rule === 'hide' ? 'cachées' : 'rabattues'}`);
+      else assert.equal(inParts, earD.length, `${hat} / ${ears} : oreilles absentes`);
+      n++;
+    }
+  }
+  assert.ok(n > 400);
+});

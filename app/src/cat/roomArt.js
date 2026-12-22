@@ -5,7 +5,7 @@
 // La fenêtre est un vrai trou : le paysage est placé derrière par Room.js ; le chat est posé par-dessus.
 import { blob } from '../bonsai/lofi.js';
 import { LINE, lin, mix, P, S, sm, soft } from './draw.js';
-import { DUVETS, itemOf, RUGS, specOf, tintOf, WALLS } from './home.js';
+import { catById, DUVETS, itemOf, RUGS, specOf, tintOf, WALLS } from './home.js';
 import { BAYS, DRAW_ORDER, footprint, frame, WIN, ZONES } from './places.js';
 
 export const W = 560, H = 420;
@@ -601,17 +601,34 @@ export function inFront(home, a) {
 }
 
 // La vignette d'un article dans la boutique. tint : une couleur à essayer.
+// Les vignettes de la boutique : le même dessin que dans la pièce, et UNE échelle par catégorie
+// (un cactus reste plus petit qu'un aquarium, un pouf plus petit qu'un canapé d'angle), tous posés sur la même ligne de sol.
+const boxes = {};
+function furnBox(id, tint) {
+  const it = itemOf(id), home = it.cat.id === 'duvet' ? { duvet: it.k, at: { centre: 'bed:bois' } } : { at: { centre: id }, tint: tint ? { [id]: tint } : {} };
+  box = [1e9, 1e9, -1e9, -1e9];
+  const svg = draw(home, 'day', { only: 'piece' }), b = box;
+  box = null;
+  return [svg, b];
+}
+function catBox(c, tall) {
+  const key = c + (tall ? '+' : '');
+  if (!boxes[key]) {
+    let W = 0, Hh = 0;
+    for (const k of Object.keys(catById(c).items)) { if (!!catById(c).items[k].tall !== tall) continue; const [, [x0, y0, x1, y1]] = furnBox(c + ':' + k); W = Math.max(W, x1 - x0); Hh = Math.max(Hh, y1 - y0); }
+    boxes[key] = [W, Hh];
+  }
+  return boxes[key];
+}
 export function itemSvg(id, tint) {
   const it = itemOf(id), c = it.cat.id, p = paint('day');
   if (c === 'obj') return wrap(soft(1, 0, 17, 3, SH, 0.4, 0.3) + p.OBJ[it.k](), '-24 -38 48 42');
-  if (c === 'floor') return wrap(soft(2, 0, 46, 6, SH, 0.45, 0.4) + p.FLOOR[it.k](), it.tall ? '-92 -158 184 166' : '-58 -76 116 84');
-  if (c === 'wall') return wrap(draw({ wall: it.k, win: 'c', at: {} }, 'day', { only: 'shell' }), '60 10 300 250');
+  if (c === 'floor') return wrap(soft(2, 0, 46, 6, SH, 0.45, 0.4) + p.FLOOR[it.k](), it.tall ? '-92 -158 184 166' : '-66 -106 132 114');
+  if (c === 'wall') { const g = glassBox('c'), [gd, gu] = lin(0, g.y, 0, g.y + g.h, [[0, '#8FC0DD', 1], [1, '#DCEDF2', 1]]); return wrap(gd + `<rect x="${f1(g.x)}" y="${f1(g.y)}" width="${f1(g.w)}" height="${f1(g.h)}" fill="${gu}"/>` + draw({ wall: it.k, win: 'c', at: {} }, 'day', { only: 'shell' }), '60 10 300 250'); } // un ciel clair derrière la vitre
   if (c === 'rug') return wrap(draw({ rug: it.k, at: {} }, 'day', { only: 'rug' }), '150 240 260 150');
-  const home = c === 'duvet' ? { duvet: it.k, at: { centre: 'bed:bois' } } : { at: { centre: id }, tint: tint ? { [id]: tint } : {} };
-  box = [1e9, 1e9, -1e9, -1e9];
-  const svg = draw(home, 'day', { only: 'piece' }), [x0, y0, x1, y1] = box, m = 8;
-  box = null;
-  return wrap(svg, `${f1(x0 - m)} ${f1(y0 - m)} ${f1(x1 - x0 + 2 * m)} ${f1(y1 - y0 + 2 * m)}`);
+  const [svg, [x0, y0, x1, y1]] = furnBox(id, tint), [Wc, Hc] = c === 'duvet' ? [x1 - x0, y1 - y0] : catBox(c, !!it.tall), m = 8, cx = (x0 + x1) / 2;
+  const top = m + Hc * 0.06; // les courbes (rideaux, coussins) dépassent un peu de leurs points de contrôle
+  return wrap(svg, `${f1(cx - Wc / 2 - m)} ${f1(y1 - Hc - top)} ${f1(Wc + 2 * m)} ${f1(Hc + top + m)}`);
 }
 
 // Où mettre le cercle à toucher : une zone (au sol), le dessus d'un meuble (objet) ou une travée (fenêtre).

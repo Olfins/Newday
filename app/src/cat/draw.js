@@ -260,12 +260,15 @@ export function catLayers(look, state = {}) {
     bw: 4.6 * W, T: pattern === 'tigre', fur: hair * 2.4 + (care < 0.5 ? 0.9 : 0), bushy: tail === 'touffue' ? 1 : hair,
     sock: pattern === 'bicolore' || pattern === 'calico' || spots.includes('chaussettes'),
   };
+  if (state.__head) return headParts(state.pose === 'walk' ? { ...X, turn: 5 } : X); // pour les tests : la tête seule, en calques
   if (pose === 'sleep') return [{ id: 'all', back: '', front: sleep(X) }];
   if (pose === 'walk') return walk(X, state.step || 0);
   return front(X, state);
 }
 
 // Les oreilles sous chaque chapeau : cachées (hide), pliées sur le côté (fold), par deux trous (holes), libres (show).
+// La couleur d'une capuche quand le costume n'en donne pas.
+const HOOD = { grenouille: '#6FA34A', dino: '#5E9E6E', licorne: '#F4F0EA' };
 export const EARS = { bonnet: 'hide', paille: 'holes', beret: 'fold', bandeau: 'show', couronne: 'show', diplome: 'fold', fleurs: 'show', casquette: 'holes', bob: 'fold', melon: 'holes', hautforme: 'show', antennes: 'show', grenouille: 'hide', dino: 'hide', licorne: 'hide', heaume: 'hide', bulle: 'show' };
 const HEAD_Y = -14; // la tête est dessinée autour de y = -100, puis remontée sur le buste
 
@@ -395,7 +398,7 @@ function front(X, { pose, wave = false, cup = false }) {
     { id: 'tail', back: outline(tails), front: fill(tails) + (tails[0].after || '') },
     { id: 'body', back, front: over },
     // Avec une écharpe ou une tasse, la tête garde son contour devant ; sinon le menton se fond dans le cou.
-    { id: 'head', back: near ? '' : move(0, HEAD_Y + dy, outline(hp.parts)), front: move(0, HEAD_Y + dy, (near ? outline(hp.parts) : '') + fill(hp.parts) + hp.face) },
+    { id: 'head', back: near ? '' : move(0, HEAD_Y + dy, hp.back + outline(hp.parts)), front: move(0, HEAD_Y + dy, (near ? hp.back + outline(hp.parts) : '') + fill(hp.parts) + hp.face) },
   ];
   if (wave) { const a = arm(1, true); layers.push({ id: 'arm', back: move(0, dy, outline(a)), front: move(0, dy, fill(a, { under: parts })) }); }
   if (care < 0.4) layers.push({ id: 'hairballs', back: '', front: hairball(-36 - bw, 2.6, 4.8, K.base) + hairball(-25.5 - bw, 5, 3.2, K.base) });
@@ -415,10 +418,10 @@ function headParts(X) {
     return { d: sm([...t, [s * 18, -104]], {}), c, inner: P(sm([...inn, [s * 20, -108]]), mix(tint('#E3A196'), c, 0.12)) + soft(s * 24, -113, 13, 12, SH, 0.45, 0.1) + (hair || lynx ? P(`M${s * 19} -121 Q${s * 23} -131 ${s * 30} -135.5 Q${s * 27.5} -130 ${s * 33} -130.5 Q${s * 30} -125 ${s * 34.5} -122.5 L${s * 30} -110 Z`, K.pale, 0.8) : '') };
   };
   // Sous un chapeau, les oreilles sont cachées, pliées sur le côté, ou passent par deux trous (voir EARS).
-  const rule = EARS[wear.hat] || 'show';
+  const rule = EARS[wear.hat] || 'show', back = [];
   const folded = (s) => ({ d: sm([[s * 27, -117], [s * 38, -123], [s * 49, -121], [s * 46, -112], [s * 33, -106]]), c: pattern === 'siamois' ? K.mark : K.base, inner: P(sm([[s * 34, -117], [s * 44, -119], [s * 42, -114], [s * 35, -112]]), mix(tint('#E3A196'), K.base, 0.2)) });
   if (rule === 'fold') parts.push(folded(-1), folded(1));
-  if (rule === 'show') { if (lynx) for (const s of [-1, 1]) parts.push({ d: sm([[s * 31.5, -142], [s * 35, -150], [s * 40, -156], [s * 39.4, -148], [s * 38, -140]]), c: K.mark }); parts.push(ear(-1), ear(1)); }
+  if (rule === 'show' || rule === 'holes') { if (lynx) for (const s of [-1, 1]) parts.push({ d: sm([[s * 31.5, -142], [s * 35, -150], [s * 40, -156], [s * 39.4, -148], [s * 38, -140]]), c: K.mark }); parts.push(ear(-1), ear(1)); }
   let q = '';
   if (pattern === 'calico') q += soft(-27, -119, 25, 22, K.mark, 1, 0.86) + soft(29, -117, 23, 24, K.mark2, 1, 0.86);
   if (pattern === 'ecaille') q += soft(-22, -118, 21, 18, K.mark, 0.95, 0.75) + soft(24, -108, 18, 20, K.mark2, 0.95, 0.75) + soft(-20, -84, 13, 9, K.mark2, 0.8, 0.6) + soft(3, -124, 9, 9, K.mark2, 0.8, 0.6);
@@ -458,6 +461,14 @@ function headParts(X) {
   if (wear.glasses) { const g = tint(wear.glasses); out.push([-1, 1].map((s) => `<circle cx="${s * 15.5}" cy="-100.5" r="12.6" fill="#FFF" fill-opacity=".1" stroke="${LINE}" stroke-width="2.8"/><circle cx="${s * 15.5}" cy="-100.5" r="12.6" fill="none" stroke="${g}" stroke-width="1.6"/>`).join('') + S('M-3.2 -101.5 Q0 -103.6 3.2 -101.5 M-28 -102.5 L-37 -105 M28 -102.5 L37 -105', g, 1.8)); }
   const features = out.length; // au-delà : le chapeau, qui suit la tête et non le visage
   const hat = (pp) => out.push(body(pp, { light: [-34, 40] }));
+  // Un chapeau à bord : le bord entier passe derrière les oreilles et la tête (calque arrière),
+  // puis sa moitié avant (sous cy) et la calotte repassent devant (calque avant). Les oreilles sortent entre les deux.
+  const brim = (b, cy, crown) => {
+    back.push(body([b], { light: [-34, 40] }));
+    const i = nid();
+    out.push(`<clipPath id="${i}"><path d="M-90 ${cy} H90 V-40 H-90Z"/></clipPath><g clip-path="url(#${i})">${body([b], { light: [-34, 40] })}</g>`);
+    hat(crown);
+  };
   // Une capuche : la tête couverte, le visage dans l'ouverture.
   const hood = (c, more = '') => {
     const d = sm(mir([[0, -144], [19 + ck * 0.3, -141], [34 + ck * 0.6, -131], [44 + ck * 0.9, -112], [47 + ck * 1.15, -92], [41 + ck * 1.15, -76], [24, -70], [0, -68]])), hole = `M${-29 - ck * 0.6} -98 a${29 + ck * 0.6} 25 0 1 0 ${58 + ck * 1.2} 0 a${29 + ck * 0.6} 25 0 1 0 ${-58 - ck * 1.2} 0Z`, i = nid();
@@ -470,7 +481,7 @@ function headParts(X) {
   }
   if (wear.hat === 'paille') {
     const c = tint(wear.hatC || '#DDB970');
-    hat([{ d: sm(mir([[0, -132], [26, -129], [43, -119.5], [22, -118], [0, -120.5]])), c, inner: S('M-42 -122 Q0 -131 42 -122', '#8A6A30', 0.8, 0.4) }, { d: sm(mir([[0, -151], [13, -149], [20, -139], [21.5, -127], [0, -128.5]])), c, inner: P('M-30 -136 Q0 -139 30 -136 V-126 Q0 -129 -30 -126Z', tint(wear.hatC2 || '#8E3434')) }]);
+    brim({ d: sm(mir([[0, -132], [26, -129], [43, -119.5], [22, -118], [0, -120.5]])), c, inner: S('M-42 -122 Q0 -131 42 -122', '#8A6A30', 0.8, 0.4) }, -125, [{ d: sm(mir([[0, -151], [13, -149], [20, -139], [21.5, -127], [0, -128.5]])), c, inner: P('M-30 -136 Q0 -139 30 -136 V-126 Q0 -129 -30 -126Z', tint(wear.hatC2 || '#8E3434')) }]);
   }
   if (wear.hat === 'beret') {
     const c = tint(wear.hatC || '#3B5079');
@@ -488,41 +499,40 @@ function headParts(X) {
     const c = tint(wear.hatC || '#A8433A');
     hat([{ d: sm(mir([[0, -152], [17, -149], [27, -139], [30, -124], [0, -122]])), c, inner: S('M0 -152 V-124 M-15 -149 Q-18 -136 -16 -124 M15 -149 Q18 -136 16 -124', mix(c, SH, 0.35), 1, 0.6) + soft(0, -152, 3, 2, mix(c, SH, 0.3), 1, 0.6) }, { d: sm([[-30, -126], [0, -122], [30, -126], [38, -117], [0, -112], [-38, -117]]), c: mix(c, SH, 0.18) }]);
   }
-  if (wear.hat === 'bob') { const c = tint(wear.hatC || '#E3BE86'); hat([{ d: sm(mir([[0, -150], [16, -148], [25, -136], [27, -126], [0, -125]])), c }, { d: sm(mir([[0, -131], [27, -128], [44, -114], [36, -110], [0, -118]])), c, inner: S('M-40 -116 Q0 -127 40 -116', mix(c, SH, 0.3), 0.9, 0.6) + S('M-27 -128 Q0 -133 27 -128', mix(c, SH, 0.3), 2.2, 0.5) }]); }
-  if (wear.hat === 'melon') { const c = tint(wear.hatC || '#2E2A2A'); hat([{ d: sm(mir([[0, -127], [26, -126], [37, -121], [30, -117], [0, -120]])), c }, { d: sm(mir([[0, -156], [13, -154], [21, -144], [23, -127], [0, -126]])), c, inner: P('M-24 -134 Q0 -137 24 -134 V-128 Q0 -131 -24 -128Z', tint('#6E2E2A')) + soft(-8, -148, 6, 4, '#FFFFFF', 0.25, 0.1) }]); }
-  if (wear.hat === 'hautforme') { const c = tint(wear.hatC || '#2B2F3E'); hat([{ d: sm(mir([[0, -133], [20, -132], [24, -128], [0, -129]])), c }, { d: 'M-12 -131 L-14 -163 Q0 -166 14 -163 L12 -131Z', c, inner: P('M-14 -142 H14 V-136 H-14Z', tint('#A8433A')) + soft(-6, -156, 3, 8, '#FFFFFF', 0.2, 0.1) }]); }
+  if (wear.hat === 'bob') { const c = tint(wear.hatC || '#E3BE86'); brim({ d: sm(mir([[0, -150], [16, -148], [25, -136], [27, -126], [0, -125]])), c }, -121, [{ d: sm(mir([[0, -131], [27, -128], [44, -114], [36, -110], [0, -118]])), c, inner: S('M-40 -116 Q0 -127 40 -116', mix(c, SH, 0.3), 0.9, 0.6) + S('M-27 -128 Q0 -133 27 -128', mix(c, SH, 0.3), 2.2, 0.5) }]); }
+  if (wear.hat === 'melon') { const c = tint(wear.hatC || '#2E2A2A'); brim({ d: sm(mir([[0, -127], [26, -126], [37, -121], [30, -117], [0, -120]])), c }, -123, [{ d: sm(mir([[0, -156], [13, -154], [21, -144], [23, -127], [0, -126]])), c, inner: P('M-24 -134 Q0 -137 24 -134 V-128 Q0 -131 -24 -128Z', tint('#6E2E2A')) + soft(-8, -148, 6, 4, '#FFFFFF', 0.25, 0.1) }]); }
+  if (wear.hat === 'hautforme') { const c = tint(wear.hatC || '#2B2F3E'); brim({ d: sm(mir([[0, -133], [20, -132], [24, -128], [0, -129]])), c }, -130.5, [{ d: 'M-12 -131 L-14 -163 Q0 -166 14 -163 L12 -131Z', c, inner: P('M-14 -142 H14 V-136 H-14Z', tint('#A8433A')) + soft(-6, -156, 3, 8, '#FFFFFF', 0.2, 0.1) }]); }
   if (wear.hat === 'antennes') {
     const c = tint(wear.hatC || '#2A2622');
     for (const s of [-1, 1]) out.push(S(`M${s * 10} -131 Q${s * 16} -150 ${s * 24} -158`, LINE, 4), S(`M${s * 10} -131 Q${s * 16} -150 ${s * 24} -158`, c, 2.2));
     hat([{ d: sm(mir([[0, -137], [18, -134], [31, -125], [32, -119], [18, -128], [0, -130]])), c }, ...[-1, 1].map((s) => ({ d: blob(s * 24, -159, 4.6, 4.6, { lumps: 3, depth: 0 }), c: tint('#F2C230') }))]);
   }
-  if (wear.hat === 'grenouille') hood(tint(wear.hatC), [-1, 1].map((s) => S(blob(s * 17, -142, 10, 9.5, { lumps: 3, depth: 0 }), LINE, 2.4) + P(blob(s * 17, -142, 10, 9.5, { lumps: 3, depth: 0 }), tint(wear.hatC)) + `<circle cx="${s * 17}" cy="-143" r="6.4" fill="#F7F5EE"/><circle cx="${s * 17 + s}" cy="-142" r="3.6" fill="#1E1A18"/><circle cx="${s * 17 - 1}" cy="-145" r="1.3" fill="#FFF"/>`).join('') + S('M-14 -73 Q0 -66 14 -73', mix(tint(wear.hatC), SH, 0.4), 1.4, 0.6));
+  if (wear.hat === 'grenouille') hood(tint(wear.hatC || HOOD[wear.hat]), [-1, 1].map((s) => S(blob(s * 17, -142, 10, 9.5, { lumps: 3, depth: 0 }), LINE, 2.4) + P(blob(s * 17, -142, 10, 9.5, { lumps: 3, depth: 0 }), tint(wear.hatC || HOOD[wear.hat])) + `<circle cx="${s * 17}" cy="-143" r="6.4" fill="#F7F5EE"/><circle cx="${s * 17 + s}" cy="-142" r="3.6" fill="#1E1A18"/><circle cx="${s * 17 - 1}" cy="-145" r="1.3" fill="#FFF"/>`).join('') + S('M-14 -73 Q0 -66 14 -73', mix(tint(wear.hatC || HOOD[wear.hat]), SH, 0.4), 1.4, 0.6));
   if (wear.hat === 'dino') {
     const sp = tint('#E8964A'); let d = '';
     for (const a of [-1.15, -0.62, -0.1, 0.42, 0.95]) { const x = Math.sin(a) * 40, y = -100 - Math.cos(a) * 44, nx = Math.sin(a), ny = -Math.cos(a); d += `M${r1(x - ny * 7)} ${r1(y + nx * 7)} L${r1(x + nx * 13)} ${r1(y + ny * 13)} L${r1(x + ny * 7)} ${r1(y - nx * 7)}Z`; }
     out.push(S(d, LINE, 2.4), P(d, sp));
     let teeth = ''; for (let i = -3; i <= 3; i++) { const x = i * 8, y = -122 + Math.abs(i) * 1.6 + (Math.abs(i) > 2 ? 3 : 0); teeth += `M${x - 3.4} ${y} L${x} ${y + 6} L${x + 3.4} ${y}Z`; }
-    hood(tint(wear.hatC), S(teeth, LINE, 1.4) + P(teeth, '#F7F5EE'));
+    hood(tint(wear.hatC || HOOD[wear.hat]), S(teeth, LINE, 1.4) + P(teeth, '#F7F5EE'));
   }
   if (wear.hat === 'licorne') {
     const mane = [[30, -136], [39, -124], [45, -110], [47, -96]].map(([x, y], i) => S(blob(x + ck, y, 8, 7, { lumps: 4, depth: 0.2, seed: i }), LINE, 2) + P(blob(x + ck, y, 8, 7, { lumps: 4, depth: 0.2, seed: i }), tint(RAINBOW[i]))).join('');
-    const ear2 = [-1, 1].map((s) => { const d = `M${s * 18} -137 L${s * 28} -158 L${s * 34} -131Z`; return S(d, LINE, 2.4) + P(d, tint(wear.hatC)) + P(`M${s * 22} -137 L${s * 28} -152 L${s * 31} -134Z`, tint('#F2C6CC')); }).join('');
-    hood(tint(wear.hatC), ear2 + mane + S('M-6 -142 L0 -176 L6 -142Z', LINE, 2.6) + P('M-6 -142 L0 -176 L6 -142Z', tint('#E8C25A')) + S('M-5 -150 L4 -154 M-4 -158 L3 -162 M-2 -166 L2 -168', tint('#B8902A'), 1.4));
+    const ear2 = [-1, 1].map((s) => { const d = `M${s * 18} -137 L${s * 28} -158 L${s * 34} -131Z`; return S(d, LINE, 2.4) + P(d, tint(wear.hatC || HOOD[wear.hat])) + P(`M${s * 22} -137 L${s * 28} -152 L${s * 31} -134Z`, tint('#F2C6CC')); }).join('');
+    hood(tint(wear.hatC || HOOD[wear.hat]), ear2 + mane + S('M-6 -142 L0 -176 L6 -142Z', LINE, 2.6) + P('M-6 -142 L0 -176 L6 -142Z', tint('#E8C25A')) + S('M-5 -150 L4 -154 M-4 -158 L3 -162 M-2 -166 L2 -168', tint('#B8902A'), 1.4));
   }
   if (wear.hat === 'heaume') {
     const c = tint(wear.hatC || '#B8BEC6');
     hood(c, S('M-29 -122 Q0 -132 29 -122', mix(c, SH, 0.4), 2.4, 0.7) + P('M-30 -126 Q0 -138 30 -126 L28 -120 Q0 -130 -28 -120Z', mix(c, '#FFFFFF', 0.25)) + S(blob(0, -152, 8, 9, { lumps: 5, depth: 0.2 }), LINE, 2.4) + P(blob(0, -152, 8, 9, { lumps: 5, depth: 0.2 }), tint('#A8433A')) + [-1, 1].map((s) => `<circle cx="${s * 40}" cy="-100" r="2" fill="${mix(c, SH, 0.4)}"/>`).join(''));
   }
   if (wear.hat === 'bulle') {
-    out.push(`<circle cx="0" cy="-104" r="57" fill="#CFE8F2" fill-opacity=".16" stroke="${LINE}" stroke-width="4.4"/><circle cx="0" cy="-104" r="57" fill="none" stroke="${tint('#F4F6F8')}" stroke-width="2.4"/>` + S('M-38 -138 Q-24 -156 -2 -159', '#FFFFFF', 3, 0.6) + S('M-44 -122 Q-46 -128 -43 -134', '#FFFFFF', 2, 0.5));
+    out.push(`<circle cx="0" cy="-104" r="67" fill="#CFE8F2" fill-opacity=".16" stroke="${LINE}" stroke-width="4.4"/><circle cx="0" cy="-104" r="67" fill="none" stroke="${tint('#F4F6F8')}" stroke-width="2.4"/>` + S('M-46 -146 Q-28 -166 -2 -169', '#FFFFFF', 3, 0.6) + S('M-44 -122 Q-46 -128 -43 -134', '#FFFFFF', 2, 0.5));
   }
   if (wear.hat === 'fleurs') {
     const at = [[-28, -122, '#EFC4CB'], [-16, -129.6, '#F6EAD2'], [-1, -133, '#E0905F'], [14, -130.4, '#F6EAD2'], [27, -123, '#EFC4CB']];
     out.push(S('M-34 -117 Q0 -146 34 -117', LINE, 5), S('M-34 -117 Q0 -146 34 -117', tint('#5F8C60'), 3));
     hat(at.map(([x, y, c], i) => ({ d: blob(x, y, 6.6, 6.2, { lumps: 5, depth: 0.22, seed: i + 2 }), c: tint(c), inner: soft(x, y, 2.6, 2.4, tint('#D9A233'), 1, 0.7) })));
   }
-  if (rule === 'holes') { const ea = [ear(-1), ear(1)]; out.push([-1, 1].map((s) => soft(s * 25, -121, 12, 3.4, SH, 0.55, 0.4)).join('') + body(ea)); }
-  return { parts, face: move(turn, 0, out.slice(0, features).join('')) + out.slice(features).join('') };
+  return { parts, back: back.join(''), face: move(turn, 0, out.slice(0, features).join('')) + out.slice(features).join('') };
 }
 
 // La marche, de trois quarts vers la droite. step : 0 à 1 pour un pas complet (deux appuis).
@@ -563,7 +573,7 @@ function walk(X, step) {
     { id: 'tail', back: outline(tails), front: fill(tails) + (tails[0].after || '') },
     { id: 'far', back: outline(far), front: fill(far) },
     { id: 'body', back: move(0, bob, outline([...main, ...arms])) + outline([thigh]), front: fill([thigh], { under: far }) + move(0, bob, fill([...main, ...arms])) }, // la jambe reste au sol pendant que le buste monte et descend
-    { id: 'head', back: scarf ? '' : move(hx, HEAD_Y + bob, outline(hp.parts)), front: move(0, bob, bagOf(X, 6)) + (scarf ? move(0, bob, neckOf(X, hx)) + move(hx, HEAD_Y + bob, outline(hp.parts)) : '') + move(hx, HEAD_Y + bob, fill(hp.parts) + hp.face) },
+    { id: 'head', back: scarf ? '' : move(hx, HEAD_Y + bob, hp.back + outline(hp.parts)), front: move(0, bob, bagOf(X, 6)) + (scarf ? move(0, bob, neckOf(X, hx)) + move(hx, HEAD_Y + bob, hp.back + outline(hp.parts)) : '') + move(hx, HEAD_Y + bob, fill(hp.parts) + hp.face) },
     ...(care < 0.4 ? [{ id: 'hairballs', back: '', front: hairball(-40 - bw, 3, 4.6, K.base) }] : []),
   ];
 }
@@ -582,7 +592,7 @@ function sleep(X) {
     { ...tailPart(X, [[44, -15], [35, -5], [14, -3], [-8, -4.5]]), fade: [44, -22, 26, -4] },
   ], { light: [-40, 50] });
   const h = headParts({ ...X, mood: 'closed', wear: wear.hat === 'bulle' ? {} : { hat: wear.hat, hatC: wear.hatC, hatC2: wear.hatC2 }, fur: 0 }); // le casque d'astronaute s'ôte pour dormir
-  return b + `<g transform="translate(-24 -19) rotate(-9) scale(.62) translate(0 98)">${body(h.parts)}${h.face}</g>`;
+  return b + `<g transform="translate(-24 -19) rotate(-9) scale(.62) translate(0 98)">${h.back}${body(h.parts)}${h.face}</g>`;
 }
 
 const trim = (x) => x.replace(/-?\d*\.\d{3,}/g, (n) => String(Math.round(n * 100) / 100));
