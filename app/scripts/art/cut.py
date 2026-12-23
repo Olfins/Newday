@@ -21,7 +21,7 @@ FURN = {
     'bed:baldaquin': 'lit-baldaquin', 'bed:nuage': 'lit-nuage', 'sofa:velours': 'canape-velours', 'sofa:angle': 'canape-angle',
     'sofa:griffe': 'canape-griffoir', 'sofa:club': 'fauteuil-club', 'sofa:chesterfield': 'chesterfield', 'store:classique': 'commode',
 }
-LANDS = ['jardin', 'foret', 'ferme', 'montagne', 'mer', 'noel', 'paris']
+LANDS = ['jardin', 'foret', 'ferme', 'montagne', 'mer', 'noel', 'paris', 'chine', 'ville', 'neige']
 load = lambda n: Image.open(os.path.join(SRC, f'newday-{n}.png')).convert('RGB')
 
 def webp(im, q):

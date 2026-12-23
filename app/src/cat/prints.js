@@ -1,0 +1,23 @@
+// L’empreinte de chaque paysage (public/pieces) : fichier écrit par scripts/liste.mjs, ne pas modifier à la main.
+export const PRINTS = {
+  'land-chine': 'd805fa51',
+  'land-ferme': 'fe7809ed',
+  'land-foret': 'ecf5b90a',
+  'land-jardin': '3ac98f91',
+  'land-mer': 'ced895f9',
+  'land-montagne': '06c22c71',
+  'land-neige': '928e98d8',
+  'land-noel': '3e3d1208',
+  'land-paris': '119f20aa',
+  'land-ville': 'e158da38',
+  'plan-chine': '9b834e02',
+  'plan-ferme': 'd5836e9e',
+  'plan-foret': '81e3100c',
+  'plan-jardin': '8f918956',
+  'plan-mer': 'c5a52a46',
+  'plan-montagne': '4429dcd6',
+  'plan-neige': '90bc0c46',
+  'plan-noel': 'f89474ff',
+  'plan-paris': '0b309919',
+  'plan-ville': '5513f811',
+};

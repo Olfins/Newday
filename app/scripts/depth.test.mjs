@@ -7,7 +7,7 @@ import { WIN, winRect } from '../src/cat/free.js';
 import { AISLES } from '../src/cat/home.js';
 import { PLANS } from '../src/cat/plans.js';
 import { pr } from '../src/cat/view.js';
-import { painted, planesOf, VH, viewSvg, VW } from '../src/cat/views.js';
+import { lightsOf, painted, planesOf, VH, viewSvg, VW } from '../src/cat/views.js';
 
 const LANDS = Object.keys(AISLES[0].cats.find((c) => c.id === 'land').items);
 // toutes les places permises de la fenêtre (free.js) : les coins, les bords, le milieu
@@ -83,10 +83,32 @@ test('la lune et les étoiles sont dans le ciel ; chaque lumière est sur le pla
   assert.ok(lamps('noel', 'night').some(Boolean) && !lamps('noel', 'night')[0]); assert.ok(lamps('paris', 'dusk').some(Boolean)); assert.ok(!lamps('jardin', 'day').some(Boolean));
 });
 
+test('aucune étoile devant un nuage, un sommet ou une branche', () => {
+  // (relevés sur les peintures, bords compris : [gauche, haut, droite, bas])
+  const FRONT = { jardin: [[67, 26, 86, 35]], montagne: [[58, 4, 71, 12]], chine: [[4, 14, 31, 23], [41, 29, 63, 37], [0, 9, 12, 20]], ville: [[7, 15, 28, 22.5], [43, 29, 60, 37]], neige: [[6, 15, 31, 22.5], [63, 16.5, 76, 22.5], [41, 29, 63, 36.5], [0, 8, 9, 14], [26, 35, 31, 39]] };
+  for (const id of LANDS) for (const svg of [viewSvg(id, 'night'), planesOf(id)[0].svg('night')]) { const L = [...svg.matchAll(/<circle cx="([-\d.]+)" cy="([-\d.]+)"[^>]*#F3EBD2/g)].map((m) => [+m[1], +m[2]]);
+    assert.ok(L.length > 12, id + ' : ' + L.length + ' étoiles'); for (const [x, y] of L) for (const [a, b, c, d] of FRONT[id] || []) assert.ok(x < a || x > c || y < b || y > d, id + ' : une étoile en ' + x + ' ' + y); }
+});
+
+test('aucune étoile dans le creux de la lune', () => {
+  for (const id of LANDS) for (const svg of [viewSvg(id, 'night'), planesOf(id)[0].svg('night')]) { const [, x, y] = svg.match(/M([-\d.]+) ([-\d.]+) a5\.6 5\.6/).map(Number); // le haut du croissant, à 1 à droite et 5,6 au-dessus du milieu
+    for (const [, a, b] of svg.matchAll(/<circle cx="([-\d.]+)" cy="([-\d.]+)"[^>]*#F3EBD2/g)) assert.ok(Math.hypot(a - (x - 1), b - (y + 5.6)) > 6, id + ' : une étoile en ' + a + ' ' + b); }
+});
+
+test('chaque lumière du soir a son plan (plans.mjs les a relues), jamais le ciel, et elle est bien dans ce plan', () => {
+  for (const id of LANDS) { const L = lightsOf(id), { lit, list } = PLANS[id]; assert.equal(lit.length, L.length, id); L.forEach(([x, y], j) => { const [, a, b, w, h] = list[lit[j]] || []; assert.ok(lit[j] > 0 && x > a && x < a + w && y > b && y < b + h, [id, x, y, lit[j]].join(' ')); }); }
+});
+
+test('la grande ville s’allume le soir : des fenêtres à toutes ses tours, sur leur plan ; éteintes le jour', () => {
+  const L = lightsOf('ville').filter((l) => l.length === 4), P = planesOf('ville'), lit = (ph) => P.map((p) => (p.svg(ph).match(/#FFE0A0/g) || []).length > 0); // [x, y, largeur, hauteur]
+  assert.ok(L.length >= 40, L.length + ' fenêtres'); for (const [a, b] of [[2, 14], [18, 30], [52, 64], [66, 83]]) assert.ok(L.filter(([x, y]) => x > a && x < b && y < 104).length >= 5, 'la tour de ' + a + ' à ' + b);
+  for (const ph of ['dusk', 'night']) { assert.ok(!lit(ph)[0] && lit(ph).filter(Boolean).length >= 2, ph); assert.ok(viewSvg('ville', ph).includes('#FFE0A0')); } assert.ok(!lit('day').some(Boolean) && !viewSvg('ville').includes('#FFE0A0'));
+});
+
 const dir = new URL('../public/pieces/', import.meta.url), sizeOf = (b) => { const k = b.toString('latin1', 12, 16); return k === 'VP8X' ? [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)] : [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; };
 test('les peintures découpées : une image par paysage, légère, à la bonne taille', () => {
-  const ids = LANDS.filter(painted); assert.deepEqual(Object.keys(PLANS).sort(), [...ids].sort());
-  for (const id of ids) {
+  assert.ok(LANDS.every(painted), 'plus aucun paysage dessiné'); assert.deepEqual(Object.keys(PLANS).sort(), [...LANDS].sort());
+  for (const id of LANDS) {
     const b = fs.readFileSync(new URL('plan-' + id + '.webp', dir)), { size, list } = PLANS[id]; assert.deepEqual(sizeOf(b), size, id); assert.ok(b.length < 90 * 1024, id + ' ' + b.length);
     for (const [, , , , , ax, ay, aw, ah] of list) assert.ok(ax >= 0 && ay >= 0 && ax + aw <= size[0] && ay + ah <= size[1], id);
     assert.ok(planesOf(id)[0].svg('day').includes('plan-' + id + '.webp')); assert.ok(viewSvg(id, 'day').includes('land-' + id + '.webp'), 'ailleurs, la peinture entière');
