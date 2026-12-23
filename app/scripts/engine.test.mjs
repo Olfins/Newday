@@ -119,33 +119,57 @@ test('toucher choisit ; toucher le vide ne choisit rien', () => {
   assert.equal(E.selected(), null);
 });
 
-test('la poignée fait tourner autour du meuble ; deux doigts aussi', () => {
-  const E = createEngine(base({ 'table:bureau': { x: 0, z: 4, a: 0, y: 0 } }));
-  const h = E.handleOf('table:bureau'), P = E.world.pose('table:bureau');
-  E.rotStart('table:bureau', ...h);
-  // le doigt fait un quart de tour autour du meuble, au sol
-  const q0 = onPlane(h[0], h[1], 0), r = Math.hypot(q0[0] - P.x, q0[1] - P.z), a0 = Math.atan2(q0[1] - P.z, q0[0] - P.x);
-  // (il tourne autour de son centre de masse : le doigt suit le meuble là où il est)
-  for (let i = 1; i <= 30; i++) { const a = a0 + (Math.PI / 2) * (i / 30), C = E.world.pose('table:bureau'); E.move(...pr(C.x + r * Math.cos(a), 0, C.z + r * Math.sin(a))); E.step(1 / 60); }
-  E.up(0, 0);
-  run(E, 1);
-  assert.ok(Math.abs(E.world.pose('table:bureau').a - Math.PI / 2) < 0.05, 'un quart de tour : ' + E.world.pose('table:bureau').a);
-  E.twist(-Math.PI / 4, 'table:bureau');
-  run(E, 1);
-  assert.ok(Math.abs(E.world.pose('table:bureau').a - Math.PI / 4) < 0.05);
-});
-
-test('un meuble peint se pose au quart de tour le plus proche, aussi dans une pièce déjà rangée', () => {
-  for (const [da, want] of [[0.6, 0], [1.1, Math.PI / 2], [-1, -Math.PI / 2]]) {
-    const E = createEngine(base({ 'bed:bois': { x: 0, z: 4, a: 0, y: 0 } }));
-    E.twist(da, 'bed:bois');
+test('un appui tourne d’un quart de tour, sur place : 4 positions', () => {
+  for (const id of ['table:bureau', 'bed:bois', 'store:classique']) {
+    const E = createEngine(base({ [id]: { x: 0, z: 4, a: 0, y: 0 } }));
+    E.select(id);
+    for (let i = 1; i <= 4; i++) {
+      assert.ok(E.turn());
+      const p = E.world.pose(id), d = p.a - (i * Math.PI) / 2;
+      assert.ok(Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < 1e-6, id + ' tout de suite : ' + p.a);
+      assert.ok(Math.hypot(p.x, p.z - 4) < 1e-6);
+    }
     run(E, 2);
-    assert.ok(Math.abs(E.world.pose('bed:bois').a - want) < 0.03, da + ' : ' + E.world.pose('bed:bois').a);
     assert.equal(E.awake(), false);
   }
+  const R = createEngine(base({ rug: { x: 0, z: 3, a: 0, y: 0 } }));
+  R.select('rug'); R.turn();
+  assert.ok(Math.abs(R.rug().a - Math.PI / 2) < 1e-6);
+});
+
+test('ce qui est posé dessus tourne avec le meuble ; sans place, rien ne bouge', () => {
+  const E = createEngine(base({ 'store:classique': { x: 0, z: 4, a: 0, y: 0 }, 'obj:lampe': { x: 0.5, z: 4, a: 0, y: shapeOf('store:classique').h } }));
+  run(E, 1);
+  const y = E.world.pose('obj:lampe').y;
+  E.turn('store:classique'); run(E, 1);
+  const p = E.world.pose('obj:lampe');
+  assert.ok(Math.hypot(p.x, p.z - 4.5) < 0.05 && Math.abs(p.y - y) < 0.02, JSON.stringify(p));
+  assert.equal(E.turn('bed:bois'), false);
+});
+
+test('entre des voisins, tourner écarte le meuble ou passe au quart suivant : rien ne se traverse', () => {
+  const at = { 'bed:bois': { x: -3.6, z: 5.4, a: 0, y: 0 }, 'sofa:velours': { x: 0.6, z: 6.6, a: 0, y: 0 }, 'table:basse': { x: 0.4, z: 3.6, a: 0, y: 0 }, 'store:classique': { x: 4.6, z: 7.2, a: 0, y: 0 } };
+  for (const id of Object.keys(at)) {
+    const E = createEngine(base(at));
+    run(E, 0.5);
+    for (let i = 0; i < 4; i++) {
+      const before = E.world.poses();
+      const ok = E.turn(id);
+      assert.equal(noOverlap(E), null, id + ' ' + i);
+      if (!ok) assert.deepEqual(E.world.poses(), before);
+      run(E, 0.3);
+      for (const o of Object.keys(at)) if (o !== id) assert.ok(Math.hypot(E.world.pose(o).x - before[o].x, E.world.pose(o).z - before[o].z) < 0.05, o + ' n’a pas bougé');
+    }
+  }
+});
+
+test('un meuble de travers revient au quart de tour ; une pièce déjà rangée aussi', () => {
   const L = layoutOf({ lib: { own: { 'sofa:velours': 1 }, free: { v: 1, at: { 'bed:bois': [-2, 4, 0.7, 0], 'sofa:velours': [2.5, 4, 1.2, 0] }, wall: {}, win: [0, 2.75] } } });
   assert.equal(L.at['bed:bois'].a, 0);
   for (const p of Object.values(L.at)) assert.ok(Math.abs(Math.sin(2 * p.a)) < 1e-6);
+  const E = createEngine(base({ 'table:bureau': { x: 0, z: 4, a: 0.6, y: 0 } }));
+  E.turn('table:bureau');
+  assert.ok(Math.abs(E.world.pose('table:bureau').a - Math.PI / 2) < 1e-6);
 });
 
 test('le tapis glisse sous les meubles ; les cadres glissent sur les murs', () => {
@@ -341,7 +365,7 @@ test('contre un mur, un meuble qu’on tourne pivote et s’en écarte (il ne re
   for (const [id, P] of [['sofa:velours', { x: 4.4, z: 7.085, a: 0, y: 0 }], ['bed:bois', { x: -5.405, z: 3.125, a: -Math.PI / 2, y: 0 }]]) {
     const E = createEngine(base({ [id]: P }));
     run(E, 0.3);
-    for (let i = 0; i < 30; i++) { E.twist(Math.PI / 2 / 30, id); E.step(1 / 60); }
+    E.turn(id);
     run(E, 1.5);
     const q = E.world.pose(id);
     assert.ok(Math.abs(Math.atan2(Math.sin(q.a - P.a - Math.PI / 2), Math.cos(q.a - P.a - Math.PI / 2))) < 0.06, id + ' : un quart de tour ' + q.a);

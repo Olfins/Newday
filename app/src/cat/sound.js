@@ -39,11 +39,20 @@ function thump(vol, f, dur) {
   s.connect(lp).connect(g).connect(ctx.destination); s.start();
 }
 
-// type : grab, land (v : la vitesse), hit, store, bring ; m : le poids (les lourds sonnent plus bas).
+// Un ronron : un souffle grave, qui bat vingt-cinq fois par seconde.
+function purr() {
+  const T = 1.5, n = Math.floor(ctx.sampleRate * T), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) { const s = i / ctx.sampleRate; d[i] = (Math.random() * 2 - 1) * Math.max(0, Math.sin(s * 2 * Math.PI * 25)) ** 2 * Math.sin((Math.PI * i) / n); }
+  const s = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = b; lp.type = 'lowpass'; lp.frequency.value = 210; g.gain.value = 0.42;
+  s.connect(lp).connect(g).connect(ctx.destination); s.start();
+}
+
+// type : grab, land (v : la vitesse), hit, store, bring, purr ; m : le poids (les lourds sonnent plus bas).
 export function play(type, v = 1, m = 5, mute = false) {
   if (mute || !ctx || ctx.state !== 'running') return;
   const now = ctx.currentTime;
-  if (last[type] && now - last[type] < (type === 'hit' ? 0.12 : 0.05)) return;
+  if (last[type] && now - last[type] < (type === 'hit' ? 0.12 : type === 'purr' ? 1.1 : 0.05)) return;
   last[type] = now;
   const low = Math.min(1, Math.log(1 + m) / Math.log(120)); // 0 : léger, 1 : très lourd
   try {
@@ -52,5 +61,6 @@ export function play(type, v = 1, m = 5, mute = false) {
     else if (type === 'hit') tone(240 - 90 * low, 140, 0.06, 0.035, 'triangle');
     else if (type === 'store') { tone(380, 760, 0.09, 0.05); tone(760, 980, 0.06, 0.03, 'sine', 0.06); }
     else if (type === 'bring') { tone(520, 300, 0.1, 0.045); }
+    else if (type === 'purr') purr();
   } catch (e) { /* le son n'est qu'un plus */ }
 }

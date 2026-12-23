@@ -1,4 +1,4 @@
-// L'onglet du chat (le fichier garde son ancien nom) : sa pièce et son état, la boutique, le pomodoro et les règles.
+// L'onglet du chat (le fichier garde son ancien nom) : sa pièce et son état, la boutique et l'inventaire, le pomodoro et les règles.
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { C } from '../theme';
@@ -44,7 +44,7 @@ export default function Bonsai({ S, update, T, wide, openCreator, openGuide }) {
       {back2 ? note(t('Ta pièce se libère'), t('Tu peux maintenant tout déplacer, et même la fenêtre. Ton canapé, ta table et ta commode te sont offerts. Les couleurs de canapé sont devenues gratuites, et trois objets quittent la boutique : les {n} pièces dépensées te sont rendues.', { n: back2 }), (s) => { s.lib.back2.seen = 1; }) : null}
       {refund ? note(t('Le compagnon laisse sa place'), t('Les {n} pièces dépensées pour l’ancien compagnon te sont rendues. Elles t’attendent dans la boutique.', { n: refund }), (s) => { s.tree.refundSeen = 1; }) : null}
       <HomeCard S={S} update={update} T={T} coins={wallet(S, T)} openCreator={openCreator} paused={!!trying} roomApi={roomApi} />
-      <Shop S={S} update={update} T={T} onTry={openTry} notice={paid ? (paid.total ? t('C’est à toi ! Ta nouvelle pièce est en place.') : t('Ta pièce est enregistrée.')) : null} />
+      <Shop flush={() => roomApi.current && roomApi.current.flush()} S={S} update={update} T={T} onTry={openTry} notice={paid ? (paid.total ? t('C’est à toi ! Ta nouvelle pièce est en place.') : t('Ta pièce est enregistrée.')) : null} />
       {trying ? <TryRoom S={S} update={update} T={T} start={trying} onClose={(r) => { setTrying(null); if (r && r.ok) setPaid(r); }} /> : null}
       <PomodoroCard S={S} update={update} T={T} timer={timer}
         art={<View style={{ alignItems: 'center' }}>

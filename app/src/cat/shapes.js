@@ -2,8 +2,8 @@
 // son poids, son frottement, son rebond. Module pur, testé dans scripts/shapes.test.mjs.
 //
 // Les meubles (lits, canapés, tables, commodes) sont relevés sur leur dessin même (models.js) : chaque boîte
-// devient un prisme. Les petits meubles et les objets sont des dessins plats (vus de face) : leur contour est
-// une ellipse (ou deux ou trois) ajustée au dessin. Repère local : centré sur le meuble, u vers sa droite,
+// devient un prisme, et FIT ajoute ce que leur forme en volume (r3d/) a de plus. Les petits meubles et les objets
+// ont pour contour une ellipse (ou deux ou trois) prise sur leur forme en volume. Repère local : centré sur le meuble, u vers sa droite,
 // t vers son avant ; à l'angle 0 il est tourné vers nous (voir worldOf).
 import { MODELS } from './models.js';
 import { itemOf } from './home.js';
@@ -17,31 +17,45 @@ const MASS = {
 };
 const FRICTION = { bed: 0.8, sofa: 0.7, table: 0.65, store: 0.7 };
 
-// Les dessins plats : demi-largeur rx, demi-profondeur rz, hauteur h (unités de la pièce), en un ou plusieurs
-// étages [rx, rz, y0, y1, dx]. Les mesures viennent des images (pics.js, aux échelles floorScale et objScale de roomArt.js).
+// Ce que la forme en volume (r3d/sofas.js, r3d/beds.js) a de plus que le dessin d'origine : coussins du dossier,
+// oreillers, accoudoirs. [u0, u1, t0, t1, haut], depuis le centre du meuble, dans son contour : les pièces déjà
+// rangées gardent leur place.
+const FIT = {
+  'bed:bois': [[-1.6, -1.25, -0.95, 0.87, 2.0], [-1.25, -0.95, -0.38, 0.22, 1.82]],
+  'bed:barreaux': [[-1.7, -1.35, -0.95, 0.83, 2.0], [-1.35, -1.05, -0.38, 0.23, 1.84], [1.85, 2, -1.07, 1.13, 1.7]],
+  'bed:cabane': [[-1.65, -1.3, -0.95, 0.85, 1.85]],
+  'bed:baldaquin': [[-1.75, -1.45, -1.0, 0.97, 2.27], [-1.45, -1.1, -0.38, 0.27, 2.06], [-2.05, -1.9, -1.2, 1.2, 2.46]],
+  'bed:nuage': [[-2.01, -1.16, 0.44, 0.94, 1.65], [-2.01, -1.41, -0.91, -0.51, 1.75]],
+  'sofa:velours': [[-1.05, 1.2, -0.25, -0.1, 1.8]],
+  'sofa:angle': [[-1.6, 2.1, -0.7, -0.55, 1.84], [1.65, 2.1, -0.55, -0.1, 1.41], [-1.5, -1.15, -0.55, -0.25, 1.53]],
+  'sofa:griffe': [[-1.72, -1.16, -0.7, 0.8, 1.48], [1.2, 1.76, -0.7, 0.8, 1.48]],
+  'sofa:club': [[-0.3, 0.52, -0.41, -0.05, 1.9]],
+};
+// Les petits meubles et les objets : demi-largeur rx, demi-profondeur rz, hauteur h (unités de la pièce), en un ou
+// plusieurs étages [rx, rz, y0, y1, dx] : les mesures de leur forme en volume (r3d/things.js).
 const BILL = {
   floor: {
-    laine: { mass: 0.3, mu: 0.3, bounce: 0.45, parts: [[0.4, 0.36, 0, 0.72]] },
-    gamelle: { mass: 1.5, mu: 0.6, parts: [[0.6, 0.42, 0, 0.5]] },
-    coussin: { mass: 1.5, mu: 0.5, bounce: 0.3, parts: [[0.86, 0.45, 0, 0.75]], seat: 0.6 },
+    laine: { mass: 0.3, mu: 0.3, bounce: 0.45, parts: [[0.36, 0.36, 0, 0.72]] },
+    gamelle: { mass: 1.5, mu: 0.6, parts: [[0.55, 0.55, 0, 0.5]] },
+    coussin: { mass: 1.5, mu: 0.5, bounce: 0.3, parts: [[0.86, 0.86, 0, 0.65]], seat: 0.6 },
     griffoir: { mass: 6, mu: 0.6, parts: [[0.62, 0.42, 0, 0.26], [0.18, 0.18, 0.26, 1.45]] },
-    plante: { mass: 7, mu: 0.6, parts: [[0.38, 0.36, 0, 0.6], [0.8, 0.5, 0.6, 2.35]] },
-    panier: { mass: 4, mu: 0.6, parts: [[1.03, 0.46, 0, 0.85]], seat: 0.3 },
-    lampadaire: { mass: 6, mu: 0.6, tall: true, parts: [[0.26, 0.26, 0, 0.12], [0.08, 0.08, 0.12, 2.65], [0.56, 0.5, 2.65, 3.53]] },
-    arbre: { mass: 25, mu: 0.7, tall: true, parts: [[0.98, 0.6, 0, 0.3], [0.8, 0.46, 0.3, 3.4]], seat: 3.2 },
+    plante: { mass: 7, mu: 0.6, parts: [[0.4, 0.4, 0, 0.6], [0.8, 0.68, 0.6, 2.3]] },
+    panier: { mass: 4, mu: 0.6, parts: [[1.03, 0.77, 0, 0.85]], seat: 0.3 },
+    lampadaire: { mass: 6, mu: 0.6, tall: true, parts: [[0.38, 0.38, 0, 0.12], [0.08, 0.08, 0.12, 2.65], [0.56, 0.56, 2.65, 3.53]] },
+    arbre: { mass: 25, mu: 0.7, tall: true, parts: [[0.92, 0.6, 0, 0.3], [0.86, 0.62, 0.3, 3.3]], seat: 3.2 },
   },
   obj: {
     souris: { mass: 0.15, mu: 0.4, bounce: 0.3, parts: [[0.19, 0.17, 0, 0.55]] },
     cactus: { mass: 1, mu: 0.5, parts: [[0.29, 0.26, 0, 0.9]] },
-    livres: { mass: 1.5, mu: 0.6, parts: [[0.41, 0.28, 0, 0.55]] },
+    livres: { mass: 1.5, mu: 0.6, parts: [[0.42, 0.32, 0, 0.48]] },
     cadre: { mass: 0.6, mu: 0.5, parts: [[0.32, 0.17, 0, 0.8]] },
-    lampe: { mass: 1.5, mu: 0.5, parts: [[0.34, 0.3, 0, 0.85]] },
-    bocal: { mass: 1, mu: 0.5, parts: [[0.26, 0.24, 0, 0.75]] },
+    lampe: { mass: 1.5, mu: 0.5, parts: [[0.34, 0.21, 0, 0.85]] },
+    bocal: { mass: 1, mu: 0.5, parts: [[0.24, 0.24, 0, 0.75]] },
     radio: { mass: 2.5, mu: 0.6, parts: [[0.42, 0.24, 0, 0.6]] },
-    globe: { mass: 1.2, mu: 0.5, parts: [[0.29, 0.27, 0, 0.85]] },
-    pendule: { mass: 2, mu: 0.6, parts: [[0.41, 0.24, 0, 0.76]] },
-    boule: { mass: 1, mu: 0.5, parts: [[0.32, 0.29, 0, 0.83]] },
-    maneki: { mass: 1, mu: 0.5, parts: [[0.33, 0.3, 0, 0.93]] },
+    globe: { mass: 1.2, mu: 0.5, parts: [[0.27, 0.25, 0, 0.8]] },
+    pendule: { mass: 2, mu: 0.6, parts: [[0.41, 0.2, 0, 0.71]] },
+    boule: { mass: 1, mu: 0.5, parts: [[0.31, 0.31, 0, 0.72]] },
+    maneki: { mass: 1, mu: 0.5, parts: [[0.3, 0.27, 0, 0.9]] },
     aquarium: { mass: 8, mu: 0.6, parts: [[0.5, 0.3, 0, 0.72]] },
   },
 };
@@ -128,7 +142,10 @@ function modelShape(it) {
   P = P.filter((a, i) => !P.some((b, j) => j !== i && holds(b, a) && (j < i || !holds(a, b)))); // deux pareils : on garde le premier
   const all = P.flatMap((p) => p.poly), xs = all.map((p) => p[0]), ts = all.map((p) => p[1]);
   const cu = (Math.min(...xs) + Math.max(...xs)) / 2, ct = (Math.min(...ts) + Math.max(...ts)) / 2;
-  const prisms = P.map((p) => ({ ...p, poly: p.poly.map(([u, t]) => [u - cu, t - ct]) }));
+  let prisms = P.map((p) => ({ ...p, poly: p.poly.map(([u, t]) => [u - cu, t - ct]) }));
+  // le canapé à griffer : ses deux poteaux ronds sont devenus des accoudoirs, et un perchoir sur son pied
+  if (it.id === 'sofa:griffe') prisms = [...prisms.filter((p) => p.poly.length < 9), { part: 'main', y0: 1.48, y1: 2.46, poly: ellipse(0.14, 0.14, 8, 1.32, -0.03) }, { part: 'main', y0: 2.46, y1: 2.66, poly: ellipse(0.47, 0.47, 10, 1.32, -0.03) }];
+  for (const [u0, u1, t0, t1, y1] of FIT[it.id] || []) prisms.push({ part: 'main', y0: 0, y1, poly: rect(u0, u1, t0, t1) });
   return {
     id: it.id, kind: 'model', cat, k: it.k, prisms, parts: [...new Set(prisms.map((p) => p.part))],
     w: Math.max(...xs) - Math.min(...xs), d: Math.max(...ts) - Math.min(...ts), h: Math.max(...prisms.map((p) => p.y1)),
@@ -140,7 +157,7 @@ function billShape(it, b) {
   const rx = Math.max(...b.parts.map((p) => p[0])), rz = Math.max(...b.parts.map((p) => p[1]));
   return {
     id: it.id, kind: 'bill', cat: it.cat.id, k: it.k, prisms, parts: ['main'], w: 2 * rx, d: 2 * rz, h: Math.max(...b.parts.map((p) => p[3])),
-    cu: 0, ct: 0, mass: b.mass, mu: b.mu, bounce: b.bounce || 0.2, seat: b.seat, fixed: true, tall: !!b.tall,
+    cu: 0, ct: 0, mass: b.mass, mu: b.mu, bounce: b.bounce || 0.2, seat: b.seat, fixed: true, tall: !!b.tall, // fixed : les chocs ne le font pas pivoter ; le bouton, si
     // ce qui se prend à la main et se pose sur une table, un lit, un canapé : les objets et les petits meubles légers
     carry: it.cat.id === 'obj' || (b.mass <= 8 && !b.tall),
   };
@@ -154,7 +171,7 @@ export const worldOf = (pose, u, t) => { const c = Math.cos(pose.a || 0), s = Ma
 export const localOf = (pose, x, z) => { const c = Math.cos(pose.a || 0), s = Math.sin(pose.a || 0), dx = x - pose.x, dz = z - pose.z; return [dx * c + dz * s, dx * s - dz * c]; };
 // Les prismes d'un article posé, dans la pièce : { poly (x, z), y0, y1, part }.
 export function prismsAt(sh, pose) {
-  const y = pose.y || 0, a = sh.fixed ? 0 : pose.a || 0, c = Math.cos(a), s = Math.sin(a);
+  const y = pose.y || 0, a = pose.a || 0, c = Math.cos(a), s = Math.sin(a);
   return sh.prisms.map((p) => ({ part: p.part, y0: y + p.y0, y1: y + p.y1, poly: p.poly.map(([u, t]) => [pose.x + u * c + t * s, pose.z + u * s - t * c]) }));
 }
 // L'emprise au sol (enveloppe convexe de tous les prismes) d'un article posé.

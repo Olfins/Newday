@@ -13,6 +13,7 @@ import { PIC } from './pics.js';
 import { BRASS, lum, MODELS } from './models.js';
 import { prismsAt, RUG as RUG_SIZE, shapeOf } from './shapes.js';
 import { PICS, WIN } from './free.js';
+import { viewOf } from './views4.js';
 import { D, EYE, H, k, pr, W, wallPt, XW } from './view.js';
 
 export { W, H, pr };
@@ -350,29 +351,11 @@ function pillow(x, y, z, w, h, c, pat, pt) {
 }
 // Un meuble peint (furn.js) : une image par côté. L'œil choisit la vue la plus proche ; l'image remplit le cadre du
 // volume à l'écran, donc le chat, les objets et les collisions tombent au même endroit qu'avec le modèle.
-// Une vue : d'où vient l'œil, vu du dessus (en degrés ; 0 : de face, 90 : du côté u = w, 180 : de dos) → [l'image,
-// retournée ?, la part de la profondeur que l'image montre (1 : tout ; 0,2 : à peine plus que la face)].
-const BED = { 0: [0, 0, 1], 90: [1, 0, 1], 180: [0, 1, 1], '-90': [2, 0, 1], 45: [3, 0, 1], 135: [3, 1, 1] };
-const SOFA = { 0: [0, 0, 1], 90: [1, 0, 0.4], 180: [2, 0, 0.4], '-90': [1, 1, 0.4], 45: [3, 0, 1], '-45': [3, 1, 1] };
-const VIEWS = {
-  bed: BED, sofa: SOFA,
-  'bed:bois': { ...BED, '-90': [2, 0, 0.1] }, 'bed:barreaux': { ...BED, '-90': [2, 0, 0.1] },
-  'bed:cabane': { ...BED, '-90': [1, 1, 1] }, // sa vue de la tête n'est pas la bonne : celle du pied
-  'sofa:angle': { 0: [0, 0, 1], 90: [1, 1, 0.4], 180: [2, 0, 0.4], '-90': [1, 0, 0.4], '-45': [3, 0, 1] },
-  'sofa:griffe': { 0: [0, 1, 1], 90: [1, 0, 0.4], 180: [2, 1, 0.4], '-90': [1, 1, 0.4], '-45': [3, 1, 1] }, // le perchoir est à droite
-  store: { 0: [0, 0, 0.5], 90: [1, 1, 0.5], 180: [2, 0, 0.5], '-90': [1, 0, 0.5], 45: [3, 1, 1], '-45': [3, 0, 1] },
-};
 export const isPainted = (id) => !!FURN[id];
-// La vue de face, de côté ou de dos la plus proche ; de trois quarts seulement quand on est bien entre les deux.
-function viewFor(id, phi) {
-  const V = VIEWS[id] || VIEWS[id.split(':')[0]], d = (phi * 180) / Math.PI, q = Math.round(d / 90) * 90, key = (a) => (a === -180 ? 180 : a);
-  const m = Math.floor(d / 90) * 90 + 45;
-  return (Math.abs(d - q) > 35 && V[m]) || V[key(q)];
-}
 // tint : la couleur du tissu ou du bois ; duvet : le linge d'un lit.
 function paintedModel(id, it, pose, pt, tint, duvet) {
-  const c = Math.cos(pose.a || 0), s = Math.sin(pose.a || 0), Y = pose.y || 0, ex = -pose.x, ez = -D - pose.z;
-  const [n0, flip, deep] = viewFor(id, Math.atan2(ex * c + ez * s, ex * s - ez * c)), [src, quilt] = FURN[id][n0];
+  const c = Math.cos(pose.a || 0), s = Math.sin(pose.a || 0), Y = pose.y || 0;
+  const [n0, flip, deep] = viewOf(id, pose), [src, quilt] = FURN[id][n0];
   // les 4 coins au sol, du plus près au plus loin ; on ne garde que la profondeur montrée par l'image
   const C = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const u = (i * it.w) / 2, q = (j * it.d) / 2; return [pose.x + u * c + q * s, pose.z + u * s - q * c]; });
   const zn = Math.min(...C.map((p) => p[1])), zf = zn + (Math.max(...C.map((p) => p[1])) - zn) * deep;

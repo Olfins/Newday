@@ -4,14 +4,12 @@
 // Chaque paysage a sa petite vie (oiseaux, lucioles, moulin, bateau, neige…) et, quand on touche la fenêtre,
 // une animation spéciale (vol d'oiseaux, étoile filante, feu d'artifice, traîneau…).
 // Le dessin fixe est en SVG, peint en gouache lofi (ciel en trois bandes plates, collines aux bords peints,
-// trait d'encre) ; ce qui bouge est une couche de Views animées posée par-dessus (comme PomoAnim).
-import React, { useEffect, useId, useRef } from 'react';
-import { Animated, Easing, Platform } from 'react-native';
+// trait d'encre) ; ce qui bouge est une couche de petits éléments animés (Fly.js) posée par-dessus.
+import React, { useId, useRef } from 'react';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, Path, Polygon, Rect } from 'react-native-svg';
+import Fly from './Fly';
 import { blob, dry, painted, rng } from './lofi';
 import { Dry, Ink } from './LofiSvg';
-
-const native = Platform.OS !== 'web';
 
 // Géométrie, dans les unités de la pièce (360 × 300).
 export const WIN = { x0: 132, x1: 228, top: 28, bot: 198, cx: 180, R: 48 };
@@ -430,36 +428,15 @@ export const Landscape = React.memo(function Landscape({ id, phase, width, still
 // Le hasard des animations spéciales (feux d'artifice, étoile filante) : une suite fixe.
 const burstRnd = rng('surprise');
 
-// Une valeur qui va de 0 à 1, en boucle (avec une pause avant chaque passage) ou une seule fois.
-function useRun(dur, { delay = 0, loop = true, onDone, easing = Easing.linear } = {}) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    v.setValue(0);
-    const t = Animated.timing(v, { toValue: 1, duration: dur, easing, useNativeDriver: native });
-    const seq = Animated.sequence([Animated.delay(delay), t]);
-    const a = loop ? Animated.loop(seq) : seq;
-    a.start(({ finished }) => { if (!loop && finished && onDone) onDone(); });
-    return () => a.stop();
-  }, []);
-  return v;
-}
-
 function Bird({ s, y, dur, delay = 0, color, size = 7, loop = true, onDone, dx = 0, dy = 0, flap = 420 }) {
-  const v = useRun(dur, { delay, loop, onDone });
-  const f = useRun(flap);
   const w = size * s;
   return (
-    <Animated.View pointerEvents="none" style={{
-      position: 'absolute', left: 0, top: (y + dy) * s, width: w, height: w / 2,
-      transform: [
-        { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [(dx - size - 4) * s, (W + 20 + dx) * s] }) },
-        { translateY: v.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, -3 * s, 0, 3 * s, 0] }) },
-      ],
-    }}>
-      <Animated.View style={{ transform: [{ scaleY: f.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.25, 1] }) }] }}>
+    <Fly dur={dur} delay={delay} loop={loop} onDone={onDone} style={{ position: 'absolute', left: 0, top: (y + dy) * s, width: w, height: w / 2 }}
+      move={{ x: [[0, 1], [(dx - size - 4) * s, (W + 20 + dx) * s]], y: [[0, 0.25, 0.5, 0.75, 1], [0, -3 * s, 0, 3 * s, 0]] }}>
+      <Fly dur={flap} move={{ scaleY: [[0, 0.5, 1], [1, 0.25, 1]] }}>
         <Svg width={w} height={w / 2} viewBox="0 0 12 6"><Path d="M0 2.2 Q3 -0.4 6 3 Q9 -0.4 12 2.2" stroke={color} strokeWidth={1.3} fill="none" strokeLinecap="round" /></Svg>
-      </Animated.View>
-    </Animated.View>
+      </Fly>
+    </Fly>
   );
 }
 
@@ -469,162 +446,91 @@ function Flock({ s, color, size = 6, dur = 10500, y = 36, onDone }) {
 }
 
 function Firefly({ s, i, a }) {
-  const v = useRun(3600 + rnd(i, 7) * 3300, { delay: rnd(i, 8) * 4500 });
   const x = a.x0 + rnd(i, 5) * (a.x1 - a.x0), y = a.y0 + rnd(i, 6) * (a.y1 - a.y0), d = 2 * s;
   return (
-    <Animated.View pointerEvents="none" style={{
-      position: 'absolute', left: x * s, top: y * s, width: d, height: d, borderRadius: d, backgroundColor: '#DCE6A0',
-      opacity: 0.8,
-      transform: [
-        { translateX: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, (rnd(i, 9) - 0.5) * 8 * s, 0] }) },
-        { translateY: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -(2 + rnd(i, 10) * 4) * s, 0] }) },
-      ],
-    }} />
+    <Fly dur={3600 + rnd(i, 7) * 3300} delay={rnd(i, 8) * 4500} style={{ position: 'absolute', left: x * s, top: y * s, width: d, height: d, borderRadius: d, backgroundColor: '#DCE6A0', opacity: 0.8 }}
+      move={{ x: [[0, 0.5, 1], [0, (rnd(i, 9) - 0.5) * 8 * s, 0]], y: [[0, 0.5, 1], [0, -(2 + rnd(i, 10) * 4) * s, 0]] }} />
   );
 }
 
 function ShootingStar({ s, loop = true, delay = 0, onDone, x = 70, y = 12 }) {
-  const v = useRun(1650, { delay, loop, onDone, easing: Easing.out(Easing.quad) });
   return (
-    <Animated.View pointerEvents="none" style={{
-      position: 'absolute', left: x * s, top: y * s, width: 16 * s, height: Math.max(1, 1.2 * s), borderRadius: 2, backgroundColor: '#FFFFFF',
-      opacity: v.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 0.8, 0] }),
-      transform: [
-        { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, -40 * s] }) },
-        { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, 18 * s] }) },
-        { rotate: '-24deg' },
-      ],
-    }} />
+    <Fly dur={1650} delay={delay} loop={loop} onDone={onDone} ease="out" style={{ position: 'absolute', left: x * s, top: y * s, width: 16 * s, height: Math.max(1, 1.2 * s), borderRadius: 2, backgroundColor: '#FFFFFF' }}
+      move={{ x: [[0, 1], [0, -40 * s]], y: [[0, 1], [0, 18 * s]], rotate: -24, opacity: [[0, 0.15, 0.7, 1], [0, 1, 0.8, 0]] }} />
   );
 }
 
 function Plane({ s, night, loop = true, delay = 2000, dur = 30000, onDone }) {
-  const v = useRun(dur, { delay, loop, onDone });
-  const b = useRun(1650);
   const w = 14 * s, body = night ? '#9AA6BD' : '#F4F6F8', wing = night ? '#7E8AA3' : '#D7DDE4';
   return (
-    <Animated.View pointerEvents="none" style={{
-      position: 'absolute', left: 0, top: 16 * s, width: w, height: w * 0.45,
-      transform: [
-        { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-w - 4 * s, (W + 4) * s] }) },
-        { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [6 * s, 0] }) },
-      ],
-    }}>
+    <Fly dur={dur} delay={delay} loop={loop} onDone={onDone} style={{ position: 'absolute', left: 0, top: 16 * s, width: w, height: w * 0.45 }} move={{ x: [[0, 1], [-w - 4 * s, (W + 4) * s]], y: [[0, 1], [6 * s, 0]] }}>
       <Svg width={w} height={w * 0.45} viewBox="0 0 14 6.3">
         <Path d="M1 3 L12 2.4 Q13.6 2.6 12 3.6 L1 3.6 Z" fill={body} />
         <Path d="M5 3 L8.5 0.4 L9.6 0.4 L7.6 3 Z M5.4 3.4 L8 6 L9 6 L7.4 3.4 Z" fill={wing} />
         <Path d="M1 3 L1.2 0.6 L2.2 0.6 L3.6 3 Z" fill={wing} />
       </Svg>
-      {night ? <Animated.View style={{ position: 'absolute', left: 0, top: 1.2 * s, width: 2 * s, height: 2 * s, borderRadius: 2 * s, backgroundColor: '#FF5A5A', opacity: b.interpolate({ inputRange: [0, 0.15, 0.3, 1], outputRange: [1, 1, 0, 0] }) }} /> : null}
-    </Animated.View>
+      {night ? <Fly dur={1650} style={{ position: 'absolute', left: 0, top: 1.2 * s, width: 2 * s, height: 2 * s, borderRadius: 2 * s, backgroundColor: '#FF5A5A' }} move={{ opacity: [[0, 0.15, 0.3, 1], [1, 1, 0, 0]] }} /> : null}
+    </Fly>
   );
 }
 
 function Windmill({ s, k }) {
-  const v = useRun(12000);
   const d = 26 * s;
   return (
-    <Animated.View pointerEvents="none" style={{
-      position: 'absolute', left: (65 - 13) * s, top: (97 - 13) * s, width: d, height: d,
-      transform: [{ rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }],
-    }}>
+    <Fly dur={12000} style={{ position: 'absolute', left: (65 - 13) * s, top: (97 - 13) * s, width: d, height: d }} move={{ rotate: [[0, 1], [0, 360]] }}>
       <Svg width={d} height={d} viewBox="-13 -13 26 26">{blades(k('#EDE6D6'), k('#8A6A50'))}<Circle cx={0} cy={0} r={1.3} fill={k('#5A3A2A')} /></Svg>
-    </Animated.View>
+    </Fly>
   );
 }
 
 function Lantern({ s, i, loop = true, delay, onDone }) {
-  const v = useRun(13500 + rnd(i, 3) * 4500, { delay: delay == null ? i * 2200 : delay, loop, onDone, easing: Easing.out(Easing.quad) });
   const x = 10 + rnd(i, 4) * 66;
   return (
-    <Animated.View pointerEvents="none" style={{
-      position: 'absolute', left: x * s, top: 140 * s, width: 3 * s, height: 3.8 * s, borderRadius: 1.2 * s, backgroundColor: '#E8954A',
-      opacity: v.interpolate({ inputRange: [0, 0.1, 0.75, 1], outputRange: [0, 0.8, 0.8, 0] }),
-      transform: [
-        { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -120 * s] }) },
-        { translateX: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, (rnd(i, 5) - 0.5) * 12 * s, (rnd(i, 6) - 0.5) * 16 * s] }) },
-      ],
-    }} />
+    <Fly dur={13500 + rnd(i, 3) * 4500} delay={delay == null ? i * 2200 : delay} loop={loop} onDone={onDone} ease="out" style={{ position: 'absolute', left: x * s, top: 140 * s, width: 3 * s, height: 3.8 * s, borderRadius: 1.2 * s, backgroundColor: '#E8954A' }}
+      move={{ y: [[0, 1], [0, -120 * s]], x: [[0, 0.5, 1], [0, (rnd(i, 5) - 0.5) * 12 * s, (rnd(i, 6) - 0.5) * 16 * s]], opacity: [[0, 0.1, 0.75, 1], [0, 0.8, 0.8, 0]] }} />
   );
 }
 
 // Un bateau qui dérive doucement d'un côté à l'autre en se balançant.
 function Drift({ s, x0, x1, y, dur, w, h, children }) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const e = Easing.inOut(Easing.sin);
-    const a = Animated.loop(Animated.sequence([
-      Animated.timing(v, { toValue: 1, duration: dur, easing: e, useNativeDriver: native }),
-      Animated.timing(v, { toValue: 0, duration: dur, easing: e, useNativeDriver: native }),
-    ]));
-    a.start();
-    return () => a.stop();
-  }, []);
-  const bob = useRun(3900);
   return (
-    <Animated.View pointerEvents="none" style={{
-      position: 'absolute', left: 0, top: (y - h) * s, width: w * s, height: h * s,
-      transform: [
-        { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [x0 * s, x1 * s] }) },
-        { translateY: bob.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.6 * s, 0] }) },
-      ],
-    }}>
-      <Svg width={w * s} height={h * s} viewBox={`0 0 ${w} ${h}`}>{children}</Svg>
-    </Animated.View>
+    <Fly dur={dur} ease="inout" back style={{ position: 'absolute', left: 0, top: (y - h) * s, width: w * s, height: h * s }} move={{ x: [[0, 1], [x0 * s, x1 * s]] }}>
+      <Fly dur={3900} move={{ y: [[0, 0.5, 1], [0, 0.6 * s, 0]] }}><Svg width={w * s} height={h * s} viewBox={`0 0 ${w} ${h}`}>{children}</Svg></Fly>
+    </Fly>
   );
 }
 
 // Le faisceau du phare, qui balaie la mer la nuit.
 function Beam({ s }) {
-  const v = useRun(10500, { easing: Easing.inOut(Easing.sin) });
   const L = 46;
   return (
-    <Animated.View pointerEvents="none" style={{
-      position: 'absolute', left: (76 - L) * s, top: (89 - 5) * s, width: 2 * L * s, height: 10 * s,
-      transform: [{ scaleX: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, -1, 1] }) }],
-    }}>
+    <Fly dur={10500} ease="inout" style={{ position: 'absolute', left: (76 - L) * s, top: (89 - 5) * s, width: 2 * L * s, height: 10 * s }} move={{ scaleX: [[0, 0.5, 1], [1, -1, 1]] }}>
       <Svg width={2 * L * s} height={10 * s} viewBox={`0 0 ${2 * L} 10`}><Polygon points={`${L},5 0,0 0,10`} fill="#F1DFA0" opacity={0.2} /></Svg>
-    </Animated.View>
+    </Fly>
   );
 }
 
 function Flake({ s, i }) {
-  const v = useRun(7800 + rnd(i, 1) * 6300, { delay: rnd(i, 2) * 5000 });
   const d = (1 + rnd(i, 3) * 1.4) * s;
   return (
-    <Animated.View pointerEvents="none" style={{
-      position: 'absolute', left: rnd(i, 4) * W * s, top: -4 * s, width: d, height: d, borderRadius: d, backgroundColor: '#FFFFFF', opacity: 0.9,
-      transform: [
-        { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, (H + 8) * s] }) },
-        { translateX: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 4 * s, -2 * s] }) },
-      ],
-    }} />
+    <Fly dur={7800 + rnd(i, 1) * 6300} delay={rnd(i, 2) * 5000} style={{ position: 'absolute', left: rnd(i, 4) * W * s, top: -4 * s, width: d, height: d, borderRadius: d, backgroundColor: '#FFFFFF', opacity: 0.9 }}
+      move={{ y: [[0, 1], [0, (H + 8) * s]], x: [[0, 0.5, 1], [0, 4 * s, -2 * s]] }} />
   );
 }
 
 const SPARK = ['#F1CF80', '#D9707A', '#8FC4DE', '#B9A2D6', '#9CCFA6'];
 function Fireworks({ s, delay = 0, onDone }) {
-  const v = useRun(3300, { loop: false, delay, onDone });
-  const p = useRef({ x: 16 + burstRnd() * 54, y: 18 + burstRnd() * 30, c: SPARK[Math.floor(burstRnd() * SPARK.length)] }).current;
-  const d = 2 * s;
+  const p = useRef(null); if (!p.current) p.current = { x: 16 + burstRnd() * 54, y: 18 + burstRnd() * 30, c: SPARK[Math.floor(burstRnd() * SPARK.length)] };
+  const { x, y, c } = p.current, d = 2 * s, run = { dur: 3300, delay, loop: false };
   return (
     <>
-      <Animated.View pointerEvents="none" style={{
-        position: 'absolute', left: p.x * s, top: 150 * s, width: 1.4 * s, height: 4 * s, borderRadius: s, backgroundColor: '#FFE7B0',
-        opacity: v.interpolate({ inputRange: [0, 0.05, 0.28, 0.3, 1], outputRange: [0, 1, 1, 0, 0] }),
-        transform: [{ translateY: v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, (p.y - 150) * s, (p.y - 150) * s] }) }],
-      }} />
+      <Fly {...run} onDone={onDone} style={{ position: 'absolute', left: x * s, top: 150 * s, width: 1.4 * s, height: 4 * s, borderRadius: s, backgroundColor: '#FFE7B0' }}
+        move={{ y: [[0, 0.3, 1], [0, (y - 150) * s, (y - 150) * s]], opacity: [[0, 0.05, 0.28, 0.3, 1], [0, 1, 1, 0, 0]] }} />
       {[...Array(14)].map((_, i) => {
         const a = (i / 14) * Math.PI * 2;
         return (
-          <Animated.View key={i} pointerEvents="none" style={{
-            position: 'absolute', left: p.x * s - d / 2, top: p.y * s - d / 2, width: d, height: d, borderRadius: d, backgroundColor: p.c,
-            opacity: v.interpolate({ inputRange: [0, 0.29, 0.31, 0.75, 1], outputRange: [0, 0, 1, 0.8, 0] }),
-            transform: [
-              { translateX: v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0, Math.cos(a) * 16 * s] }) },
-              { translateY: v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0, Math.sin(a) * 16 * s + 5 * s] }) },
-            ],
-          }} />
+          <Fly key={i} {...run} style={{ position: 'absolute', left: x * s - d / 2, top: y * s - d / 2, width: d, height: d, borderRadius: d, backgroundColor: c }}
+            move={{ x: [[0, 0.3, 1], [0, 0, Math.cos(a) * 16 * s]], y: [[0, 0.3, 1], [0, 0, Math.sin(a) * 16 * s + 5 * s]], opacity: [[0, 0.29, 0.31, 0.75, 1], [0, 0, 1, 0.8, 0]] }} />
         );
       })}
     </>
@@ -633,7 +539,6 @@ function Fireworks({ s, delay = 0, onDone }) {
 
 // Le traîneau du père Noël, qui traverse le ciel.
 function Sleigh({ s, loop = false, delay = 0, onDone }) {
-  const v = useRun(16500, { loop, delay, onDone });
   const w = 30 * s, h = 9 * s, col = '#F3D58A';
   const deer = (x) => (
     <G key={x}>
@@ -645,20 +550,14 @@ function Sleigh({ s, loop = false, delay = 0, onDone }) {
     </G>
   );
   return (
-    <Animated.View pointerEvents="none" style={{
-      position: 'absolute', left: 0, top: 18 * s, width: w, height: h,
-      transform: [
-        { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-w, (W + 2) * s] }) },
-        { translateY: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [14 * s, 0, 10 * s] }) },
-      ],
-    }}>
+    <Fly dur={16500} loop={loop} delay={delay} onDone={onDone} style={{ position: 'absolute', left: 0, top: 18 * s, width: w, height: h }} move={{ x: [[0, 1], [-w, (W + 2) * s]], y: [[0, 0.5, 1], [14 * s, 0, 10 * s]] }}>
       <Svg width={w} height={h} viewBox="0 0 30 9">
         <Path d="M1 5 L8 5 L9 3 L10 3 L9 6 Q8 7.5 6 7.5 L1 7.5 Q0 7.5 0.5 6.8 Z" fill={col} />
         <Circle cx={4} cy={3.6} r={1.6} fill={col} />
         <Line x1={9} y1={4.6} x2={22} y2={4.8} stroke={col} strokeWidth={0.4} />
         {deer(14)}{deer(21)}
       </Svg>
-    </Animated.View>
+    </Fly>
   );
 }
 

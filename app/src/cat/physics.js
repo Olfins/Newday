@@ -59,10 +59,10 @@ export function createWorld(items = [], opt = {}) {
     const sh = shapeOf(id);
     if (!sh || sh.kind === 'rug' || list.has(id)) return null;
     const p = clean(pose);
-    const body = world.createBody({ type: 'dynamic', position: new Vec2(p.x, p.z), angle: sh.fixed ? 0 : p.a, linearDamping: 0.05, angularDamping: 0.3, allowSleep: true, awake: !!o.awake || (p.y || 0) > 0.001 && !!o.drop, fixedRotation: sh.fixed });
+    const body = world.createBody({ type: 'dynamic', position: new Vec2(p.x, p.z), angle: p.a, linearDamping: 0.05, angularDamping: 0.3, allowSleep: true, awake: !!o.awake || (p.y || 0) > 0.001 && !!o.drop, fixedRotation: sh.fixed });
     const area = sh.prisms.reduce((a, q) => a + polyArea(q.poly), 0) || 1, density = solverMass(sh.mass) / area;
     const r = Math.max(0.2, ...sh.prisms.flatMap((q) => q.poly.map(([u, t]) => Math.hypot(u, t))));
-    const B = { id, sh, body, flip: sh.fixed ? p.a : 0, y: p.y || 0, vy: 0, held: false, ty: 0, support: null, rest: false, mass: sh.mass, frozen: false, cache: null, edgeT: 0, r };
+    const B = { id, sh, body, y: p.y || 0, vy: 0, held: false, ty: 0, support: null, rest: false, mass: sh.mass, frozen: false, cache: null, edgeT: 0, r };
     for (const q of sh.prisms) body.createFixture({ shape: new Polygon(q.poly.map(([u, t]) => new Vec2(u, -t))), density, friction: 0.3, restitution: 0.05, userData: { b: B, y0: q.y0, y1: q.y1 } });
     list.set(id, B);
     version++;
@@ -88,7 +88,7 @@ export function createWorld(items = [], opt = {}) {
     B.cache = { x: p.x, z: p.y, a, y: B.y, P };
     return P;
   }
-  const poseOf = (B) => { const p = B.body.getPosition(); return { x: p.x, z: p.y, a: B.sh.fixed ? B.flip : B.body.getAngle(), y: B.y }; };
+  const poseOf = (B) => { const p = B.body.getPosition(); return { x: p.x, z: p.y, a: B.body.getAngle(), y: B.y }; };
 
   // ---- Le chat : un corps léger, qui pousse les petits objets ; les meubles, il les contourne (cat.js) ----
   const cat = { x: 0, z: 2, y: 0, h: 1.6, air: false, vx: 0, vz: 0, body: null, on: null };
@@ -281,7 +281,7 @@ export function createWorld(items = [], opt = {}) {
       // on ne fait que tourner : il tourne au doigt près, et ce qui l'en empêche (un mur, un meuble trop lourd pour
       // être poussé) le fait pivoter : il s'en écarte dans le même pas
       if (target.free) { const m = clearOf(B, body.getAngle() + (body.getAngularVelocity()) * h); body.setLinearVelocity(new Vec2(m[0] / h, m[1] / h)); }
-    } else if (target.a != null) B.flip = target.a;
+    } else if (target.a != null && target.a !== body.getAngle()) body.setTransform(body.getPosition(), target.a);
     body.setAwake(true);
   }
   // Le déplacement qui sort B (tourné à l'angle a, à sa place) des murs et de ce qui est immobile le temps du geste.
@@ -337,7 +337,7 @@ export function createWorld(items = [], opt = {}) {
       if (Math.hypot(ax - p.x, az - p.y) > 0.15) { B.anchor = local(); ax = p.x; az = p.y; } // heurté : il lâche prise
       const v = S.body.getLinearVelocityFromWorldPoint(new Vec2(ax, az));
       B.body.setLinearVelocity(new Vec2(v.x + (ax - p.x) / h, v.y + (az - p.y) / h));
-      if (!B.sh.fixed) { let da = sa + B.anchor.a - B.body.getAngle(); da = Math.atan2(Math.sin(da), Math.cos(da)); B.body.setAngularVelocity(S.body.getAngularVelocity() + da / h); }
+      if (!B.sh.fixed) { let da = sa + B.anchor.a - B.body.getAngle(); da = Math.atan2(Math.sin(da), Math.cos(da)); B.body.setAngularVelocity(S.body.getAngularVelocity() + da / h); } else if (Math.abs(sa + B.anchor.a - B.body.getAngle()) > 1e-4) B.body.setTransform(p, sa + B.anchor.a); // (il tourne avec le meuble qui le porte)
       B.body.setAwake(true);
       B.riding = true;
     }
@@ -431,6 +431,36 @@ export function createWorld(items = [], opt = {}) {
     for (const O of list.values()) if (dependsOn(O, X)) { const o = O.body.getPosition(); O.body.setTransform(new Vec2(o.x + dx, o.y + dz), O.body.getAngle()); O.body.setAwake(true); }
     X.body.setTransform(new Vec2(pose.x, pose.z), X.body.getAngle()); X.body.setLinearVelocity(new Vec2(0, 0)); X.body.setAngularVelocity(0); X.body.setAwake(true);
   }
+  // Tourner d'un coup à l'angle a : sur place, sinon à la place libre la plus proche (à deux pas au plus, et sur le même
+  // dessus). Ce qui est posé dessus tourne avec lui. Faux si rien n'est libre : il n'a pas bougé.
+  function turn(id, a) {
+    const B = list.get(id);
+    if (!B || B.held) return false;
+    const p0 = poseOf(B), others = [...list.values()].filter((O) => O !== B && !dependsOn(O, B)).map(prisms);
+    const fits = (x, z) => {
+      let pose = { x, z, a, y: B.y };
+      const q = keepIn(B.sh, pose);
+      if (q) pose = { ...pose, x: q.x, z: q.z };
+      if (B.support && Math.abs(surfaceAt(pose.x, pose.z, id, B.y + 0.05).y - B.y) > 0.05) return null;
+      const mine = prismsAt(B.sh, pose);
+      return others.some((O) => depthBetween(mine, O).d > 0.02) ? null : pose;
+    };
+    let to = fits(p0.x, p0.z);
+    for (let r = 0.2; !to && r < 2.1; r += 0.2) for (let i = 0; !to && i < 16; i++) to = fits(p0.x + r * Math.cos((i * Math.PI) / 8), p0.z + r * Math.sin((i * Math.PI) / 8));
+    if (!to) return false;
+    const c = Math.cos(a - p0.a), s = Math.sin(a - p0.a);
+    for (const O of list.values()) {
+      if (!dependsOn(O, B)) continue;
+      const o = O.body.getPosition(), dx = o.x - p0.x, dz = o.y - p0.z;
+      O.body.setTransform(new Vec2(to.x + dx * c - dz * s, to.z + dx * s + dz * c), O.body.getAngle() + a - p0.a);
+      O.anchor = null; O.body.setAwake(true);
+    }
+    B.body.setTransform(new Vec2(to.x, to.z), a);
+    B.body.setLinearVelocity(new Vec2(0, 0)); B.body.setAngularVelocity(0); B.body.setAwake(true);
+    B.anchor = null;
+    version++;
+    return true;
+  }
   function tryShift(X, dx, dz, Y) {
     const p = X.body.getPosition(), n = Math.hypot(dx, dz) || 1, k = 1 + 0.02 / n;
     let pose = { x: p.x + dx * k, z: p.y + dz * k, a: X.body.getAngle(), y: X.y };
@@ -486,7 +516,7 @@ export function createWorld(items = [], opt = {}) {
     prisms: (id) => (list.has(id) ? prisms(list.get(id)) : []),
     support: (id) => { const B = list.get(id); return B && B.support ? B.support.id : null; },
     onTop: (id) => { const B = list.get(id); return B ? [...list.values()].filter((O) => dependsOn(O, B)).map((O) => O.id) : []; },
-    grab, drive, hop, release, held: () => (held ? held.id : null), touching: () => !!held && touching(held),
+    grab, drive, hop, turn, release, held: () => (held ? held.id : null), touching: () => !!held && touching(held),
     target: () => target,
     step, unstick, moving, awake: () => moving().length > 0 || (cat.body && cat.body.isAwake() && !cat.air && Math.hypot(cat.vx, cat.vz) > 0), version: () => version,
     surfaceAt,

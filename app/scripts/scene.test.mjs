@@ -141,3 +141,12 @@ test('vérifié rayon par rayon : dans une pièce pleine, ce qui est devant est 
   }
   assert.ok(multi > 1000 && bad / multi < 0.01, `${bad} points faux sur ${multi}`);
 });
+
+test('sur un canapé peint : de face le chat est devant ; de côté et de dos, l’accoudoir ou le dossier passe devant lui', () => {
+  for (const k of ['velours', 'angle', 'griffe', 'club', 'chesterfield']) for (let q = 0; q < 4; q++) {
+    const id = 'sofa:' + k, at = { [id]: { x: 0, z: 4, a: (q * Math.PI) / 2, y: 0 } }, cat = { x: 0, y: 1.3, z: 4, pose: 'sit', on: id };
+    const O = depthOrder(entriesOf(at, cat)), c = O.find((e) => e.key === 'cat'), last = O[O.length - 1].key;
+    assert.equal(last, q ? id : 'cat', id + ' ' + q);
+    assert.ok(q ? c.pose.z < 4 : c.pose.z === 4, id + ' ' + q);
+  }
+});

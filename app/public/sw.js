@@ -2,17 +2,34 @@
 // La page est toujours redemandée en ligne d'abord (pour avoir la dernière version),
 // et on garde une copie pour les moments sans réseau.
 const CACHE = 'newday-v1';
+const PIECE = 'newday-piece'; // la dernière image de la pièce du chat (src/cat/Room.web.js) : elle y reste
+// Les morceaux qu'un fichier de code ne charge que plus tard (la pièce en volume) : il les nomme.
+const partsOf = async (c, u) => [...new Set((await (await c.match(u)).text()).match(/\/Newday\/_expo\/static\/js\/web\/[\w-]+\.js/g) || [])];
 self.addEventListener('install', (e) => {
   // On garde tout de suite la page et le code de l'app (lu dans la page).
   e.waitUntil(caches.open(CACHE).then(async (c) => {
     await c.addAll(['/Newday/', '/Newday/manifest.webmanifest', '/Newday/icon-192.png']);
     const html = await (await c.match('/Newday/')).text();
-    const js = [...html.matchAll(/src="(\/Newday\/_expo\/[^"]+)"/g)].map((m) => m[1]);
-    await c.addAll(js);
+    const now = new Set([...html.matchAll(/src="(\/Newday\/_expo\/[^"]+)"/g)].map((m) => m[1]));
+    // (un morceau peut en nommer d'autres ; la pièce en images, pour les rares appareils sans carte graphique, n'est gardée que si elle sert)
+    for (const u of now) if (!u.includes('/RoomFlat-')) { if (!(await c.match(u))) await c.add(u); for (const p of await partsOf(c, u)) now.add(p); }
+    // Le code des anciennes versions s'en va, sauf celui de la précédente : une page encore ouverte peut s'en servir.
+    const code = (await c.keys()).map((r) => new URL(r.url).pathname).filter((p) => p.includes('/_expo/') && !now.has(p));
+    const prev = code.filter((p) => p.includes('/index-')).pop(), keep = new Set(prev ? [prev] : []);
+    for (const u of keep) if (await c.match(u)) for (const p of await partsOf(c, u)) keep.add(p);
+    for (const p of code) if (!keep.has(p)) await c.delete(p);
   }).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== PIECE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+// L'app est ouverte et au calme : on garde aussi les vignettes des meubles et les paysages, un par un.
+self.addEventListener('message', (e) => {
+  if (e.data !== 'pieces') return;
+  e.waitUntil(caches.open(CACHE).then(async (c) => {
+    const list = await (await fetch('/Newday/pieces/liste.json')).json();
+    for (const f of list) { const u = '/Newday/pieces/' + f; if (!(await c.match(u))) await c.add(u); }
+  }).catch(() => {}));
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request;
@@ -23,6 +40,16 @@ self.addEventListener('fetch', (e) => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
       return res;
     })));
+    return;
+  }
+  // Les vignettes et les paysages : la copie tout de suite, remise à jour derrière.
+  if (req.url.includes('/Newday/pieces/')) {
+    const fresh = fetch(req).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+      return res;
+    });
+    e.respondWith(caches.match(req).then((hit) => hit || fresh));
+    e.waitUntil(fresh.catch(() => {}));
     return;
   }
   // Le reste : d'abord en ligne, sinon la copie.

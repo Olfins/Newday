@@ -28,6 +28,7 @@ import GymModule from './src/gym/GymModule';
 import Creator from './src/cat/Creator';
 import Guide from './src/cat/Guide';
 import { catOf } from './src/cat/catalog';
+import { foresee } from './src/cat/foresee';
 import { SortHabits } from './src/components/CategoryPicker';
 import { CoinRain } from './src/components/Coin';
 import Snow, { TabSnow } from './src/components/Snow';
@@ -134,6 +135,9 @@ function Main() {
     if (!why) why = pw;
     setRain({ id: Date.now(), n: e.total - p.total, label: why ? t(GAIN_LABEL[why]) : '' });
   }, [S, T]);
+
+  // La pièce du chat se prépare en coulisse, une fois l'app ouverte.
+  useEffect(() => { if (!S || !theme) return undefined; const id = setTimeout(() => foresee(S, T), 1500); return () => clearTimeout(id); }, [!!S && !!theme]);
 
   // Rappels (habitudes, examens, pomodoro) : reprogrammés quand les données changent.
   const rem = useReminders(S, lang);
