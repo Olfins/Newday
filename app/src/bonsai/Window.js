@@ -445,11 +445,16 @@ function Flock({ s, color, size = 6, dur = 10500, y = 36, onDone }) {
   return <>{FLOCK.map(([dx, dy], i) => <Bird key={i} s={s} y={y} dur={dur} loop={false} onDone={i === 0 ? onDone : undefined} dx={dx} dy={dy} color={color} size={size} />)}</>;
 }
 
+// Un petit point : dessiné (jamais une boîte arrondie, que le navigateur cale au pixel près : un flocon sur deux serait un bâton).
+const Dot = ({ w, h = w, r = w / 2, c }) => (
+  <Svg width={w + 2} height={h + 2} viewBox={`-1 -1 ${w + 2} ${h + 2}`} style={{ position: 'absolute', left: -1, top: -1 }}><Rect width={w} height={h} rx={r} fill={c} /></Svg>
+);
+
 function Firefly({ s, i, a }) {
   const x = a.x0 + rnd(i, 5) * (a.x1 - a.x0), y = a.y0 + rnd(i, 6) * (a.y1 - a.y0), d = 2 * s;
   return (
-    <Fly dur={3600 + rnd(i, 7) * 3300} delay={rnd(i, 8) * 4500} style={{ position: 'absolute', left: x * s, top: y * s, width: d, height: d, borderRadius: d, backgroundColor: '#DCE6A0', opacity: 0.8 }}
-      move={{ x: [[0, 0.5, 1], [0, (rnd(i, 9) - 0.5) * 8 * s, 0]], y: [[0, 0.5, 1], [0, -(2 + rnd(i, 10) * 4) * s, 0]] }} />
+    <Fly dur={3600 + rnd(i, 7) * 3300} delay={rnd(i, 8) * 4500} style={{ position: 'absolute', left: x * s, top: y * s, width: d, height: d, opacity: 0.8 }}
+      move={{ x: [[0, 0.5, 1], [0, (rnd(i, 9) - 0.5) * 8 * s, 0]], y: [[0, 0.5, 1], [0, -(2 + rnd(i, 10) * 4) * s, 0]] }}><Dot w={d} c="#DCE6A0" /></Fly>
   );
 }
 
@@ -475,7 +480,7 @@ function Plane({ s, night, loop = true, delay = 2000, dur = 30000, onDone }) {
         <Path d="M5 3 L8.5 0.4 L9.6 0.4 L7.6 3 Z M5.4 3.4 L8 6 L9 6 L7.4 3.4 Z" fill={wing} />
         <Path d="M1 3 L1.2 0.6 L2.2 0.6 L3.6 3 Z" fill={wing} />
       </Svg>
-      {night ? <Fly dur={1650} style={{ position: 'absolute', left: 0, top: 1.2 * s, width: 2 * s, height: 2 * s, borderRadius: 2 * s, backgroundColor: '#FF5A5A' }} move={{ opacity: [[0, 0.15, 0.3, 1], [1, 1, 0, 0]] }} /> : null}
+      {night ? <Fly dur={1650} style={{ position: 'absolute', left: 0, top: 1.2 * s, width: 2 * s, height: 2 * s }} move={{ opacity: [[0, 0.15, 0.3, 1], [1, 1, 0, 0]] }}><Dot w={2 * s} c="#FF5A5A" /></Fly> : null}
     </Fly>
   );
 }
@@ -492,8 +497,8 @@ function Windmill({ s, k }) {
 function Lantern({ s, i, loop = true, delay, onDone }) {
   const x = 10 + rnd(i, 4) * 66;
   return (
-    <Fly dur={13500 + rnd(i, 3) * 4500} delay={delay == null ? i * 2200 : delay} loop={loop} onDone={onDone} ease="out" style={{ position: 'absolute', left: x * s, top: 140 * s, width: 3 * s, height: 3.8 * s, borderRadius: 1.2 * s, backgroundColor: '#E8954A' }}
-      move={{ y: [[0, 1], [0, -120 * s]], x: [[0, 0.5, 1], [0, (rnd(i, 5) - 0.5) * 12 * s, (rnd(i, 6) - 0.5) * 16 * s]], opacity: [[0, 0.1, 0.75, 1], [0, 0.8, 0.8, 0]] }} />
+    <Fly dur={13500 + rnd(i, 3) * 4500} delay={delay == null ? i * 2200 : delay} loop={loop} onDone={onDone} ease="out" style={{ position: 'absolute', left: x * s, top: 140 * s, width: 3 * s, height: 3.8 * s }}
+      move={{ y: [[0, 1], [0, -120 * s]], x: [[0, 0.5, 1], [0, (rnd(i, 5) - 0.5) * 12 * s, (rnd(i, 6) - 0.5) * 16 * s]], opacity: [[0, 0.1, 0.75, 1], [0, 0.8, 0.8, 0]] }}><Dot w={3 * s} h={3.8 * s} r={1.2 * s} c="#E8954A" /></Fly>
   );
 }
 
@@ -519,8 +524,8 @@ function Beam({ s }) {
 function Flake({ s, i }) {
   const d = (1 + rnd(i, 3) * 1.4) * s;
   return (
-    <Fly dur={7800 + rnd(i, 1) * 6300} delay={rnd(i, 2) * 5000} style={{ position: 'absolute', left: rnd(i, 4) * W * s, top: -4 * s, width: d, height: d, borderRadius: d, backgroundColor: '#FFFFFF', opacity: 0.9 }}
-      move={{ y: [[0, 1], [0, (H + 8) * s]], x: [[0, 0.5, 1], [0, 4 * s, -2 * s]] }} />
+    <Fly dur={7800 + rnd(i, 1) * 6300} delay={rnd(i, 2) * 5000} style={{ position: 'absolute', left: rnd(i, 4) * W * s, top: -4 * s, width: d, height: d, opacity: 0.9 }}
+      move={{ y: [[0, 1], [0, (H + 8) * s]], x: [[0, 0.5, 1], [0, 4 * s, -2 * s]] }}><Dot w={d} c="#FFFFFF" /></Fly>
   );
 }
 
@@ -530,13 +535,13 @@ function Fireworks({ s, delay = 0, onDone }) {
   const { x, y, c } = p.current, d = 2 * s, run = { dur: 3300, delay, loop: false };
   return (
     <>
-      <Fly {...run} onDone={onDone} style={{ position: 'absolute', left: x * s, top: 150 * s, width: 1.4 * s, height: 4 * s, borderRadius: s, backgroundColor: '#FFE7B0' }}
-        move={{ y: [[0, 0.3, 1], [0, (y - 150) * s, (y - 150) * s]], opacity: [[0, 0.05, 0.28, 0.3, 1], [0, 1, 1, 0, 0]] }} />
+      <Fly {...run} onDone={onDone} style={{ position: 'absolute', left: x * s, top: 150 * s, width: 1.4 * s, height: 4 * s }}
+        move={{ y: [[0, 0.3, 1], [0, (y - 150) * s, (y - 150) * s]], opacity: [[0, 0.05, 0.28, 0.3, 1], [0, 1, 1, 0, 0]] }}><Dot w={1.4 * s} h={4 * s} c="#FFE7B0" /></Fly>
       {[...Array(14)].map((_, i) => {
         const a = (i / 14) * Math.PI * 2;
         return (
-          <Fly key={i} {...run} style={{ position: 'absolute', left: x * s - d / 2, top: y * s - d / 2, width: d, height: d, borderRadius: d, backgroundColor: c }}
-            move={{ x: [[0, 0.3, 1], [0, 0, Math.cos(a) * 16 * s]], y: [[0, 0.3, 1], [0, 0, Math.sin(a) * 16 * s + 5 * s]], opacity: [[0, 0.29, 0.31, 0.75, 1], [0, 0, 1, 0.8, 0]] }} />
+          <Fly key={i} {...run} style={{ position: 'absolute', left: x * s - d / 2, top: y * s - d / 2, width: d, height: d }}
+            move={{ x: [[0, 0.3, 1], [0, 0, Math.cos(a) * 16 * s]], y: [[0, 0.3, 1], [0, 0, Math.sin(a) * 16 * s + 5 * s]], opacity: [[0, 0.29, 0.31, 0.75, 1], [0, 0, 1, 0.8, 0]] }}><Dot w={d} c={c} /></Fly>
         );
       })}
     </>
