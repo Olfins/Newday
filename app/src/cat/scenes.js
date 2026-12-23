@@ -6,7 +6,7 @@ import { blob } from '../bonsai/lofi.js';
 import { lin, mix, P, S, sm, soft } from './draw.js';
 
 const f1 = (n) => String(Math.round(n * 10) / 10), LN = '#2A2230', LOW = 137;
-const DUSK = { chine: [22, 60], ville: [36, 62], neige: [57, 66] }; // où le soleil se couche : entre deux sommets, entre deux tours
+const SUNSET = { chine: [22, 60], ville: [36, 62], neige: [57, 66] }; // où le soleil se couche : entre deux sommets, entre deux tours
 export const SKY = { day: ['#7FB6DA', '#CFE6EE'], dusk: ['#5D5C8C', '#F2A66B'], night: ['#0E1A33', '#2A3B63'] };
 const rect = (x, y, w, h) => `M${f1(x)} ${f1(y)}h${f1(w)}v${f1(h)}h${f1(-w)}Z`;
 const poly = (...p) => 'M' + p.map(([x, y]) => f1(x) + ' ' + f1(y)).join(' L') + 'Z';
@@ -32,7 +32,7 @@ export function sheetsOf(id, phase) {
   const [g, u] = lin(0, 0, 0, 133, [[0, s0, 1], [0.75, s1, 1]]), sky = [g, P(rect(-24, -6, 134, 144), u)];
   if (night) sky.push(starsOf(28, 70, -23, 109, [0.35, 0.6]), soft(66, 18, 12, 12, '#F7E9B8', 0.25, 0.1), P('M66.6 11.9 a6 6 0 1 0 5.2 8.6 a5.2 5.2 0 0 1 -5.2 -8.6Z', '#F4E8C4'));
   else {
-    const [x, y] = dusk ? DUSK[id] : [68, 18]; sky.push(soft(x, y, dusk ? 24 : 16, dusk ? 24 : 16, dusk ? '#FFC27A' : '#FFF4C8', 0.5, 0.12), `<circle cx="${x}" cy="${y}" r="${dusk ? 7 : 5.5}" fill="${dusk ? '#FFB46A' : '#FFF3C4'}"/>`);
+    const [x, y] = dusk ? SUNSET[id] : [68, 18]; sky.push(soft(x, y, dusk ? 24 : 16, dusk ? 24 : 16, dusk ? '#FFC27A' : '#FFF4C8', 0.5, 0.12), `<circle cx="${x}" cy="${y}" r="${dusk ? 7 : 5.5}" fill="${dusk ? '#FFB46A' : '#FFF3C4'}"/>`);
     for (const [cx, cy, w] of [[18, 22, 14], [52, 36, 11], [-14, 40, 10], [100, 27, 13]]) { const d = sm([[cx - w, cy], [cx - w * 0.62, cy - 3.4], [cx - w * 0.2, cy - 5], [cx + w * 0.1, cy - 7], [cx + w * 0.45, cy - 5.4], [cx + w * 0.7, cy - 3], [cx + w, cy], [cx, cy + 1.2]]); sky.push(P(d, dusk ? '#F6C7A6' : '#FFFFFF', 0.85), P(rect(cx - w * 0.8, cy - 1, w * 1.6, 1.4), dusk ? '#C98F8E' : '#BBD6E4', 0.4)); }
   }
   const out = [[0.16, [-24, -6, 134, 144], sky]];
