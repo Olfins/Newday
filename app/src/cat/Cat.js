@@ -1,25 +1,9 @@
-// Affiche le chat dessiné par draw.js. Redessiné seulement quand son apparence ou son état change.
-// Sur le web, le dessin (le même SVG) est confié tel quel au navigateur : bien plus rapide quand il change de
-// pose (react-native-svg en ferait des centaines de composants React, à chaque fois).
-import React, { useMemo } from 'react';
-import { Platform, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
-import { BOX, catSvg, HEAD_BOX } from './draw';
+// Le chat, seul, sur n'importe quel écran. Sur le web il est en volume (Cat.web.js) ; ailleurs, c'est le dessin à plat.
+// look : son allure (catalog.js) ; state : { pose ('front', 'sleep'), mood, care, weight, wear, wave (il fait coucou), cup,
+// work (ce qu'il fait à sa table, work.js) } ; size : sa hauteur en points ; view : le cadrage (shots.js), sinon le chat entier ;
+// head : seulement la tête ; label : le texte lu par le lecteur d'écran ; live : il bouge ; turn : on peut le tourner du doigt,
+// et le caresser ; flat : ce qui le dessine à plat, si ce n'est pas CatFlat.js.
+import React from 'react';
+import CatFlat from './CatFlat';
 
-const web = Platform.OS === 'web';
-const RAW = web;
-
-// size : hauteur en points ; head : seulement la tête ; label : texte lu par le lecteur d'écran.
-export default React.memo(function Cat({ look, state, size = 160, head, label }) {
-  const key = JSON.stringify([look, state, head]);
-  const xml = useMemo(() => catSvg(look, state, { box: head ? HEAD_BOX : BOX, shadow: !head }), [key]);
-  const [, , w, h] = (head ? HEAD_BOX : BOX).split(' ').map(Number);
-  const width = (size * w) / h;
-  // (la taille n'est pas dans le texte : un chat qui change de taille ne fait pas relire tout son dessin au navigateur)
-  const html = useMemo(() => (RAW ? { __html: xml.replace('<svg ', '<svg width="100%" height="100%" style="display:block" ') } : null), [xml]);
-  return (
-    <View pointerEvents="none" accessible={!!label} accessibilityRole={label ? 'image' : undefined} accessibilityLabel={label}>
-      {RAW ? <div style={{ width, height: size }} dangerouslySetInnerHTML={html} /> : <SvgXml xml={xml} width={width} height={size} />}
-    </View>
-  );
-}, (a, b) => a.size === b.size && a.head === b.head && a.label === b.label && JSON.stringify([a.look, a.state]) === JSON.stringify([b.look, b.state]));
+export default function Cat({ flat: Flat = CatFlat, ...P }) { return <Flat {...P} />; }

@@ -6,6 +6,8 @@ import { makePose, PF, Q } from './rig.js';
 export const STAND = makePose({ hip: [0, 38.9, 0], hand: [25.5, 46.5, 5], elbow: [0.75, 0, -1], foot: [13.6, 7.4, 0.5], sole: [0, 10, 0], knee: [0.2, 0, 1], tail: [[12, 27, -25], [31, 24, -31], [43, 42, -26], [45, 74, -20]] });
 // Assis comme une peluche : le poids sur le derrière, les jambes devant, les coussinets vers nous.
 export const SIT = makePose({ hip: [0, 11.6, 0], hips: [-9, 0, 0], chest: [-1, 0, 0], head: [2, 0, 0], hand: [22.5, 20.5, 15], elbow: [0.9, 0.1, -0.7], foot: [20, 8.6, 27], sole: [-78, 14, 0], knee: [0.55, 1, 0.1], tail: [[17, 7, -12], [36, 5, -8], [49, 6, 8], [50, 18, 22]] });
+// À sa table basse : la même, la queue dressée derrière lui (devant, il y a la table).
+export const DESK = { ...SIT, n: SIT.n.map((v, i) => { const k = i - PF.t1; return k >= 0 && k < 12 ? [15, 8, -15, 30, 15, -26, 40, 37, -27, 37, 62, -21][k] : v; }) };
 // Assis, la queue le long du corps, vers l'avant : sur un canapé, il n'y a pas de place derrière.
 export const SEAT = makePose({ hip: [0, 11.6, 0], hips: [-11, 0, 0], chest: [-3, 0, 0], head: [3, 0, 0], hand: [22, 20.5, 14], elbow: [0.9, 0.1, -0.6], foot: [19, 8.8, 27.5], sole: [-76, 13, 0], knee: [0.5, 1, 0.1], tail: [[18, 6, -9], [33, 5, 2], [37, 5, 20], [31, 7, 38]] });
 // Roulé en boule : couché sur le côté du ventre, la tête posée sur les pattes, la queue ramenée devant.
@@ -33,7 +35,7 @@ export const LEAP = makePose({ hip: [0, 42, 0], hips: [14, 0, 0], chest: [8, 0, 
 export const TUCK = makePose({ hip: [0, 32, 2], hips: [-6, 0, 0], chest: [4, 0, 0], head: [4, 0, 0], hand: [32, 60, 22], elbow: [1, 0, -0.4], foot: [17, 18, 20], sole: [-42, 12, 0], knee: [0.4, 0.6, 0.8], tail: [[10, 28, -26], [22, 40, -36], [30, 62, -34], [32, 86, -26]], ears: [-14, 4, -14, 4] });
 // Surpris : tout droit, les oreilles en arrière, la queue en l'air.
 export const ALERT = makePose({ hip: [0, 39.2, -1], hips: [-4, 0, 0], chest: [-6, 0, 0], head: [0, 0, 0], hand: [29, 58, 12], elbow: [1, 0, -0.6], foot: [15.5, 7.4, 1], sole: [0, 14, 0], tail: [[2, 40, -28], [3, 62, -36], [3, 88, -34], [1, 112, -26]], ears: [-26, 14, -26, 14] });
-export const POSES = { stand: STAND, sit: SIT, seat: SEAT, sleep: SLEEP, loaf: LOAF, rest: REST, curl: CURL, peek: PEEK, nest: NEST, doze: DOZE, perch: PERCH, crouch: CROUCH, leap: LEAP, tuck: TUCK, alert: ALERT, eat: EAT };
+export const POSES = { stand: STAND, sit: SIT, desk: DESK, seat: SEAT, sleep: SLEEP, loaf: LOAF, rest: REST, curl: CURL, peek: PEEK, nest: NEST, doze: DOZE, perch: PERCH, crouch: CROUCH, leap: LEAP, tuck: TUCK, alert: ALERT, eat: EAT };
 
 // La marche : ph, l'avancée dans le pas (0 à 1 : deux pas) ; w : la force (0 à 1) ; stride : la longueur d'un appui.
 // Le pied posé recule exactement à la vitesse de la marche : il ne glisse pas.

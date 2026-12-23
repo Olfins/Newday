@@ -171,6 +171,7 @@ vec3 tilt(vec3 n, vec3 p, vec2 q, vec2 h) { if (abs(h.x) + abs(h.y) < 1e-4) retu
 // deform : deux fonctions GLSL. void deform(inout vec3 p, inout vec3 n), la même pour toutes les passes, sinon l'ombre
 // et le trait ne suivraient pas le chat ou le coussin ; float lineK(), l'épaisseur du trait à cet endroit (0 : aucun).
 // back : de combien le trait recule à cet endroit (en GLSL) : là où il frôle la surface, il en resterait des tirets.
+export const HALO = 10; // combien de copies de la silhouette font le tour d'un objet choisi
 export const passes = (deform, back = '0.0') => ({
   // autour d'une source (lampe : axe vers le bas ; fenêtre : axe vers la pièce)
   round: {
@@ -201,5 +202,15 @@ void main() { vec3 p = position, n = normal; deform(p, n); vec4 w = modelMatrix 
   float k = lk * (0.8 + 0.35 * sin(position.x * uLineF.x + position.y * uLineF.y + position.z * uLineF.z)); k *= 0.75 + 0.4 * clamp(0.5 - nw.y, 0.0, 1.0);
   if (l > 1e-4) q.xy += d * uRes.xy / l * uLine * uRes.z * k * 2.0 / uRes.xy * q.w; gl_Position = q; }`,
     f: null,
+  },
+  // le trait clair autour d'un objet choisi : sa silhouette, recopiée tout autour (HALO copies ; stage.js, choose, ne la montre
+  // que hors de lui). Vers le bas, la copie avance juste ce qu'il faut pour passer devant ce sur quoi il est posé.
+  halo: {
+    v: `${COMMON}${deform}
+uniform vec3 uLineF;
+void main() { vec3 p = position, n = normal; deform(p, n); vec4 w = modelMatrix * vec4(p, 1.0); float a = 6.2831853 * (float(gl_InstanceID) + 0.5) / ${HALO.toFixed(1)}, r = uRes.z * (2.05 + 0.4 * sin(dot(position, uLineF))); vec2 s = vec2(cos(a), sin(a));
+  vec3 e = uEye - w.xyz; float d = length(e); w.xyz += e / d * (0.01 + max(-s.y, 0.0) * 1.2 * r * d * d / (0.5 * projectionMatrix[1][1] * uRes.y * max(e.y, 1.0)));
+  vec4 q = projectionMatrix * viewMatrix * w; q.xy += s * r * 2.0 / uRes.xy * q.w; gl_Position = q; }`,
+    f: 'precision highp float; void main() { gl_FragColor = vec4(0.98, 0.94, 0.85, 1.0); }',
   },
 });

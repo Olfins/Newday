@@ -50,7 +50,7 @@ export default function Creator({ visible, cat, update, T, onClose, first }) {
           </Row>
 
           <View style={{ marginHorizontal: 16, marginTop: 12, borderRadius: C.radius, backgroundColor: '#24483B', borderWidth: 1, borderColor: C.line, alignItems: 'center', paddingVertical: 4, overflow: 'hidden' }}>
-            <Cat look={look} state={{ wave: true }} size={size} label={t('Aperçu de ton chat')} />
+            <Cat look={look} state={{ wave: true }} size={size} label={t('Aperçu de ton chat')} live turn />
             <Btn label={t('Au hasard')} onPress={() => setLook(randomLook())} style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: 'rgba(4,7,6,0.55)' }} textStyle={{ color: '#F6EEDC' }} />
           </View>
 
@@ -85,6 +85,8 @@ export default function Creator({ visible, cat, update, T, onClose, first }) {
   );
 }
 
+// Ce qu'on choisit se voit de près (shots.js) ; le reste, sur le chat entier.
+const CLOSE = { eye: 'eyes', ears: 'ears', tail: 'tail' };
 function Options({ f, look, setLook }) {
   const cur = look[f.key];
   const entries = Object.entries(f.items);
@@ -103,7 +105,7 @@ function Options({ f, look, setLook }) {
           return (
             <Pressable key={k} onPress={press} accessibilityRole={f.many ? 'checkbox' : 'radio'} accessibilityState={{ checked: on }} accessibilityLabel={t(it.label)}
               style={({ pressed }) => ({ width: '31.5%', paddingVertical: 8, borderRadius: 14, alignItems: 'center', backgroundColor: C.card, borderWidth: 2, borderColor: on ? C.pri : C.line, opacity: pressed ? 0.7 : 1 })}>
-              <Cat look={shown} size={92} head={f.view === 'head'} />
+              <Cat look={shown} size={92} head={f.view === 'head'} view={CLOSE[f.key]} />
               <Text numberOfLines={2} style={{ color: on ? C.tx : C.mu, fontSize: 12, textAlign: 'center', marginTop: 2, paddingHorizontal: 4 }}>{t(it.label)}</Text>
               {on ? <Check /> : null}
             </Pressable>

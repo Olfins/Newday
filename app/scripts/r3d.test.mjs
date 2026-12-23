@@ -105,3 +105,10 @@ test('le doigt prend ce qu’il voit : le canapé, la lampe posée sur la table,
 test('un quart de tour de la chose : le doigt la suit', () => {
   for (const id of ['sofa:chesterfield', 'bed:bois', 'store:haute']) for (const a of TURNS) { const t = thing(id, 0.4, 4.6, a), P = t.prisms.flatMap((p) => p.poly), x = P.reduce((s, p) => s + p[0], 0) / P.length, z = P.reduce((s, p) => s + p[1], 0) / P.length; assert.equal((pickIn([t], null, ...pr(x, 0.55, z), 6) || {}).id, id, id + ' ' + a); }
 });
+test('ce qui est sous un verre y reste : ni feuille ni flocon ne traverse la vitre', () => {
+  // la vitre de chaque objet : la plus grande étendue de son verre, à chaque hauteur
+  for (const [id, make] of Object.entries(SHAPES)) { const g = make(); if (!g.glass || id === 'table:verre') continue; const box = [0, 1, 2].map((k) => { let a = 9, b = -9; for (let i = k; i < g.glass.pos.length; i += 3) { a = Math.min(a, g.glass.pos[i]); b = Math.max(b, g.glass.pos[i]); } return [a, b]; });
+    // (les montants et le socle entourent la vitre : on ne regarde que ce qui n'a pas leur couleur, entre le bas et le haut)
+    const out = new Set(); for (let i = 0; i < g.pos.length; i += 3) { const [x, y, z] = [g.pos[i], g.pos[i + 1], g.pos[i + 2]]; if (y < box[1][0] + 0.1 || y > box[1][1] - 0.06) continue; const over = Math.max(box[0][0] - x, x - box[0][1], box[2][0] - z, z - box[2][1]); if (over > 0.003) out.add([x, y, z].map((q) => q.toFixed(2)).join(' ')); }
+    assert.deepEqual([...out].slice(0, 6), [], id + ' : ' + out.size + ' points hors du verre'); }
+});

@@ -12,7 +12,7 @@ const INK = '#33201F';
 function onHead(V, head) {
   const g = new THREE.BufferGeometry(), n = V.pos.length / 3, sI = new Uint8Array(n * 4), sW = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { sI[i * 4] = head; sW[i * 4] = 255; }
   g.setAttribute('position', new THREE.BufferAttribute(V.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(V.nor, 3)); g.setAttribute('aUv', new THREE.BufferAttribute(V.uv, 2)); if (V.kind) g.setAttribute('aKind', new THREE.BufferAttribute(V.kind, 1));
-  g.setAttribute('aI', new THREE.BufferAttribute(sI, 4)); g.setAttribute('aW', new THREE.BufferAttribute(sW, 4, true)); g.setIndex(new THREE.BufferAttribute(V.idx, 1));
+  g.setAttribute('aI', new THREE.BufferAttribute(sI, 4, true)); g.setAttribute('aW', new THREE.BufferAttribute(sW, 4, true)); g.setIndex(new THREE.BufferAttribute(V.idx, 1));
   return g;
 }
 
@@ -22,7 +22,7 @@ const SKIN = `
 uniform vec4 uBones[${BONES * 3}]; uniform vec2 uOff; attribute vec4 aI, aW; // uOff : le sac, les lunettes (0 : ôtés)
 void deform(inout vec3 p, inout vec3 n) {
   vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
-  for (int i = 0; i < 4; i++) { float w = aW[i]; if (w <= 0.0) continue; int k = int(aI[i] + 0.5) * 3; a += uBones[k] * w; b += uBones[k + 1] * w; c += uBones[k + 2] * w; }
+  for (int i = 0; i < 4; i++) { float w = aW[i]; if (w <= 0.0) continue; int k = int(aI[i] * 255.0 + 0.5) * 3; a += uBones[k] * w; b += uBones[k + 1] * w; c += uBones[k + 2] * w; }
   float t = dot(aW, vec4(1.0)); if (t < 0.75) { t = (t > 0.35 ? uOff.x : uOff.y) / t; a *= t; b *= t; c *= t; }
   vec4 q = vec4(p, 1.0); p = vec3(dot(a, q), dot(b, q), dot(c, q)); n = normalize(vec3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n)) + vec3(0.0, 1e-9, 0.0));
 }`;
@@ -62,14 +62,14 @@ export function makeCat(look, weight, shared, wear = null, F = forgeCat(look, we
   const { skin, head, worn } = F, vol = F.coat;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(skin.pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(skin.nor, 3));
-  geo.setAttribute('aI', new THREE.BufferAttribute(skin.skI, 4)); geo.setAttribute('aW', new THREE.BufferAttribute(skin.skW, 4, true)); geo.setAttribute('aReg', new THREE.BufferAttribute(skin.reg, 4, true));
+  geo.setAttribute('aI', new THREE.BufferAttribute(skin.skI, 4, true)); geo.setAttribute('aW', new THREE.BufferAttribute(skin.skW, 4, true)); geo.setAttribute('aReg', new THREE.BufferAttribute(skin.reg, 4, true));
   geo.setIndex(new THREE.BufferAttribute(skin.idx, 1));
   const tex = new THREE.Data3DTexture(vol.data, ...vol.dim); tex.format = THREE.RGBAFormat; tex.type = THREE.UnsignedByteType; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.needsUpdate = true;
   const u = {
     uBones: { value: new Float32Array(BONES * 12) }, uCoat: { value: tex }, uCo: { value: new THREE.Vector3(...vol.o.map((v) => v - vol.g / 2)) }, uCs: { value: new THREE.Vector3(...vol.dim.map((v) => v * vol.g)) },
     uEyeL: { value: new THREE.Color().setStyle(F.eyes[0], THREE.LinearSRGBColorSpace) }, uEyeR: { value: new THREE.Color().setStyle(F.eyes[1], THREE.LinearSRGBColorSpace) }, uNose: { value: new THREE.Color().setStyle(F.nose, THREE.LinearSRGBColorSpace) },
     uLid: { value: new THREE.Vector2(0, 0) }, uGaze: { value: new THREE.Vector4(0, 0, 0, 0) }, uPupil: { value: 1 }, uGlad: { value: 0 }, uMouth: { value: 0 }, uShape: { value: look.eye === 'amande' ? 1 : look.eye === 'endormis' ? 2 : 0 },
-    uLine: { value: 1.25 }, uLift: { value: 0.12 }, uLineF: { value: new THREE.Vector3(0.09, 0.07, 0.11) }, uSide: { value: new THREE.Vector3(1, 0, 0) }, uSel: { value: 0 }, uOff: { value: new THREE.Vector2(1, 1) }, uCare: { value: new THREE.Vector2(0, 0) }, uRough: { value: 0 },
+    uLine: { value: 1.25 }, uLift: { value: 0.12 }, uLineF: { value: new THREE.Vector3(0.09, 0.07, 0.11) }, uSide: { value: new THREE.Vector3(1, 0, 0) }, uOff: { value: new THREE.Vector2(1, 1) }, uCare: { value: new THREE.Vector2(0, 0) }, uRough: { value: 0 },
   };
   const U = { ...shared, ...u }, P = passes(DEFORM, 'lineZ()'), light = lightGLSL(), mat = (v, f, o = {}) => new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: f, ...o });
   const vert = (extra, body2) => `${COMMON}${DEFORM}\nattribute vec4 aReg; varying vec3 vP, vN, vO; varying vec4 vR; ${extra}\nvoid main() { vec3 p = position, n = normal; deform(p, n); vec4 w = modelMatrix * vec4(p, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * n); vO = position; vR = aReg; ${body2} gl_Position = projectionMatrix * viewMatrix * w; }`;
@@ -140,5 +140,5 @@ varying vec3 vP; varying float vT;
 void main() { Surf s; s.N = s.Ng = vec3(0.0, 0.5, 0.86); s.wrap = 0.8; s.fuzz = 0.0; s.gloss = 0.0; s.metal = 0.0; s.emi = vec3(0.0); s.thin = 0.0; s.thinC = vec3(0.0); s.alb = vec3(0.92, 0.84, 0.70); gl_FragColor = toScreen(lit(vP, s), 0.78 * (1.0 - vT * vT * 0.6)); }`, { transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const mats = { main, line, round: mat(P.round.v, P.round.f, { side: THREE.DoubleSide }), flat: mat(P.flat.v, P.flat.f, { side: THREE.DoubleSide }), depth: mat(P.depth.v, P.depth.f) };
   const parts = [{ geo, mats }, { geo: onHead(F.face, head), mats: { main: face }, order: 3 }, { geo: onHead(F.whiskers, head), mats: { main: wh }, order: 4 }]; if (worn) parts.push(...makeWear(worn.geo, U, SKIN));
-  return { parts, u, head, mount: worn ? worn.mount : {}, fold: worn ? worn.fold : 0, twist: worn ? worn.twist : 0, verts: skin.pos.length / 3, dispose() { tex.dispose(); for (const p of parts) { p.geo.dispose(); Object.values(p.mats).forEach((m) => m.dispose()); } } };
+  return { parts, u, head, top: F.top, mount: worn ? worn.mount : {}, fold: worn ? worn.fold : 0, twist: worn ? worn.twist : 0, verts: skin.pos.length / 3, dispose() { tex.dispose(); for (const p of parts) { p.geo.dispose(); Object.values(p.mats).forEach((m) => m.dispose()); } } };
 }

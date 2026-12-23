@@ -4,13 +4,13 @@ import { ball, builder, lathe, rbox, slab, tube } from './geo.js';
 
 const ENAMEL = { gloss: 0.5 };
 // La tasse : posée en son milieu, l'anse vers la droite ; une petite patte peinte devant.
-export function mug() {
-  const B = builder(), o = { col: '#B8554A', m: ENAMEL }, h = -0.125;
+export const mug = () => { const B = builder(); mugIn(B); return B.out(); };
+export function mugIn(B) {
+  const o = { col: '#B8554A', m: ENAMEL }, h = -0.125;
   B.add(lathe([[0, 0], [0.088, 0], [0.104, 0.008], [0.113, 0.03], [0.126, 0.19], [0.131, 0.238], [0.127, 0.25], [0.119, 0.247], [0.114, 0.22], [0.109, 0.2]], 30), { at: [0, h, 0], ...o });
   B.add(lathe([[0.112, 0.2], [0.06, 0.203], [0, 0.204]], 24), { at: [0, h, 0], col: '#4A2A1B', m: { gloss: 0.4 } });
   B.add(tube(Array.from({ length: 11 }, (_, i) => { const a = -1.25 + (i / 10) * 2.5; return [0.105 + 0.088 * Math.cos(a), 0.135 + 0.072 * Math.sin(a), 0]; }), 0.017, 8), { at: [0, h, 0], ...o, shade: 0.94 });
   B.group({ at: [0, h + 0.118, 0.1185], rot: [-5, 0, 0] }, () => { const c = { col: '#F0E2C6', m: ENAMEL }; B.add(ball(0.03, 10, 0.86), { at: [0, -0.014, 0], scale: [1, 1, 0.28], ...c }); for (const [x, y] of [[-0.033, 0.012], [-0.012, 0.03], [0.012, 0.03], [0.033, 0.012]]) B.add(ball(0.0115, 8), { at: [x, y, -0.001], scale: [1, 1.2, 0.4], ...c }); });
-  return B.out();
 }
 // Le crayon, debout sur sa pointe.
 export function pen() {

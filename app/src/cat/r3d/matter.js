@@ -28,13 +28,15 @@ const VERT = (deform, extra = '', more = '') => `${COMMON}${deform}
 varying vec3 vP, vN, vO, vNo; varying vec4 vC, vM; ${extra}
 void main() { vec3 p = position, n = normal; deform(p, n); vec4 w = modelMatrix * vec4(p, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * n); vO = position; vNo = normal; vC = aC; vM = aM; ${more} gl_Position = projectionMatrix * viewMatrix * w; }`;
 const LINE_F = (ink) => `${COMMON}${lightGLSL()}${PAINT}
-varying vec3 vPw, vPo; uniform vec3 uTint; uniform vec3 uInk; uniform float uSel;
-void main() { vec3 e = 0.5 * (ambOf(vec3(0.0, 1.0, 0.0)) + ambOf(vec3(0.0, 0.0, 1.0))) + 0.22; gl_FragColor = mix(toScreen(${ink} * e, 1.0), vec4(0.98, 0.94, 0.85, 1.0), uSel); }`;
+varying vec3 vPw, vPo; uniform vec3 uTint; uniform vec3 uInk;
+void main() { vec3 e = 0.5 * (ambOf(vec3(0.0, 1.0, 0.0)) + ambOf(vec3(0.0, 0.0, 1.0))) + 0.22; gl_FragColor = toScreen(${ink} * e, 1.0); }`;
+// Le trait clair qui fait le tour d'un objet choisi (stage.js, choose).
+const halo = (U, P) => new THREE.ShaderMaterial({ uniforms: U, vertexShader: P.halo.v, fragmentShader: P.halo.f, side: THREE.DoubleSide });
 
 // Un meuble : { geo, mats, u, glass (sa part de verre, dessinée après tout le reste) }. tint : sa couleur ; line : l'épaisseur
 // de son trait ; lift : de combien ce trait passe devant le sol, sous un pied ; pic : son image peinte (cadran, étiquette, portrait) ; glowY : la hauteur de l'ampoule, et jusqu'où elle éclaire l'abat-jour.
 export function makePiece(shape, shared, { tint = '#8E3F36', ink = '#2E1A1C', line = 1.1, lift = 0.12, pic = null, glowY = [3.12, 0.34] } = {}) {
-  const geo = geoOf(shape), u = { uPic: { value: pic }, uGlowY: { value: new THREE.Vector2(...glowY) }, uTint: { value: col3(tint) }, uGlow: { value: new THREE.Vector3(0, 0, 0) }, uDent: { value: new THREE.Vector4(0, 0, 0, 1) }, uInk: { value: col3(ink) }, uSel: { value: 0 }, uLine: { value: line }, uLift: { value: lift }, uLineF: { value: new THREE.Vector3(3.1, 2.3, 2.7) } };
+  const geo = geoOf(shape), u = { uPic: { value: pic }, uGlowY: { value: new THREE.Vector2(...glowY) }, uTint: { value: col3(tint) }, uGlow: { value: new THREE.Vector3(0, 0, 0) }, uDent: { value: new THREE.Vector4(0, 0, 0, 1) }, uInk: { value: col3(ink) }, uLine: { value: line }, uLift: { value: lift }, uLineF: { value: new THREE.Vector3(3.1, 2.3, 2.7) } };
   const U = { ...shared, ...u }, P = passes(DEFORM), mat = (v, f, o = {}) => new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: f, ...o });
   const main = mat(VERT(DEFORM, 'attribute vec2 aUv; attribute vec4 aP; varying vec2 vU; varying vec4 vK;', 'vU = aUv; vK = aP;'), `${COMMON}${lightGLSL()}${PAINT}${MOTIF}${TILT}
 varying vec3 vP, vN, vO, vNo; varying vec4 vC, vM, vK; varying vec2 vU; uniform vec3 uTint, uGlow; uniform vec2 uGlowY;
@@ -52,14 +54,15 @@ void main() {
   gl_FragColor = toScreen(lit(vP, s), 1.0);
 }`);
   const mats = { main, round: mat(P.round.v, P.round.f, { side: THREE.DoubleSide }), flat: mat(P.flat.v, P.flat.f, { side: THREE.DoubleSide }), depth: mat(P.depth.v, P.depth.f) };
-  if (line > 0) mats.line = mat(P.line.v, LINE_F('uInk'), { side: THREE.BackSide });
-  return { geo, mats, u, glass: shape.glass ? { geo: geoOf(shape.glass), mats: { main: glassMat(U) }, order: 20 } : null };
+  if (line > 0) Object.assign(mats, { line: mat(P.line.v, LINE_F('uInk'), { side: THREE.BackSide }), halo: halo(U, P) });
+  // (veil : la place du verre, sans rien peindre : le trait clair fait le tour du bocal, pas de ce qu'il contient)
+  const G = passes(NONE); return { geo, mats, u, glass: shape.glass ? { geo: geoOf(shape.glass), mats: { main: glassMat(U), veil: mat(G.flat.v, G.flat.f, { side: THREE.DoubleSide, colorWrite: false, depthWrite: false }), halo: halo(U, G) }, order: 20 } : null };
 }
 // Le verre : ce qu'on voit au travers, plus le reflet de la fenêtre, des lampes et de la pièce, et un bord plus sombre, comme un trait.
 // Sa couleur est celle du point ; sa première matière (fuzz) dit combien il est teinté (l'eau de l'aquarium).
 export function glassMat(U, deform = NONE) {
   return new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: VERT(deform), fragmentShader: `${COMMON}${lightGLSL()}${PAINT}
-varying vec3 vP, vN, vO, vNo; varying vec4 vC, vM; uniform float uSel;
+varying vec3 vP, vN, vO, vNo; varying vec4 vC, vM;
 void main() {
   float f = gl_FrontFacing ? 1.0 : -1.0; vec3 n = normalize(vN) * f, V = normalize(uEye - vP), R = reflect(-V, n); float nv = max(dot(n, V), 0.0), fr = pow(1.0 - nv, 3.0), k = f > 0.0 ? 1.0 : 0.45; vec4 b = brush(vO, vNo, 0.8);
   vec3 L = ambOf(R) * (0.05 + 0.40 * fr);
@@ -67,7 +70,7 @@ void main() {
   L += uSunC * paneAt(vP) * pow(max(dot(n, normalize(uSun + V)), 0.0), 120.0) * 1.2;
   for (int i = 0; i < uLN; i++) { vec3 d = uLP[i].xyz - vP; float r2 = dot(d, d); L += uLC[i] * pow(max(dot(n, normalize(d / sqrt(r2) + V)), 0.0), 140.0) * 0.6 / (r2 + 0.5); }
   float rim = smoothstep(0.34, 0.10, nv) * 0.55 * k, a = clamp(vM.x + 0.10 * fr, 0.0, 1.0) * k; vec3 E = 0.55 * (ambOf(vec3(0.0, 1.0, 0.0)) + ambOf(vec3(0.0, 0.0, 1.0))) + uSky * 0.05;
-  vec3 body = toScreen(lin(vC.rgb) * E * (1.0 + 0.5 * b.r), 1.0).rgb, ink = mix(toScreen(vec3(0.035, 0.03, 0.045) * E * 2.0, 1.0).rgb, vec3(0.98, 0.94, 0.85), uSel);
+  vec3 body = toScreen(lin(vC.rgb) * E * (1.0 + 0.5 * b.r), 1.0).rgb, ink = toScreen(vec3(0.035, 0.03, 0.045) * E * 2.0, 1.0).rgb;
   vec3 add = toScreen(L * k + 0.22, 1.0).rgb - toScreen(vec3(0.22), 1.0).rgb; // ce que le reflet ajoute à ce qu'on voit au travers
   gl_FragColor = vec4(add * (1.0 - rim) + body * a + ink * rim, clamp(a + rim, 0.0, 1.0));
 }` });
@@ -157,7 +160,7 @@ void main() {
 
 // ---------- Le tapis : une vraie épaisseur, un dessin tissé ----------
 export function makeRug(shape, shared, tex) {
-  const geo = geoOf(shape), u = { uTex: { value: tex }, uInk: { value: col3('#4A3324') }, uTint: { value: col3('#EADFC4') }, uSel: { value: 0 }, uLine: { value: 0.9 }, uLineF: { value: new THREE.Vector3(2.3, 0, 1.9) } };
+  const geo = geoOf(shape), u = { uTex: { value: tex }, uInk: { value: col3('#4A3324') }, uTint: { value: col3('#EADFC4') }, uLine: { value: 0.9 }, uLineF: { value: new THREE.Vector3(2.3, 0, 1.9) } };
   const U = { ...shared, ...u }, P = passes(NONE), mat = (v, f, o = {}) => new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: f, ...o });
   const main = mat(VERT(NONE, 'attribute vec2 aUv; varying vec2 vU;', 'vU = aUv;'), `${COMMON}${lightGLSL()}${PAINT}
 varying vec3 vP, vN, vO, vNo; varying vec4 vC, vM; varying vec2 vU; uniform sampler2D uTex;
@@ -167,5 +170,5 @@ void main() {
   Surf s; s.alb = alb * (1.0 + 0.26 * b.r + 0.22 * c.r + 0.16 * b.a); s.Ng = n0; s.N = normalize(n0 + vec3(b.g + c.g * 0.8, 0.0, b.b + c.b * 0.8) * 0.30); s.wrap = 0.22; s.fuzz = 0.45; s.gloss = 0.0; s.metal = 0.0; s.emi = vec3(0.0); s.thin = 0.0; s.thinC = vec3(0.0);
   gl_FragColor = toScreen(lit(vP, s), 1.0);
 }`);
-  return { geo, mats: { main, line: mat(P.line.v, LINE_F('uInk'), { side: THREE.BackSide }), depth: mat(P.depth.v, P.depth.f) }, u };
+  return { geo, mats: { main, line: mat(P.line.v, LINE_F('uInk'), { side: THREE.BackSide }), halo: halo(U, P), depth: mat(P.depth.v, P.depth.f) }, u };
 }

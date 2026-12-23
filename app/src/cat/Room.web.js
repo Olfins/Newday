@@ -21,6 +21,7 @@ import { stillPose } from './catSim';
 import { createEngine } from './engine';
 import { WIN } from './free';
 import { WALLS } from './home';
+import { calm, giveUp, has3D, load } from './lazy3d';
 import { EdgeTools, Sound, Tools, Tray } from './RoomUi';
 import { shapeOf } from './shapes';
 import { idle } from './sound';
@@ -30,17 +31,9 @@ import './lands';
 import { painted, VH, viewSvg, VW, VY } from './views';
 
 const RoomFlat = React.lazy(() => import('./RoomFlat').catch(() => ({ default: ({ home, phase, L, style }) => <View style={[{ width: '100%' }, style]}><Frame home={home}><Sketch home={home} phase={phase} /><Panes win={L.win} phase={phase} /></Frame></View> })));
-let mod = null, broken = false, last = null; // mod : r3d/host.js, une fois chargé ; last : la dernière image de la pièce du chat
-const load = () => (mod ? Promise.resolve(mod) : import('./r3d/host').then((m) => { mod = m; return m; }));
-// Une vraie carte graphique ? (une 3D calculée par le processeur serait trop lente : les images font mieux)
-let gpu = null;
-const has3D = () => { if (gpu == null) { try { const g = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }), x = g && g.getExtension('WEBGL_lose_context'); gpu = !!g; if (x) x.loseContext(); } catch (e) { gpu = false; } } return gpu && !broken; };
+let last = null; // la dernière image de la pièce du chat
 // Dès que l'app est ouverte et au calme, le morceau 3D arrive, puis ce qu'il faut pour cette pièce et ce chat (foresee.js) :
 // ils sont prêts quand on vient les voir.
-let touched = 0;
-if (typeof window !== 'undefined') for (const e of ['pointerdown', 'touchmove', 'wheel', 'keydown', 'scroll']) window.addEventListener(e, () => { touched = Date.now(); }, { passive: true, capture: true });
-// Tenue quand la page est au calme : rien touché depuis une seconde, et le navigateur n'a rien d'autre à faire.
-const calm = () => new Promise((ok) => { const f = () => { if (Date.now() - touched < 1000 || document.hidden) setTimeout(f, 400); else if (typeof requestIdleCallback === 'function') requestIdleCallback((d) => (d.timeRemaining() > 8 ? ok() : setTimeout(f, 120))); else setTimeout(ok, 60); }; f(); });
 export async function ahead(home, L, cat) {
   try {
     if (!has3D()) return; await calm(); const m = await load(), who = cat && catOf(cat); await m.cook({ ids: Object.keys(L.at), cat: who, rug: L.at.rug && home.rug });
@@ -61,7 +54,7 @@ const catOf = (cat) => ({ look: cat.look, weight: (cat.state || {}).weight || 0,
 
 export default function Room(P) {
   const [flat, setFlat] = useState(() => !has3D());
-  const fail = () => { broken = true; setFlat(true); };
+  const fail = () => { giveUp(); setFlat(true); };
   if (flat) return <Suspense fallback={<View style={[{ width: '100%' }, P.style]}><Frame home={P.home} /></View>}><RoomFlat {...P} /></Suspense>;
   return P.still ? <Still {...P} onFail={fail} /> : <Live {...P} onFail={fail} />;
 }

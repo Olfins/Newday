@@ -47,10 +47,10 @@ export default function Bonsai({ S, update, T, wide, openCreator, openGuide }) {
       <Shop flush={() => roomApi.current && roomApi.current.flush()} S={S} update={update} T={T} onTry={openTry} notice={paid ? (paid.total ? t('C’est à toi ! Ta nouvelle pièce est en place.') : t('Ta pièce est enregistrée.')) : null} />
       {trying ? <TryRoom S={S} update={update} T={T} start={trying} onClose={(r) => { setTrying(null); if (r && r.ok) setPaid(r); }} /> : null}
       <PomodoroCard S={S} update={update} T={T} timer={timer}
-        art={<View style={{ alignItems: 'center' }}>
+        art={<View style={{ alignItems: 'center', marginTop: pomo === 'break' ? 18 : 4 }}>
           {pomo === 'work'
-            ? <><WorkCat S={S} T={T} task={pp.task} size={160} label={t(WORKS[workOf(pp.task)].label)} /><Mu style={{ marginTop: 4 }}>{t(WORKS[workOf(pp.task)].label)}</Mu></>
-            : <CatArt S={S} T={T} size={150} pose={pomo === 'break' ? 'sleep' : 'front'} />}
+            ? <><WorkCat S={S} T={T} task={pp.task} label={t(WORKS[workOf(pp.task)].label)} /><Mu style={{ marginTop: 4 }}>{t(WORKS[workOf(pp.task)].label)}</Mu></>
+            : <CatArt S={S} T={T} size={pomo === 'break' ? 124 : 150} pose={pomo === 'break' ? 'sleep' : 'front'} />}
         </View>} />
       <Card>
         <H>{t('Comment ça marche')}</H>

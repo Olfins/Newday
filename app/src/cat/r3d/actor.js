@@ -4,9 +4,11 @@
 // update(dt, c, env) → { x, y, z (de la pièce), yaw, squash, dent, lid, gaze, mouth, held (ce qu'il tient) } ; rig.skin : les matrices des os.
 import { blendInto, clonePose, createRig, PF, PN, Q, V } from './rig.js';
 import { ALERT, CROUCH, LEAP, POSES, SEAT, SIT, STAND, TUCK, walkInto } from './poses.js';
+import { CRAFTS } from './crafts.js';
 import { ACTS, HOLDS } from './gestures.js';
 
 export const U = 0.02; // une unité du chat, dans la pièce
+const LONG = { ...HOLDS, ...CRAFTS }; // les gestes qui durent
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const near = (dt, r) => 1 - Math.exp(-dt * r);
@@ -60,7 +62,7 @@ export function createActor(look, o = {}) {
   function doing(c, down) {
     if (c.moving || c.air) return {}; const o = {};
     if (c.cup) o.cup = {};
-    if (c.work && c.desk) o.write = { y: (c.desk[1] - c.y + down) / U, z: clamp(Math.hypot(c.desk[0] - c.x, c.desk[2] - c.z) / U, 24, 38) };
+    if (c.work && c.desk) { const y = (c.desk[1] - c.y + down) / U, z = Math.hypot(c.desk[0] - c.x, c.desk[2] - c.z) / U; if (CRAFTS[c.work]) o[c.work] = { y, z, lean: 2.2 * W }; else o.write = { y, z: clamp(z, 24, 38) }; } // (lean : tout rond, il se penche davantage)
     const d = c.act && c.watch ? Math.hypot(c.watch[0] - c.x, c.watch[2] - c.z) / U : 0; // (trop loin : un meuble l'a gêné, il s'assoit juste à côté)
     if (c.act === 'scratch' && d > 34 && d < 62) o.scratch = { d };
     if (c.act === 'eat' && d < 70) o.eat = {};
@@ -86,7 +88,7 @@ export function createActor(look, o = {}) {
 
     // ---- La pose voulue ----
     let T = STAND, w = 11, z = 0.86; const kind = c.pose === 'sleep' ? 'lie' : c.pose === 'sit' ? 'sit' : 'up';
-    const name = kind === 'lie' ? (seat && seat.pose) || 'sleep' : S.hold.eat && S.hold.eat.w > 0.02 && !go && !c.air ? 'eat' : kind === 'sit' ? (seat ? UPRIGHT[seat.pose] || seat.pose || 'seat' : 'sit') : 'stand', rest = heavy(name, poseOf(name, seat ? seat.side : c.side));
+    const name = kind === 'lie' ? (seat && seat.pose) || 'sleep' : S.hold.eat && S.hold.eat.w > 0.02 && !go && !c.air ? 'eat' : kind === 'sit' ? (seat ? UPRIGHT[seat.pose] || seat.pose || 'seat' : c.work ? 'desk' : 'sit') : 'stand', rest = heavy(name, poseOf(name, seat ? seat.side : c.side));
     if (c.air && J) {
       const s = J.s; w = 24;
       if (s < 0.12) { T = CROUCH; w = 30; } else if (s < 0.46) T = LEAP; else { T = J.land === 'sit' ? SEAT : J.land === 'lie' ? SIT : TUCK; w = 15; if (s > 0.8 && J.land === 'up') { T = STAND; w = 20; } }
@@ -131,16 +133,16 @@ export function createActor(look, o = {}) {
 
     // ---- Ses gestes : ce qu'il tient, ce qui lui prend ----
     const F = { head: 0, lid: 0, mouth: 0, open: 0, dy: 0, glad: 0, look: null }, held = {}, want2 = doing(c, down), calm2 = !go && !c.air && !asleep && !Object.keys(want2).length;
-    for (const k of Object.keys(HOLDS)) {
+    for (const k of Object.keys(LONG)) {
       const h = S.hold[k] || (S.hold[k] = { w: 0, t: 0, o: null }), on = want2[k]; if (on) { if (h.w < 0.01) h.t = 0; h.o = on; } h.w += ((on ? 1 : 0) - h.w) * near(dt, on ? 4.2 : 9); if (h.w < 0.012 && !on) { h.w = 0; continue; }
-      if (!env.still) h.t += dt; const w1 = ease(h.w), r = HOLDS[k](X, rig, h.t, w1, h.o); F.head = Math.max(F.head, r.head * w1); F.lid = Math.max(F.lid, (r.lid || 0) * w1); F.mouth = Math.max(F.mouth, (r.mouth || 0) * w1); if (r.look) F.look = r.look; for (const q of ['mug', 'pen', 'page', 'ink']) if (r[q]) held[q] = r[q];
+      if (!env.still) h.t += dt; const w1 = ease(h.w), r = LONG[k](X, rig, h.t, w1, h.o); F.head = Math.max(F.head, r.head * w1); F.lid = Math.max(F.lid, (r.lid || 0) * w1); F.mouth = Math.max(F.mouth, (r.mouth || 0) * w1); if (r.look) F.look = r.look; for (const q of ['mug', 'pen', 'page', 'ink']) if (r[q]) held[q] = r[q]; if (r.held) Object.assign(held, r.held); if (r.emit) F.emit = r.emit; F.glad = Math.max(F.glad, (r.glad || 0) * w1); if (r.eye) { S.gl = 'eye'; S.glance = 0.4; }
     }
     // l'envie de s'étirer, de faire sa toilette, de bâiller : de temps en temps, quand rien ne presse
     if (!env.still && calm2 && !S.act && S.fright <= 0) { S.idle -= dt; if (S.idle <= 0) { const st = c.do === 'stretch'; S.idle = st ? 4.5 + rand() * 2.5 : 16 + rand() * 22; if (st) play('stretch'); else if (S.low < 0.5 && (kind === 'sit' && (name === 'sit' || name === 'seat' || name === 'nest'))) play((env.drowsy || 0) > 0.4 && rand() < 0.6 ? 'yawn' : 'groom'); else if (kind === 'up' && rand() < 0.35) play('stretch'); } }
     if (S.act && (go || c.air || S.fright > 0) && S.act.name !== 'cheer' && S.act.name !== 'pet') S.act = null;
     if (S.act) {
       const A = ACTS[S.act.name]; S.act.t += dt; const u = S.act.t / A.dur, k = go || c.air ? 0 : 1; if (u >= 1) S.act = null;
-      else if (k || S.act.name === 'cheer') { const r = A.run(X, rig, u, { sit: kind === 'sit', lie: asleep, side: S.act.side }); F.head = Math.max(F.head, r.head || 0); F.lid = Math.max(F.lid, r.lid || 0); F.mouth = Math.max(F.mouth, r.mouth || 0); F.open = r.open || 0; F.glad = r.glad || 0; const was = S.hop; F.dy = r.dy || 0; if (was > 0.5 && F.dy < was && F.dy < 1.2 && !S.fell) { S.qv += onSeat ? 0.7 : 1.5; if (weigh) S.sv += 2.5; S.fell = true; } if (F.dy > 3) S.fell = false; }
+      else if (k || S.act.name === 'cheer') { const r = A.run(X, rig, u, { sit: kind === 'sit', lie: asleep, side: S.act.side }); F.head = Math.max(F.head, r.head || 0); F.lid = Math.max(F.lid, r.lid || 0); F.mouth = Math.max(F.mouth, r.mouth || 0); F.open = r.open || 0; F.glad = Math.max(F.glad, r.glad || 0); const was = S.hop; F.dy = r.dy || 0; if (was > 0.5 && F.dy < was && F.dy < 1.2 && !S.fell) { S.qv += onSeat ? 0.7 : 1.5; if (weigh) S.sv += 2.5; S.fell = true; } if (F.dy > 3) S.fell = false; }
     }
     S.hop = F.dy; S.face = F; if (F.look) { const k = near(dt, 14); S.gx += (F.look[0] - S.gx) * k; S.gy += (F.look[1] - S.gy) * k; } S.glad += (F.glad - S.glad) * near(dt, F.glad ? 40 : 14);
     // un petit creux : le dos rond, les oreilles basses, la queue par terre
@@ -164,7 +166,7 @@ export function createActor(look, o = {}) {
     rig.solve(X, { breath, wave, sway, minY: c.air || name === 'perch' ? null : (seat ? -1 : 0), minZ: seat && (name === 'seat' || name === 'doze' || name === 'nest') ? -17 : null });
     const y = c.y - down + F.dy * U, dent = S.seat && S.sink > 0.002 ? { x: S.seat.x, z: S.seat.z, depth: down * 1.12, r: kind === 'lie' ? S.seat.soft * 1.5 : S.seat.soft } : null;
     if (S.sink < 0.002 && !weigh && Math.abs(S.sv) < 0.01) S.seat = null;
-    return { x: c.x, y, z: c.z, yaw: S.yaw, squash: clamp(S.sq + 0.025 * S.low, -0.09, 0.11), dent, held, lid: Math.max(S.lid, bl), gaze: [S.gx, S.gy], mouth: S.mouth, glad: S.glad, pupil: S.fright > 0 ? 0.62 : env.look ? 1.12 : 1, off: [hang.x1 && hang.x1.k < 0.5 ? 0 : 1, asleep && S.lid > 0.7 ? 0 : 1] };
+    return { x: c.x, y, z: c.z, yaw: S.yaw, squash: clamp(S.sq + 0.025 * S.low, -0.09, 0.11), dent, held, emit: F.emit || null, lid: Math.max(S.lid, bl), gaze: [S.gx, S.gy], mouth: S.mouth, glad: S.glad, pupil: S.fright > 0 ? 0.62 : env.look ? 1.12 : 1, off: [hang.x1 && hang.x1.k < 0.5 ? 0 : 1, asleep && S.lid > 0.7 ? 0 : 1] };
   }
   if (o.mount || o.weight) dress(o);
   return {
