@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { FURN } from '../src/cat/furn.js';
 import { itemOf, TINTS } from '../src/cat/home.js';
 import { LAND } from '../src/cat/pics.js';
+import { PLANS } from '../src/cat/plans.js';
 import { cellOf, fileOf, SHEET_IDS, SHEETS, SHOT_H, SHOT_W } from '../src/cat/sheets.js';
 import { painted } from '../src/cat/views.js';
 import { PAINTED } from '../src/cat/views4.js';
@@ -36,7 +37,7 @@ test('les paysages en fichiers sont ceux de pics.js', () => {
 });
 
 test('la liste pour hors connexion est complète', () => {
-  const list = JSON.parse(read('liste.json').toString()), all = [...SHEET_IDS.map(fileOf), ...Object.keys(LAND).map((k) => 'land-' + k + '.webp')];
+  const list = JSON.parse(read('liste.json').toString()), all = [...SHEET_IDS.map(fileOf), ...Object.keys(LAND).map((k) => 'land-' + k + '.webp'), ...Object.keys(PLANS).map((k) => 'plan-' + k + '.webp')];
   assert.deepEqual([...list].sort(), [...all].sort());
 });
 

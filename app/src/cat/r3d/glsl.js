@@ -7,6 +7,8 @@
 // formes elles-mêmes : nettes au contact, douces au loin. Repère de Three.js : x à droite, y en haut, z vers nous ;
 // le mur du fond est en z = -8.
 
+import { WIN } from '../free.js';
+
 export const LAMPS = 4; // les lampes qui éclairent en même temps (les deux premières font des ombres)
 
 export const COMMON = `
@@ -20,6 +22,7 @@ uniform float uTime;
 // ---------- Ce qui fait de l'ombre (lu une seule fois par image, dans mask.js) ----------
 export const SOURCES = `
 #define WZ -8.0
+#define PZ(P) (P.z < WZ - 0.02 ? WZ - ${WIN.deep.toFixed(2)} : WZ) // d'où vient la lumière du dehors : le trou du mur ; ou, dans l'épaisseur du mur, le châssis, au fond
 uniform vec4 uWin;        // le carreau : gauche, droite, bas, haut
 uniform vec3 uSky;        // la lumière du ciel par la fenêtre
 uniform vec3 uSun, uSunC; // vers le soleil (ou la lune) ; sa couleur
@@ -31,7 +34,7 @@ float box1(float x, float a, float b, float w) { float s = clamp((min(x + w, b) 
 // Le soleil par le carreau : la tache de la fenêtre et de ses croisillons, de plus en plus floue.
 float paneAt(vec3 P) {
   if (uSunC.r + uSunC.b < 0.004 || uSun.z > -0.03) return 0.0;
-  float t = (WZ - P.z) / uSun.z; if (t < 0.0) return 0.0;
+  float t = (PZ(P) - P.z) / uSun.z; if (t < 0.0) return 0.0;
   vec2 H = P.xy + uSun.xy * t; float w = 0.03 + t * 0.022, cu = 0.5 * (uWin.x + uWin.y), cv = mix(uWin.z, uWin.w, 0.62);
   float m = box1(H.x, uWin.x, uWin.y, w) * box1(H.y, uWin.z, uWin.w, w);
   return m * (1.0 - box1(H.x, cu - 0.055, cu + 0.055, w)) * (1.0 - box1(H.y, cv - 0.055, cv + 0.055, w));
@@ -49,7 +52,7 @@ vec3 edgeF(vec3 a, vec3 b) {
   return cross(a, b) * (x > 0.0 ? v : 0.5 * inversesqrt(max(1.0 - x * x, 1e-7)) - v);
 }
 float skyAt(vec3 P, vec3 Nn) {
-  vec3 a = normalize(vec3(uWin.x, uWin.z, WZ) - P), b = normalize(vec3(uWin.y, uWin.z, WZ) - P), c = normalize(vec3(uWin.y, uWin.w, WZ) - P), d = normalize(vec3(uWin.x, uWin.w, WZ) - P);
+  float z = PZ(P); vec3 a = normalize(vec3(uWin.x, uWin.z, z) - P), b = normalize(vec3(uWin.y, uWin.z, z) - P), c = normalize(vec3(uWin.y, uWin.w, z) - P), d = normalize(vec3(uWin.x, uWin.w, z) - P);
   vec3 F = edgeF(a, b) + edgeF(b, c) + edgeF(c, d) + edgeF(d, a);
   float l = length(F); F *= dot(F, vec3(0.0, 0.0, -1.0)) < 0.0 ? -1.0 : 1.0;
   return max((l * l + dot(F, Nn)) / (l + 1.0), 0.0);

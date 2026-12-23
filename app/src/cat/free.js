@@ -33,7 +33,8 @@ export const PICS = {
 };
 export const isPic = (id) => Object.hasOwn(PICS, id);
 export const isGift = (id) => isPic(id) && id.startsWith('pic:');
-export const WIN = { w: WIN0.w, h: WIN0.y1 - WIN0.y0 };
+// deep : l'épaisseur du mur (le châssis est au fond) ; bar : ce qu'on voit des montants du châssis, tout autour du carreau.
+export const WIN = { w: WIN0.w, h: WIN0.y1 - WIN0.y0, deep: 1.15, bar: 0.1 };
 // La place que prend la fenêtre sur le mur, rideaux, tringle et appui compris.
 export const winRect = ({ u, v }) => [u - WIN.w / 2 - 1.25, u + WIN.w / 2 + 1.25, v - 0.5, v + WIN.h + 1.35];
 const picRect = (id, { u, v }) => { const p = PICS[id]; return [u - p.w / 2 - 0.12, u + p.w / 2 + 0.12, v - p.h / 2 - 0.12, v + p.h / 2 + 0.12]; };

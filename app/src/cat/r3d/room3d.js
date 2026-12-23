@@ -50,12 +50,12 @@ export function createRoom3D(canvas, opt = {}) {
     const put = (m, o) => { const obj = single(m); st.add(obj, o); return obj; };
     fixed.paper = wallPaper(home.wall, wallC()); fixed.shell = put(makeShell(shared, { wall: wallC(), paper: fixed.paper }), { order: 2 });
     fixed.skirt = put(makePiece(deco('skirting'), shared, { tint: hexMix(wallC(), '#FFFFFF', 0.3), line: 0 }), { order: 1 });
-    fixed.frame = put(makePiece(deco('windowFrame'), shared, { ink: '#4A3426', line: 0.8 }), { order: 1 }); fixed.cloth = put(makeCloth(deco('curtains'), shared), { order: 1 }); winNodes.push(fixed.frame.node, fixed.cloth.node);
+    fixed.frame = put(makePiece(deco('windowFrame'), shared, { tint: wallC(), ink: '#4A3426', line: 0.8 }), { order: 1 }); fixed.cloth = put(makeCloth(deco('curtains'), shared), { order: 1 }); winNodes.push(fixed.frame.node, fixed.cloth.node);
     fixed.garland = put(makePiece(deco('garland'), shared, { ink: '#2E2A1C', line: 0.4 }), { order: 1 });
     for (const [x, z, seed] of PLANTS) { const o = put(makePiece(deco('hanging', seed), shared, { line: 0.8 })); o.node.position.set(x, 10, -z); plants.push(o); }
     if (!opt.hole) { fixed.view = put(makeView(shared), { order: 3 }); setLand(); }
   }
-  function setWall() { if (!built) return; const was = fixed.paper; fixed.paper = wallPaper(home.wall, wallC()); fixed.shell.paint(wallC(), fixed.paper); if (was) was.tex.dispose(); fixed.skirt.u.uTint.value.set(...linOf(hexMix(wallC(), '#FFFFFF', 0.3))); }
+  function setWall() { if (!built) return; const was = fixed.paper; fixed.paper = wallPaper(home.wall, wallC()); fixed.shell.paint(wallC(), fixed.paper); if (was) was.tex.dispose(); fixed.skirt.u.uTint.value.set(...linOf(hexMix(wallC(), '#FFFFFF', 0.3))); fixed.frame.u.uTint.value.set(...linOf(wallC())); }
   function setLand() {
     if (!fixed.view) return;
     const u = fixed.view.u; for (const k of ['uDay', 'uDusk', 'uNight']) if (u[k].value) u[k].value.dispose();

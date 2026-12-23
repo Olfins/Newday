@@ -25,6 +25,6 @@ await Promise.all([0, 1].map(async () => {
 }));
 await b.close();
 const { LAND } = await import('../src/cat/pics.js'), lands = Object.keys(LAND).map((k) => { const f = 'land-' + k + '.webp'; fs.writeFileSync(path.join(out, f), Buffer.from(LAND[k].split(',')[1], 'base64')); return f; });
-// la liste, pour que l'app les garde toutes sans internet (public/sw.js)
-fs.writeFileSync(path.join(out, 'liste.json'), JSON.stringify([...SHEET_IDS.map(fileOf), ...lands]));
+// la liste, pour que l'app les garde toutes sans internet (public/sw.js) ; les paysages en plans : art/plans.mjs
+fs.writeFileSync(path.join(out, 'liste.json'), JSON.stringify([...SHEET_IDS.map(fileOf), ...lands, ...Object.keys((await import('../src/cat/plans.js')).PLANS).map((k) => 'plan-' + k + '.webp')]));
 console.log(ids.length + ' feuilles, ' + Math.round(sum / 1024) + ' Ko');

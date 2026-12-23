@@ -585,7 +585,10 @@ function Burst({ type, s, phase, onDone }) {
 
 // La vie permanente du paysage + l'animation spéciale en cours (burst).
 // painted : le paysage est une image peinte (src/cat/pics.js), qui a déjà son moulin et son voilier.
-export function WindowLife({ id, phase, s, burst, onBurstEnd, painted: pic }) {
+// slot : seulement ce qui bouge à cette distance ('far' au loin, 'mid' à mi-chemin, 'near' tout près), quand le paysage est
+// en plans (src/cat/Outside.web.js) ; sans slot, tout.
+export function WindowLife({ id, phase, s, burst, onBurstEnd, painted: pic, slot }) {
+  const far = !slot || slot === 'far', mid = !slot || slot === 'mid', on = (k) => !slot || slot === k;
   const n = phase === 'night';
   const k = toner(phase);
   const bc = phase === 'dusk' ? '#2A1E2E' : '#2B323A';
@@ -593,34 +596,35 @@ export function WindowLife({ id, phase, s, burst, onBurstEnd, painted: pic }) {
     <Bird key="b1" s={s} y={40} dur={21000} delay={2000} color={c} size={size} />,
     <Bird key="b2" s={s} y={54} dur={25500} delay={8000} color={c} size={size * 0.8} />,
   ];
-  const flies = (count, a) => [...Array(count)].map((_, i) => <Firefly key={'f' + i} s={s} i={i} a={a} />);
+  const flies = (count, a) => [...Array(count)].map((_, i) => (on(i % 2 ? 'near' : 'mid') ? <Firefly key={'f' + i} s={s} i={i} a={a} /> : null));
+  const flakes = (count) => [...Array(count)].map((_, i) => (on(['far', 'mid', 'near'][Math.floor(rnd(i, 3) * 2.99)]) ? <Flake key={i} s={s} i={i} /> : null)); // (les plus gros, tout près)
   let life = null;
-  if (id === 'ville') life = <Plane s={s} night={n} />;
-  else if (id === 'paris') life = n ? <ShootingStar s={s} delay={7000} /> : <>{birds()}<Plane s={s} night={n} delay={12000} /></>;
-  else if (id === 'neige') life = <>{[...Array(12)].map((_, i) => <Flake key={i} s={s} i={i} />)}{n ? <ShootingStar s={s} delay={8000} /> : null}</>;
-  else if (id === 'foret') life = n ? flies(9, { x0: 4, x1: 82, y0: 116, y1: 160 }) : birds();
-  else if (id === 'montagne') life = n ? <ShootingStar s={s} delay={6000} /> : <Bird s={s} y={34} dur={24000} delay={3000} size={11} flap={1350} color={bc} />;
-  else if (id === 'ferme') life = <>{pic ? null : <Windmill s={s} k={k} />}{n ? flies(4, { x0: 4, x1: 82, y0: 128, y1: 160 }) : birds()}</>;
+  if (id === 'ville') life = far && <Plane s={s} night={n} />;
+  else if (id === 'paris') life = far && (n ? <ShootingStar s={s} delay={7000} /> : <>{birds()}<Plane s={s} night={n} delay={12000} /></>);
+  else if (id === 'neige') life = <>{flakes(12)}{n && far ? <ShootingStar s={s} delay={8000} /> : null}</>;
+  else if (id === 'foret') life = n ? flies(9, { x0: 4, x1: 82, y0: 116, y1: 160 }) : far && birds();
+  else if (id === 'montagne') life = far && (n ? <ShootingStar s={s} delay={6000} /> : <Bird s={s} y={34} dur={24000} delay={3000} size={11} flap={1350} color={bc} />);
+  else if (id === 'ferme') life = <>{pic || !mid ? null : <Windmill s={s} k={k} />}{n ? flies(4, { x0: 4, x1: 82, y0: 128, y1: 160 }) : far && birds()}</>;
   else if (id === 'chine') {
     life = (
       <>
-        <Drift s={s} x0={8} x1={62} y={147} dur={24000} w={14} h={7}>{sampan(k)}</Drift>
-        {n ? [0, 1, 2, 3].map((i) => <Lantern key={i} s={s} i={i} />) : birds('#F4F1EA', 9)}
+        {mid ? <Drift s={s} x0={8} x1={62} y={143} dur={24000} w={14} h={7}>{sampan(k)}</Drift> : null}
+        {n ? mid && [0, 1, 2, 3].map((i) => <Lantern key={i} s={s} i={i} />) : far && birds('#F4F1EA', 9)}
       </>
     );
   } else if (id === 'mer') {
     life = (
       <>
-        {n ? <>{pic ? null : <Beam s={s} />}<ShootingStar s={s} delay={9000} /></> : birds('#3A4450')}
-        {pic ? null : <Drift s={s} x0={4} x1={44} y={118} dur={30000} w={12} h={14}>{sailboat(k)}</Drift>}
+        {far ? (n ? <>{pic ? null : <Beam s={s} />}<ShootingStar s={s} delay={9000} /></> : birds('#3A4450')) : null}
+        {pic || !mid ? null : <Drift s={s} x0={4} x1={44} y={118} dur={30000} w={12} h={14}>{sailboat(k)}</Drift>}
       </>
     );
-  } else if (id === 'noel') life = <>{[...Array(16)].map((_, i) => <Flake key={i} s={s} i={i} />)}{n ? <Sleigh s={s} loop delay={14000} /> : null}</>;
-  else life = n ? <>{flies(6, { x0: 4, x1: 82, y0: 112, y1: 150 })}<ShootingStar s={s} delay={9000} /></> : birds();
+  } else if (id === 'noel') life = <>{flakes(16)}{n && far ? <Sleigh s={s} loop delay={14000} /> : null}</>;
+  else life = n ? <>{flies(6, { x0: 4, x1: 82, y0: 112, y1: 150 })}{far ? <ShootingStar s={s} delay={9000} /> : null}</> : far && birds();
   return (
     <>
-      {life}
-      {burst ? <Burst key={burst.key} type={burst.type} s={s} phase={phase} onDone={onBurstEnd} /> : null}
+      {life || null}
+      {burst && on(burst.type === 'lanterns' ? 'mid' : 'far') ? <Burst key={burst.key} type={burst.type} s={s} phase={phase} onDone={onBurstEnd} /> : null}
     </>
   );
 }
