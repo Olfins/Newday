@@ -13,6 +13,9 @@ export function valueAt(p, v) {
 }
 // Quand v vaut x (f ne fait que monter).
 function when(f, x) { let a = 0, b = 1; if (x <= 0 || x >= 1) return x <= 0 ? 0 : 1; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (f(m) < x) a = m; else b = m; } return (a + b) / 2; }
+// D'un bord à l'autre de la vue (large de wide) : ce qui la traverse part et finit caché, même quand le paysage a glissé de pad
+// d'un côté ou de l'autre ; slow : le trajet s'allonge, il prend d'autant plus de temps.
+export function crossing(size, wide, pad = 0, dx = 0) { const a = -size - 4, b = wide + 20; return { from: a - pad + dx, to: b + pad + dx, slow: (b - a + 2 * pad) / (b - a) }; }
 export function keysOf(move, { dur, delay = 0, ease = 'linear' }) {
   const f = EASE[ease], all = delay + dur, ts = new Set([0, 1]);
   // les tournants (quand v y passe) suffisent à allure égale ; sinon, assez d'images pour suivre la courbe

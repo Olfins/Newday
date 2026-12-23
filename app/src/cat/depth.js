@@ -18,6 +18,7 @@ export function sashOf({ u, v }) { const [x, y] = pr(u - WIN.w / 2 + BAR, v + WI
 export function viewOf(win) { const s = sashOf(win), w = VW * UNIT, h = VH * UNIT; return { x: s.x + (s.w - w) / 2, y: s.y + (s.h - h) / 2, w, h }; }
 // De combien un plan glisse derrière la fenêtre, en unités du paysage. lean : l'œil qui se penche, comme si la fenêtre avançait d'autant.
 export const slide = (far, { u, v }, [lu, lv] = [0, 0]) => [(-far * clamp(u + lu, -U, U) * K) / UNIT, (far * clamp(v - HOME.v + lv, V[0], V[1]) * K) / UNIT];
+export const padOf = (far) => far * REACH.x; // le plus loin que ce plan glisse, de chaque côté : un oiseau y attend son tour au-delà
 // Au repos, l'œil se penche à peine, d'un côté puis de l'autre (SWAY : comme si la fenêtre avançait d'autant). Un mouvement coûte
 // un peu à chaque image : deux suffisent, le lointain d'un bloc et le milieu. Le premier plan et le carreau, eux, ne bougent pas.
 export const SWAY = 0.9;

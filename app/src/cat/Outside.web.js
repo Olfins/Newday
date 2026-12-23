@@ -9,7 +9,7 @@
 import React, { useMemo, useRef } from 'react';
 import Fly from '../bonsai/Fly';
 import { WindowLife } from '../bonsai/Window';
-import { slide, SWAY, swayOf, UNIT, viewOf } from './depth';
+import { padOf, slide, SWAY, swayOf, UNIT, viewOf } from './depth';
 import './lands';
 import { painted, planesOf, VH, VW, VY } from './views';
 
@@ -43,7 +43,7 @@ export default function Outside({ hold, home, win, u, mix: [j, c, n], phase, liv
           {c > 0 ? <Sheet plane={p} phase="dusk" k={j > 0 ? c / (j + c) : 1} /> : null}
           {n > 0 ? <Sheet plane={p} phase="night" k={n} /> : null}
         </div>
-        {live ? p.life.map((slot) => <div key={slot} style={{ position: 'absolute', left: 0, top: -VY * g, width: VW * g, height: 165 * g }}><WindowLife slot={slot} id={home.land} painted={painted(home.land)} phase={phase} s={g} burst={burst} onBurstEnd={onBurstEnd} /></div>) : null}
+        {live ? p.life.map((slot) => <div key={slot} style={{ position: 'absolute', left: 0, top: -VY * g, width: VW * g, height: 165 * g }}><WindowLife slot={slot} pad={padOf(p.far)} id={home.land} painted={painted(home.land)} phase={phase} s={g} burst={burst} onBurstEnd={onBurstEnd} /></div>) : null}
       </div>
     );
   };

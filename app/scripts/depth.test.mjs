@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { BAR, CLOSE, DEEP, FAR, HOME, REACH, sashOf, slide, SWAY, swayOf, UNIT, viewOf } from '../src/cat/depth.js';
+import { BAR, CLOSE, DEEP, FAR, HOME, padOf, REACH, sashOf, slide, SWAY, swayOf, UNIT, viewOf } from '../src/cat/depth.js';
 import { WIN, winRect } from '../src/cat/free.js';
 import { AISLES } from '../src/cat/home.js';
 import { PLANS } from '../src/cat/plans.js';
@@ -26,7 +26,7 @@ test('la fenêtre glisse à droite : le lointain reste en arrière, le premier p
 
 test('l’œil qui se penche fait la même chose, sans jamais aller trop loin', () => {
   near(slide(FAR, HOME, [0.5, 0])[0], slide(FAR, { u: 0.5, v: HOME.v })[0]);
-  for (const w of SPOTS) for (const l of [[-9, -9], [9, 9], [0, 0]]) { const [x, y] = slide(1, w, l); assert.ok(Math.abs(x) <= REACH.x + 1e-9 && y >= -REACH.up - 1e-9 && y <= REACH.down + 1e-9); }
+  for (const w of SPOTS) for (const l of [[-9, -9], [9, 9], [0, 0]]) { const [x, y] = slide(1, w, l); assert.ok(Math.abs(x) <= REACH.x + 1e-9 && y >= -REACH.up - 1e-9 && y <= REACH.down + 1e-9); for (const f of [FAR, 0.07, CLOSE]) assert.ok(Math.abs(slide(f, w, l)[0]) <= padOf(f) + 1e-9 && padOf(f) < 20, 'un oiseau attend plus loin que ça'); }
 });
 
 test('la fenêtre est plus grande, mais elle prend la même place sur le mur : aucun cadre accroché ne bouge', () => {

@@ -5,9 +5,10 @@
 // une animation spéciale (vol d'oiseaux, étoile filante, feu d'artifice, traîneau…).
 // Le dessin fixe est en SVG, peint en gouache lofi (ciel en trois bandes plates, collines aux bords peints,
 // trait d'encre) ; ce qui bouge est une couche de petits éléments animés (Fly.js) posée par-dessus.
-import React, { useId, useRef } from 'react';
+import React, { useContext, useId, useRef } from 'react';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, Path, Polygon, Rect } from 'react-native-svg';
 import Fly from './Fly';
+import { crossing } from './frames';
 import { blob, dry, painted, rng } from './lofi';
 import { Dry, Ink } from './LofiSvg';
 
@@ -428,11 +429,14 @@ export const Landscape = React.memo(function Landscape({ id, phase, width, still
 // Le hasard des animations spéciales (feux d'artifice, étoile filante) : une suite fixe.
 const burstRnd = rng('surprise');
 
+// De combien le paysage peut glisser de chaque côté (src/cat/depth.js) : ce qui le traverse attend son tour plus loin.
+const Pad = React.createContext(0);
+
 function Bird({ s, y, dur, delay = 0, color, size = 7, loop = true, onDone, dx = 0, dy = 0, flap = 420 }) {
-  const w = size * s;
+  const w = size * s, { from, to, slow } = crossing(size, W, useContext(Pad), dx);
   return (
-    <Fly dur={dur} delay={delay} loop={loop} onDone={onDone} style={{ position: 'absolute', left: 0, top: (y + dy) * s, width: w, height: w / 2 }}
-      move={{ x: [[0, 1], [(dx - size - 4) * s, (W + 20 + dx) * s]], y: [[0, 0.25, 0.5, 0.75, 1], [0, -3 * s, 0, 3 * s, 0]] }}>
+    <Fly dur={dur * slow} delay={delay} loop={loop} onDone={onDone} style={{ position: 'absolute', left: 0, top: (y + dy) * s, width: w, height: w / 2 }}
+      move={{ x: [[0, 1], [from * s, to * s]], y: [[0, 0.25, 0.5, 0.75, 1], [0, -3 * s, 0, 3 * s, 0]] }}>
       <Fly dur={flap} move={{ scaleY: [[0, 0.5, 1], [1, 0.25, 1]] }}>
         <Svg width={w} height={w / 2} viewBox="0 0 12 6"><Path d="M0 2.2 Q3 -0.4 6 3 Q9 -0.4 12 2.2" stroke={color} strokeWidth={1.3} fill="none" strokeLinecap="round" /></Svg>
       </Fly>
@@ -472,9 +476,9 @@ function ShootingStar({ s, loop = true, delay = 0, onDone, x = 70, y = 12 }) {
 }
 
 function Plane({ s, night, loop = true, delay = 2000, dur = 30000, onDone }) {
-  const w = 14 * s, body = night ? '#9AA6BD' : '#F4F6F8', wing = night ? '#7E8AA3' : '#D7DDE4';
+  const w = 14 * s, body = night ? '#9AA6BD' : '#F4F6F8', wing = night ? '#7E8AA3' : '#D7DDE4', { from, to, slow } = crossing(14, W, useContext(Pad));
   return (
-    <Fly dur={dur} delay={delay} loop={loop} onDone={onDone} style={{ position: 'absolute', left: 0, top: 16 * s, width: w, height: w * 0.45 }} move={{ x: [[0, 1], [-w - 4 * s, (W + 4) * s]], y: [[0, 1], [6 * s, 0]] }}>
+    <Fly dur={dur * slow} delay={delay} loop={loop} onDone={onDone} style={{ position: 'absolute', left: 0, top: 16 * s, width: w, height: w * 0.45 }} move={{ x: [[0, 1], [from * s, to * s]], y: [[0, 1], [6 * s, 0]] }}>
       <Svg width={w} height={w * 0.45} viewBox="0 0 14 6.3">
         <Path d="M1 3 L12 2.4 Q13.6 2.6 12 3.6 L1 3.6 Z" fill={body} />
         <Path d="M5 3 L8.5 0.4 L9.6 0.4 L7.6 3 Z M5.4 3.4 L8 6 L9 6 L7.4 3.4 Z" fill={wing} />
@@ -522,9 +526,9 @@ function Beam({ s }) {
 }
 
 function Flake({ s, i }) {
-  const d = (1 + rnd(i, 3) * 1.4) * s;
+  const d = (1 + rnd(i, 3) * 1.4) * s, pad = useContext(Pad);
   return (
-    <Fly dur={7800 + rnd(i, 1) * 6300} delay={rnd(i, 2) * 5000} style={{ position: 'absolute', left: rnd(i, 4) * W * s, top: -4 * s, width: d, height: d, opacity: 0.9 }}
+    <Fly dur={7800 + rnd(i, 1) * 6300} delay={rnd(i, 2) * 5000} style={{ position: 'absolute', left: (rnd(i, 4) * (W + 2 * pad) - pad) * s, top: -4 * s, width: d, height: d, opacity: 0.9 }}
       move={{ y: [[0, 1], [0, (H + 8) * s]], x: [[0, 0.5, 1], [0, 4 * s, -2 * s]] }}><Dot w={d} c="#FFFFFF" /></Fly>
   );
 }
@@ -550,7 +554,7 @@ function Fireworks({ s, delay = 0, onDone }) {
 
 // Le traîneau du père Noël, qui traverse le ciel.
 function Sleigh({ s, loop = false, delay = 0, onDone }) {
-  const w = 30 * s, h = 9 * s, col = '#F3D58A';
+  const w = 30 * s, h = 9 * s, col = '#F3D58A', { from, to, slow } = crossing(30, W, useContext(Pad));
   const deer = (x) => (
     <G key={x}>
       <Ellipse cx={x + 3} cy={5} rx={3} ry={1.3} fill={col} />
@@ -561,7 +565,7 @@ function Sleigh({ s, loop = false, delay = 0, onDone }) {
     </G>
   );
   return (
-    <Fly dur={16500} loop={loop} delay={delay} onDone={onDone} style={{ position: 'absolute', left: 0, top: 18 * s, width: w, height: h }} move={{ x: [[0, 1], [-w, (W + 2) * s]], y: [[0, 0.5, 1], [14 * s, 0, 10 * s]] }}>
+    <Fly dur={16500 * slow} loop={loop} delay={delay} onDone={onDone} style={{ position: 'absolute', left: 0, top: 18 * s, width: w, height: h }} move={{ x: [[0, 1], [from * s, to * s]], y: [[0, 0.5, 1], [14 * s, 0, 10 * s]] }}>
       <Svg width={w} height={h} viewBox="0 0 30 9">
         <Path d="M1 5 L8 5 L9 3 L10 3 L9 6 Q8 7.5 6 7.5 L1 7.5 Q0 7.5 0.5 6.8 Z" fill={col} />
         <Circle cx={4} cy={3.6} r={1.6} fill={col} />
@@ -597,8 +601,8 @@ function Burst({ type, s, phase, onDone }) {
 // La vie permanente du paysage + l'animation spéciale en cours (burst).
 // painted : le paysage est une image peinte (src/cat/pics.js), qui a déjà son moulin et son voilier.
 // slot : seulement ce qui bouge à cette distance ('far' au loin, 'mid' à mi-chemin, 'near' tout près), quand le paysage est
-// en plans (src/cat/Outside.web.js) ; sans slot, tout.
-export function WindowLife({ id, phase, s, burst, onBurstEnd, painted: pic, slot }) {
+// en plans (src/cat/Outside.web.js) ; sans slot, tout. pad : de combien ce plan glisse, de chaque côté.
+export function WindowLife({ id, phase, s, burst, onBurstEnd, painted: pic, slot, pad = 0 }) {
   const far = !slot || slot === 'far', mid = !slot || slot === 'mid', on = (k) => !slot || slot === k;
   const n = phase === 'night';
   const k = toner(phase);
@@ -633,9 +637,9 @@ export function WindowLife({ id, phase, s, burst, onBurstEnd, painted: pic, slot
   } else if (id === 'noel') life = <>{flakes(16)}{n && far ? <Sleigh s={s} loop delay={14000} /> : null}</>;
   else life = n ? <>{flies(6, { x0: 4, x1: 82, y0: 112, y1: 150 })}{far ? <ShootingStar s={s} delay={9000} /> : null}</> : far && birds();
   return (
-    <>
+    <Pad.Provider value={pad}>
       {life || null}
       {burst && on(burst.type === 'lanterns' ? 'mid' : 'far') ? <Burst key={burst.key} type={burst.type} s={s} phase={phase} onDone={onBurstEnd} /> : null}
-    </>
+    </Pad.Provider>
   );
 }
