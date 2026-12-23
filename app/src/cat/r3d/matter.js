@@ -106,7 +106,7 @@ void main() {
     float bev = max(1.0 - smoothstep(0.0, 0.09, dx), 0.0) * 0.16; s.alb *= 1.0 - bev; s.alb = mix(s.alb, uFloor * 0.17, gap * 0.8);
     s.N = normalize(n + vec3(g2.g * 0.10 + (fx < 0.5 ? -1.0 : 1.0) * 0.12 * smoothstep(0.07, 0.0, dx), 0.0, g.b * 0.12)); s.gloss = 0.30 * (1.0 - gap) * (0.75 + g.r);
   } else {
-    if (vC.a < 0.5 && n.z > 0.5 && vP.x > uWin.x && vP.x < uWin.y && vP.y > uWin.z && vP.y < uWin.w) discard;
+    if (vC.a < 0.5 && n.z > 0.5 && vP.x > HOLE.x && vP.x < HOLE.y && vP.y > HOLE.z && vP.y < HOLE.w) discard;
     vec4 b = brush(vP, n, 0.105), c = brush(vP + 2.3, n, 0.36);
     vec3 base = uWall; vec2 rel = vec2(0.0); float pat = 0.0;
     if (uPapK.x > 0.0 && vC.a < 0.5 && vP.y < uPapK.z) { vec2 q = vec2(n.z > 0.5 ? vP.x : n.x * vP.z, vP.y) * uPapK.xy; vec4 t = texture(uPap, q); base = lin(t.rgb); pat = 1.0; s.gloss = uPapG * t.a;

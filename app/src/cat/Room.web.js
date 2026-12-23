@@ -1,34 +1,34 @@
 // La pièce à l'écran, en volume : le chat, les meubles et la lumière dans le même espace (r3d/). Le moteur (engine.js)
 // place les choses, le chat vit sa journée (catSim.js), la toile dessine le tout ; derrière la vitre, le paysage et ce
-// qui y vit sont des éléments de la page (la fenêtre est un vrai trou dans l'image).
+// qui y vit sont des éléments de la page (la fenêtre est un vrai trou dans l'image) : Outside.web.js.
 // La 3D (three.js et r3d/) est dans un morceau à part, chargé quand une pièce s'affiche ; en attendant, on montre la
 // dernière image de la pièce. Sans carte graphique, la pièce en images (RoomFlat.js) prend le relais.
 //
 // home : homeOf (mur, tapis, linge, couleurs, paysage) ; L : la pièce (free.js layoutOf, ou tryLayout) ;
 // cat : { look, state } ou null ; say : sa bulle ; onPet : une caresse ; still : sans geste ni vie ;
-// onSave(L) : la pièce a changé (à garder) ; stored : les articles rangés ; onTint(id, k) : une couleur ;
+// onSave(L, mine) : la pièce a changé (à garder), par l'utilisateur ou non ; stored : les articles rangés ; onTint(id, k) : une couleur ;
 // onNote(texte) : un mot à annoncer ; cheer : un compteur (une habitude cochée : il saute de joie).
 // L'essayage de la boutique (TryRoom.js) : paused (la pièce cachée dort, sans rien perdre) ; api (une réf. : la pièce y met
 // ses gestes, pour le catalogue) ; trial(id) : le prix d'un meuble à l'essai (0 : il est à toi) ; onChange() : un meuble
 // est entré dans la pièce ou en est sorti. bare : pas de réglette (la page du chat) ; un meuble touché montre ses boutons
 // en haut de la pièce, et ce qui est rangé se retrouve dans l'inventaire (Shop.js).
-import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { WindowLife } from '../bonsai/Window';
 import { t } from '../i18n';
 import { useReduceMotion } from '../motion';
+import { follower } from './bubble';
 import { stillPose } from './catSim';
+import { BAR, sashOf } from './depth';
 import { createEngine } from './engine';
 import { WIN } from './free';
 import { WALLS } from './home';
 import { calm, giveUp, has3D, load } from './lazy3d';
+import Outside from './Outside.web';
 import { EdgeTools, Sound, Tools, Tray } from './RoomUi';
 import { shapeOf } from './shapes';
 import { idle } from './sound';
 import { hourNow, useRoom } from './useRoom';
-import { EYE, H, k as sizeAt, pr, W, wallPt } from './view';
-import './lands';
-import { painted, VH, viewSvg, VW, VY } from './views';
+import { H, k as sizeAt, pr, W, wallPt } from './view';
 
 const RoomFlat = React.lazy(() => import('./RoomFlat').catch(() => ({ default: ({ home, phase, L, style }) => <View style={[{ width: '100%' }, style]}><Frame home={home}><Sketch home={home} phase={phase} /><Panes win={L.win} phase={phase} /></Frame></View> })));
 let last = null; // la dernière image de la pièce du chat
@@ -75,43 +75,20 @@ const sketch = (wall, phase) => FACES.map((pts, i) => { const c = i === 4 ? '#A9
 const PLINTH = `<polygon points="${P2([-6.6, 0, 8], [-6.6, 0.42, 8], [6.6, 0.42, 8], [6.6, 0, 8])}" fill="#fff" opacity=".28"/><polygon points="${P2([-6.6, 0, 8], [-6.6, 0.42, 8], [-6.6, 0.42, -4], [-6.6, 0, -4])}" fill="#fff" opacity=".22"/><polygon points="${P2([6.6, 0, 8], [6.6, 0.42, 8], [6.6, 0.42, -4], [6.6, 0, -4])}" fill="#fff" opacity=".22"/>`;
 const DIM = { night: 'brightness(.62) sepia(.35)', dusk: 'brightness(.8) sepia(.3)' };
 const Sketch = React.memo(({ home, phase }) => <svg viewBox={`0 0 ${W} ${H}`} style={FULL} dangerouslySetInnerHTML={{ __html: sketch((WALLS[home.wall] || WALLS.base).c, phase) + PLINTH }} />, (p, q) => p.phase === q.phase && p.home.wall === q.home.wall);
-// (devant le paysage : le cadre de la fenêtre et ses rideaux)
+// (devant le paysage : la fenêtre, au fond du mur, et ses rideaux)
 const Panes = React.memo(function Panes({ win, phase }) {
-  const { x, y, w, h } = boxOf(win), k = 5, fold = (x0, x1, s) => `<path d="M${f1(x0)} ${f1(y - 13)}H${f1(x1)}L${f1(x1 + s)} ${f1(y + h + 17)}H${f1(x0 + s)}Z" fill="#EFE6CD"/>`;
-  return <svg viewBox={`0 0 ${W} ${H}`} style={{ ...FULL, zIndex: 2, filter: DIM[phase] }} dangerouslySetInnerHTML={{ __html: `<path d="M${f1(x - 2)} ${f1(y - 2)}h${f1(w + 4)}v${f1(h + 4)}h${f1(-w - 4)}ZM${f1(x + w / 2)} ${f1(y)}v${f1(h)}M${f1(x)} ${f1(y + h * 0.42)}h${f1(w)}" fill="none" stroke="#EDE3D6" stroke-width="${k}"/>${fold(x - 26, x + 1, -1)}${fold(x + w - 1, x + w + 26, 1)}<path d="M${f1(x - 30)} ${f1(y - 14)}h${f1(w + 60)}" stroke="#9A6A3C" stroke-width="4" stroke-linecap="round"/>` }} />;
+  const { x, y, w, h } = sashOf(win), b = BAR * sizeAt(8 + WIN.deep), quad = (u0, v0, u1, v1, z = 8) => { const [a, c] = pr(win.u + u0, win.v + v1, z), [d, e] = pr(win.u + u1, win.v + v0, z); return [a, c, d - a, e - c].map(f1); };
+  const box = ([a, c, d, e], f) => `<rect x="${a}" y="${c}" width="${d}" height="${e}" fill="${f}"/>`, hole = ([a, c, d, e], f) => `<path fill-rule="evenodd" d="M${f1(a)} ${f1(c)}h${f1(d)}v${f1(e)}h${f1(-d)}ZM${f1(x)} ${f1(y)}h${f1(w)}v${f1(h)}h${f1(-w)}Z" fill="${f}"/>`, o = WIN.w / 2;
+  const fold = (s) => { const [a, c, d, e] = quad(s < 0 ? -o - WIN.out + 0.03 : o + 0.1, -0.62, s < 0 ? -o - 0.1 : o + WIN.out - 0.03, WIN.h + WIN.rod - 0.07, 7.5); return box([a, c, d, e], '#EFE6CD') + `<path d="M${f1(a + d * 0.28)} ${c}v${e}M${f1(a + d * 0.55)} ${c}v${e}M${f1(a + d * 0.8)} ${c}v${e}" stroke="#D3C6A6" stroke-width="1.2"/>`; };
+  return <svg viewBox={`0 0 ${W} ${H}`} style={{ ...FULL, zIndex: 2, filter: DIM[phase] }} dangerouslySetInnerHTML={{ __html: (([a, c, d, e]) => hole([a, c, d, e], 'rgba(0,0,0,.14)') + `<rect x="${a - 1.2}" y="${c - 1.4}" width="${d + 2.4}" height="${e + 2}" fill="none" stroke="#EDE3D6" stroke-width="3"/>`)(quad(-o, 0, o, WIN.h)) + hole([x - b, y - b, w + 2 * b, h + 2 * b], '#F6EFE2') + `<path d="M${f1(x + w / 2)} ${f1(y)}v${f1(h)}M${f1(x)} ${f1(y + h * 0.38)}h${f1(w)}" stroke="#EDE3D6" stroke-width="2.6"/>` + box(quad(-o - 0.31, -0.12, o + 0.31, 0, 7.7), '#E9DEC9') + fold(-1) + fold(1) + box(quad(-o - WIN.out, WIN.h + WIN.rod - 0.05, o + WIN.out, WIN.h + WIN.rod + 0.05, 7.5), '#9A6A3C') }} />;
 });
-
-// ---- Ce qu'on voit par la fenêtre ----
-// Le paysage passe du jour au soir et à la nuit par un fondu (mix : la part de chacun), et ce qui y vit bouge par-dessus.
-const boxOf = (win) => { const [a, b] = pr(win.u - WIN.w / 2, win.v + WIN.h, 8), [c, d] = pr(win.u + WIN.w / 2, win.v, 8); return { x: a, y: b, w: c - a, h: d - b }; };
-// Ce que le cadre laisse voir du dehors : un mur a une épaisseur, et l'œil est au-dessus de l'appui. Dans boxOf(win).
-const DEEP = sizeAt(8) - sizeAt(8.51);
-const openOf = (win) => { const b = boxOf(win), l = Math.max(0, WIN.w / 2 - win.u) * DEEP + 1, r = Math.max(0, WIN.w / 2 + win.u) * DEEP + 1, t = Math.max(0, win.v + WIN.h - EYE) * DEEP + 0.5, d = Math.max(0, EYE - win.v) * DEEP + 0.5; return { x: l, y: t, w: b.w - l - r, h: b.h - t - d }; };
-const Land = React.memo(function Land({ id, phase, k }) {
-  const svg = useMemo(() => viewSvg(id, phase).replace(/ preserveAspectRatio="[^"]*"/, '').replace('<svg ', '<svg width="100%" height="100%" preserveAspectRatio="none" style="display:block" '), [id, phase]);
-  return <div style={{ ...FULL, opacity: k, willChange: 'opacity' }} dangerouslySetInnerHTML={{ __html: svg }} />;
-});
-function Outside({ reg, home, win, u, mix, children }) {
-  const b = boxOf(win), o = openOf(win), g = Math.max(o.h / VH, o.w / VW) * 1.02 * u, [j, c, n] = mix;
-  return (
-    <div ref={reg ? reg('glass') : null} style={{ position: 'absolute', left: b.x * u, top: b.y * u, width: b.w * u, height: b.h * u, zIndex: 1, pointerEvents: 'none' }}>
-      <div style={{ position: 'absolute', left: o.x * u + (o.w * u - VW * g) / 2, top: o.y * u + (o.h * u - VH * g) / 2, width: VW * g, height: VH * g, overflow: 'hidden' }}>
-        {home.land ? <>
-          {j > 0 ? <Land id={home.land} phase="day" k={1} /> : null}
-          {c > 0 ? <Land id={home.land} phase="dusk" k={j > 0 ? c / (j + c) : 1} /> : null}
-          {n > 0 ? <Land id={home.land} phase="night" k={n} /> : null}
-        </> : null}
-        <div style={{ position: 'absolute', left: 0, top: -VY * g, width: VW * g, height: 165 * g }}>{children ? children(g) : null}</div>
-      </div>
-    </div>
-  );
-}
 
 // ---- La dernière image de la pièce, gardée pour la prochaine ouverture ----
 // Une par moment de la journée (à défaut, celle d'un autre moment).
-const SHOT = 'newday-piece', KEY = (phase) => `/__piece-${phase}.webp`;
+// (la version, à la fin : elle change quand la pièce change d'aspect ; les images d'avant sont jetées)
+const SHOT = 'newday-piece', KEY = (phase) => `/__piece-${phase}-2.webp`;
 const recall = async (phase) => { try { const c = await caches.open(SHOT); for (const k of [phase, 'day', 'dusk', 'night']) { const r = await c.match(KEY(k)); if (r) return URL.createObjectURL(await r.blob()); } } catch (e) { /* tant pis */ } return null; };
-const keep = async (b, phase) => { try { if (b) await (await caches.open(SHOT)).put(KEY(phase), new Response(b, { headers: { 'content-type': b.type } })); } catch (e) { /* tant pis */ } };
+const keep = async (b, phase) => { try { if (!b) return; const c = await caches.open(SHOT); for (const q of await c.keys()) if (!q.url.endsWith('-2.webp')) await c.delete(q); await c.put(KEY(phase), new Response(b, { headers: { 'content-type': b.type } })); } catch (e) { /* tant pis */ } };
 const remember = (canvas, phase) => { try { canvas.toBlob((b) => keep(b, phase), 'image/webp', 0.72); } catch (e) { /* tant pis */ } };
 
 // Au calme, l'app garde aussi les vignettes des meubles et les paysages, pour s'en servir sans internet (public/sw.js).
@@ -138,9 +115,10 @@ function Live(P) {
       if (c && c.on !== e.id && e.v > 1.2) { const near = Math.hypot(p.x - c.x, p.z - c.z) < 2.4; R.actor().notice([p.x, (p.y || 0) + 0.8, p.z], 1.3); if (near && sh.mass > 12 && e.v > 2) R.actor().frighten(0.3); }
     }
   };
+  const land = useRef(null); // déplacer la vue avec la fenêtre (Outside.web.js)
   const core = useRoom(P, { w, calm, react, pick: (sx, sy, slop) => (M.R ? M.R.pick(M.E, sx, sy, slop) : null) });
   const { E, sim, u, h, props, root, tray, nodes, reg, fns, trayApi, uiRef, kickRef, burst, endBurst } = core;
-  M.E = E; M.calm = calm;
+  M.E = E; M.calm = calm; M.talk = M.talk || follower();
 
   // ---- Une image ----
   const tick = useRef(null); if (!tick.current) tick.current = (now) => tick.frame(now);
@@ -153,16 +131,14 @@ function Live(P) {
   function look(now) {
     // le paysage suit l'heure ; la fenêtre, le doigt
     const v = M.R.view().map((x) => (x < 0.01 ? 0 : x > 0.99 ? 1 : Math.round(x * 50) / 50)), key = v.join(); if (key !== lp.mix) { lp.mix = key; setMix(v); }
-    const q = E.win(), glass = nodes.current.get('glass'), b = boxOf(q), gk = b.x * u + ',' + b.y * u; if (glass && glass._k !== gk) { glass._k = gk; glass.style.left = b.x * u + 'px'; glass.style.top = b.y * u + 'px'; }
+    const q = E.win(), at = q.u + ',' + q.v; if (lp.win !== at && land.current) { lp.win = at; land.current(q); }
     const order = E.order(), f = M.R.faceAt(); core.drawUi(order, f && { x: f.x * u, y: f.y * u, r: f.r * u }); core.drawTags(order); bubble();
     lp.now = now;
   }
   // Sa bulle suit sa tête ; elle attend qu'il soit posé, et s'efface pendant qu'on arrange la pièce.
   function bubble() {
-    const n = nodes.current.get('bubble'); if (!n) return; const c = E.cat(), at = M.R.headAt(), on = !!at && !!c && !c.moving && !c.air && !c.waking && !E.selected() && !E.dragging(), body = n.firstChild, tail = n.lastChild;
-    if (n._on !== on) { n._on = on; n.style.opacity = on ? 1 : 0; } if (!at) return;
-    const bw = body.offsetWidth, bh = body.offsetHeight, x = at[0] * u, y = Math.max(bh + 10, at[1] * u - 9), left = clamp(x - bw / 2, 8, Math.max(8, w - 8 - bw)), k = `${f1(left)},${f1(y)},${f1(x)}`; if (n._k === k) return; n._k = k;
-    body.style.transform = `translate(${f1(left)}px,${f1(y - bh)}px)`; tail.style.transform = `translate(${f1(clamp(x, left + 14, left + bw - 14) - 5.5)}px,${f1(y - 7)}px) rotate(45deg)`;
+    const n = nodes.current.get('bubble'); if (!n) return; const c = E.cat(), at = M.R.headAt(), on = !!at && !!c && !c.moving && !c.air && !c.waking && !E.selected() && !E.dragging();
+    if (n._on !== on) { n._on = on; n.style.opacity = on ? 1 : 0; } if (at) M.talk.place(n, [at[0] * u, at[1] * u - 9], w);
   }
   tick.frame = frame;
   function frame(now) {
@@ -184,7 +160,7 @@ function Live(P) {
   function stop() { lp.on = false; if (lp.raf) cancelAnimationFrame(lp.raf); lp.raf = 0; M.R = null; }
 
   // ---- Prendre la toile, la rendre ----
-  useEffect(() => { M.gone = false; return () => { M.gone = true; }; }, []);
+  useEffect(() => { M.gone = false; return () => { M.gone = true; M.talk.stop(); }; }, []);
   useEffect(() => { if (bare && last && M.keep) { Object.assign(last.style, FULL); M.keep.replaceChildren(last); } }, [!!w]); // (elle est déjà là quand on revient)
   useEffect(() => {
     if (paused || !w) return undefined;
@@ -230,9 +206,7 @@ function Live(P) {
       <Frame ref={root} home={home} onLayout={(e) => setW(e.nativeEvent.layout.width)} label={t('La pièce : fais glisser un meuble du doigt pour le déplacer.')}>
         <Sketch home={home} phase={phase} />
         {w ? <>
-          <Outside reg={reg} home={home} win={E.win()} u={u} mix={mix}>
-            {(g) => (calm || !home.land ? null : <WindowLife id={home.land} painted={painted(home.land)} phase={phase} s={g} burst={burst} onBurstEnd={endBurst} />)}
-          </Outside>
+          <Outside hold={land} home={home} win={E.win()} u={u} mix={mix} phase={phase} live={!calm} burst={burst} onBurstEnd={endBurst} />
           {ready || last ? null : old ? <img src={old} alt="" style={{ ...FULL, zIndex: 2 }} /> : <Panes win={E.win()} phase={phase} />}
           <div ref={(n) => { M.keep = n; }} style={{ ...FULL, zIndex: 2 }} />
           <div ref={(n) => { M.node = n; }} style={{ ...FULL, zIndex: 3, opacity: ready ? 1 : 0, transition: M.quick ? 'none' : 'opacity .32s ease-out' }} />
@@ -271,7 +245,7 @@ function Still({ home, L, phase, cat, style, onFail }) {
     <View style={[{ width: '100%' }, style]}>
       <Frame home={home} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
         <Sketch home={home} phase={phase} />
-        {w ? <Outside home={home} win={L.win} u={w / W} mix={phase === 'night' ? [0, 0, 1] : phase === 'dusk' ? [0, 1, 0] : [1, 0, 0]} /> : null}
+        {w ? <Outside home={home} win={L.win} u={w / W} phase={phase} mix={phase === 'night' ? [0, 0, 1] : phase === 'dusk' ? [0, 1, 0] : [1, 0, 0]} /> : null}
         {w && !ready ? <Panes win={L.win} phase={phase} /> : null}
         <div ref={box} style={{ ...FULL, zIndex: 2, opacity: ready ? 1 : 0, transition: 'opacity .25s ease-out' }} />
       </Frame>

@@ -5,32 +5,34 @@ import { ball, builder, grid, lathe, rbox, sheet, ss, tube } from './geo.js';
 import { WIN } from '../free.js';
 
 const CREAM = '#F1E9DA', ROD = '#A97B4A';
+// La fenêtre, au fond de l'épaisseur du mur : un chambranle fin contre le mur, l'embrasure (la couleur du mur, éclaircie : on voit
+// qu'il tourne ; sans trait, elle n'a que quelques points de large à l'écran), le châssis et ses croisillons, la tablette, la tringle.
 export function windowFrame() {
-  const B = builder(), w = WIN.w, h = WIN.h, m = { gloss: 0.12 }, t = 0.2;
-  for (const s of [-1, 1]) B.add(rbox(t, h + 2 * t, 0.24, 0.045, [1, 6, 1], 2), { at: [s * (w / 2 + t / 2 - 0.02), h / 2, 0.04], col: CREAM, m });
-  B.add(rbox(w + 2 * t, t, 0.26, 0.045, [6, 1, 1], 2), { at: [0, h + t / 2 - 0.02, 0.05], col: CREAM, m }); B.add(rbox(w + 0.2, t, 0.24, 0.045, [6, 1, 1], 2), { at: [0, -t / 2 + 0.02, 0.04], col: CREAM, m });
-  B.add(rbox(0.11, h, 0.1, 0.03, [1, 8, 1], 2), { at: [0, h / 2, -0.03], col: CREAM, m }); B.add(rbox(w, 0.11, 0.1, 0.03, [6, 1, 1], 2), { at: [0, h * 0.62, -0.03], col: CREAM, m });
-  B.add(rbox(w + 0.6, 0.13, 0.36, 0.05, [6, 1, 2], 3), { at: [0, -0.17, 0.13], col: '#E9DEC9', m }); // la tablette
-  B.add(rbox(w + 0.45, 0.2, 0.14, 0.04, [6, 1, 1], 2), { at: [0, -0.32, 0.05], col: '#E2D6BE', m });
-  // les tableaux : l'épaisseur du mur
-  for (const s of [-1, 1]) B.add(rbox(0.05, h, 0.5, 0.01, [1, 4, 1], 1), { at: [s * (w / 2 + 0.02), h / 2, -0.26], col: '#D9CDB4' });
-  B.add(rbox(w, 0.05, 0.5, 0.01, [4, 1, 1], 1), { at: [0, -0.02, -0.26], col: '#D9CDB4' }); B.add(rbox(w, 0.05, 0.5, 0.01, [4, 1, 1], 1), { at: [0, h + 0.02, -0.26], col: '#C9BCA2' });
+  const B = builder(), w = WIN.w, h = WIN.h, m = { gloss: 0.12 }, t = 0.13, bare = { glow: 0.3 }, D = WIN.deep, e = 2 * WIN.bar, z = 0.05 - D;
+  for (const s of [-1, 1]) B.add(rbox(t, h + t, 0.24, 0.045, [1, 6, 1], 2), { at: [s * (w / 2 + t / 2 - 0.02), h / 2 + t / 2, 0.04], col: CREAM, m });
+  B.add(rbox(w + 2 * t + 0.08, t + 0.03, 0.3, 0.045, [6, 1, 1], 2), { at: [0, h + t / 2, 0.06], col: CREAM, m });
+  B.add(rbox(w + 0.62, 0.12, 0.42, 0.045, [6, 1, 2], 3), { at: [0, -0.06, 0.13], col: '#F3EADA', m }); B.add(rbox(w + 0.4, 0.17, 0.14, 0.04, [6, 1, 1], 2), { at: [0, -0.2, 0.05], col: '#E2D6BE', m }); // la tablette
+  for (const s of [-1, 1]) B.add(rbox(0.06, h + 0.06, D, 0.01, [1, 6, 3], 1), { at: [s * (w / 2 + 0.03), h / 2, -D / 2], col: 'tint', m: bare });
+  B.add(rbox(w, 0.06, D, 0.01, [6, 1, 3], 1), { at: [0, -0.03, -D / 2], col: '#F3EADA', m: bare }); B.add(rbox(w, 0.06, D, 0.01, [6, 1, 3], 1), { at: [0, h + 0.03, -D / 2], col: 'tint', shade: 0.72, m: bare });
+  // les montants du châssis (la moitié est prise dans le mur), puis les croisillons
+  for (const s of [-1, 1]) { B.add(rbox(e, h + e, 0.12, 0.03, [1, 8, 1], 2), { at: [(s * w) / 2, h / 2, z], col: CREAM, m }); B.add(rbox(w + e, e, 0.12, 0.03, [6, 1, 1], 2), { at: [0, h / 2 + (s * h) / 2, z], col: CREAM, m }); }
+  B.add(rbox(0.12, h, 0.12, 0.03, [1, 8, 1], 2), { at: [0, h / 2, z + 0.01], col: CREAM, m }); B.add(rbox(w, 0.1, 0.1, 0.03, [6, 1, 1], 2), { at: [0, h * 0.62, z], col: CREAM, m });
   // la tringle
-  const y = h + 1.02, x = w / 2 + 1.05;
+  const y = h + WIN.rod, x = w / 2 + WIN.out;
   B.add(tube([[-x, y, 0.5], [x, y, 0.5]], 0.05, 10), { col: ROD, m: { gloss: 0.35 } });
   for (const s of [-1, 1]) { B.add(ball(0.105, 14), { at: [s * (x + 0.05), y, 0.5], col: ROD, m: { gloss: 0.4 } }); B.add(tube([[s * (x - 0.3), y, 0.5], [s * (x - 0.3), y, 0.05], [s * (x - 0.3), y - 0.1, 0.0]], 0.032, 6), { col: ROD, m: { gloss: 0.35 } }); }
-  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) B.add(tube(Array.from({ length: 12 }, (_, j) => { const a = (j / 12) * 2 * Math.PI; return [0, 0.085 * Math.cos(a), 0.085 * Math.sin(a)]; }), 0.013, 5, true), { at: [s * (w / 2 - 0.12 + i * 0.2), y - 0.03, 0.5], col: ROD, m: { gloss: 0.4 } });
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) B.add(tube(Array.from({ length: 12 }, (_, j) => { const a = (j / 12) * 2 * Math.PI; return [0, 0.085 * Math.cos(a), 0.085 * Math.sin(a)]; }), 0.013, 5, true), { at: [s * (w / 2 + 0.15 + i * 0.14), y - 0.03, 0.5], col: ROD, m: { gloss: 0.4 } });
   return B.out();
 }
 // Un rideau de chaque côté : des plis réguliers, un peu plus ouverts en bas.
 export function curtains() {
-  const B = builder(), w = WIN.w, h = WIN.h, y1 = h + 0.95, y0 = -0.62, H = y1 - y0, cw = 1.16;
+  const B = builder(), w = WIN.w, h = WIN.h, y1 = h + WIN.rod - 0.07, y0 = -0.62, H = y1 - y0, cw = WIN.out - 0.14;
   for (const s of [-1, 1]) {
     const fold = (p) => {
       const u = p[0] / cw + 0.5, v = (p[1] + H / 2) / H, a = 0.075 + 0.045 * (1 - v) + 0.02 * Math.sin(u * 7 + v * 2);
       p[2] = a * Math.sin(u * Math.PI * 2 * 5.5 + 0.8 * Math.sin(v * 3 + u * 4) * (1 - v)) - 0.02; p[0] = (u - 0.5) * cw * (1 - 0.16 * ss(0, 0.5, v) * ss(1, 0.5, v) + 0.03 * (1 - v)); p[1] += 0.02 * Math.sin(u * 34) * (1 - v);
     };
-    B.add(sheet(cw, H, 56, 22), { at: [s * (w / 2 + 0.42), (y0 + y1) / 2, 0.5], def: [fold], col: '#FFFFFF', paint: ([x, y, z]) => 0.86 + 0.14 * ss(0.3, 0.52, z), m: { soft: ([, y]) => ss(y1, y0, y) } });
+    B.add(sheet(cw, H, 56, 22), { at: [s * (w / 2 + WIN.out / 2 + 0.03), (y0 + y1) / 2, 0.5], def: [fold], col: '#FFFFFF', paint: ([x, y, z]) => 0.86 + 0.14 * ss(0.3, 0.52, z), m: { soft: ([, y]) => ss(y1, y0, y) } });
   }
   return B.out();
 }

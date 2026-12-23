@@ -5,9 +5,10 @@
 // une animation spéciale (vol d'oiseaux, étoile filante, feu d'artifice, traîneau…).
 // Le dessin fixe est en SVG, peint en gouache lofi (ciel en trois bandes plates, collines aux bords peints,
 // trait d'encre) ; ce qui bouge est une couche de petits éléments animés (Fly.js) posée par-dessus.
-import React, { useId, useRef } from 'react';
+import React, { useContext, useId, useRef } from 'react';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, Path, Polygon, Rect } from 'react-native-svg';
 import Fly from './Fly';
+import { crossing } from './frames';
 import { blob, dry, painted, rng } from './lofi';
 import { Dry, Ink } from './LofiSvg';
 
@@ -428,11 +429,14 @@ export const Landscape = React.memo(function Landscape({ id, phase, width, still
 // Le hasard des animations spéciales (feux d'artifice, étoile filante) : une suite fixe.
 const burstRnd = rng('surprise');
 
+// De combien le paysage peut glisser de chaque côté (src/cat/depth.js) : ce qui le traverse attend son tour plus loin.
+const Pad = React.createContext(0);
+
 function Bird({ s, y, dur, delay = 0, color, size = 7, loop = true, onDone, dx = 0, dy = 0, flap = 420 }) {
-  const w = size * s;
+  const w = size * s, { from, to, slow } = crossing(size, W, useContext(Pad), dx);
   return (
-    <Fly dur={dur} delay={delay} loop={loop} onDone={onDone} style={{ position: 'absolute', left: 0, top: (y + dy) * s, width: w, height: w / 2 }}
-      move={{ x: [[0, 1], [(dx - size - 4) * s, (W + 20 + dx) * s]], y: [[0, 0.25, 0.5, 0.75, 1], [0, -3 * s, 0, 3 * s, 0]] }}>
+    <Fly dur={dur * slow} delay={delay} loop={loop} onDone={onDone} style={{ position: 'absolute', left: 0, top: (y + dy) * s, width: w, height: w / 2 }}
+      move={{ x: [[0, 1], [from * s, to * s]], y: [[0, 0.25, 0.5, 0.75, 1], [0, -3 * s, 0, 3 * s, 0]] }}>
       <Fly dur={flap} move={{ scaleY: [[0, 0.5, 1], [1, 0.25, 1]] }}>
         <Svg width={w} height={w / 2} viewBox="0 0 12 6"><Path d="M0 2.2 Q3 -0.4 6 3 Q9 -0.4 12 2.2" stroke={color} strokeWidth={1.3} fill="none" strokeLinecap="round" /></Svg>
       </Fly>
@@ -445,31 +449,42 @@ function Flock({ s, color, size = 6, dur = 10500, y = 36, onDone }) {
   return <>{FLOCK.map(([dx, dy], i) => <Bird key={i} s={s} y={y} dur={dur} loop={false} onDone={i === 0 ? onDone : undefined} dx={dx} dy={dy} color={color} size={size} />)}</>;
 }
 
+// Un petit point : dessiné (jamais une boîte arrondie, que le navigateur cale au pixel près : un flocon sur deux serait un bâton).
+const Dot = ({ w, h = w, r = w / 2, c }) => (
+  <Svg width={w + 2} height={h + 2} viewBox={`-1 -1 ${w + 2} ${h + 2}`} style={{ position: 'absolute', left: -1, top: -1 }}><Rect width={w} height={h} rx={r} fill={c} /></Svg>
+);
+
 function Firefly({ s, i, a }) {
   const x = a.x0 + rnd(i, 5) * (a.x1 - a.x0), y = a.y0 + rnd(i, 6) * (a.y1 - a.y0), d = 2 * s;
   return (
-    <Fly dur={3600 + rnd(i, 7) * 3300} delay={rnd(i, 8) * 4500} style={{ position: 'absolute', left: x * s, top: y * s, width: d, height: d, borderRadius: d, backgroundColor: '#DCE6A0', opacity: 0.8 }}
-      move={{ x: [[0, 0.5, 1], [0, (rnd(i, 9) - 0.5) * 8 * s, 0]], y: [[0, 0.5, 1], [0, -(2 + rnd(i, 10) * 4) * s, 0]] }} />
+    <Fly dur={3600 + rnd(i, 7) * 3300} delay={rnd(i, 8) * 4500} style={{ position: 'absolute', left: x * s, top: y * s, width: d, height: d, opacity: 0.8 }}
+      move={{ x: [[0, 0.5, 1], [0, (rnd(i, 9) - 0.5) * 8 * s, 0]], y: [[0, 0.5, 1], [0, -(2 + rnd(i, 10) * 4) * s, 0]] }}><Dot w={d} c="#DCE6A0" /></Fly>
   );
 }
 
+// Une tête claire, et une traîne qui s'affine jusqu'à disparaître.
 function ShootingStar({ s, loop = true, delay = 0, onDone, x = 70, y = 12 }) {
   return (
-    <Fly dur={1650} delay={delay} loop={loop} onDone={onDone} ease="out" style={{ position: 'absolute', left: x * s, top: y * s, width: 16 * s, height: Math.max(1, 1.2 * s), borderRadius: 2, backgroundColor: '#FFFFFF' }}
-      move={{ x: [[0, 1], [0, -40 * s]], y: [[0, 1], [0, 18 * s]], rotate: -24, opacity: [[0, 0.15, 0.7, 1], [0, 1, 0.8, 0]] }} />
+    <Fly dur={1650} delay={delay} loop={loop} onDone={onDone} ease="out" style={{ position: 'absolute', left: x * s, top: y * s, width: 24 * s, height: 3 * s }}
+      move={{ x: [[0, 1], [0, -40 * s]], y: [[0, 1], [0, 18 * s]], rotate: -24, opacity: [[0, 0.15, 0.7, 1], [0, 1, 0.8, 0]] }}>
+      <Svg width={24 * s} height={3 * s} viewBox="0 0 24 3">
+        <Path d="M1.4 0.5 L24 1.42 L24 1.58 L1.4 2.5 Q0.4 1.5 1.4 0.5Z" fill="#CFDCFF" opacity={0.38} />
+        <Path d="M1.4 0.8 L13 1.42 L13 1.58 L1.4 2.2 Q0.7 1.5 1.4 0.8Z" fill="#FFFFFF" />
+      </Svg>
+    </Fly>
   );
 }
 
 function Plane({ s, night, loop = true, delay = 2000, dur = 30000, onDone }) {
-  const w = 14 * s, body = night ? '#9AA6BD' : '#F4F6F8', wing = night ? '#7E8AA3' : '#D7DDE4';
+  const w = 14 * s, body = night ? '#9AA6BD' : '#F4F6F8', wing = night ? '#7E8AA3' : '#D7DDE4', { from, to, slow } = crossing(14, W, useContext(Pad));
   return (
-    <Fly dur={dur} delay={delay} loop={loop} onDone={onDone} style={{ position: 'absolute', left: 0, top: 16 * s, width: w, height: w * 0.45 }} move={{ x: [[0, 1], [-w - 4 * s, (W + 4) * s]], y: [[0, 1], [6 * s, 0]] }}>
+    <Fly dur={dur * slow} delay={delay} loop={loop} onDone={onDone} style={{ position: 'absolute', left: 0, top: 16 * s, width: w, height: w * 0.45 }} move={{ x: [[0, 1], [from * s, to * s]], y: [[0, 1], [6 * s, 0]] }}>
       <Svg width={w} height={w * 0.45} viewBox="0 0 14 6.3">
         <Path d="M1 3 L12 2.4 Q13.6 2.6 12 3.6 L1 3.6 Z" fill={body} />
         <Path d="M5 3 L8.5 0.4 L9.6 0.4 L7.6 3 Z M5.4 3.4 L8 6 L9 6 L7.4 3.4 Z" fill={wing} />
         <Path d="M1 3 L1.2 0.6 L2.2 0.6 L3.6 3 Z" fill={wing} />
       </Svg>
-      {night ? <Fly dur={1650} style={{ position: 'absolute', left: 0, top: 1.2 * s, width: 2 * s, height: 2 * s, borderRadius: 2 * s, backgroundColor: '#FF5A5A' }} move={{ opacity: [[0, 0.15, 0.3, 1], [1, 1, 0, 0]] }} /> : null}
+      {night ? <Fly dur={1650} style={{ position: 'absolute', left: 0, top: 1.2 * s, width: 2 * s, height: 2 * s }} move={{ opacity: [[0, 0.15, 0.3, 1], [1, 1, 0, 0]] }}><Dot w={2 * s} c="#FF5A5A" /></Fly> : null}
     </Fly>
   );
 }
@@ -486,8 +501,8 @@ function Windmill({ s, k }) {
 function Lantern({ s, i, loop = true, delay, onDone }) {
   const x = 10 + rnd(i, 4) * 66;
   return (
-    <Fly dur={13500 + rnd(i, 3) * 4500} delay={delay == null ? i * 2200 : delay} loop={loop} onDone={onDone} ease="out" style={{ position: 'absolute', left: x * s, top: 140 * s, width: 3 * s, height: 3.8 * s, borderRadius: 1.2 * s, backgroundColor: '#E8954A' }}
-      move={{ y: [[0, 1], [0, -120 * s]], x: [[0, 0.5, 1], [0, (rnd(i, 5) - 0.5) * 12 * s, (rnd(i, 6) - 0.5) * 16 * s]], opacity: [[0, 0.1, 0.75, 1], [0, 0.8, 0.8, 0]] }} />
+    <Fly dur={13500 + rnd(i, 3) * 4500} delay={delay == null ? i * 2200 : delay} loop={loop} onDone={onDone} ease="out" style={{ position: 'absolute', left: x * s, top: 140 * s, width: 3 * s, height: 3.8 * s }}
+      move={{ y: [[0, 1], [0, -120 * s]], x: [[0, 0.5, 1], [0, (rnd(i, 5) - 0.5) * 12 * s, (rnd(i, 6) - 0.5) * 16 * s]], opacity: [[0, 0.1, 0.75, 1], [0, 0.8, 0.8, 0]] }}><Dot w={3 * s} h={3.8 * s} r={1.2 * s} c="#E8954A" /></Fly>
   );
 }
 
@@ -511,10 +526,10 @@ function Beam({ s }) {
 }
 
 function Flake({ s, i }) {
-  const d = (1 + rnd(i, 3) * 1.4) * s;
+  const d = (1 + rnd(i, 3) * 1.4) * s, pad = useContext(Pad);
   return (
-    <Fly dur={7800 + rnd(i, 1) * 6300} delay={rnd(i, 2) * 5000} style={{ position: 'absolute', left: rnd(i, 4) * W * s, top: -4 * s, width: d, height: d, borderRadius: d, backgroundColor: '#FFFFFF', opacity: 0.9 }}
-      move={{ y: [[0, 1], [0, (H + 8) * s]], x: [[0, 0.5, 1], [0, 4 * s, -2 * s]] }} />
+    <Fly dur={7800 + rnd(i, 1) * 6300} delay={rnd(i, 2) * 5000} style={{ position: 'absolute', left: (rnd(i, 4) * (W + 2 * pad) - pad) * s, top: -4 * s, width: d, height: d, opacity: 0.9 }}
+      move={{ y: [[0, 1], [0, (H + 8) * s]], x: [[0, 0.5, 1], [0, 4 * s, -2 * s]] }}><Dot w={d} c="#FFFFFF" /></Fly>
   );
 }
 
@@ -524,13 +539,13 @@ function Fireworks({ s, delay = 0, onDone }) {
   const { x, y, c } = p.current, d = 2 * s, run = { dur: 3300, delay, loop: false };
   return (
     <>
-      <Fly {...run} onDone={onDone} style={{ position: 'absolute', left: x * s, top: 150 * s, width: 1.4 * s, height: 4 * s, borderRadius: s, backgroundColor: '#FFE7B0' }}
-        move={{ y: [[0, 0.3, 1], [0, (y - 150) * s, (y - 150) * s]], opacity: [[0, 0.05, 0.28, 0.3, 1], [0, 1, 1, 0, 0]] }} />
+      <Fly {...run} onDone={onDone} style={{ position: 'absolute', left: x * s, top: 150 * s, width: 1.4 * s, height: 4 * s }}
+        move={{ y: [[0, 0.3, 1], [0, (y - 150) * s, (y - 150) * s]], opacity: [[0, 0.05, 0.28, 0.3, 1], [0, 1, 1, 0, 0]] }}><Dot w={1.4 * s} h={4 * s} c="#FFE7B0" /></Fly>
       {[...Array(14)].map((_, i) => {
         const a = (i / 14) * Math.PI * 2;
         return (
-          <Fly key={i} {...run} style={{ position: 'absolute', left: x * s - d / 2, top: y * s - d / 2, width: d, height: d, borderRadius: d, backgroundColor: c }}
-            move={{ x: [[0, 0.3, 1], [0, 0, Math.cos(a) * 16 * s]], y: [[0, 0.3, 1], [0, 0, Math.sin(a) * 16 * s + 5 * s]], opacity: [[0, 0.29, 0.31, 0.75, 1], [0, 0, 1, 0.8, 0]] }} />
+          <Fly key={i} {...run} style={{ position: 'absolute', left: x * s - d / 2, top: y * s - d / 2, width: d, height: d }}
+            move={{ x: [[0, 0.3, 1], [0, 0, Math.cos(a) * 16 * s]], y: [[0, 0.3, 1], [0, 0, Math.sin(a) * 16 * s + 5 * s]], opacity: [[0, 0.29, 0.31, 0.75, 1], [0, 0, 1, 0.8, 0]] }}><Dot w={d} c={c} /></Fly>
         );
       })}
     </>
@@ -539,7 +554,7 @@ function Fireworks({ s, delay = 0, onDone }) {
 
 // Le traîneau du père Noël, qui traverse le ciel.
 function Sleigh({ s, loop = false, delay = 0, onDone }) {
-  const w = 30 * s, h = 9 * s, col = '#F3D58A';
+  const w = 30 * s, h = 9 * s, col = '#F3D58A', { from, to, slow } = crossing(30, W, useContext(Pad));
   const deer = (x) => (
     <G key={x}>
       <Ellipse cx={x + 3} cy={5} rx={3} ry={1.3} fill={col} />
@@ -550,7 +565,7 @@ function Sleigh({ s, loop = false, delay = 0, onDone }) {
     </G>
   );
   return (
-    <Fly dur={16500} loop={loop} delay={delay} onDone={onDone} style={{ position: 'absolute', left: 0, top: 18 * s, width: w, height: h }} move={{ x: [[0, 1], [-w, (W + 2) * s]], y: [[0, 0.5, 1], [14 * s, 0, 10 * s]] }}>
+    <Fly dur={16500 * slow} loop={loop} delay={delay} onDone={onDone} style={{ position: 'absolute', left: 0, top: 18 * s, width: w, height: h }} move={{ x: [[0, 1], [from * s, to * s]], y: [[0, 0.5, 1], [14 * s, 0, 10 * s]] }}>
       <Svg width={w} height={h} viewBox="0 0 30 9">
         <Path d="M1 5 L8 5 L9 3 L10 3 L9 6 Q8 7.5 6 7.5 L1 7.5 Q0 7.5 0.5 6.8 Z" fill={col} />
         <Circle cx={4} cy={3.6} r={1.6} fill={col} />
@@ -585,7 +600,10 @@ function Burst({ type, s, phase, onDone }) {
 
 // La vie permanente du paysage + l'animation spéciale en cours (burst).
 // painted : le paysage est une image peinte (src/cat/pics.js), qui a déjà son moulin et son voilier.
-export function WindowLife({ id, phase, s, burst, onBurstEnd, painted: pic }) {
+// slot : seulement ce qui bouge à cette distance ('far' au loin, 'mid' à mi-chemin, 'near' tout près), quand le paysage est
+// en plans (src/cat/Outside.web.js) ; sans slot, tout. pad : de combien ce plan glisse, de chaque côté.
+export function WindowLife({ id, phase, s, burst, onBurstEnd, painted: pic, slot, pad = 0 }) {
+  const far = !slot || slot === 'far', mid = !slot || slot === 'mid', on = (k) => !slot || slot === k;
   const n = phase === 'night';
   const k = toner(phase);
   const bc = phase === 'dusk' ? '#2A1E2E' : '#2B323A';
@@ -593,34 +611,35 @@ export function WindowLife({ id, phase, s, burst, onBurstEnd, painted: pic }) {
     <Bird key="b1" s={s} y={40} dur={21000} delay={2000} color={c} size={size} />,
     <Bird key="b2" s={s} y={54} dur={25500} delay={8000} color={c} size={size * 0.8} />,
   ];
-  const flies = (count, a) => [...Array(count)].map((_, i) => <Firefly key={'f' + i} s={s} i={i} a={a} />);
+  const flies = (count, a) => [...Array(count)].map((_, i) => (on(i % 2 ? 'near' : 'mid') ? <Firefly key={'f' + i} s={s} i={i} a={a} /> : null));
+  const flakes = (count) => [...Array(count)].map((_, i) => (on(['far', 'mid', 'near'][Math.floor(rnd(i, 3) * 2.99)]) ? <Flake key={i} s={s} i={i} /> : null)); // (les plus gros, tout près)
   let life = null;
-  if (id === 'ville') life = <Plane s={s} night={n} />;
-  else if (id === 'paris') life = n ? <ShootingStar s={s} delay={7000} /> : <>{birds()}<Plane s={s} night={n} delay={12000} /></>;
-  else if (id === 'neige') life = <>{[...Array(12)].map((_, i) => <Flake key={i} s={s} i={i} />)}{n ? <ShootingStar s={s} delay={8000} /> : null}</>;
-  else if (id === 'foret') life = n ? flies(9, { x0: 4, x1: 82, y0: 116, y1: 160 }) : birds();
-  else if (id === 'montagne') life = n ? <ShootingStar s={s} delay={6000} /> : <Bird s={s} y={34} dur={24000} delay={3000} size={11} flap={1350} color={bc} />;
-  else if (id === 'ferme') life = <>{pic ? null : <Windmill s={s} k={k} />}{n ? flies(4, { x0: 4, x1: 82, y0: 128, y1: 160 }) : birds()}</>;
+  if (id === 'ville') life = far && <Plane s={s} night={n} />;
+  else if (id === 'paris') life = far && (n ? <ShootingStar s={s} delay={7000} /> : <>{birds()}<Plane s={s} night={n} delay={12000} /></>);
+  else if (id === 'neige') life = <>{flakes(12)}{n && far ? <ShootingStar s={s} delay={8000} /> : null}</>;
+  else if (id === 'foret') life = n ? flies(9, { x0: 4, x1: 82, y0: 116, y1: 160 }) : far && birds();
+  else if (id === 'montagne') life = far && (n ? <ShootingStar s={s} delay={6000} /> : <Bird s={s} y={34} dur={24000} delay={3000} size={11} flap={1350} color={bc} />);
+  else if (id === 'ferme') life = <>{pic || !mid ? null : <Windmill s={s} k={k} />}{n ? flies(4, { x0: 4, x1: 82, y0: 128, y1: 160 }) : far && birds()}</>;
   else if (id === 'chine') {
     life = (
       <>
-        <Drift s={s} x0={8} x1={62} y={147} dur={24000} w={14} h={7}>{sampan(k)}</Drift>
-        {n ? [0, 1, 2, 3].map((i) => <Lantern key={i} s={s} i={i} />) : birds('#F4F1EA', 9)}
+        {mid ? <Drift s={s} x0={8} x1={62} y={143} dur={24000} w={14} h={7}>{sampan(k)}</Drift> : null}
+        {n ? mid && [0, 1, 2, 3].map((i) => <Lantern key={i} s={s} i={i} />) : far && birds('#F4F1EA', 9)}
       </>
     );
   } else if (id === 'mer') {
     life = (
       <>
-        {n ? <>{pic ? null : <Beam s={s} />}<ShootingStar s={s} delay={9000} /></> : birds('#3A4450')}
-        {pic ? null : <Drift s={s} x0={4} x1={44} y={118} dur={30000} w={12} h={14}>{sailboat(k)}</Drift>}
+        {far ? (n ? <>{pic ? null : <Beam s={s} />}<ShootingStar s={s} delay={9000} /></> : birds('#3A4450')) : null}
+        {pic || !mid ? null : <Drift s={s} x0={4} x1={44} y={118} dur={30000} w={12} h={14}>{sailboat(k)}</Drift>}
       </>
     );
-  } else if (id === 'noel') life = <>{[...Array(16)].map((_, i) => <Flake key={i} s={s} i={i} />)}{n ? <Sleigh s={s} loop delay={14000} /> : null}</>;
-  else life = n ? <>{flies(6, { x0: 4, x1: 82, y0: 112, y1: 150 })}<ShootingStar s={s} delay={9000} /></> : birds();
+  } else if (id === 'noel') life = <>{flakes(16)}{n && far ? <Sleigh s={s} loop delay={14000} /> : null}</>;
+  else life = n ? <>{flies(6, { x0: 4, x1: 82, y0: 112, y1: 150 })}{far ? <ShootingStar s={s} delay={9000} /> : null}</> : far && birds();
   return (
-    <>
-      {life}
-      {burst ? <Burst key={burst.key} type={burst.type} s={s} phase={phase} onDone={onBurstEnd} /> : null}
-    </>
+    <Pad.Provider value={pad}>
+      {life || null}
+      {burst && on(burst.type === 'lanterns' ? 'mid' : 'far') ? <Burst key={burst.key} type={burst.type} s={s} phase={phase} onDone={onBurstEnd} /> : null}
+    </Pad.Provider>
   );
 }

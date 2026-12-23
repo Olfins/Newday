@@ -562,14 +562,14 @@ export function windowArt(win, phase = 'day') {
     add(sill.map(([d]) => `<path d="${d}" fill="${LINE}" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/>`).join(''), sill.map(([d, c]) => P(d, c)).join(''));
     const cu = t('#EFE2C4');
     const curt = (a, b) => {
-      const [x0, yy0] = see(pr(a, y1 + 1.15, 7.8)), [x1, yy1] = see(pr(b, y0 - 0.6, 7.8)), w = x1 - x0, ym2 = (yy0 + yy1) / 2;
+      const [x0, yy0] = see(pr(a, y1 + WIN.rod + 0.1, 7.8)), [x1, yy1] = see(pr(b, y0 - 0.6, 7.8)), w = x1 - x0, ym2 = (yy0 + yy1) / 2;
       const d = `M${f1(x0)} ${f1(yy0)} H${f1(x1)} Q${f1(x1 - 1.5)} ${f1(ym2)} ${f1(x1 + 1)} ${f1(yy1)} q${f1(-w * 0.17)} 2.5 ${f1(-w * 0.34)} 0 q${f1(-w * 0.17)} 2.5 ${f1(-w * 0.34)} 0 q${f1(-w * 0.17)} 2.5 ${f1(-w * 0.38)} 0 Q${f1(x0 + 1.5)} ${f1(ym2)} ${f1(x0)} ${f1(yy0)}Z`;
       add(S(d, LINE, 1.6));
       const [gd, gu] = lin(f1(x0), 0, f1(x1), 0, [[0, dk(cu, 0.2), 1], [0.16, lt(cu, 0.15), 1], [0.36, dk(cu, 0.14), 1], [0.54, lt(cu, 0.15), 1], [0.74, dk(cu, 0.14), 1], [0.9, lt(cu, 0.1), 1], [1, dk(cu, 0.16), 1]]);
       add(gd, P(d, gu));
     };
-    curt(WX0 - 0.95, WX0 - 0.1); curt(WX1 + 0.1, WX1 + 0.95);
-    const rod = ln([WX0 - 1.2, y1 + 1.25, 7.8], [WX1 + 1.2, y1 + 1.25, 7.8]);
+    curt(WX0 - WIN.out + 0.1, WX0 - 0.1); curt(WX1 + 0.1, WX1 + WIN.out - 0.1);
+    const rod = ln([WX0 - WIN.out - 0.1, y1 + WIN.rod + 0.2, 7.8], [WX1 + WIN.out + 0.1, y1 + WIN.rod + 0.2, 7.8]);
     add(S(rod, LINE, 4), S(rod, t('#C79A5E'), 2.4));
     return o.join('');
   }, 4), { anchor: pr(win.u, win.v, 8), k: k(8) });

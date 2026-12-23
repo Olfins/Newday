@@ -32,7 +32,7 @@ const ROUND = `${HEAD}${POINT}
 uniform sampler2D uMap; uniform vec2 uSlot; uniform float uSC, uRange, uR, uBias; uniform vec3 uL; uniform mat3 uB; uniform vec4 uCh;
 void main() {
   o0 = vec4(1.0); vec3 Q = at(vU); if (-Q.z > uNF.y * 0.97) discard;
-  vec3 N = mat3(uCam) * facing(), P = (uCam * vec4(Q, 1.0)).xyz + N * 0.012, d = (P - uL) * uB; float dist = length(d); vec3 w = d / dist; if (w.y < -0.72) discard;
+  vec3 N = mat3(uCam) * facing(), P = (uCam * vec4(Q, 1.0)).xyz + N * 0.012, d = (P - uL) * uB; float dist = length(d); vec3 w = d / dist; if (w.y < (uCh.g > 0.5 ? 0.0 : -0.72)) discard; // (dans l'embrasure, le ciel vient du carreau, juste à côté)
   vec2 c = w.xz / (1.0 + w.y), v = start(); float J = 0.5 * (1.0 + dot(c, c)); vec3 n = N * uB; float h = dot(d, n), bias = uBias + dist * 0.006, sr = min(0.30, 1.3 * uR / dist) * J, zb = 0.0, nb = 0.0, s = 0.0, pen = sr; if (h > 0.05 * dist) discard;
   // deux tours : d'abord chercher ce qui cache (à quelle distance ?), puis mesurer l'ombre, plus ou moins large
   for (int k = 0; k < 2; k++) {
