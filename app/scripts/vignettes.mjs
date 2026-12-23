@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { writeList } from './liste.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), app = path.join(here, '..'), out = path.join(app, 'public', 'pieces');
 const need = createRequire(process.env.TOOLS ? path.join(process.env.TOOLS, 'x.js') : import.meta.url), { build } = need('esbuild'), { chromium } = need('playwright-core');
@@ -24,7 +25,6 @@ await Promise.all([0, 1].map(async () => {
   for (let id = list.shift(); id; id = list.shift()) { const u = await p.evaluate((x) => window.sheet(x), id), buf = Buffer.from(u.split(',')[1], 'base64'); fs.writeFileSync(path.join(out, fileOf(id)), buf); sum += buf.length; }
 }));
 await b.close();
-const { LAND } = await import('../src/cat/pics.js'), lands = Object.keys(LAND).map((k) => { const f = 'land-' + k + '.webp'; fs.writeFileSync(path.join(out, f), Buffer.from(LAND[k].split(',')[1], 'base64')); return f; });
-// la liste, pour que l'app les garde toutes sans internet (public/sw.js) ; les paysages en plans : art/plans.mjs
-fs.writeFileSync(path.join(out, 'liste.json'), JSON.stringify([...SHEET_IDS.map(fileOf), ...lands, ...Object.keys((await import('../src/cat/plans.js')).PLANS).map((k) => 'plan-' + k + '.webp')]));
+const { LAND } = await import('../src/cat/pics.js'); for (const [k, src] of Object.entries(LAND)) fs.writeFileSync(path.join(out, 'land-' + k + '.webp'), Buffer.from(src.split(',')[1], 'base64'));
+writeList(); // (la liste pour hors connexion, et l'empreinte de chaque paysage ; les paysages en plans : art/plans.mjs)
 console.log(ids.length + ' feuilles, ' + Math.round(sum / 1024) + ' Ko');

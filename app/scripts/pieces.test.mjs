@@ -1,13 +1,15 @@
 // Les vignettes et les paysages, en fichiers à part (public/pieces) : rien ne manque, et chaque feuille a toutes ses cases.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { FURN } from '../src/cat/furn.js';
-import { itemOf, TINTS } from '../src/cat/home.js';
+import { catById, itemOf, TINTS } from '../src/cat/home.js';
+import '../src/cat/lands.web.js';
 import { LAND } from '../src/cat/pics.js';
 import { PLANS } from '../src/cat/plans.js';
 import { cellOf, fileOf, SHEET_IDS, SHEETS, SHOT_H, SHOT_W } from '../src/cat/sheets.js';
-import { painted } from '../src/cat/views.js';
+import { planesOf, viewSvg } from '../src/cat/views.js';
 import { PAINTED } from '../src/cat/views4.js';
 
 const dir = new URL('../public/pieces/', import.meta.url), read = (f) => fs.readFileSync(new URL(f, dir));
@@ -32,13 +34,19 @@ test('la case d’une couleur', () => {
   assert.ok(itemOf('sofa:velours').tints);
 });
 
-test('les paysages en fichiers sont ceux de pics.js', () => {
-  for (const [k, src] of Object.entries(LAND)) { assert.ok(painted(k), k); assert.ok(read('land-' + k + '.webp').equals(Buffer.from(src.split(',')[1], 'base64')), k); }
+test('les paysages en fichiers sont ceux de pics.js, et chaque paysage de la boutique a le sien', () => {
+  assert.deepEqual(Object.keys(LAND).sort(), Object.keys(catById('land').items).filter((k) => k !== 'none').sort());
+  for (const [k, src] of Object.entries(LAND)) { assert.ok(read('land-' + k + '.webp').equals(Buffer.from(src.split(',')[1], 'base64')), k); }
 });
 
 test('la liste pour hors connexion est complète', () => {
-  const list = JSON.parse(read('liste.json').toString()), all = [...SHEET_IDS.map(fileOf), ...Object.keys(LAND).map((k) => 'land-' + k + '.webp'), ...Object.keys(PLANS).map((k) => 'plan-' + k + '.webp')];
+  const list = JSON.parse(read('liste.json').toString()).map((f) => f.split('?')[0]), all = [...SHEET_IDS.map(fileOf), ...Object.keys(LAND).map((k) => 'land-' + k + '.webp'), ...Object.keys(PLANS).map((k) => 'plan-' + k + '.webp')];
   assert.deepEqual([...list].sort(), [...all].sort());
+});
+
+test('un paysage a l’empreinte de son image dans son adresse, dans la page comme dans la liste : s’il est repeint, l’ancienne copie ne sert plus', () => {
+  const list = JSON.parse(read('liste.json').toString()), named = (f) => f + '?v=' + createHash('sha1').update(read(f)).digest('hex').slice(0, 8);
+  for (const k of Object.keys(LAND)) { const land = named('land-' + k + '.webp'), plan = named('plan-' + k + '.webp'); assert.ok(viewSvg(k).includes('/pieces/' + land + '"'), land); assert.ok(planesOf(k).every((p) => p.svg('day').includes('/pieces/' + plan + '"')), plan); assert.ok(list.includes(land) && list.includes(plan), k); }
 });
 
 test('les meubles peints en quatre vues : la liste suit les images', () => assert.deepEqual([...PAINTED].sort(), Object.keys(FURN).sort()));

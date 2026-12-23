@@ -23,12 +23,14 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== PIECE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
-// L'app est ouverte et au calme : on garde aussi les vignettes des meubles et les paysages, un par un.
+// L'app est ouverte et au calme : on garde aussi les vignettes des meubles et les paysages, un par un. Un paysage repeint a une
+// autre adresse (?v=…, src/cat/lands.web.js) : une fois toute la nouvelle liste à l'abri, les images qui n'y sont plus s'en vont.
 self.addEventListener('message', (e) => {
   if (e.data !== 'pieces') return;
   e.waitUntil(caches.open(CACHE).then(async (c) => {
-    const list = await (await fetch('/Newday/pieces/liste.json')).json();
-    for (const f of list) { const u = '/Newday/pieces/' + f; if (!(await c.match(u))) await c.add(u); }
+    const at = '/Newday/pieces/', list = await (await fetch(at + 'liste.json', { cache: 'no-cache' })).json(), keep = new Set(list.map((f) => at + f));
+    for (const u of keep) if (!(await c.match(u))) await c.add(u);
+    for (const r of await c.keys()) { const { pathname, search } = new URL(r.url); if (pathname.startsWith(at) && !keep.has(pathname + search)) await c.delete(r); }
   }).catch(() => {}));
 });
 self.addEventListener('fetch', (e) => {
@@ -42,14 +44,16 @@ self.addEventListener('fetch', (e) => {
     })));
     return;
   }
-  // Les vignettes et les paysages : la copie tout de suite, remise à jour derrière.
+  // Les vignettes : la copie tout de suite, remise à jour derrière. Les paysages : la copie suffit, leur adresse change avec eux
+  // (une page restée ouverte garde ainsi l'image qui va avec son découpage).
   if (req.url.includes('/Newday/pieces/')) {
-    const fresh = fetch(req).then((res) => {
+    const load = () => fetch(req).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
       return res;
     });
-    e.respondWith(caches.match(req).then((hit) => hit || fresh));
-    e.waitUntil(fresh.catch(() => {}));
+    const fresh = /\/(land|plan)-/.test(req.url) ? null : load();
+    e.respondWith(caches.match(req).then((hit) => hit || fresh || load()));
+    if (fresh) e.waitUntil(fresh.catch(() => {}));
     return;
   }
   // Le reste : d'abord en ligne, sinon la copie.

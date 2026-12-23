@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { AISLES, homeOf, install, wearOf, WEAR_PARTS } from '../src/cat/home.js';
 import { catSvg, dress, EARS, SUITS } from '../src/cat/draw.js';
 import { lookOf } from '../src/cat/catalog.js';
-import { painted, viewSvg } from '../src/cat/views.js';
+import { viewSvg } from '../src/cat/views.js';
 
 const CLOTHES = AISLES[1].cats;
 const LOOKS = [{}, { fur: 'noir', pattern: 'bicolore' }, { fur: 'gris', hair: 'long', tail: 'touffue', ears: 'rondes' }, { fur: 'creme', pattern: 'siamois', ears: 'pliees' }];
@@ -48,7 +48,7 @@ test('les anciens pulls restent des pulls', () => {
 test('chaque paysage se dessine, de jour, au crépuscule et de nuit', () => {
   const lands = Object.keys(AISLES[0].cats.find((c) => c.id === 'land').items);
   assert.ok(lands.length >= 10);
-  for (const id of lands) for (const ph of ['day', 'dusk', 'night']) { const s = viewSvg(id, ph); assert.ok(!/NaN|undefined/.test(s), id + ph); if (painted(id)) assert.ok(s.includes('<image href=') && s.includes('land-' + id + '.webp'), id + ph); else assert.ok(s.length > 1500, id + ph); }
+  for (const id of lands) for (const ph of ['day', 'dusk', 'night']) { const s = viewSvg(id, ph); assert.ok(!/NaN|undefined/.test(s) && s.includes('<image href=') && s.includes('land-' + id + '.webp'), id + ph); }
 });
 
 test('au travail : une activité nouvelle à chaque séance, et chacune se dessine', async () => {

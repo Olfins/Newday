@@ -599,7 +599,8 @@ function Burst({ type, s, phase, onDone }) {
 }
 
 // La vie permanente du paysage + l'animation spéciale en cours (burst).
-// painted : le paysage est une image peinte (src/cat/pics.js), qui a déjà son moulin et son voilier.
+// painted : le paysage est une image peinte (src/cat/pics.js), qui a déjà son moulin et son voilier ; en Chine, le lac y est
+// un peu plus haut.
 // slot : seulement ce qui bouge à cette distance ('far' au loin, 'mid' à mi-chemin, 'near' tout près), quand le paysage est
 // en plans (src/cat/Outside.web.js) ; sans slot, tout. pad : de combien ce plan glisse, de chaque côté.
 export function WindowLife({ id, phase, s, burst, onBurstEnd, painted: pic, slot, pad = 0 }) {
@@ -623,7 +624,7 @@ export function WindowLife({ id, phase, s, burst, onBurstEnd, painted: pic, slot
   else if (id === 'chine') {
     life = (
       <>
-        {mid ? <Drift s={s} x0={8} x1={62} y={143} dur={24000} w={14} h={7}>{sampan(k)}</Drift> : null}
+        {mid ? <Drift s={s} x0={8} x1={62} y={pic ? 136 : 143} dur={24000} w={14} h={7}>{sampan(k)}</Drift> : null}
         {n ? mid && [0, 1, 2, 3].map((i) => <Lantern key={i} s={s} i={i} />) : far && birds('#F4F1EA', 9)}
       </>
     );

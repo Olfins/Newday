@@ -50,23 +50,48 @@ async function wide(src, axis, clean, go, tidy) {
   for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) { const X = ux(x), i = tidy.findIndex((q, j) => j && X >= tidy[j - 1][0] && X <= q[0]); if (i < 0) continue; const [a, b] = [tidy[i - 1], tidy[i]], f = (X - a[0]) / (b[0] - a[0]); if (uy(y) > a[1] + (b[1] - a[1]) * f && uy(y) < a[2] + (b[2] - a[2]) * f) hole[y * w + x] = 1; }
   return fill(I, hole);
 }
-// Un paysage → { size, list: [[far, x, y, w, h, ax, ay, aw, ah]…], lit, webp, holes }. cuts : les distances où couper (0 : très loin,
-// 1 : tout près) ; fix : ce qui reste d'un seul tenant ; wipe : une lueur qui ne reste pas sur le plan de derrière. reach :
-// de combien le ciel peut glisser (de chaque côté, vers le haut, vers le bas), en unités du paysage pour far = 1 ; lights : les
-// lumières du soir [x, y] (lit : le plan de chacune).
-export async function cut(src, { cuts, fix = [], axis = [0, 86], clean = [], go = [[1, 0], [1, 0]], tidy = [], wipe = [] }, { far, close, reach, scale, lights }) {
+// Un fond tout simple (ciel uni, mur) : dans la boîte, ce qu'on vient de repeindre reprend les couleurs du bord du trou, d'un bout à
+// l'autre de la ligne (dir 'x' ; une ligne sans bord reprend la précédente) ou de la colonne (dir 'y').
+function flat(I, hole, { box, dir }) {
+  const { w, h, d } = I, across = dir === 'x', n = across ? w : h, lines = across ? h : w, at = (l, i) => (across ? l * w + i : i * w + l); let last = null;
+  for (let l = 0; l < lines; l++) for (let i = 0; i < n; ) {
+    const ok = (j) => hole[at(l, j)] && inside({ box }, ux(across ? j : l), uy(across ? l : j)); if (!ok(i)) { i++; continue; } let e = i; while (e < n && ok(e)) e++;
+    const side = (from, step) => { const c = [0, 0, 0]; let m = 0; for (let j = from; j >= 0 && j < n && m < 4 && !hole[at(l, j)]; j += step) { for (let k = 0; k < 3; k++) c[k] += d[at(l, j) * 3 + k]; m++; } return m ? c.map((v) => v / m) : null; }, a = side(i - 1, -1), b = side(e, 1), A = a || b || (across && last), B = b || A; if (A) { last = A; for (let j = i; j < e; j++) for (let k = 0; k < 3; k++) d[at(l, j) * 3 + k] = A[k] + ((B[k] - A[k]) * (j - i + 1)) / (e - i + 1); } i = e;
+  }
+}
+// Ce qui était caché derrière un grand arbre : dans la boîte, le repeint prend la peinture d'à côté (à dx de là), en fondu sur les bords.
+function graft(I, hole, { box: [x0, y0, x1, y1], dx }) {
+  const { w, h, d } = I, D = d.slice(), s = Math.round(dx * PX);
+  for (let y = 0; y < h; y++) for (let x = Math.max(0, -s); x < Math.min(w, w - s); x++) { const i = y * w + x, j = i + s, t = hole[i] && !hole[j] ? ss(0, 3, Math.min(ux(x) - x0, x1 - ux(x), uy(y) - y0, y1 - uy(y))) : 0; if (t) for (let k = 0; k < 3; k++) d[i * 3 + k] += (D[j * 3 + k] - D[i * 3 + k]) * t; }
+}
+// Dans la boîte [gauche, haut, droite, bas], ou dans le contour poly [[x, y]…] ?
+const inside = ({ box, poly }, X, Y) => (poly ? poly.reduce((o, [x, y], i) => { const [u, v] = poly.at(i - 1); return y > Y !== v > Y && X < ((u - x) * (Y - y)) / (v - y) + x ? !o : o; }, false) : X > box[0] && X < box[2] && Y > box[1] && Y < box[3]);
+// Un paysage → { size, list: [[far, x, y, w, h, ax, ay, aw, ah]…], lit, webp, holes }. Ses réglages (CUT, dans plans.mjs), en
+// unités du paysage ; k : derrière la coupe k, comptée de 1, en partant du ciel :
+// - cuts : les distances où couper (0 : très loin, 1 : tout près) ;
+// - fix : ce qui reste d'un seul tenant. Dans cette boîte ou ce contour, les distances de min à max deviennent set (set 0 : un
+//   nuage, qui reste dans le ciel même après un repeint) ; then : pareil, mais seulement pour ce qu'on vient de repeindre ;
+// - wipe : une lueur, ou un reste, qui ne doit pas rester sur le plan de derrière : repeint aussi ;
+// - level : un fond uni à refaire tout droit (flat) ; sans k, sur la peinture, avant de la couper ;
+// - from : ce qu'il y a derrière se copie à côté, à dx de là (graft) ;
+// - clean, axis, go, tidy : la peinture elle-même, et ce qui la prolonge (wide).
+// reach : de combien le ciel peut glisser (de chaque côté, vers le haut, vers le bas) pour far = 1 ; lights : les lumières du
+// soir [x, y] (lit : le plan de chacune).
+export async function cut(src, { cuts, fix = [], then = [], axis = [0, 86], clean = [], go = [[1, 0], [1, 0]], tidy = [], wipe = [], level = [], from = [] }, { far, close, reach, scale, lights }) {
   let I = await wide(src, axis, clean, go, tidy); const { w, h } = I, N = w * h, L = []; let ref = null;
-  const dist = async (hole) => { // (toujours à la même échelle : celle de la peinture entière)
+  for (const q of level) if (!q.k) flat(I, Uint8Array.from({ length: N }, (_, i) => (inside(q, ux(i % w), uy((i / w) | 0)) ? 1 : 0)), q);
+  const bind = (d, list, hole) => { for (const f of list) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if ((!hole || hole[i]) && d[i] > (f.min ?? -9) && d[i] < (f.max || 9) && inside(f, ux(x), uy(y))) d[i] = f.set; } return d; };
+  const dist = async (hole, k) => { // (toujours à la même échelle : celle de la peinture entière)
     const d = await depth(I); if (!ref) { let lo = 1e9, hi = 0; for (const v of d) { lo = Math.min(lo, v); hi = Math.max(hi, v); } return d.map((v) => (v - lo) / (hi - lo)); }
-    let sx = 0, sy = 0, xx = 0, xy = 0, n = 0; for (let i = 0; i < N; i += 3) if (!hole[i]) { sx += d[i]; sy += ref[i]; xx += d[i] * d[i]; xy += d[i] * ref[i]; n++; } const k = (n * xy - sx * sy) / Math.max(1e-9, n * xx - sx * sx), b = (sy - k * sx) / n; return d.map((v, i) => (hole[i] ? k * v + b : ref[i])); };
-  let d = await dist(); for (const f of fix) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const X = ux(x), Y = uy(y), i = y * w + x; if (X > f.box[0] && X < f.box[2] && Y > f.box[1] && Y < f.box[3] && d[i] > f.min && d[i] < (f.max || 9)) d[i] = f.set; } ref = d;
+    let sx = 0, sy = 0, xx = 0, xy = 0, n = 0; for (let i = 0; i < N; i += 3) if (!hole[i]) { sx += d[i]; sy += ref[i]; xx += d[i] * d[i]; xy += d[i] * ref[i]; n++; } const g = (n * xy - sx * sy) / Math.max(1e-9, n * xx - sx * sx), b = (sy - g * sx) / n; return bind(d.map((v, i) => (hole[i] ? g * v + b : ref[i])), [...fix.filter((f) => !f.set), ...then.filter((f) => !f.k || f.k === k)], hole); };
+  let d = bind(await dist(), fix); ref = d;
   // du plus proche au plus lointain : on détache ce qui est devant la coupe, puis on repeint ce que ça cachait
   for (let k = cuts.length; k >= 0; k--) {
     const a = new Float32Array(N).fill(1); if (k) { const c = cuts[k - 1], s = clamp(0.12 * c, 0.0015, 0.04); for (let i = 0; i < N; i++) a[i] = ss(c - s, c + s, d[i]); }
     let n = 0, m = 0; for (let i = 0; i < N; i += 5) if (a[i] > 0.9 && L.every((q) => q.a[i] < 0.5) && uy((i / w) | 0) < 133) { m += d[i]; n++; } L.push({ a, rgb: I.d, at: n ? Math.max(0, m / n) : 0 }); if (!k) break;
     const hi = near(a, w, h, 1, 3), lo = near(a, w, h, -1, 3), edge = new Float32Array(N); for (let i = 0; i < N; i++) edge[i] = a[i] > 0.03 && hi[i] - lo[i] > 0.8 ? 1 : 0; const fat = near(edge, w, h, 1, 5), hole = new Uint8Array(N); for (let i = 0; i < N; i++) hole[i] = a[i] >= 0.97 || fat[i] ? 1 : 0;
     for (const q of wipe) if (q.k === k) for (const [cx, cy, r] of q.at) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (Math.hypot(ux(x) - cx, uy(y) - cy) < r) hole[y * w + x] = 1;
-    I = await fill(I, hole); d = await dist(hole); ref = d;
+    I = await fill(I, hole); for (const q of level) if (q.k === k) flat(I, hole, q); for (const q of from) if (q.k === k) graft(I, hole, q); d = await dist(hole, k); ref = d;
   } L.reverse();
   // sa place : le ciel glisse le plus (far), le premier plan tient presque à la fenêtre (close)
   const raw = L.map((q) => 1 - Math.pow(q.at, 0.6)), last = raw.at(-1), C = raw.map((c, i) => (i ? close + ((far - close) * (c - last)) / (1 - last) : far)), list = [], sheets = [];
