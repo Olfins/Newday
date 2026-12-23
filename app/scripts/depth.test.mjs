@@ -90,6 +90,11 @@ test('aucune étoile devant un nuage, un sommet ou une branche', () => {
     assert.ok(L.length > 12, id + ' : ' + L.length + ' étoiles'); for (const [x, y] of L) for (const [a, b, c, d] of FRONT[id] || []) assert.ok(x < a || x > c || y < b || y > d, id + ' : une étoile en ' + x + ' ' + y); }
 });
 
+test('aucune étoile dans le creux de la lune', () => {
+  for (const id of LANDS) for (const svg of [viewSvg(id, 'night'), planesOf(id)[0].svg('night')]) { const [, x, y] = svg.match(/M([-\d.]+) ([-\d.]+) a5\.6 5\.6/).map(Number); // le haut du croissant, à 1 à droite et 5,6 au-dessus du milieu
+    for (const [, a, b] of svg.matchAll(/<circle cx="([-\d.]+)" cy="([-\d.]+)"[^>]*#F3EBD2/g)) assert.ok(Math.hypot(a - (x - 1), b - (y + 5.6)) > 6, id + ' : une étoile en ' + a + ' ' + b); }
+});
+
 test('chaque lumière du soir a son plan (plans.mjs les a relues), jamais le ciel, et elle est bien dans ce plan', () => {
   for (const id of LANDS) { const L = lightsOf(id), { lit, list } = PLANS[id]; assert.equal(lit.length, L.length, id); L.forEach(([x, y], j) => { const [, a, b, w, h] = list[lit[j]] || []; assert.ok(lit[j] > 0 && x > a && x < a + w && y > b && y < b + h, [id, x, y, lit[j]].join(' ')); }); }
 });

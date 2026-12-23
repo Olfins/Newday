@@ -53,9 +53,9 @@ export function viewSvg(id, phase = 'day') {
 // La lune, les étoiles, la lueur du couchant et les lumières allumées.
 const paintedOver = (id, phase) => [...skyOver(id, phase, 0, VW), ...SKYLINE[id].lit.map((l) => lamp(l, phase))];
 // Les étoiles, d'un bord à l'autre du ciel : toujours les mêmes, répétées dans ce qui dépasse de la vue (la peinture s'y
-// continue en miroir), jamais devant un nuage ou un sommet.
-function starsOf({ stars, front = [] }, x0, x1) {
-  let o = ''; for (let i = 0; i < 24; i++) for (const s of [-VW, 0, VW]) { const x = ((i * 37.3) % VW) + s, y = (i * 23.7) % stars, m = x < 0 ? -x : x > VW ? 2 * VW - x : x; if (x > x0 && x < x1 && !front.some(([a, b, c, d]) => m > a && m < c && y > b && y < d)) o += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${i % 5 ? 0.3 : 0.55}" fill="#F3EBD2" opacity="${f1(0.5 + (i % 3) * 0.2)}"/>`; }
+// continue en miroir), jamais devant un nuage ou un sommet, ni dans le creux de la lune.
+function starsOf({ moon, stars, front = [] }, x0, x1) {
+  let o = ''; for (let i = 0; i < 24; i++) for (const s of [-VW, 0, VW]) { const x = ((i * 37.3) % VW) + s, y = (i * 23.7) % stars, m = x < 0 ? -x : x > VW ? 2 * VW - x : x; if (x > x0 && x < x1 && Math.hypot(x - moon[0], y - moon[1]) > 6.2 && !front.some(([a, b, c, d]) => m > a && m < c && y > b && y < d)) o += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${i % 5 ? 0.3 : 0.55}" fill="#F3EBD2" opacity="${f1(0.5 + (i % 3) * 0.2)}"/>`; }
   return o;
 }
 function skyOver(id, phase, x0, x1) {

@@ -51,13 +51,16 @@ async function wide(src, axis, clean, go, tidy) {
   return fill(I, hole);
 }
 // Un fond tout simple (ciel uni, mur) : dans la boîte, ce qu'on vient de repeindre reprend les couleurs du bord du trou, d'un bout à
-// l'autre de la ligne (dir 'x' ; une ligne sans bord reprend la précédente) ou de la colonne (dir 'y').
-function flat(I, hole, { box, dir }) {
-  const { w, h, d } = I, across = dir === 'x', n = across ? w : h, lines = across ? h : w, at = (l, i) => (across ? l * w + i : i * w + l); let last = null;
+// l'autre de la ligne (dir 'x' ; une ligne sans bord reprend la précédente) ou de la colonne (dir 'y'). soft : ces couleurs se
+// mêlent à celles d'autant de lignes de chaque côté (un mur sans rayures).
+function flat(I, hole, { box, dir, soft = 0 }) {
+  const { w, h, d } = I, across = dir === 'x', n = across ? w : h, lines = across ? h : w, at = (l, i) => (across ? l * w + i : i * w + l), runs = []; let last = null;
   for (let l = 0; l < lines; l++) for (let i = 0; i < n; ) {
     const ok = (j) => hole[at(l, j)] && inside({ box }, ux(across ? j : l), uy(across ? l : j)); if (!ok(i)) { i++; continue; } let e = i; while (e < n && ok(e)) e++;
-    const side = (from, step) => { const c = [0, 0, 0]; let m = 0; for (let j = from; j >= 0 && j < n && m < 4 && !hole[at(l, j)]; j += step) { for (let k = 0; k < 3; k++) c[k] += d[at(l, j) * 3 + k]; m++; } return m ? c.map((v) => v / m) : null; }, a = side(i - 1, -1), b = side(e, 1), A = a || b || (across && last), B = b || A; if (A) { last = A; for (let j = i; j < e; j++) for (let k = 0; k < 3; k++) d[at(l, j) * 3 + k] = A[k] + ((B[k] - A[k]) * (j - i + 1)) / (e - i + 1); } i = e;
+    const side = (from, step) => { const c = [0, 0, 0]; let m = 0; for (let j = from; j >= 0 && j < n && m < 4 && !hole[at(l, j)]; j += step) { for (let k = 0; k < 3; k++) c[k] += d[at(l, j) * 3 + k]; m++; } return m ? c.map((v) => v / m) : null; }, a = side(i - 1, -1), b = side(e, 1), A = a || b || (across && last), B = b || A; if (A) { last = A; runs.push({ l, i, e, A, B }); } i = e;
   }
+  const mix = (r, s) => { if (!soft) return r[s]; const L = runs.filter((q) => Math.abs(q.l - r.l) <= soft && q.i < r.e && q.e > r.i); return [0, 1, 2].map((k) => L.reduce((n, q) => n + q[s][k], 0) / L.length); };
+  for (const r of runs) { const A = mix(r, 'A'), B = mix(r, 'B'), { l, i, e } = r; for (let j = i; j < e; j++) for (let k = 0; k < 3; k++) d[at(l, j) * 3 + k] = A[k] + ((B[k] - A[k]) * (j - i + 1)) / (e - i + 1); }
 }
 // Ce qui était caché derrière un grand arbre : dans la boîte, le repeint prend la peinture d'à côté (à dx de là), en fondu sur les bords.
 function graft(I, hole, { box: [x0, y0, x1, y1], dx }) {
