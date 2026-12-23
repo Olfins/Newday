@@ -69,7 +69,7 @@ export default function RoomFlat(P0) {
   // tourne, elle garderait les valeurs du rendu qui l'a lancée : l'échelle du chat, la taille de la pièce…)
   const tick = useRef(null);
   if (!tick.current) tick.current = (now) => tick.frame && tick.frame(now);
-  const core = useRoom(P0, { w, calm, react: (e) => { if (e.type === 'pet' || e.type === 'cheer') setPets((n) => n + 1); } });
+  const core = useRoom(P0, { w, calm, square: true, react: (e) => { if (e.type === 'pet' || e.type === 'cheer') setPets((n) => n + 1); } });
   const { live, E, sim, u, h, props, root, tray, nodes, reg, fns, trayApi, uiRef, kickRef, pan, measure, burst, endBurst, Lkey } = core;
   kickRef.current = kick;
 

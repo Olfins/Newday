@@ -5,12 +5,12 @@ import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { t } from '../i18n';
 import { coinXml } from '../components/Coin';
+import { TOOL } from './edge';
 import { isPic } from './free';
 import { itemOf, TINTS } from './home';
 import ItemPic from './ItemPic';
 
 const web = Platform.OS === 'web';
-export const TOOL = 44; // la taille au doigt ; le rond dessiné est plus petit
 export const TURN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44" style="display:block"><circle cx="22" cy="22" r="15" fill="#22392F" stroke="#F6EEDC" stroke-width="2"/><path d="M28.6 19.2a7.4 7.4 0 1 0 .6 5" fill="none" stroke="#F6EEDC" stroke-width="2.3" stroke-linecap="round"/><path d="M29.4 14.4v5.4h-5.4" fill="none" stroke="#F6EEDC" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 export const CROSS = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44" style="display:block"><circle cx="22" cy="22" r="15" fill="#C8382E" stroke="#F6EEDC" stroke-width="2"/><path d="M17 17l10 10M27 17l-10 10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
 const SOUND = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#F6EEDC"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="#F6EEDC" stroke-width="1.8" stroke-linecap="round"/></svg>';
@@ -18,11 +18,13 @@ const MUTED = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path
 export const nameOf = (id) => (itemOf(id) ? itemOf(id).label : id === 'rug' ? 'Le tapis' : 'Un cadre');
 export const colorsFor = (id) => { const it = id && itemOf(id); return (it && it.tints && TINTS[it.tints]) || null; };
 
-// Tourner (à gauche) et retirer (à droite) : de vrais boutons, que la pièce place au bord de ce qui est choisi.
+// Tourner et retirer : de vrais boutons, que la pièce place autour de ce qui est choisi (edge.js). Un appui sur tourner : un
+// quart de tour ; on le fait glisser : le meuble tourne avec lui (useRoom.js) ; au clavier, les flèches. Ils sont ronds sous
+// le doigt aussi.
 export function EdgeTools({ reg, fns }) {
   return [['turn', 'Tourner', TURN, 'turnSel'], ['remove', 'Retirer', CROSS, 'removeSel']].map(([k, label, svg, f]) => (
-    <button key={k} ref={reg(k)} type="button" data-tool={k} aria-label={t(label)} onClick={() => fns.current[f]()}
-      style={{ position: 'absolute', left: 0, top: 0, width: TOOL, height: TOOL, zIndex: 985, visibility: 'hidden', padding: 0, border: 0, background: 'none', cursor: 'pointer', touchAction: 'manipulation' }}
+    <button key={k} ref={reg(k)} type="button" data-tool={k} aria-label={t(label)} onClick={() => fns.current[f]()} onKeyDown={k === 'turn' ? (e) => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (n) { e.preventDefault(); fns.current.nudge(n); } } : undefined}
+      style={{ position: 'absolute', left: 0, top: 0, width: TOOL, height: TOOL, zIndex: 985, visibility: 'hidden', padding: 0, border: 0, borderRadius: '50%', background: 'none', cursor: k === 'turn' ? 'grab' : 'pointer', touchAction: k === 'turn' ? 'none' : 'manipulation' }}
       dangerouslySetInnerHTML={{ __html: svg }} />
   ));
 }
@@ -76,7 +78,7 @@ export function Tray({ trayRef, fns, E, home, stored: saved, owned }) {
           {stored.map((id) => <Thumb key={id} id={id} pic={id === 'rug' ? 'rug:' + home.rug : id} tint={(home.tint || {})[id]} duvet={home.duvet} fns={fns} />)}
         </ScrollView>
       ) : (
-        <Text style={{ flex: 1, color: 'rgba(246,238,220,0.75)', fontSize: 13 }}>{t('Fais glisser un meuble du doigt pour le déplacer ; touche-le pour le tourner ou le retirer.')}</Text>
+        <Text style={{ flex: 1, color: 'rgba(246,238,220,0.75)', fontSize: 13 }}>{t(E.square ? 'Fais glisser un meuble du doigt pour le déplacer ; touche-le pour le tourner ou le retirer.' : 'Fais glisser un meuble pour le déplacer. Pour le tourner : deux doigts, ou fais glisser son bouton rond (un appui : un quart de tour).')}</Text>
       )}
       <Sound E={E} fns={fns} />
     </View>

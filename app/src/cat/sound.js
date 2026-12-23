@@ -48,7 +48,8 @@ function purr() {
   s.connect(lp).connect(g).connect(ctx.destination); s.start();
 }
 
-// type : grab, land (v : la vitesse), hit, store, bring, purr ; m : le poids (les lourds sonnent plus bas).
+// type : grab, land (v : la vitesse), hit, tick (un cran : le meuble qui tourne est droit), store, bring, purr ;
+// m : le poids (les lourds sonnent plus bas).
 export function play(type, v = 1, m = 5, mute = false) {
   if (mute || !ctx || ctx.state !== 'running') return;
   const now = ctx.currentTime;
@@ -59,6 +60,7 @@ export function play(type, v = 1, m = 5, mute = false) {
     if (type === 'grab') tone(620 - 260 * low, 420 - 200 * low, 0.07, 0.05);
     else if (type === 'land') { const a = Math.min(1, v / 7); if (a < 0.08) return; tone(170 - 80 * low, 60, 0.12, 0.09 * a + 0.02); thump(0.1 * a, 500 - 250 * low, 0.08); }
     else if (type === 'hit') tone(240 - 90 * low, 140, 0.06, 0.035, 'triangle');
+    else if (type === 'tick') tone(1150 - 450 * low, 700 - 300 * low, 0.03, 0.03, 'triangle');
     else if (type === 'store') { tone(380, 760, 0.09, 0.05); tone(760, 980, 0.06, 0.03, 'sine', 0.06); }
     else if (type === 'bring') { tone(520, 300, 0.1, 0.045); }
     else if (type === 'purr') purr();

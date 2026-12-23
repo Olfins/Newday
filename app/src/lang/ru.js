@@ -1547,6 +1547,7 @@ export default {
   'Pas de place libre pour {x}.': 'Нет свободного места: {x}.',
   'La pièce : fais glisser un meuble du doigt pour le déplacer.': 'Комната: перетащи мебель пальцем, чтобы её передвинуть.',
   'Tourner': 'Повернуть',
+  'Fais glisser un meuble pour le déplacer. Pour le tourner : deux doigts, ou fais glisser son bouton rond (un appui : un quart de tour).': 'Перетащи мебель, чтобы передвинуть. Чтобы повернуть: двумя пальцами или потяни за круглую кнопку (касание — четверть оборота).',
   'Fais glisser un meuble du doigt pour le déplacer ; touche-le pour le tourner ou le retirer.': 'Перетащи мебель пальцем, чтобы передвинуть; коснись её, чтобы повернуть или убрать.',
   'Pas la place de tourner ici.': 'Здесь нет места, чтобы повернуть.',
   'Remettre le son': 'Включить звук',

@@ -39,7 +39,7 @@ export const winRect = ({ u, v }) => [u - WIN.w / 2 - 1.25, u + WIN.w / 2 + 1.25
 const picRect = (id, { u, v }) => { const p = PICS[id]; return [u - p.w / 2 - 0.12, u + p.w / 2 + 0.12, v - p.h / 2 - 0.12, v + p.h / 2 + 0.12]; };
 // Les limites d'un mur pour le centre d'un cadre (le bord avant des murs de côté est hors champ ; plus bas que le dossier
 // d'un canapé, il aurait l'air posé par terre).
-function wallBounds(w, pw, ph) {
+export function wallBounds(w, pw, ph) {
   const v = [1.9 + ph / 2, 9.5 - ph / 2];
   if (w === 'b') return { u: [-XW + 0.15 + pw / 2, XW - 0.15 - pw / 2], v };
   return { u: [1.4 + pw / 2, 7.9 - pw / 2], v };
@@ -95,7 +95,7 @@ export function ownedPieces(S) {
   return [...new Set(['bed:bois', ...own, 'rug', ...Object.keys(PICS).filter(isGift)])].filter(placeable);
 }
 
-// Ces meubles n'ont que quatre positions : ils se posent au quart de tour le plus proche.
+// La pièce en images (RoomFlat.js) n'a que quatre vues de ces meubles : lâchés, ils y vont au quart de tour le plus proche.
 export const squared = (id, a = 0) => (PAINTED.has(id) ? Math.round(a / (Math.PI / 2)) * (Math.PI / 2) : a);
 
 // ---- La pièce, lue des données ----
@@ -105,11 +105,9 @@ export function layoutOf(S) {
   const lib = (S && S.lib) || {}, f = lib.free;
   if (!f || f.v !== 1) return migrate(S);
   const own = new Set(ownedPieces(S)), wall = {};
-  let at = {}, turned = false;
+  let at = {};
   Object.entries(f.at || {}).forEach(([id, p]) => { if (own.has(id) && !isPic(id) && poseOk(p)) at[id] = { x: p[0], z: p[1], a: p[2] || 0, y: p[3] || 0 }; });
-  // une pièce rangée quand les meubles tournaient librement : ils se remettent droits, et rien ne se chevauche
-  for (const id of Object.keys(at)) { const a = squared(id, at[id].a); if (Math.abs(a - at[id].a) > 0.02) { turned = true; at[id].a = a; } }
-  if (turned || snagged(at)) at = untangle(raised(at));
+  if (snagged(at)) at = untangle(raised(at)); // rien ne se chevauche
   Object.entries(f.wall || {}).forEach(([id, p]) => { if (own.has(id) && isPic(id) && Array.isArray(p) && ['l', 'b', 'r'].includes(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2])) wall[id] = { w: p[0], u: p[1], v: p[2] }; });
   const win = Array.isArray(f.win) && Number.isFinite(f.win[0]) && Number.isFinite(f.win[1]) ? { u: f.win[0], v: f.win[1] } : { u: 0, v: WIN0.y0 };
   return hungUp({ at, wall, win, mute: !!f.mute }, Object.keys(f.at || {}).filter((id) => own.has(id)));

@@ -16,6 +16,7 @@ import { picTexture, rugTexture, wallPaper } from './paper.js';
 import { catBalls, pickIn, touchable } from './pick.js';
 import { ART, LIGHTS, SHAPES } from './pieces.js';
 import { furball } from './props.js';
+import { createRing } from './ring.js';
 import { createStage, QUALITY } from './stage.js';
 
 const RUG_H = 0.045; export const PLANTS = [[-5.85, 0.9, 11], [5.9, 0.85, 23]]; // les plantes suspendues : x, z, leur graine
@@ -123,6 +124,7 @@ export function createRoom3D(canvas, opt = {}) {
       const [x, y, z] = wallPt(q.w, q.u, q.v); t.node.position.set(x, y, -z); t.node.rotation.y = FACE[q.w]; st.choose(t.obj, id === chosen);
     }
   }
+  const ring = createRing(st, shared); // autour de ce qu'on fait tourner
   // ---- Le chat (cat3d.js), et où on voit sa tête sur le dessin ----
   const cat = createCat3D(st, { rand: opt.rand }), { signs } = cat;
   function setCat({ look, weight = 0, wear = null }) { const F = mill && mill.take(mill.catName(look, weight, wear)); if (!cat.set({ look, weight, wear }, F)) return false; for (const t of tufts) t.m.u.uTint.value.set(...linOf(cat.fur())); return true; }
@@ -168,7 +170,7 @@ export function createRoom3D(canvas, opt = {}) {
       st.choose(t.obj, id === chosen);
     }
     for (let i = leaving.length - 1; i >= 0; i--) { const t = leaving[i]; t.k += dt / 0.2; if (t.k >= 1) { leaving.splice(i, 1); gone(t); continue; } t.node.matrixAutoUpdate = false; const q = 1 - t.k * t.k, P = t.wallAt; t.node.matrix.copy(P ? shrink(P.x, P.y, P.z, t.a, q) : shrink(t.at.x, (t.at.y || 0) + 0.5 * t.k, -t.at.z, t.a, q)); t.node.matrixWorldNeedsUpdate = true; }
-    setRug(E.rug(), dt); setFrames(E.wall());
+    setRug(E.rug(), dt); setFrames(E.wall()); ring.set(E.ring(), dt);
     plants.forEach((o, i) => { o.node.rotation.set(0.012 * Math.sin(time * 0.5 + i), 0.05 * Math.sin(time * 0.23 + 2 * i), 0.014 * Math.sin(time * 0.62 + 1.7 * i)); });
     const envL = lampMode === 'auto' ? null : lampMode ? 1 : 0, e0 = st.env(), want = envL == null ? (e0 ? e0.lampAuto : 0) : envL; if (Math.abs(want - lampK) > 0.003) lampK += (want - lampK) * Math.min(1, dt * 9); else lampK = want;
     const lamps = lampList(E), env2 = st.setLight({ hour, wall: wallC(), win: { u: w.u, v: w.v, w: WIN.w, h: WIN.h }, lamps });
@@ -196,7 +198,7 @@ export function createRoom3D(canvas, opt = {}) {
     for (const t of leaving.splice(0)) gone(t);
     for (const t of things.values()) { t.a = null; t.spin = 0; }
     for (const [id, t] of [...frames]) if (!wall[id]) { frames.delete(id); if (t.obj.u.uPic && t.obj.u.uPic.value) t.obj.u.uPic.value.dispose(); forget(t.obj); }
-    if (rug) { rug.a = null; rug.spin = 0; } win = null; cat.forget(); signs.clear();
+    if (rug) { rug.a = null; rug.spin = 0; } win = null; ring.clear(); cat.forget(); signs.clear();
     cat.settle(c, env);
   }
   // Une image seule (le guide) : la pièce figée à une heure donnée. La pièce vivante reprend ensuite où elle en était.
@@ -222,8 +224,8 @@ export function createRoom3D(canvas, opt = {}) {
     // la maison : { wall, rug, duvet, land, tint } (home.js, homeOf) ; seul ce qui change est refait
     setHome(h) { const a = home; home = { ...home, ...h }; if (a.land !== home.land) setLand(); if (a.wall !== home.wall) setWall(); if (a.duvet !== home.duvet) setDuvet(); for (const t of things.values()) dye(t, !win); },
     setLevel: (n) => st.setLevel(n), // une autre finesse (le téléphone peine, ou souffle)
-    busy: () => leaving.length > 0 || signs.lively() || !!(cat.actor() && cat.actor().state.act) || [...things.values(), rug].some((t) => t && (t.spin || t.hue)),
-    dispose() { for (const id of [...things.keys()]) drop(id); leaving.forEach(free3); for (const t of parked.values()) free3(t); parked.clear(); for (const t of frames.values()) forget(t.obj); if (rug) forget(rug); cat.dispose(); for (const t of tufts) forget(t.obj); for (const f of [...Object.values(fixed), ...plants]) if (f && f.parts) forget(f); st.dispose(); },
+    busy: () => leaving.length > 0 || ring.busy() || signs.lively() || !!(cat.actor() && cat.actor().state.act) || [...things.values(), rug].some((t) => t && (t.spin || t.hue)),
+    dispose() { for (const id of [...things.keys()]) drop(id); leaving.forEach(free3); for (const t of parked.values()) free3(t); parked.clear(); for (const t of frames.values()) forget(t.obj); if (rug) forget(rug); cat.dispose(); for (const t of tufts) forget(t.obj); for (const f of [...Object.values(fixed), ...plants]) if (f && f.parts) forget(f); ring.dispose(); st.dispose(); },
   };
   shared.uBulb = { value: new THREE.Vector3() };
   setDuvet();
