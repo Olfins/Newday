@@ -9,7 +9,7 @@
 import React, { useMemo, useRef } from 'react';
 import Fly from '../bonsai/Fly';
 import { WindowLife } from '../bonsai/Window';
-import { padOf, slide, SWAY, swayOf, UNIT, viewOf } from './depth';
+import { CROSS, padOf, slide, SWAY, swayOf, UNIT, viewOf } from './depth';
 import './lands';
 import { painted, planesOf, VH, VW, VY } from './views';
 
@@ -23,9 +23,11 @@ const Sheet = React.memo(function Sheet({ plane, phase, k }) {
 });
 
 // Le carreau, devant tout : deux reflets en biais, clairs le jour, tièdes le soir (la pièce s'y voit un peu), et l'ombre du
-// châssis sur les bords. Les reflets glissent avec la fenêtre, un peu plus vite qu'elle : ce sont eux les plus proches.
+// châssis sur les bords. Les reflets glissent avec la fenêtre, un peu plus vite qu'elle : ce sont eux les plus proches. Francs
+// sur le ciel, dans les carreaux du haut ; presque rien en bas : ils pâliraient le premier plan (la traverse cache le passage).
 const NEAR = -0.05, SHINE = { day: ['255,255,255', 0.2], dusk: ['255,226,196', 0.15], night: ['255,206,150', 0.09] };
-const streaks = ([c, a]) => `linear-gradient(112deg,rgba(${c},0) 30%,rgba(${c},${a}) 31.5%,rgba(${c},${a * 0.55}) 43%,rgba(${c},0) 44.5%,rgba(${c},0) 49%,rgba(${c},${a * 0.7}) 50.5%,rgba(${c},${a * 0.4}) 54%,rgba(${c},0) 55.5%)`;
+const glare = (c, a) => `linear-gradient(112deg,rgba(${c},0) 30%,rgba(${c},${a}) 31.5%,rgba(${c},${a * 0.55}) 43%,rgba(${c},0) 44.5%,rgba(${c},0) 49%,rgba(${c},${a * 0.7}) 50.5%,rgba(${c},${a * 0.4}) 54%,rgba(${c},0) 55.5%)`, up = `${Math.round(CROSS * 1000) / 10}%`, low = `${Math.round((1 - CROSS) * 1000) / 10}%`;
+const streaks = ([c, a]) => `${glare(c, a)} 0 0/100% ${up} no-repeat,${glare(c, a * 0.22)} 0 100%/100% ${low} no-repeat`;
 
 export default function Outside({ hold, home, win, u, mix: [j, c, n], phase, live = false, burst, onBurstEnd }) {
   const planes = useMemo(() => (home.land ? planesOf(home.land) : []), [home.land]), g = UNIT * u, box = useRef(null), at = useRef([]);

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { BAR, CLOSE, DEEP, FAR, HOME, padOf, REACH, sashOf, slide, SWAY, swayOf, UNIT, viewOf } from '../src/cat/depth.js';
+import { BAR, CLOSE, CROSS, DEEP, FAR, HOME, padOf, REACH, sashOf, slide, SWAY, swayOf, UNIT, viewOf } from '../src/cat/depth.js';
 import { WIN, winRect } from '../src/cat/free.js';
 import { AISLES } from '../src/cat/home.js';
 import { PLANS } from '../src/cat/plans.js';
@@ -37,7 +37,7 @@ test('la fenêtre est plus grande, mais elle prend la même place sur le mur : a
 });
 
 test('le châssis est au fond du mur, et la vue en remplit l’ouverture partout', () => {
-  assert.ok(DEEP > 0.4 && BAR > 0.05);
+  assert.ok(DEEP > 0.4 && BAR > 0.05); assert.ok(CROSS > 0.36 && CROSS < 0.4, 'la traverse, sous le tiers du haut : ' + CROSS);
   for (const w of SPOTS) {
     const s = sashOf(w), g = viewOf(w), [x0, y0] = pr(w.u - WIN.w / 2, w.v + WIN.h, 8), [x1, y1] = pr(w.u + WIN.w / 2, w.v, 8);
     // l'embrasure se voit : de chaque côté au milieu du mur ; sur un côté, elle s'ouvre d'un bord et cache un rien du carreau de l'autre
