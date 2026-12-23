@@ -19,7 +19,7 @@ const rect = (x, y, w, h) => `M${f1(x)} ${f1(y)}h${f1(w)}v${f1(h)}h${f1(-w)}Z`;
 // le ciel ; lit : les lumières du soir [x, y, rayon].
 const SKYLINE = {
   jardin: { moon: [22, 16], stars: 34, lit: [[17, 92, 5]] },
-  foret: { moon: [44, 13], stars: 18, lit: [] },
+  foret: { moon: [58, 13], stars: 18, lit: [] },
   ferme: { moon: [22, 14], stars: 26, lit: [[37, 53.5, 2.5], [42, 53.5, 2.5]] },
   montagne: { moon: [18, 12], stars: 12, lit: [[54, 61, 2]] },
   mer: { moon: [24, 14], stars: 22, lit: [[52, 58, 3]] },

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { BAR, CLOSE, DEEP, FAR, HOME, REACH, sashOf, slide, UNIT, viewOf } from '../src/cat/depth.js';
+import { BAR, CLOSE, DEEP, FAR, HOME, REACH, sashOf, slide, SWAY, swayOf, UNIT, viewOf } from '../src/cat/depth.js';
 import { WIN } from '../src/cat/free.js';
 import { AISLES } from '../src/cat/home.js';
 import { PLANS } from '../src/cat/plans.js';
@@ -48,6 +48,15 @@ test('chaque paysage a ses plans, du ciel au premier plan', () => {
     for (const ph of ['day', 'dusk', 'night']) for (const [i, p] of P.entries()) { const s = p.svg(ph); assert.ok(s.startsWith('<svg') && s.length > 150 && !/NaN|undefined/.test(s), [id, ph, i].join()); }
     const life = ['far', 'mid', 'near'].map((k) => P.findIndex((p) => p.life && p.life.includes(k))); assert.ok(life.every((i) => i >= 0) && life[0] <= life[1] && life[1] < life[2], id + ' : ce qui bouge a sa distance ' + life);
   }
+});
+
+test('au repos, la vue balance en deux blocs au plus, et ça ne se voit pas : moins d’un demi-pixel d’écart sur un téléphone', () => {
+  for (const id of LANDS) {
+    const P = planesOf(id), s = P.map((p) => swayOf(p.far)), move = (far) => slide(far, HOME, [SWAY, 0])[0] * UNIT * (328 / 560);
+    assert.ok(new Set(s.filter(Boolean)).size <= 2, id + ' ' + s); assert.equal(s.at(-1), 0, 'le premier plan ne bouge pas'); s.forEach((x, i) => { if (i) assert.ok(x <= s[i - 1], id + ' ' + s); });
+    P.forEach((p, i) => assert.ok(Math.abs(move(p.far) - move(s[i])) < 0.5, [id, p.far, s[i], move(p.far) - move(s[i])].join(' ')));
+  }
+  assert.equal(swayOf(-0.05), 0, 'le carreau non plus');
 });
 
 test('le même paysage affiché deux fois : aucun nom en commun (une vue cachée effacerait les dégradés de l’autre)', () => {

@@ -453,10 +453,16 @@ function Firefly({ s, i, a }) {
   );
 }
 
+// Une tête claire, et une traîne qui s'affine jusqu'à disparaître.
 function ShootingStar({ s, loop = true, delay = 0, onDone, x = 70, y = 12 }) {
   return (
-    <Fly dur={1650} delay={delay} loop={loop} onDone={onDone} ease="out" style={{ position: 'absolute', left: x * s, top: y * s, width: 16 * s, height: Math.max(1, 1.2 * s), borderRadius: 2, backgroundColor: '#FFFFFF' }}
-      move={{ x: [[0, 1], [0, -40 * s]], y: [[0, 1], [0, 18 * s]], rotate: -24, opacity: [[0, 0.15, 0.7, 1], [0, 1, 0.8, 0]] }} />
+    <Fly dur={1650} delay={delay} loop={loop} onDone={onDone} ease="out" style={{ position: 'absolute', left: x * s, top: y * s, width: 24 * s, height: 3 * s }}
+      move={{ x: [[0, 1], [0, -40 * s]], y: [[0, 1], [0, 18 * s]], rotate: -24, opacity: [[0, 0.15, 0.7, 1], [0, 1, 0.8, 0]] }}>
+      <Svg width={24 * s} height={3 * s} viewBox="0 0 24 3">
+        <Path d="M1.4 0.5 L24 1.42 L24 1.58 L1.4 2.5 Q0.4 1.5 1.4 0.5Z" fill="#CFDCFF" opacity={0.38} />
+        <Path d="M1.4 0.8 L13 1.42 L13 1.58 L1.4 2.2 Q0.7 1.5 1.4 0.8Z" fill="#FFFFFF" />
+      </Svg>
+    </Fly>
   );
 }
 

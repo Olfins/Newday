@@ -6,6 +6,7 @@ import { blob } from '../bonsai/lofi.js';
 import { lin, mix, P, S, sm, soft } from './draw.js';
 
 const f1 = (n) => String(Math.round(n * 10) / 10), LN = '#2A2230', LOW = 137;
+const DUSK = { chine: [22, 60], ville: [36, 62], neige: [57, 66] }; // où le soleil se couche : entre deux sommets, entre deux tours
 export const SKY = { day: ['#7FB6DA', '#CFE6EE'], dusk: ['#5D5C8C', '#F2A66B'], night: ['#0E1A33', '#2A3B63'] };
 const rect = (x, y, w, h) => `M${f1(x)} ${f1(y)}h${f1(w)}v${f1(h)}h${f1(-w)}Z`;
 const poly = (...p) => 'M' + p.map(([x, y]) => f1(x) + ' ' + f1(y)).join(' L') + 'Z';
@@ -31,7 +32,7 @@ export function sheetsOf(id, phase) {
   const [g, u] = lin(0, 0, 0, 133, [[0, s0, 1], [0.75, s1, 1]]), sky = [g, P(rect(-24, -6, 134, 144), u)];
   if (night) sky.push(starsOf(28, 70, -23, 109, [0.35, 0.6]), soft(66, 18, 12, 12, '#F7E9B8', 0.25, 0.1), P('M66.6 11.9 a6 6 0 1 0 5.2 8.6 a5.2 5.2 0 0 1 -5.2 -8.6Z', '#F4E8C4'));
   else {
-    const [x, y] = dusk ? [22, 60] : [68, 18]; sky.push(soft(x, y, dusk ? 24 : 16, dusk ? 24 : 16, dusk ? '#FFC27A' : '#FFF4C8', 0.5, 0.12), `<circle cx="${x}" cy="${y}" r="${dusk ? 7 : 5.5}" fill="${dusk ? '#FFB46A' : '#FFF3C4'}"/>`);
+    const [x, y] = dusk ? DUSK[id] : [68, 18]; sky.push(soft(x, y, dusk ? 24 : 16, dusk ? 24 : 16, dusk ? '#FFC27A' : '#FFF4C8', 0.5, 0.12), `<circle cx="${x}" cy="${y}" r="${dusk ? 7 : 5.5}" fill="${dusk ? '#FFB46A' : '#FFF3C4'}"/>`);
     for (const [cx, cy, w] of [[18, 22, 14], [52, 36, 11], [-14, 40, 10], [100, 27, 13]]) { const d = sm([[cx - w, cy], [cx - w * 0.62, cy - 3.4], [cx - w * 0.2, cy - 5], [cx + w * 0.1, cy - 7], [cx + w * 0.45, cy - 5.4], [cx + w * 0.7, cy - 3], [cx + w, cy], [cx, cy + 1.2]]); sky.push(P(d, dusk ? '#F6C7A6' : '#FFFFFF', 0.85), P(rect(cx - w * 0.8, cy - 1, w * 1.6, 1.4), dusk ? '#C98F8E' : '#BBD6E4', 0.4)); }
   }
   const out = [[0.16, [-24, -6, 134, 144], sky]];
@@ -74,7 +75,7 @@ export function sheetsOf(id, phase) {
 
   if (id === 'neige') {
     // les sommets, la forêt enneigée, le chalet, les grands sapins, la neige sous la fenêtre
-    const snow = '#F4F7FA', blue = (d, k = 0.5) => P(d, T('#A9BEDA'), k), M = [[-26, 78, 47], [-6, 74, 50], [43, 37, 27], [80, 63, 18], [108, 56, 22]]; // x, sommet, demi-largeur
+    const snow = '#F4F7FA', blue = (d, k = 0.5) => P(d, T('#A9BEDA'), k), M = [[-26, 78, 47], [-6, 74, 50], [28, 35, 28], [75, 61, 24], [108, 56, 22]]; // x, sommet, demi-largeur (jamais derrière les montants)
     const mount = ([x, y, w]) => { const n = (k, j) => [x + w * k, y + (88 - y) * j]; return fill(poly([x, y], n(0.3, 0.26), n(0.42, 0.44), n(0.72, 0.72), n(1, 1), n(-1, 1), n(-0.66, 0.7), n(-0.44, 0.42), n(-0.2, 0.22)), '#93A9C4', [y, 0.04], [90, 0.5]) + dark(poly([x, y], n(0.3, 0.26), n(0.42, 0.44), n(0.72, 0.72), n(1, 1), n(0.3, 1), n(0.16, 0.6), n(0.04, 0.34)), 0.2) + P(poly([x, y], n(0.3, 0.26), n(0.4, 0.4), n(0.24, 0.34), n(0.17, 0.46), n(0.06, 0.32), n(-0.07, 0.5), n(-0.16, 0.34), n(-0.3, 0.44), n(-0.36, 0.36), n(-0.2, 0.22)), T(snow, 0.06), 0.96) + blue(poly([x, y], n(0.3, 0.26), n(0.4, 0.4), n(0.24, 0.34), n(0.17, 0.46), n(0.06, 0.32)), 0.55); };
     out.push([0.137, [-20, 34, 126, 74], [M.slice(0, 2).concat(M.slice(3)).map(mount), mount(M[2]), P(rect(-20, 87, 126, 30), T('#C9D8E6', 0.4))]]);
     const fir = (x, y, h, air = 0, k = 1) => { let d = '', w = '', b = ''; for (let i = 0; i < 4; i++) { const t = y - h + h * 0.2 * i, e = y - h * 0.68 + h * 0.2 * i, r = h * (0.13 + 0.07 * i), m = (t + e) / 2; d += `M${f1(x)} ${f1(t)} Q${f1(x + r * 0.36)} ${f1(m)} ${f1(x + r)} ${f1(e)} Q${f1(x)} ${f1(e + h * 0.05)} ${f1(x - r)} ${f1(e)} Q${f1(x - r * 0.36)} ${f1(m)} ${f1(x)} ${f1(t)}Z`; w += `M${f1(x)} ${f1(t)} Q${f1(x - r * 0.36)} ${f1(m)} ${f1(x - r)} ${f1(e)} Q${f1(x - r * 0.5)} ${f1(e - h * 0.02)} ${f1(x - r * 0.34)} ${f1(e - h * 0.06)} Q${f1(x + r * 0.1)} ${f1(m)} ${f1(x + r * 0.4)} ${f1(m + h * 0.03)} Q${f1(x + r * 0.2)} ${f1(m - h * 0.04)} ${f1(x)} ${f1(t)}Z`; b += rect(x - h * 0.03, y - h * 0.1, h * 0.06, h * 0.1); } return P(b, T('#6A4A38', air)) + S(d, T(LN, air), 0.5 * k, 0.5) + P(d, T('#3B6655', air)) + P(w, T(snow, air), 0.95); };
@@ -86,7 +87,7 @@ export function sheetsOf(id, phase) {
       blue(sm([[42, 116.6], [56, 117], [73, 114], [84, 117], [66, 122], [48, 121]]), 0.4), blue(sm([[49, 118], [52, 118], [46, 126], [38, 137], [28, 137], [40, 126]]), 0.3)]]);
     out.push([0.036, [-7, 78, 100, 60], [fir(0, 130, 40, 0, 1.2), fir(11, 132, 27), fir(88, 130, 45, 0, 1.2), fir(76, 132, 24), fill(hill([[-7, 126], [14, 128], [40, 130.6], [66, 129], [93, 125]]), snow, [124, 0], [138, 0.16], 0.4), blue(sm([[-6, 129], [12, 130.4], [26, 133], [8, 137], [-6, 137]]), 0.35), blue(sm([[70, 131.4], [92, 128], [92, 137], [74, 137]]), 0.35)]]);
     const twig = (x, y, s) => { let d = '', w = ''; for (let i = 0; i < 9; i++) { const px = x + s * i * 3, py = y + i * 0.9 + i * i * 0.07, l = 7.4 - i * 0.55; d += `M${f1(px)} ${f1(py)} q${f1(s * l * 0.35)} ${f1(-l * 0.2)} ${f1(s * l)} ${f1(-l * 0.35)} q${f1(-s * l * 0.4)} ${f1(l * 0.35)} ${f1(-s * l)} ${f1(l * 0.35 + 0.9)}Z M${f1(px)} ${f1(py)} q${f1(s * l * 0.4)} ${f1(l * 0.3)} ${f1(s * l * 0.8)} ${f1(l * 0.75)} q${f1(-s * l * 0.6)} ${f1(-l * 0.2)} ${f1(-s * l * 0.8)} ${f1(-l * 0.75 + 1)}Z`; w += blob(px + s * 1.4, py - 0.9, 3, 1.3, { seed: i + x }) + ' '; } return P(d, T('#2F5646')) + P(w, T('#FFFFFF')); };
-    out.push([0.012, [-4, -4, 94, 142], [twig(-4, 5, 1), twig(-5, 17, 0.72), twig(90, 9, -0.9), fill(hill([[-4, 127.6], [16, 129.4], [40, 131.6], [64, 130.8], [90, 126.6]], 139), '#FFFFFF', [126, 0], [138, 0.12], 0.5), blue(sm([[-4, 131], [20, 132.4], [44, 134], [30, 138], [-4, 138]]), 0.3)]]);
+    out.push([0.012, [-4, -4, 94, 142], [twig(-4, 5, 1), twig(-5, 17, 0.72), twig(91, 1, -0.68), fill(hill([[-4, 127.6], [16, 129.4], [40, 131.6], [64, 130.8], [90, 126.6]], 139), '#FFFFFF', [126, 0], [138, 0.12], 0.5), blue(sm([[-4, 131], [20, 132.4], [44, 134], [30, 138], [-4, 138]]), 0.3)]]);
   }
   return out.map(([far, box, o]) => ({ far, box, o: o.flat(2).join('') }));
 }

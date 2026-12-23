@@ -16,6 +16,7 @@ import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { t } from '../i18n';
 import { useReduceMotion } from '../motion';
+import { follower } from './bubble';
 import { stillPose } from './catSim';
 import { BAR, sashOf } from './depth';
 import { createEngine } from './engine';
@@ -117,7 +118,7 @@ function Live(P) {
   const land = useRef(null); // déplacer la vue avec la fenêtre (Outside.web.js)
   const core = useRoom(P, { w, calm, react, pick: (sx, sy, slop) => (M.R ? M.R.pick(M.E, sx, sy, slop) : null) });
   const { E, sim, u, h, props, root, tray, nodes, reg, fns, trayApi, uiRef, kickRef, burst, endBurst } = core;
-  M.E = E; M.calm = calm;
+  M.E = E; M.calm = calm; M.talk = M.talk || follower();
 
   // ---- Une image ----
   const tick = useRef(null); if (!tick.current) tick.current = (now) => tick.frame(now);
@@ -136,10 +137,8 @@ function Live(P) {
   }
   // Sa bulle suit sa tête ; elle attend qu'il soit posé, et s'efface pendant qu'on arrange la pièce.
   function bubble() {
-    const n = nodes.current.get('bubble'); if (!n) return; const c = E.cat(), at = M.R.headAt(), on = !!at && !!c && !c.moving && !c.air && !c.waking && !E.selected() && !E.dragging(), body = n.firstChild, tail = n.lastChild;
-    if (n._on !== on) { n._on = on; n.style.opacity = on ? 1 : 0; } if (!at) return;
-    const bw = body.offsetWidth, bh = body.offsetHeight, x = at[0] * u, y = Math.max(bh + 10, at[1] * u - 9), left = clamp(x - bw / 2, 8, Math.max(8, w - 8 - bw)), k = `${f1(left)},${f1(y)},${f1(x)}`; if (n._k === k) return; n._k = k;
-    body.style.transform = `translate(${f1(left)}px,${f1(y - bh)}px)`; tail.style.transform = `translate(${f1(clamp(x, left + 14, left + bw - 14) - 5.5)}px,${f1(y - 7)}px) rotate(45deg)`;
+    const n = nodes.current.get('bubble'); if (!n) return; const c = E.cat(), at = M.R.headAt(), on = !!at && !!c && !c.moving && !c.air && !c.waking && !E.selected() && !E.dragging();
+    if (n._on !== on) { n._on = on; n.style.opacity = on ? 1 : 0; } if (at) M.talk.place(n, [at[0] * u, at[1] * u - 9], w);
   }
   tick.frame = frame;
   function frame(now) {
@@ -161,7 +160,7 @@ function Live(P) {
   function stop() { lp.on = false; if (lp.raf) cancelAnimationFrame(lp.raf); lp.raf = 0; M.R = null; }
 
   // ---- Prendre la toile, la rendre ----
-  useEffect(() => { M.gone = false; return () => { M.gone = true; }; }, []);
+  useEffect(() => { M.gone = false; return () => { M.gone = true; M.talk.stop(); }; }, []);
   useEffect(() => { if (bare && last && M.keep) { Object.assign(last.style, FULL); M.keep.replaceChildren(last); } }, [!!w]); // (elle est déjà là quand on revient)
   useEffect(() => {
     if (paused || !w) return undefined;
