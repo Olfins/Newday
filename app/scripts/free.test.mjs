@@ -130,3 +130,14 @@ test('des articles qui se chevauchent sont écartés (le plus léger bouge)', ()
   sound(at);
   assert.deepEqual([at['sofa:velours'].x, at['sofa:velours'].z], [0, 4], 'le canapé, le plus lourd, ne bouge pas');
 });
+
+test('une pièce rangée quand les volumes étaient plus minces : tout est encore là, rien ne pivote, rien ne se chevauche, et l’enregistrement ne change pas', () => {
+  const at = { 'bed:bois': [2.6, 5.9, 0, 0], 'sofa:angle': [-3.2, 5.8, 0, 0], 'floor:coussin': [0.1, 7.4, 0, 0], 'floor:panier': [-0.3, 2.2, 0, 0], 'floor:gamelle': [0.95, 2.2, 0, 0], 'table:basse': [-3.2, 3.6, 0, 0], 'obj:livres': [1.15, 5.9, 0, 1.42], 'obj:lampe': [-3.2, 3.6, 0, 1.08] };
+  const S = { lib: { own: Object.fromEntries(Object.keys(at).map((id) => [id, 1])), set: {}, tint: {}, free: { v: 1, at, wall: {}, win: [0, 2.75], mute: false } } }, saved = JSON.stringify(S), L = layoutOf(S);
+  assert.equal(JSON.stringify(S), saved, 'les données ne sont pas touchées'); assert.deepEqual(Object.keys(L.at).sort(), Object.keys(at).sort());
+  for (const [id, p] of Object.entries(at)) { const q = L.at[id]; assert.ok(Math.hypot(q.x - p[0], q.z - p[1]) < 0.55, id + ' a bougé de ' + Math.hypot(q.x - p[0], q.z - p[1]).toFixed(2)); assert.equal(q.a, p[2]); }
+  for (const id of ['bed:bois', 'sofa:angle', 'table:basse', 'obj:lampe']) assert.ok(Math.hypot(L.at[id].x - at[id][0], L.at[id].z - at[id][1]) < 1e-9, id + ' ne bouge pas');
+  assert.ok(L.at['obj:livres'].y > 1.9, 'les livres sont sur l’oreiller, pas dedans');
+  const ids = Object.keys(at), P = Object.fromEntries(ids.map((id) => [id, prismsAt(shapeOf(id), L.at[id])])); for (const a of ids) for (const b of ids) if (a < b) assert.ok(!P[a].some((p) => P[b].some((q) => p.y0 < q.y1 - 0.02 && q.y0 < p.y1 - 0.02 && overlaps(p.poly, q.poly, 0.02))), a + ' dans ' + b);
+  const again = layoutOf({ lib: { ...S.lib, free: serialize(L) } }); for (const id of ids) assert.ok(Math.hypot(again.at[id].x - L.at[id].x, again.at[id].z - L.at[id].z) < 0.002, id + ' : une fois suffit');
+});

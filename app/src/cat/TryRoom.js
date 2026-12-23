@@ -16,11 +16,12 @@ import { Coin, CoinPill } from '../components/Coin';
 import { announce } from '../motion';
 import { wallet } from '../bonsai/coins';
 import { phaseNow } from '../bonsai/Window';
+import './lands';
 import { viewSvg } from './views';
 import { AISLES, hasItem, homeOf, itemOf, wearOf } from './home';
 import { layoutOf, ownedPieces } from './free';
 import { billOf, cartOf, changed, DECOR, draftOf, pay } from './cart';
-import { itemSvg } from './roomArt';
+import ItemPic from './ItemPic';
 import { catOf } from './catalog';
 import { catState, drawState } from './state';
 import Room from './Room';
@@ -31,15 +32,12 @@ const isDecor = (it) => DECOR.includes(it.cat.id);
 const buyable = (it) => !!it && it.price > 0 && !it.ch;
 const ROOM_BG = '#24483B';
 
-// Les vignettes (le même dessin que dans la pièce), faites une fois.
-const thumbs = new Map();
-function thumbXml(it, tint, phase, duvet) {
-  const c = it.cat.id, key = it.id + '|' + (tint || '') + '|' + (c === 'land' ? phase : '') + '|' + (c === 'bed' ? duvet || '' : '');
-  if (!thumbs.has(key)) {
-    const svg = c === 'land' ? viewSvg(it.k, phase) : itemSvg(it.id, tint, duvet);
-    thumbs.set(key, svg.replace(/ preserveAspectRatio="[^"]*"/, '').replace('<svg ', `<svg width="100%" height="100%" preserveAspectRatio="${c === 'wall' || c === 'land' ? 'xMidYMid slice' : 'xMidYMid meet'}" style="display:block" `));
-  }
-  return thumbs.get(key);
+// Les vignettes : les articles (ItemPic.js), et les paysages, faits une fois.
+const lands = new Map();
+function landXml(k, phase) {
+  const key = k + '|' + phase;
+  if (!lands.has(key)) lands.set(key, viewSvg(k, phase).replace(/ preserveAspectRatio="[^"]*"/, '').replace('<svg ', '<svg width="100%" height="100%" preserveAspectRatio="xMidYMid slice" style="display:block" '));
+  return lands.get(key);
 }
 const Pic = React.memo(function Pic({ xml }) {
   if (web) return <div style={{ width: '100%', height: '100%' }} dangerouslySetInnerHTML={{ __html: xml }} />;
@@ -50,7 +48,7 @@ function Thumb({ it, tint, phase, h, duvet }) {
   return (
     <View style={{ height: h, width: '100%', borderRadius: 12, backgroundColor: ROOM_BG, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       <View style={land ? { width: h * 0.62, height: h - 10, borderRadius: 4, overflow: 'hidden', borderWidth: 2, borderColor: '#F1E9DA' } : { width: '100%', height: '100%', padding: it.cat.id === 'wall' ? 0 : 4 }}>
-        <Pic xml={thumbXml(it, tint, phase, duvet)} />
+        {land ? <Pic xml={landXml(it.k, phase)} /> : <ItemPic id={it.id} tint={tint} duvet={duvet} />}
       </View>
     </View>
   );

@@ -18,22 +18,23 @@ const toCell = (x, z) => clampI(Math.round((x - X0) / G), 0, NX - 1) + NX * clam
 const cxz = (c) => [cellX(c % NX), cellZ((c / NX) | 0)];
 
 
-// Ce qui l'arrête au sol : tout ce qu'il ne peut pas pousser (et ce qu'on tient).
-export function blockers(at, held) {
+// Ce qui l'arrête au sol : tout ce qu'il ne peut pas pousser, ce qu'on tient, et ce sur quoi il va monter (goal) : il
+// le contourne au lieu de le pousser devant lui.
+export function blockers(at, held, goal) {
   const out = [];
   for (const [id, pose] of Object.entries(at)) {
     if (id === 'rug') continue;
     const sh = shapeOf(id);
-    if (!sh || (sh.mass <= PUSHABLE && !sh.tall && id !== held)) continue;
+    if (!sh || (sh.mass <= PUSHABLE && !sh.tall && id !== held && id !== goal)) continue;
     if ((pose.y || 0) > 0.5 && id !== held) continue; // posé sur un meuble : le meuble suffit
     for (const p of prismsAt(sh, pose)) out.push(p);
   }
   return out;
 }
-export function gridOf(at, held, r = R) {
+export function gridOf(at, held, r = R, goal = null) {
   const g = new Uint8Array(NX * NZ);
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) if (!inRoom(cellX(i), cellZ(j), 0.45)) g[i + j * NX] = 1;
-  for (const p of blockers(at, held)) {
+  for (const p of blockers(at, held, goal)) {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const [x, z] of p.poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
     const i0 = Math.max(0, Math.floor((x0 - r - X0) / G)), i1 = Math.min(NX - 1, Math.ceil((x1 + r - X0) / G));
@@ -45,13 +46,13 @@ export function gridOf(at, held, r = R) {
 // Les distances à pied depuis s (Dijkstra, huit directions, sans couper les coins) : { d, from }.
 const NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
 export function fieldOf(g, s) {
-  const N = NX * NZ, d = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [];
+  const N = NX * NZ, d = new Float64Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [];
   const push = (f, c) => { heap.push([f, c]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
   d[s] = 0; push(0, s);
   while (heap.length) {
     const [f, c] = pop();
-    if (done[c] || f > d[c]) continue;
+    if (done[c] || f > d[c]) continue; // (d en pleine précision : arrondi, il ferait sauter des cases et des détours absurdes)
     done[c] = 1;
     const ci = c % NX, cj = (c / NX) | 0;
     for (const [di, dj, w] of NB) {
@@ -107,13 +108,19 @@ export function stillPose(L, phase, hour) {
   return { ...goal, moving: false, left: false };
 }
 
-// o : { x, z (sa place au départ), y et on (s'il commence sur un meuble), hour() (l'heure, en décimales), rand() }.
+// o : { x, z (sa place au départ), y et on (s'il commence sur un meuble), hour() (l'heure, en décimales), rand(),
+//       goal(hour, ctx) : un autre but que celui de sa journée (ou null) }.
 export function createCat(o = {}) {
   const rand = o.rand || Math.random, hourOf = o.hour || (() => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; });
+  const goalOf = (h, ctx) => (o.goal && o.goal(h, ctx)) || goalAt(h, ctx);
   const me = { x: o.x ?? -0.75, y: o.on ? o.y || 0 : 0, z: o.z ?? 2.4, pose: o.pose || 'sit', left: false, moving: false, on: o.on || null };
+  let foot = null; // par où il redescend du meuble où il est (devant l'assise)
   let goal = null, mode = 'idle', path = [], jump = null, after = null, onRec = null, think = 0, clock = 0, cool = 0, visit = null, pauseUntil = 0;
-  let prog = { t: 0, d: Infinity, x: 0, z: 0 }, stuck = 0, hop = 0, hopV = 0, gridCache = null;
-  const out = () => ({ x: me.x, y: me.y + hop, z: me.z, pose: me.pose, left: me.left, moving: me.moving, on: me.on, air: mode === 'jump', ...(goal ? { do: me.moving || mode === 'jump' ? 'walk' : goal.do, cup: !me.moving && goal.cup && mode === 'idle', wave: !me.moving && goal.wave, work: mode === 'idle' && atGoal() ? goal.work : null, behind: goal.behind, desk: goal.desk, item: goal.item } : {}) });
+  let prog = { t: 0, d: Infinity, x: 0, z: 0 }, stuck = 0, hop = 0, hopV = 0, gridCache = null, rise = null; // rise : il se réveille là où il dormait
+  // jump : où il en est de son saut (s : 0 à 1 ; low : il se ramasse) et comment il arrive (land : assis, couché, debout)
+  const leap = () => (jump ? { s: Math.max(0, Math.min(1, jump.t / jump.T)), low: jump.t < 0, from: jump.from, to: jump.to, face: jump.on && goal && goal.on === jump.on ? goal.face : null, land: jump.on && goal && goal.seat && goal.on === jump.on ? (goal.pose === 'sleep' ? 'lie' : 'sit') : 'up' } : null);
+  const there = () => mode === 'idle' && !!goal && me.on === (goal.on || null) && !me.moving;
+  const out = () => ({ x: me.x, y: me.y + hop, z: me.z, pose: me.pose, left: me.left, moving: me.moving, on: me.on, air: mode === 'jump', jump: leap(), face: rise ? rise.face : there() ? (goal.act && goal.watch ? Math.atan2(goal.watch[0] - me.x, me.z - goal.watch[2]) : goal.face) : undefined, seat: rise ? rise.seat : there() && me.on ? goal.seat || null : null, watch: !rise && there() ? goal.watch || null : null, act: !rise && there() ? goal.act || null : null, waking: !!rise, ...(rise ? { do: 'wake' } : goal ? { do: me.moving || mode === 'jump' ? 'walk' : goal.do, cup: !me.moving && goal.cup && mode === 'idle', wave: !me.moving && goal.wave, work: mode === 'idle' && atGoal() ? goal.work : null, behind: goal.behind, desk: goal.desk, item: goal.item } : {}) });
 
   const ctxOf = (E) => { const at = E.world.poses(), h = E.world.held(); if (h) delete at[h]; return { at, rug: E.rug(), win: E.win() }; };
   // La grille, refaite au plus deux fois par seconde (ou tout de suite si on le demande).
@@ -128,7 +135,9 @@ export function createCat(o = {}) {
   function startJump(E, to, on, then) {
     const dx = to[0] - me.x, dz = to[2] - me.z, dy = to[1] - me.y;
     const T = Math.max(0.32, Math.min(0.7, 0.3 + 0.09 * Math.hypot(dx, dz) + 0.05 * Math.abs(dy)));
-    jump = { from: [me.x, me.y, me.z], to, on, t: 0, T, H: Math.max(0.45, 0.35 * Math.abs(dy) + 0.5) };
+    // il se ramasse d'abord ; pour s'asseoir, il prend le temps de pivoter en l'air
+    const sits = on && goal && goal.seat && goal.on === on;
+    jump = { from: [me.x, me.y, me.z], to, on, t: -0.09, T: sits ? Math.max(T, 0.54) : T, H: Math.max(0.45, 0.35 * Math.abs(dy) + (sits ? 0.62 : 0.5)) };
     after = then || null;
     mode = 'jump'; me.moving = true; me.pose = 'walk';
     if (Math.abs(dx) > 0.05) me.left = dx < 0;
@@ -142,44 +151,56 @@ export function createCat(o = {}) {
       // le dessus qu'il visait (pas le dossier derrière) ; et dans ce qui a une place creuse (son panier, le coussin,
       // le haut de l'arbre), à la hauteur de cette place : la même que celle de son but, sinon il ressauterait sans fin
       const P = E.world.prisms(on), t = topUnder(P, j.to[0], j.to[2], j.to[1] + 0.3) || topUnder(P, j.to[0], j.to[2]), seat = shapeOf(on).seat;
-      if (t) y = seat != null ? (E.world.pose(on).y || 0) + seat : t.y; else on = null;
+      if (t) y = goal && goal.seat && goal.on === on ? goal.seat.y : seat != null ? (E.world.pose(on).y || 0) + seat : t.y; else on = null;
     } else on = null;
     me.x = j.to[0]; me.z = j.to[2]; me.y = y; me.on = on;
     onRec = on ? { ...E.world.pose(on) } : null;
+    foot = on && goal && goal.on === on ? goal.foot || null : null;
     E.world.cat.air(false); E.world.cat.on(on); E.world.cat.set(me.x, me.z); E.world.cat.lift(y);
     me.moving = false; mode = 'idle';
     hopV = 1.2; // il se reçoit
     if (after) { const f = after; after = null; f(); }
   }
+  // Au moment de sauter sur un meuble : sa place a pu bouger un peu (il l'a poussé en arrivant) ; il vise la vraie.
+  function aim(E) {
+    const gl = goal && goal.on ? goalOf(hourOf(), ctxOf(E)) : null;
+    if (gl && gl.on === goal.on && gl.do === goal.do) Object.assign(goal, gl, { tx: gl.x, tz: gl.z, ty: gl.y || 0 });
+    return [goal.tx, goal.ty, goal.tz];
+  }
+  // Par où descendre : devant l'assise si c'est libre, sinon au plus près.
+  const wayDown = (g, pref) => { const c = foot ? nearestFree(g, foot[0], foot[1]) : -1; if (c >= 0) { const [x, z] = cxz(c); if (Math.hypot(x - foot[0], z - foot[1]) < 1) return c; } return nearestFree(g, me.x, me.z, pref); };
   // Aller vers le but : à pied jusqu'au pied du meuble, puis un saut ; ou d'abord redescendre.
   function plan(E) {
     path = []; stuck = 0;
     if (!goal) return;
     if (atGoal()) { mode = 'idle'; after = null; return; }
     if (me.y > 0.05 && me.on !== (goal.on || null)) { // d'abord descendre
-      const g = grid(E, true), c = nearestFree(g, me.x, me.z, 0.6);
+      const g = grid(E, true), c = wayDown(g, 0.6);
       if (c >= 0) { const [x, z] = cxz(c); startJump(E, [x, 0, z], null, () => plan(E)); }
       return;
     }
     if (me.y > 0.05) { // déjà sur le bon meuble : quelques pas dessus
-      startJump(E, [goal.tx, goal.ty, goal.tz], goal.on, null);
+      startJump(E, aim(E), goal.on, null);
       return;
     }
-    const g = grid(E, true);
+    // (ce vers quoi il va, il le contourne : il ne pousse pas sa gamelle devant lui)
+    const to = goal.on || goal.item || null, g = to ? gridOf(E.world.poses(), E.world.held(), goal.on ? R : 0.52, to) : grid(E, true);
     let s = toCell(me.x, me.z);
     if (g[s]) { const c = nearestFree(g, me.x, me.z); if (c < 0) return; s = c; }
     const F = fieldOf(g, s);
     if (goal.on) {
       // le pied du meuble : une case qu'il peut atteindre, près du but, plutôt de notre côté
+      // (une vraie place assise : il vient se mettre devant, s'il y a de quoi passer)
       let best = -1, bc = Infinity;
-      for (let c = 0; c < g.length; c++) {
+      if (goal.foot) for (let c = 0; c < g.length; c++) if (Number.isFinite(F.d[c])) { const [x, z] = cxz(c), d = Math.hypot(x - goal.foot[0], z - goal.foot[1]); if (d < 0.9 && d < bc) { bc = d; best = c; } }
+      if (best < 0) for (let c = 0; c < g.length; c++) {
         if (!Number.isFinite(F.d[c])) continue;
         const [x, z] = cxz(c), d = Math.hypot(x - goal.tx, z - goal.tz), cost = d + 0.12 * F.d[c] + 0.25 * Math.max(0, z - goal.tz) + (d > 2.4 ? 3 : 0);
         if (cost < bc) { bc = cost; best = c; }
       }
-      if (best < 0) { startJump(E, [goal.tx, goal.ty, goal.tz], goal.on, null); return; }
+      if (best < 0) { startJump(E, aim(E), goal.on, null); return; }
       path = pathTo(g, F, s, best, [me.x, me.z]);
-      after = () => startJump(E, [goal.tx, goal.ty, goal.tz], goal.on, null);
+      after = () => startJump(E, aim(E), goal.on, null);
     } else {
       let t = toCell(goal.tx, goal.tz);
       if (g[t] || !Number.isFinite(F.d[t])) {
@@ -205,6 +226,8 @@ export function createCat(o = {}) {
     goal = { ...gl, tx, tz, ty };
     return true;
   }
+  // Il dormait et s'en va ailleurs : il se redresse d'abord, bâille, puis se lève. (Surpris, il bondit tout de suite.)
+  function wakeUp(was) { rise = { until: clock + 1.9, face: was.face, seat: was.on ? was.seat || null : null }; me.pose = 'sit'; }
   // La journée : sa promenade (quelques pas, une pause), une visite, ou son but de l'heure.
   function wantNow(E) {
     const ctx = ctxOf(E);
@@ -219,13 +242,13 @@ export function createCat(o = {}) {
           const cost = Math.abs(d - 0.75) + 0.08 * z;
           if (cost < bd) { bd = cost; best = c; }
         }
-        if (best < 0) { visit = null; return goalAt(hourOf(), ctx); }
-        const [x, z] = cxz(best); visit.spot = { do: 'visit', pose: 'sit', x, y: 0, z, on: null };
+        if (best < 0) { visit = null; return goalOf(hourOf(), ctx); }
+        const [x, z] = cxz(best), P0 = E.world.pose(visit.id); visit.spot = { do: 'visit', pose: 'sit', x, y: 0, z, on: null, face: Math.max(-1.35, Math.min(1.35, Math.atan2(P0.x - x, z - P0.z))), watch: [P0.x, (P0.y || 0) + 0.7, P0.z] };
       }
       return visit.spot;
     }
     visit = null;
-    const gl = goalAt(hourOf(), ctx);
+    const gl = goalOf(hourOf(), ctx);
     if (gl.wander) {
       if (goal && goal.wander && (mode !== 'idle' || clock < pauseUntil)) return goal;
       const g = grid(E), free = [];
@@ -247,7 +270,7 @@ export function createCat(o = {}) {
     if (mode === 'jump') {
       const j = jump;
       j.t += dt;
-      const s = Math.min(1, j.t / j.T);
+      const s = Math.max(0, Math.min(1, j.t / j.T));
       me.x = j.from[0] + (j.to[0] - j.from[0]) * s; me.z = j.from[2] + (j.to[2] - j.from[2]) * s;
       me.y = j.from[1] + (j.to[1] - j.from[1]) * s + j.H * 4 * s * (1 - s);
       W.cat.set(me.x, me.z); W.cat.lift(me.y);
@@ -258,8 +281,8 @@ export function createCat(o = {}) {
     if (me.on) {
       const P = W.pose(me.on), moved = !P || W.held() === me.on || !onRec || Math.abs(P.x - onRec.x) + Math.abs(P.z - onRec.z) > 0.04 || Math.abs(P.a - onRec.a) > 0.04 || Math.abs((P.y || 0) - (onRec.y || 0)) > 0.04;
       if (moved) {
-        hopV = 4.5; cool = clock + 6; goal = null;
-        const g = grid(E, true), c = nearestFree(g, me.x, me.z, 0.5);
+        hopV = 4.5; cool = clock + 6; goal = null; rise = null;
+        const g = grid(E, true), c = P ? wayDown(g, 0.5) : nearestFree(g, me.x, me.z, 0.5);
         if (c >= 0) { const [x, z] = cxz(c); startJump(E, [x, 0, z], null, null); }
         else { me.on = null; me.y = 0; W.cat.lift(0); W.cat.on(null); }
         return out();
@@ -272,17 +295,18 @@ export function createCat(o = {}) {
         const sh = shapeOf(id);
         if (sh.mass <= PUSHABLE && !sh.tall && id !== held) continue;
         if (W.prisms(id).some((p) => p.y0 < 1.5 && distPoly(p.poly, me.x, me.z) < 0.28)) {
-          hopV = 4; cool = clock + 4; goal = null;
+          hopV = 4; cool = clock + 4; goal = null; rise = null;
           const g = grid(E, true), c = nearestFree(g, me.x, me.z, 0.3);
           if (c >= 0) { const [x, z] = cxz(c); startJump(E, [x, 0, z], null, null); return out(); }
         }
       }
     }
     // Ce qu'il veut, revu de temps en temps.
+    if (rise) { if (clock < rise.until) return out(); rise = null; plan(E); }
     think -= dt;
     if (think <= 0 || !goal) {
-      think = 1.1;
-      if (setGoal(E, wantNow(E))) plan(E);
+      think = 1.1; const was = mode === 'idle' && goal && goal.pose === 'sleep' && atGoal() ? goal : null;
+      if (setGoal(E, wantNow(E))) { if (was && goal.do !== 'alert' && !(goal.pose === 'sleep' && goal.on === was.on)) { wakeUp(was); return out(); } plan(E); }
       else if (mode === 'idle' && !atGoal() && goal && !goal.wander) plan(E);
     }
     if (mode === 'walk') {
@@ -326,6 +350,6 @@ export function createCat(o = {}) {
   return {
     x: me.x, z: me.z, step, state: out,
     visit(id) { if (goal && goal.do === 'sleep') return; visit = { id, until: clock + 9 }; think = 0; },
-    busy: () => mode !== 'idle' || hop > 0 || hopV !== 0,
+    busy: () => mode !== 'idle' || hop > 0 || hopV !== 0 || !!rise,
   };
 }

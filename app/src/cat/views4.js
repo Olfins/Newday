@@ -1,8 +1,10 @@
 // Les vues des meubles peints (furn.js) : laquelle on voit selon la place du meuble et son quart de tour, et où le chat
 // s'assoit sur un canapé pour aller avec elle. Module pur (testé dans scripts/scene.test.mjs).
-import { FURN } from './furn.js';
 import { shapeOf, footAt } from './shapes.js';
 import { D } from './view.js';
+
+// Les meubles peints en quatre vues (les clés de furn.js, sans ses images : un mégaoctet que la pièce en volume ne charge pas).
+export const PAINTED = new Set(['bed:bois', 'bed:futon', 'bed:barreaux', 'bed:cabane', 'bed:baldaquin', 'bed:nuage', 'sofa:velours', 'sofa:angle', 'sofa:griffe', 'sofa:club', 'sofa:chesterfield', 'store:classique']);
 
 // Une vue : d'où vient l'œil, vu du dessus (en degrés ; 0 : de face, 90 : du côté u = w, 180 : de dos) → [l'image,
 // retournée ?, la part de la profondeur que l'image montre (1 : tout ; 0,2 : à peine plus que la face)].
@@ -30,7 +32,7 @@ export function viewOf(id, pose) {
 // De côté et de dos, l'image ne montre qu'une part de la profondeur du meuble : le chat s'avance d'autant, sinon il
 // flotterait derrière. L'accoudoir (de côté) ou le dossier (de dos) le cache alors en partie.
 export function seatOn(id, pose, z) {
-  if (!FURN[id] || !id.startsWith('sofa:')) return null;
+  if (!PAINTED.has(id) || !id.startsWith('sofa:')) return null;
   const [n, , deep] = viewOf(id, pose);
   if (n !== 1 && n !== 2) return null;
   const zn = Math.min(...footAt(shapeOf(id), pose).map((p) => p[1]));

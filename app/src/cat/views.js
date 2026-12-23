@@ -1,10 +1,10 @@
 // Les paysages vus par la fenêtre de la pièce, au format de la fenêtre (86 × 133). Module pur : du texte SVG.
 // Jour, crépuscule ou nuit : la même scène, avec sa lumière ; la nuit, les fenêtres s'allument.
 // La vie animée (oiseaux, moulin, bateaux, neige…) vient de src/bonsai/Window.js (WindowLife, en 86 × 165) :
-// elle est centrée sur ce dessin, décalé de 16 vers le bas. Sept paysages sont des images peintes (pics.js) ; la Chine, la ville et le
-// chalet sous la neige sont encore dessinés ici.
+// elle est centrée sur ce dessin, décalé de 16 vers le bas. Sept paysages sont des images peintes ; la Chine, la ville et le
+// chalet sous la neige sont encore dessinés ici. Où trouver les images peintes : lands.js (hors du web, dans pics.js ; sur le
+// web, des fichiers à part, chargés seulement quand on les regarde).
 import { mix, P, S, sm, soft, lin } from './draw.js';
-import { LAND } from './pics.js';
 
 export const VW = 86, VH = 133, VY = 16; // VY : le décalage vertical par rapport à la vie animée
 const f1 = (n) => String(Math.round(n * 10) / 10);
@@ -35,22 +35,32 @@ const SKYLINE = {
   noel: { moon: [24, 12], stars: 18, lit: [[45.5, 66, 11], [16, 69, 4], [25, 68, 4], [63, 68, 4], [73, 66, 5]] },
   paris: { moon: [22, 13], stars: 26, lit: [[60, 42, 5], [22, 79, 2.5], [34, 88, 2.5], [48, 84, 2.5], [66, 92, 3], [72, 101, 3], [12, 90, 2.5], [40, 103, 3]] },
 };
-export const painted = (id) => Object.hasOwn(LAND, id);
+export const painted = (id) => Object.hasOwn(SKYLINE, id);
+let srcOf = (id) => 'pieces/land-' + id + '.webp';
+export const setLandSrc = (f) => { srcOf = f; };
 let n = 0; // un nom unique par image : la même peut être affichée deux fois dans la page
+// Le même paysage en morceaux, pour la pièce en volume (r3d/room3d.js) : l'image du jour, les couleurs du soir et de la
+// nuit (douze nombres : trois lignes de trois, puis ce qu'on ajoute), et ce qui s'allume par-dessus (du dessin, sans image).
+export const paintedParts = (id) => ({ src: srcOf(id), dusk: { m: DUSK, over: svgOf(paintedOver(id, 'dusk')) }, night: { m: NIGHT, over: svgOf(paintedOver(id, 'night')) } });
+const NIGHT = [0.2, 0.04, 0.03, 0.03, 0.27, 0.05, 0.05, 0.07, 0.36, 0.015, 0.03, 0.08], DUSK = [0.84, 0.06, 0, 0.06, 0.68, 0.02, 0.05, 0.06, 0.56, 0.05, 0.02, 0.05];
+const svgOf = (o) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid slice">${o.join('')}</svg>`;
 function paintedSvg(id, phase) {
-  const fid = 'vu' + ++n;
-  const { moon, stars, lit } = SKYLINE[id], night = phase === 'night', o = [];
+  const fid = 'vu' + ++n, night = phase === 'night';
   // chaque couleur : une part d'elle-même, assombrie, plus la teinte de l'heure
-  const M = night ? [0.2, 0.04, 0.03, 0.03, 0.27, 0.05, 0.05, 0.07, 0.36, 0.015, 0.03, 0.08] : [0.84, 0.06, 0, 0.06, 0.68, 0.02, 0.05, 0.06, 0.56, 0.05, 0.02, 0.05];
+  const M = night ? NIGHT : DUSK;
   const filter = phase === 'day' ? '' : `<filter id="${fid}" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix type="matrix" values="${[0, 3, 6].map((i, r) => `${M[i]} ${M[i + 1]} ${M[i + 2]} 0 ${M[9 + r]}`).join(' ')} 0 0 0 1 0"/></filter>`;
-  o.push(filter, `<image href="${LAND[id]}" x="0" y="0" width="${VW}" height="${VH}" preserveAspectRatio="none"${filter ? ` filter="url(#${fid})"` : ''}/>`);
+  return svgOf([filter, `<image href="${srcOf(id)}" x="0" y="0" width="${VW}" height="${VH}" preserveAspectRatio="none"${filter ? ` filter="url(#${fid})"` : ''}/>`, ...paintedOver(id, phase)]);
+}
+// La lune, les étoiles, la lueur du couchant et les lumières allumées.
+function paintedOver(id, phase) {
+  const { moon, stars, lit } = SKYLINE[id], night = phase === 'night', o = [];
   if (night) {
     for (let i = 0; i < 24; i++) o.push(`<circle cx="${f1((i * 37.3) % VW)}" cy="${f1((i * 23.7) % stars)}" r="${i % 5 ? 0.3 : 0.55}" fill="#F3EBD2" opacity="${0.5 + (i % 3) * 0.2}"/>`);
     o.push(soft(moon[0], moon[1], 13, 13, '#F7E9B8', 0.28, 0.1), P(`M${moon[0] + 1} ${moon[1] - 5.6} a5.6 5.6 0 1 0 4.4 8.2 a4.8 4.8 0 0 1 -4.4 -8.2Z`, '#F4E8C4'));
   }
   if (phase === 'dusk') { const [g, u] = lin(0, 0, 0, 80, [[0, '#5D5C8C', 0.5], [0.6, '#F6AE66', 0.4], [1, '#F6AE66', 0]]); o.push(g, P(rect(0, 0, VW, 80), u)); }
   if (phase !== 'day') for (const [x, y, r] of lit) o.push(soft(x, y, r * 1.7, r * 1.7, '#FFC261', night ? 0.6 : 0.45, 0.05), r < 6 ? soft(x, y, r * 0.4, r * 0.4, '#FFE7A8', 0.95, 0.5) : '');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid slice">${o.join('')}</svg>`;
+  return o;
 }
 
 export function viewSvg(id, phase = 'day') {

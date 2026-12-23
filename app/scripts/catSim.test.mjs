@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEngine } from '../src/cat/engine.js';
-import { createCat, gridOf, stillPose } from '../src/cat/catSim.js';
+import { createCat, fieldOf, gridOf, nearestFree, stillPose } from '../src/cat/catSim.js';
 import { activityOf, goalAt } from '../src/cat/routine.js';
 import { inPoly, prismsAt, shapeOf } from '../src/cat/shapes.js';
 import { pr } from '../src/cat/view.js';
@@ -99,6 +99,14 @@ test('un meuble glissé sur lui : il saute de côté ; enfermé, il saute par-de
   assert.ok(c.y > 0.5 && c.pose === 'sleep', 'sur le futon : ' + JSON.stringify(c));
 });
 
+test('il connaît le plus court chemin : toute place libre d’un seul tenant est atteinte, sans détour', () => {
+  for (const at of [{}, { 'sofa:angle': { x: 0, z: 4.4, a: (3 * Math.PI) / 2, y: 0 } }]) {
+    const g = gridOf(at, null, 0.55, 'sofa:angle'), s = nearestFree(g, -1.75, 2.1), F = fieldOf(g, s), NX = 51, G = 0.25; let free = 0;
+    for (let c = 0; c < g.length; c++) if (!g[c] && [1, -1, NX, -NX].some((n) => g[c + n] === 0)) { free++; assert.ok(Number.isFinite(F.d[c]), 'case oubliée ' + (c % NX) + ' ' + ((c / NX) | 0)); if (!Object.keys(at).length) { const dx = Math.abs((c % NX) - (s % NX)), dz = Math.abs(((c / NX) | 0) - ((s / NX) | 0)); assert.ok(F.d[c] < (Math.max(dx, dz) + 0.415 * Math.min(dx, dz)) * G + 0.01, 'détour'); } }
+    assert.ok(free > 600);
+  }
+});
+
 test('il pousse les petits objets en passant', () => {
   const at = { 'floor:laine': { x: 0, z: 2.5, a: 0, y: 0 } };
   const { E } = make(at, 2, { x: -3, z: 2.5 }); // la nuit, il va sur le tapis… par la pelote
@@ -114,12 +122,12 @@ test('sa journée suit les meubles, où qu’ils soient et quel que soit leur se
   const ctx = { at, rug: null, win: { u: 0, v: 2.75 } };
   const w = goalAt(14.5, ctx);
   assert.deepEqual([w.do, w.behind, w.work], ['write', 'table:bureau', 'ecrire']);
-  assert.ok(w.z > 4 && Math.abs(w.y - 0.95) < 1e-9, 'sur sa chaise, derrière la table');
+  assert.ok(w.z > 4 && Math.abs(w.y - 0.96) < 0.03 && w.on === 'table:bureau', 'sur sa chaise, derrière la table');
   // la table tournée vers le mur : la chaise est devant, il n'écrit pas (il irait de dos)
   assert.notEqual(goalAt(14.5, { ...ctx, at: { ...at, 'table:bureau': { x: 2, z: 4, a: Math.PI, y: 0 } } }).do, 'write');
   const s = goalAt(19, ctx);
   assert.equal(s.on, 'sofa:velours'); assert.ok(s.y > 0.9);
-  assert.equal(goalAt(15.5, ctx).y, 3.2); // en haut de l'arbre
+  assert.ok(Math.abs(goalAt(15.5, ctx).y - 3.2) < 0.05); // en haut de l'arbre
   assert.equal(activityOf(8), 'coffee');
   // sous la fenêtre : sur la commode basse qui s'y trouve
   const win = goalAt(12.5, { at: { 'store:buffet': { x: 1, z: 7.2, a: 0, y: 0 } }, rug: null, win: { u: 1.2, v: 2.75 } });

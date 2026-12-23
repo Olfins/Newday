@@ -8,10 +8,10 @@
 //   win : la fenêtre, sur le mur du fond (u : le milieu, v : le bas de la vitre).
 // Ce qui est possédé et absent de at (ou de wall) est rangé. L'ancienne pièce (s.lib.room, par zones) n'est
 // jamais modifiée : la première fois, elle est reprise telle quelle (voir migrate) ; revenir en arrière la retrouve.
-import { FURN } from './furn.js';
 import { BAYS, frame, PLACES, WIN as WIN0 } from './places.js';
 import { hasItem, homeOf, itemOf, specOf } from './home.js';
 import { footAt, prismsAt, shapeOf, topUnder } from './shapes.js';
+import { PAINTED } from './views4.js';
 import { overlaps, pushOut } from './geom.js';
 import { XW } from './view.js';
 
@@ -77,8 +77,8 @@ export function ownedPieces(S) {
   return [...new Set(['bed:bois', ...own, 'rug', ...Object.keys(PICS)])].filter(placeable);
 }
 
-// Un meuble peint n'a que quatre côtés : il se pose au quart de tour le plus proche.
-export const squared = (id, a = 0) => (FURN[id] ? Math.round(a / (Math.PI / 2)) * (Math.PI / 2) : a);
+// Ces meubles n'ont que quatre positions : ils se posent au quart de tour le plus proche.
+export const squared = (id, a = 0) => (PAINTED.has(id) ? Math.round(a / (Math.PI / 2)) * (Math.PI / 2) : a);
 
 // ---- La pièce, lue des données ----
 const r3 = (n) => Math.round(n * 1000) / 1000;
@@ -91,7 +91,7 @@ export function layoutOf(S) {
   Object.entries(f.at || {}).forEach(([id, p]) => { if (own.has(id) && !isPic(id) && poseOk(p)) at[id] = { x: p[0], z: p[1], a: p[2] || 0, y: p[3] || 0 }; });
   // une pièce rangée quand les meubles tournaient librement : ils se remettent droits, et rien ne se chevauche
   for (const id of Object.keys(at)) { const a = squared(id, at[id].a); if (Math.abs(a - at[id].a) > 0.02) { turned = true; at[id].a = a; } }
-  if (turned) at = untangle(at);
+  if (turned || snagged(at)) at = untangle(raised(at));
   Object.entries(f.wall || {}).forEach(([id, p]) => { if (own.has(id) && isPic(id) && Array.isArray(p) && ['l', 'b', 'r'].includes(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2])) wall[id] = { w: p[0], u: p[1], v: p[2] }; });
   const win = Array.isArray(f.win) && Number.isFinite(f.win[0]) && Number.isFinite(f.win[1]) ? { u: f.win[0], v: f.win[1] } : { u: 0, v: WIN0.y0 };
   return { at, wall, win, mute: !!f.mute };
@@ -130,6 +130,20 @@ const zoneFace = (zone) => { const m = /^(back|left|right|free):/.exec(zone); re
 
 // ---- Rien ne se chevauche ----
 const solidsOf = (at, skip) => Object.entries(at).filter(([id]) => id !== skip && id !== 'rug').map(([id, p]) => ({ id, p, sh: shapeOf(id) })).filter((o) => o.sh);
+// Une pièce rangée quand les volumes étaient ceux des dessins plats : deux choses s'y chevauchent-elles vraiment ?
+// (Le moteur laisse un léger contact ; au-delà, on les écarte ici, tout droit, au lieu de les laisser se bousculer.)
+const SNAG = 0.08;
+function snagged(at) {
+  const L = solidsOf(at).map((o) => { const P = prismsAt(o.sh, o.p); return { P, r: Math.max(...P.flatMap((q) => q.poly.map(([x, z]) => Math.hypot(x - o.p.x, z - o.p.z)))), x: o.p.x, z: o.p.z, sh: o.sh, p: o.p }; });
+  if (L.some((o) => { const q = keepIn(o.sh, o.p); return q && Math.hypot(q.x - o.p.x, q.z - o.p.z) > SNAG; })) return true;
+  return L.some((A, i) => L.slice(i + 1).some((B) => Math.hypot(A.x - B.x, A.z - B.z) < A.r + B.r && A.P.some((a) => B.P.some((b) => { if (!(a.y0 < b.y1 - 0.01 && b.y0 < a.y1 - 0.01)) return false; const d = pushOut(a.poly, b.poly); return d && Math.hypot(...d) > SNAG; }))));
+}
+// Un objet posé là où un meuble a maintenant un oreiller ou un accoudoir : il se retrouve dessus, pas dedans.
+function raised(at0) {
+  const at = { ...at0 };
+  for (const [id, p] of Object.entries(at)) { if (id === 'rug' || !(p.y > 0.05)) continue; const t = topUnder(solidsOf(at, id).filter((o) => o.sh.kind === 'model').flatMap((o) => prismsAt(o.sh, at[o.id])), p.x, p.z, p.y + 0.9); if (t && t.y > p.y + 0.03) at[id] = { ...p, y: t.y }; }
+  return at;
+}
 // Les articles qui se chevauchent sont écartés (le plus léger bouge), puis gardés dans la pièce.
 export function untangle(at0) {
   const at = Object.fromEntries(Object.entries(at0).map(([id, p]) => [id, { ...p }]));

@@ -60,7 +60,8 @@ const winPoly = (win) => [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([i, j]) => pr(.
 const baseR = (id) => { const sh = shapeOf(id); return sh ? Math.max(0.15, ...sh.prisms.filter((q) => q.y0 < 0.05).flatMap((q) => q.poly.map(([u, t]) => Math.hypot(u, t)))) : 0.3; };
 export const rugPoly = (r) => { const c = Math.cos(r.a || 0), s = Math.sin(r.a || 0); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const u = (i * RUG.w) / 2, t = (j * RUG.d) / 2; return [r.x + u * c + t * s, r.z + u * s - t * c]; }); };
 
-// L : la pièce (free.js layoutOf) ; opt : { cat: { x, z } (sa place), onSave(L), onEvent(e) }.
+// L : la pièce (free.js layoutOf) ; opt : { cat: { x, z } (sa place), onSave(L), onEvent(e), pick(sx, sy, slop) (ce qui
+// est dessiné sous le doigt, { id } ou null : la pièce en volume répond d'après ses vraies formes) }.
 // Le calme (secondes) avant d'enregistrer la pièce.
 const SAVE = 1;
 export function createEngine(L, opt = {}) {
@@ -105,7 +106,7 @@ export function createEngine(L, opt = {}) {
 
   // ---- Ce qui est sous le doigt ----
   function hitAt(sx, sy, slop = 6) {
-    const e = pickAt(order(), sx, sy, slop);
+    const e = opt.pick ? opt.pick(sx, sy, slop) : pickAt(order(), sx, sy, slop);
     if (e) return e.id === 'cat' ? { kind: 'cat' } : { kind: 'piece', id: e.id };
     for (const [id, q] of Object.entries(st.wall)) if (inside(picPoly(id, q), sx, sy)) return { kind: 'pic', id };
     if (inside(winPoly(st.win), sx, sy)) return { kind: 'win', id: 'win' };

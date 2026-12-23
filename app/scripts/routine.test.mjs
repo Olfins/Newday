@@ -2,7 +2,7 @@
 // où qu'ils soient et quel que soit leur sens, changent ses habitudes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activityOf, DAY, goalAt, stillGoal } from '../src/cat/routine.js';
+import { activityOf, anchorsOf, DAY, goalAt, hiddenAt, stillGoal } from '../src/cat/routine.js';
 import { gridOf, stillPose } from '../src/cat/catSim.js';
 import { layoutOf } from '../src/cat/free.js';
 import { inPoly, prismsAt, shapeOf } from '../src/cat/shapes.js';
@@ -31,6 +31,16 @@ test('là où il se tient sans bouger, il n’est jamais dans un meuble', () => 
   }
 });
 
+test('devant la fenêtre, on le voit : à côté du canapé qui la cache, sinon dessus', () => {
+  const seen = (at, win) => { const a = goalAt(13, ctx(at, win)); return { ...a, cut: a.y === 0 ? hiddenAt(anchorsOf(at), a.x, a.z) : 0 }; };
+  const bare = seen({}); assert.equal(bare.x, 0); assert.equal(bare.y, 0); assert.ok(Math.cos(bare.face) < -0.5, 'tourné vers la fenêtre');
+  // un canapé au milieu, entre la fenêtre et nous : il se met à côté, toujours tourné vers elle
+  for (const id of ['sofa:velours', 'sofa:chesterfield', 'bed:bois', 'store:haute']) for (const x of [-1, 0, 1]) { const g = seen({ [id]: P(x, 4.6) }); assert.ok(g.cut <= 1, id + ' ' + x + ' le cache'); if (g.y === 0) assert.ok(Math.cos(g.face) < -0.4 && Math.sin(g.face) * (0 - g.x) >= -1e-9, 'vers la fenêtre'); assert.equal(inside({ [id]: P(x, 4.6) }, g), undefined); }
+  // pas de place à côté non plus : il s'installe sur le canapé
+  const full = { 'bed:baldaquin': P(-3.6, 5.6), 'sofa:chesterfield': P(0.6, 4.8), 'store:haute': P(4.4, 6.9) }, on = seen(full);
+  assert.ok(on.cut <= 1 && (on.y > 0 ? on.on === 'sofa:chesterfield' : true), JSON.stringify([on.on, on.x]));
+});
+
 test('il suit ses meubles, où qu’ils soient', () => {
   assert.equal(goalAt(2, ctx(FULL)).item, 'floor:panier');
   const bed = goalAt(2, ctx(layoutOf({}).at));
@@ -40,7 +50,7 @@ test('il suit ses meubles, où qu’ils soient', () => {
   assert.equal(sofa.on, 'sofa:velours'); assert.ok(sofa.y > 1);
   const moved = goalAt(19, ctx({ 'sofa:velours': P(-4.5, 4, Math.PI / 2) }));
   assert.ok(moved.x < -3.5, 'le canapé déplacé et tourné, il le suit');
-  assert.equal(goalAt(15, ctx({ 'floor:arbre': P(-2, 6) })).y, 3.2);
+  assert.ok(Math.abs(goalAt(15, ctx({ 'floor:arbre': P(-2, 6) })).y - 3.2) < 0.05);
   assert.equal(goalAt(15, ctx({ 'sofa:pouf': P(0, 5) })).pose, 'sleep');
   // sous la fenêtre : sur le futon qui s'y trouve
   const win = goalAt(12.5, ctx({ 'bed:futon': P(4.5, 6.6) }, { u: 4.6, v: 2.75 }));

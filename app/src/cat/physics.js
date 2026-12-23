@@ -59,10 +59,10 @@ export function createWorld(items = [], opt = {}) {
     const sh = shapeOf(id);
     if (!sh || sh.kind === 'rug' || list.has(id)) return null;
     const p = clean(pose);
-    const body = world.createBody({ type: 'dynamic', position: new Vec2(p.x, p.z), angle: sh.fixed ? 0 : p.a, linearDamping: 0.05, angularDamping: 0.3, allowSleep: true, awake: !!o.awake || (p.y || 0) > 0.001 && !!o.drop, fixedRotation: sh.fixed });
+    const body = world.createBody({ type: 'dynamic', position: new Vec2(p.x, p.z), angle: p.a, linearDamping: 0.05, angularDamping: 0.3, allowSleep: true, awake: !!o.awake || (p.y || 0) > 0.001 && !!o.drop, fixedRotation: sh.fixed });
     const area = sh.prisms.reduce((a, q) => a + polyArea(q.poly), 0) || 1, density = solverMass(sh.mass) / area;
     const r = Math.max(0.2, ...sh.prisms.flatMap((q) => q.poly.map(([u, t]) => Math.hypot(u, t))));
-    const B = { id, sh, body, flip: sh.fixed ? p.a : 0, y: p.y || 0, vy: 0, held: false, ty: 0, support: null, rest: false, mass: sh.mass, frozen: false, cache: null, edgeT: 0, r };
+    const B = { id, sh, body, y: p.y || 0, vy: 0, held: false, ty: 0, support: null, rest: false, mass: sh.mass, frozen: false, cache: null, edgeT: 0, r };
     for (const q of sh.prisms) body.createFixture({ shape: new Polygon(q.poly.map(([u, t]) => new Vec2(u, -t))), density, friction: 0.3, restitution: 0.05, userData: { b: B, y0: q.y0, y1: q.y1 } });
     list.set(id, B);
     version++;
@@ -88,7 +88,7 @@ export function createWorld(items = [], opt = {}) {
     B.cache = { x: p.x, z: p.y, a, y: B.y, P };
     return P;
   }
-  const poseOf = (B) => { const p = B.body.getPosition(); return { x: p.x, z: p.y, a: B.sh.fixed ? B.flip : B.body.getAngle(), y: B.y }; };
+  const poseOf = (B) => { const p = B.body.getPosition(); return { x: p.x, z: p.y, a: B.body.getAngle(), y: B.y }; };
 
   // ---- Le chat : un corps léger, qui pousse les petits objets ; les meubles, il les contourne (cat.js) ----
   const cat = { x: 0, z: 2, y: 0, h: 1.6, air: false, vx: 0, vz: 0, body: null, on: null };
@@ -281,7 +281,7 @@ export function createWorld(items = [], opt = {}) {
       // on ne fait que tourner : il tourne au doigt près, et ce qui l'en empêche (un mur, un meuble trop lourd pour
       // être poussé) le fait pivoter : il s'en écarte dans le même pas
       if (target.free) { const m = clearOf(B, body.getAngle() + (body.getAngularVelocity()) * h); body.setLinearVelocity(new Vec2(m[0] / h, m[1] / h)); }
-    } else if (target.a != null) B.flip = target.a;
+    } else if (target.a != null && target.a !== body.getAngle()) body.setTransform(body.getPosition(), target.a);
     body.setAwake(true);
   }
   // Le déplacement qui sort B (tourné à l'angle a, à sa place) des murs et de ce qui est immobile le temps du geste.
@@ -337,7 +337,7 @@ export function createWorld(items = [], opt = {}) {
       if (Math.hypot(ax - p.x, az - p.y) > 0.15) { B.anchor = local(); ax = p.x; az = p.y; } // heurté : il lâche prise
       const v = S.body.getLinearVelocityFromWorldPoint(new Vec2(ax, az));
       B.body.setLinearVelocity(new Vec2(v.x + (ax - p.x) / h, v.y + (az - p.y) / h));
-      if (!B.sh.fixed) { let da = sa + B.anchor.a - B.body.getAngle(); da = Math.atan2(Math.sin(da), Math.cos(da)); B.body.setAngularVelocity(S.body.getAngularVelocity() + da / h); }
+      if (!B.sh.fixed) { let da = sa + B.anchor.a - B.body.getAngle(); da = Math.atan2(Math.sin(da), Math.cos(da)); B.body.setAngularVelocity(S.body.getAngularVelocity() + da / h); } else if (Math.abs(sa + B.anchor.a - B.body.getAngle()) > 1e-4) B.body.setTransform(p, sa + B.anchor.a); // (il tourne avec le meuble qui le porte)
       B.body.setAwake(true);
       B.riding = true;
     }
@@ -452,11 +452,10 @@ export function createWorld(items = [], opt = {}) {
     for (const O of list.values()) {
       if (!dependsOn(O, B)) continue;
       const o = O.body.getPosition(), dx = o.x - p0.x, dz = o.y - p0.z;
-      O.body.setTransform(new Vec2(to.x + dx * c - dz * s, to.z + dx * s + dz * c), O.sh.fixed ? 0 : O.body.getAngle() + a - p0.a);
+      O.body.setTransform(new Vec2(to.x + dx * c - dz * s, to.z + dx * s + dz * c), O.body.getAngle() + a - p0.a);
       O.anchor = null; O.body.setAwake(true);
     }
-    if (B.sh.fixed) B.flip = a;
-    B.body.setTransform(new Vec2(to.x, to.z), B.sh.fixed ? 0 : a);
+    B.body.setTransform(new Vec2(to.x, to.z), a);
     B.body.setLinearVelocity(new Vec2(0, 0)); B.body.setAngularVelocity(0); B.body.setAwake(true);
     B.anchor = null;
     version++;
