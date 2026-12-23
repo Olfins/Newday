@@ -52,6 +52,25 @@ test('un meuble saisi suit le doigt au point près et se pose là où on le lâc
   assert.deepEqual(saved[0].at['sofa:velours'], after);
 });
 
+test('chaque geste compte comme une modification de l’utilisateur (ce que le chat pousse, non : catSim.test)', () => {
+  const at = { 'sofa:velours': { x: -2, z: 4, a: 0, y: 0 }, rug: { x: 0, z: 2.8, a: 0, y: 0 } };
+  const by = (what, act) => {
+    const saved = [], E = createEngine(base(at), { onSave: (L, mine) => saved.push(mine) });
+    act(E); run(E, 4);
+    return what + ' ' + saved.join();
+  };
+  const sofa = (E) => onIt(E, 'sofa:velours');
+  assert.deepEqual([
+    by('glisser', (E) => { const a = sofa(E); gesture(E, a, [a[0] + 40, a[1] + 10]); }),
+    by('un quart de tour', (E) => E.turn('sofa:velours')),
+    by('ranger', (E) => E.putAway('sofa:velours')),
+    by('sortir un article', (E) => E.bringIn('floor:plante')),
+    by('sortir un cadre', (E) => E.bringIn('pic:1')),
+    by('tourner le tapis', (E) => E.turn('rug')),
+    by('couper le son', (E) => E.setMute(true)),
+  ], ['glisser true', 'un quart de tour true', 'ranger true', 'sortir un article true', 'sortir un cadre true', 'tourner le tapis true', 'couper le son true']);
+});
+
 test('le calme se compte en vrai temps : au repos, la boucle ne passe que quatre fois par seconde, et l’enregistrement arrive quand même une seconde après', () => {
   const saved = [];
   const E = createEngine(base({ 'sofa:velours': { x: -2, z: 4, a: 0, y: 0 } }), { onSave: (L) => saved.push(L) });

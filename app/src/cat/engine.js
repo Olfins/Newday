@@ -66,7 +66,7 @@ const winPoly = (win) => [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([i, j]) => pr(.
 const baseR = (id) => { const sh = shapeOf(id); return sh ? Math.max(0.15, ...sh.prisms.filter((q) => q.y0 < 0.05).flatMap((q) => q.poly.map(([u, t]) => Math.hypot(u, t)))) : 0.3; };
 export const rugPoly = (r) => { const c = Math.cos(r.a || 0), s = Math.sin(r.a || 0); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const u = (i * RUG.w) / 2, t = (j * RUG.d) / 2; return [r.x + u * c + t * s, r.z + u * s - t * c]; }); };
 
-// L : la pièce (free.js layoutOf) ; opt : { cat: { x, z } (sa place), onSave(L), onEvent(e), pick(sx, sy, slop) (ce qui
+// L : la pièce (free.js layoutOf) ; opt : { cat: { x, z } (sa place), onSave(L, mine), onEvent(e), pick(sx, sy, slop) (ce qui
 // est dessiné sous le doigt, { id } ou null : la pièce en volume répond d'après ses vraies formes), square (la pièce en
 // images : quatre vues peintes, donc quatre positions) }.
 // Le calme (secondes) avant d'enregistrer la pièce.
@@ -79,7 +79,10 @@ export function createEngine(L, opt = {}) {
     wall: Object.fromEntries(Object.entries(L.wall || {}).map(([id, p]) => [id, { ...p }])),
     win: { ...L.win }, mute: !!L.mute,
   };
-  let sel = null, press = null, drag = null, spin = null, ring = null, dirty = false, calm = 0, checked = false, now = 0, rev = 0, cached = null, catPose = null, unstuck = 0;
+  let sel = null, press = null, drag = null, spin = null, ring = null, dirty = false, mine = false, calm = 0, checked = false, now = 0, rev = 0, cached = null, catPose = null, unstuck = 0;
+  // dirty : la pièce n'est plus comme on l'a enregistrée ; mine : c'est l'utilisateur qui l'a changée (sinon, le chat a poussé
+  // quelque chose en passant : on le garde, mais ce n'est pas une modification à synchroniser).
+  const mark = () => { dirty = true; mine = true; rev++; };
   const fx = new Map(); // l'image seulement : lift (hauteur en plus), sw (balancement), sq (écrasement)
   const fxOf = (id) => { let f = fx.get(id); if (!f) { f = { lift: 0, vl: 0, sw: 0, vw: 0, sq: 0, vq: 0, ax: null, vx: 0 }; fx.set(id, f); } return f; };
   const emit = (e) => { if (opt.onEvent) opt.onEvent(e); };
@@ -213,16 +216,16 @@ export function createEngine(L, opt = {}) {
       const s = surfaceUnder(sx + g.dx, sy + g.dy, g.id), P = world.pose(g.id), t = { x: s.x, z: s.z, y: s.y + HOVER };
       if (!((Math.hypot(t.x - P.x, t.z - P.z) > 0.8 || Math.abs(t.y - P.y) > 0.25) && world.hop(t))) world.drive(t);
     }
-    else if (g.kind === 'rug') { const q = planeAt(sx, sy, 0); st.rug = placeRug({ ...st.rug, x: q[0] + g.ox, z: q[1] + g.oz }); dirty = true; rev++; }
+    else if (g.kind === 'rug') { const q = planeAt(sx, sy, 0); st.rug = placeRug({ ...st.rug, x: q[0] + g.ox, z: q[1] + g.oz }); mark(); }
     else if (g.kind === 'pic') {
       // il passe d'un mur à l'autre : sur le mur que montre le doigt
       const w = wallUnder(sx, sy, g.w);
       if (w !== g.w) { g.w = w; g.du = 0; g.dv = 0; }
       const p = onWall(w, sx, sy);
-      if (p) { const q = placePic(layout(), g.id, w, p.u + g.du, p.v + g.dv); if (q) { st.wall[g.id] = q; dirty = true; rev++; } }
+      if (p) { const q = placePic(layout(), g.id, w, p.u + g.du, p.v + g.dv); if (q) { st.wall[g.id] = q; mark(); } }
     } else if (g.kind === 'win') {
       const p = onWall('b', sx, sy), q = placeWindow(layout(), p.u + g.du, p.v + g.dv);
-      if (q) { st.win = q; dirty = true; rev++; }
+      if (q) { st.win = q; mark(); }
     }
   }
   function end(o) {
@@ -234,7 +237,7 @@ export function createEngine(L, opt = {}) {
       if (o.tray) { putAway(g.id); return; }
       emit({ type: 'drop', id: g.id });
     } else if (o.tray && (g.kind === 'rug' || g.kind === 'pic')) { putAway(g.id); return; }
-    dirty = true; rev++;
+    mark();
   }
   function wallUnder(sx, sy, was) {
     const b = onWall('b', sx, sy);
@@ -256,7 +259,7 @@ export function createEngine(L, opt = {}) {
       const f = fxOf(id);
       f.ax = null; f.vx = 0; f.vq += 0.8;
     }
-    dirty = true; rev++;
+    mark();
     emit({ type: 'drop', id });
     return true;
   }
@@ -295,7 +298,7 @@ export function createEngine(L, opt = {}) {
     const a = magnet(g.raw), snap = Math.abs(a - quarterOf(a)) < 1e-6;
     if (snap && !g.snap) emit({ type: 'tick', id: g.id });
     g.snap = snap; g.a = a;
-    if (g.id === 'rug') { st.rug = placeRug({ ...st.rug, ...(g.at ? { x: g.at.x, z: g.at.z } : {}), a: wrapA(a) }); dirty = true; }
+    if (g.id === 'rug') { st.rug = placeRug({ ...st.rug, ...(g.at ? { x: g.at.x, z: g.at.z } : {}), a: wrapA(a) }); mark(); }
     else if (g.kind === 'rot') world.drive({ a, x: g.at.x, z: g.at.z, free: true });
     else world.drive({ a, firm: true });
     rev++;
@@ -326,7 +329,7 @@ export function createEngine(L, opt = {}) {
     world.drive({ a, ...(g.at || { x: P.x, z: P.z }), y: undefined, free: true });
     return true;
   }
-  function endSpin() { if (!spin) return; const s = spin; spin = null; if (s.id !== 'rug') world.release(s.a); dirty = true; rev++; if (s.hand) emit({ type: 'drop', id: s.id }); }
+  function endSpin() { if (!spin) return; const s = spin; spin = null; if (s.id !== 'rug') world.release(s.a); mark(); if (s.hand) emit({ type: 'drop', id: s.id }); }
 
   // ---- Entrer, sortir ----
   // Un article arrive dans la pièce : près du point (sx, sy) de l'écran s'il est donné, sinon au milieu ;
@@ -335,7 +338,7 @@ export function createEngine(L, opt = {}) {
     if (id === 'rug') {
       const q = sx == null ? [-0.75, 2.775] : planeAt(sx, sy, 0);
       st.rug = placeRug({ x: q[0], z: q[1], a: 0, y: 0 });
-      dirty = true; rev++;
+      mark();
       if (o.drag) begin({ kind: 'rug' }, sx, sy);
       emit({ type: 'bring', id });
       return true;
@@ -345,7 +348,7 @@ export function createEngine(L, opt = {}) {
       const w = sx == null ? null : wallUnder(sx, sy), p = w && onWall(w, sx, sy);
       const q = (p && placePic(layout(), id, w, p.u, p.v)) || hang(layout(), id);
       if (!q) return false;
-      st.wall[id] = q; dirty = true; rev++;
+      st.wall[id] = q; mark();
       // (on le tient par son milieu : le doigt vient d'en bas, du sol, et l'emmène où il veut sur les murs)
       if (o.drag) { begin({ kind: 'pic', id }, sx, sy); drag.du = 0; drag.dv = 0; }
       emit({ type: 'bring', id });
@@ -360,7 +363,7 @@ export function createEngine(L, opt = {}) {
     if (!p) return false;
     world.add(id, { ...p, y: drop ? Math.max(drop, p.y) : 0 }, { awake: true, drop: true });
     if (!sh.carry && !o.drag) { const f = fxOf(id); f.lift = 0.7; f.vl = 0; }
-    dirty = true; rev++;
+    mark();
     emit({ type: 'bring', id });
     if (o.drag) {
       // on le tient par son milieu, là où est le doigt
@@ -378,7 +381,7 @@ export function createEngine(L, opt = {}) {
     else { if (!world.has(id)) return false; world.remove(id); fx.delete(id); }
     if (sel === id) sel = null;
     if (ring && ring.id === id) ring = null;
-    dirty = true; rev++;
+    mark();
     emit({ type: 'store', id });
     return true;
   }
@@ -454,7 +457,11 @@ export function createEngine(L, opt = {}) {
     } else { calm = 0; checked = false; }
     return events;
   }
-  function save() { calm = 0; checked = false; unstuck = 0; dirty = false; if (opt.onSave) opt.onSave(layout()); }
+  function save() {
+    const by = mine || !!drag || !!spin; // (ce qu'on tient encore, ou ce qui finit de tourner, vient de lui aussi)
+    calm = 0; checked = false; unstuck = 0; dirty = false; mine = false;
+    if (opt.onSave) opt.onSave(layout(), by);
+  }
   const awake = () => !!drag || !!spin || world.moving().length > 0 || [...fx.values()].some((f) => f.lift || f.vl || f.sw || f.vw || f.sq || f.vq);
 
   // L'image de chaque chose : sa pose (soulevée), son balancement autour du doigt, son écrasement.
@@ -474,7 +481,7 @@ export function createEngine(L, opt = {}) {
     selected: () => sel, select: (id) => { sel = id; rev++; },
     dragging: () => (drag ? { kind: drag.kind, id: drag.id, sx: drag.sx, sy: drag.sy } : null),
     rev: () => rev, setCat: (c) => { catPose = c; }, cat: () => catPose,
-    setMute: (m) => { st.mute = !!m; dirty = true; },
+    setMute: (m) => { st.mute = !!m; mark(); },
     // enregistrer tout de suite ce qui ne l'est pas encore (on quitte la pièce, l'app passe en arrière-plan)
     flush: () => { if (dirty) save(); },
     muted: () => st.mute,

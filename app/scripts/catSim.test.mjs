@@ -107,6 +107,21 @@ test('il connaît le plus court chemin : toute place libre d’un seul tenant es
   }
 });
 
+test('ce qu’il pousse est gardé, sans compter comme une modification de l’utilisateur (la synchronisation n’en dit rien)', () => {
+  const kept = [], at = { 'floor:laine': { x: 0, z: 2.5, a: 0, y: 0 } };
+  let walk = 90; // une seconde et demie tout droit, par la pelote, puis il s'arrête
+  const cat = { x: -3, z: 2.5, step: (dt, api) => { api.world.cat.drive(walk-- > 0 ? 2.2 : 0, 0); return null; } };
+  const E = createEngine(room(at), { cat, onSave: (L, mine) => kept.push([L.at['floor:laine'].x, mine]) });
+  run(E, 12);
+  assert.ok(kept.length > 0 && Math.abs(kept[kept.length - 1][0]) > 0.3, 'la pelote a roulé, et sa place est gardée : ' + JSON.stringify(kept));
+  assert.ok(kept.every(([, mine]) => mine === false), 'personne n’a touché la pièce : ' + JSON.stringify(kept));
+  // puis le doigt la prend : là, c’est bien l’utilisateur
+  const P = E.world.pose('floor:laine'), a = pr(P.x, P.y + 0.3, P.z), n = kept.length;
+  E.down(...a); for (let i = 1; i <= 20; i++) { E.move(a[0] + i, a[1] + i / 2); E.step(1 / 60); } E.up(a[0] + 20, a[1] + 10);
+  run(E, 6);
+  assert.ok(kept.length > n && kept[n][1] === true, 'déplacée au doigt, elle compte : ' + JSON.stringify(kept.slice(n)));
+});
+
 test('il pousse les petits objets en passant', () => {
   const at = { 'floor:laine': { x: 0, z: 2.5, a: 0, y: 0 } };
   const { E } = make(at, 2, { x: -3, z: 2.5 }); // la nuit, il va sur le tapis… par la pelote

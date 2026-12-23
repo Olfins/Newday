@@ -6,7 +6,7 @@
 //
 // home : homeOf (mur, tapis, linge, couleurs, paysage) ; L : la pièce (free.js layoutOf, ou tryLayout) ;
 // cat : { look, state } ou null ; say : sa bulle ; onPet : une caresse ; still : sans geste ni vie ;
-// onSave(L) : la pièce a changé (à garder) ; stored : les articles rangés ; onTint(id, k) : une couleur ;
+// onSave(L, mine) : la pièce a changé (à garder), par l'utilisateur ou non ; stored : les articles rangés ; onTint(id, k) : une couleur ;
 // onNote(texte) : un mot à annoncer ; cheer : un compteur (une habitude cochée : il saute de joie).
 // L'essayage de la boutique (TryRoom.js) : paused (la pièce cachée dort, sans rien perdre) ; api (une réf. : la pièce y met
 // ses gestes, pour le catalogue) ; trial(id) : le prix d'un meuble à l'essai (0 : il est à toi) ; onChange() : un meuble

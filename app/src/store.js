@@ -9,6 +9,7 @@ import { rebank } from './bonsai/coins';
 import { withIds } from './tasks';
 import { isCategory, migrateCategories } from './cat/categories';
 import { moveHome, needsMove } from './cat/home';
+import { stampOf } from './synclink';
 
 export const KEY = 'lockin.v1';
 
@@ -90,13 +91,12 @@ export function useStore() {
   const write = (n) => AsyncStorage.setItem(KEY, JSON.stringify(n)).catch(() => {});
 
   // update(s => { ...modifier s... }) : modifie une copie, l'affiche et l'enregistre.
-  const update = useCallback((fn) => {
+  // quiet : gardé sur cet appareil, sans compter comme une modification (voir stampOf).
+  const update = useCallback((fn, quiet) => {
     setS((prev) => {
       const n = JSON.parse(JSON.stringify(prev));
       fn(n);
-      // Heure de la modification, pour la synchronisation entre appareils.
-      // Toujours après la précédente, même si l'horloge de l'appareil retarde.
-      n.u = Math.max(Date.now(), (prev.u || 0) + 1);
+      n.u = stampOf(prev.u, Date.now(), quiet); // pour la synchronisation entre appareils
       write(n);
       return n;
     });
@@ -106,7 +106,7 @@ export function useStore() {
   // replace(n, true) : données venues de la synchronisation, on garde leur heure.
   const replace = useCallback((n, keepStamp) => {
     setS((prev) => {
-      const m = keepStamp ? n : { ...n, u: Math.max(Date.now(), ((prev && prev.u) || 0) + 1) };
+      const m = keepStamp ? n : { ...n, u: stampOf(prev && prev.u, Date.now()) };
       write(m);
       return m;
     });

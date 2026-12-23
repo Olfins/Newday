@@ -45,7 +45,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     saved.current = JSON.stringify(serialize(L));
     eng.current = createEngine(L, {
       cat: sim.current, pick, square,
-      onSave: (L2) => { saved.current = JSON.stringify(serialize(L2)); if (props.current.onSave) props.current.onSave(L2); },
+      onSave: (L2, mine) => { saved.current = JSON.stringify(serialize(L2)); if (props.current.onSave) props.current.onSave(L2, mine); },
       onEvent: (e) => {
         const sh = e.id && shapeOf(e.id), m = sh ? sh.mass : 3, mute = eng.current && eng.current.muted();
         if (e.type === 'grab') play('grab', 1, m, mute);
