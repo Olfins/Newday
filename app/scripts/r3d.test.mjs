@@ -91,6 +91,14 @@ test('au matin, il se redresse sur son lit, bâille, puis descend ; surpris, il 
   h = 5; run(16); assert.equal(E.cat().pose, 'sleep'); E.turn('bed:bois'); let slow = 0; run(1.4, (c) => { if (c.waking) slow++; }); assert.equal(slow, 0, 'surpris, il bondit'); assert.ok(!E.cat().on || E.cat().air);
 });
 
+// ---------- Les cadres ----------
+import { PICS } from '../src/cat/free.js';
+import { PIC_ART } from '../src/cat/r3d/paper.js';
+test('chaque cadre a sa peinture ; la photo encadrée ne se pose plus nulle part : elle n’a pas de forme qui tombe', () => {
+  assert.deepEqual(Object.keys(PIC_ART).sort(), Object.keys(PICS).sort());
+  assert.equal(shapeOf('obj:cadre'), null); assert.equal(SHAPES['obj:cadre'], undefined);
+});
+
 // ---------- Ce qui est sous le doigt ----------
 import { pickIn, touchable } from '../src/cat/r3d/pick.js';
 import { SHAPES } from '../src/cat/r3d/pieces.js';

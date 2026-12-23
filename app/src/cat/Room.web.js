@@ -26,7 +26,7 @@ import { EdgeTools, Sound, Tools, Tray } from './RoomUi';
 import { shapeOf } from './shapes';
 import { idle } from './sound';
 import { hourNow, useRoom } from './useRoom';
-import { EYE, H, k as sizeAt, pr, W } from './view';
+import { EYE, H, k as sizeAt, pr, W, wallPt } from './view';
 import './lands';
 import { painted, VH, viewSvg, VW, VY } from './views';
 
@@ -147,8 +147,8 @@ function Live(P) {
   kickRef.current = () => { lp.warm = performance.now() + 1500; wakeLoop(); };
   function wakeLoop() { if (lp.on && lp.seen && !lp.raf) { lp.last = 0; lp.raf = requestAnimationFrame(tick.current); } }
   const env = () => {
-    const g = E.dragging(), p = g && g.id !== 'win' ? (g.id === 'rug' ? E.rug() : E.world.pose(g.id)) : null, hr = lp.hour;
-    return { look: p ? [p.x, (p.y || 0) + 1.1, p.z] : null, drowsy: hr >= 21.5 || hr < 6 ? 1 : 0, still: M.calm && !sim.busy() };
+    const g = E.dragging(), p = g && g.id !== 'win' ? (g.id === 'rug' ? E.rug() : E.world.pose(g.id)) : null, q = g && E.wall()[g.id], hr = lp.hour;
+    return { look: p ? [p.x, (p.y || 0) + 1.1, p.z] : q ? wallPt(q.w, q.u, q.v) : null, drowsy: hr >= 21.5 || hr < 6 ? 1 : 0, still: M.calm && !sim.busy() };
   };
   function look(now) {
     // le paysage suit l'heure ; la fenêtre, le doigt

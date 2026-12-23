@@ -7,7 +7,7 @@
 // Le panier : ce qui, dans la pièce essayée, n'est pas encore à toi. Déplacer, ranger ou ressortir ce qu'on a
 // déjà ne coûte rien. purse(S) : ce qu'on peut dépenser (bonsai/coins.js wallet, passé par l'appelant).
 import { catById, hasItem, itemOf, TINTS } from './home.js';
-import { isPic, placeable, serialize } from './free.js';
+import { isGift, isPic, placeable, serialize } from './free.js';
 
 // Le décor : il ne se pose pas, il change l'aspect de la pièce (un seul de chaque à la fois).
 export const DECOR = ['wall', 'rug', 'duvet', 'land'];
@@ -23,7 +23,8 @@ export function cartOf(S, d) {
     seen.add(id);
     out.push({ id, price: it.price });
   };
-  Object.keys((d && d.L && d.L.at) || {}).forEach((id) => { if (id !== 'rug' && placeable(id)) add(id); });
+  const L = (d && d.L) || {}; // (au sol, sur un meuble, et aux murs)
+  [...Object.keys(L.at || {}), ...Object.keys(L.wall || {})].forEach((id) => { if (id !== 'rug' && placeable(id)) add(id); });
   DECOR.forEach((c) => { const k = d && d.set && d.set[c]; if (k) add(c + ':' + k); });
   return out;
 }
@@ -78,7 +79,7 @@ export function pay(s, T, d, purse) {
   // la pièce : seulement ce qui est à toi (un article qui ne l'est pas ne s'y glisse jamais)
   const at = {}, wall = {};
   Object.entries(d.L.at).forEach(([id, p]) => { if (id === 'rug' || hasItem(s, id)) at[id] = p; });
-  Object.entries(d.L.wall || {}).forEach(([id, p]) => { if (isPic(id)) wall[id] = p; });
+  Object.entries(d.L.wall || {}).forEach(([id, p]) => { if (isGift(id) || (isPic(id) && hasItem(s, id))) wall[id] = p; });
   s.lib.free = serialize({ at, wall, win: d.L.win, mute: !!d.L.mute });
   return total;
 }

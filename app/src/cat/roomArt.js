@@ -585,11 +585,12 @@ function cube(x0, x1, y0, y1, z0, z1, c, dk, lt) {
 }
 
 // ---------- Un cadre accroché : at = { w (mur), u, v } ----------
+const HILL = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.34], [0.6, 0.6], [0.35, 0.32], [0.1, 0.5]], BUST = [[0.18, 0.1], [0.28, 0.4], [0.22, 0.6], [0.24, 0.85], [0.41, 0.73], [0.59, 0.73], [0.76, 0.85], [0.78, 0.6], [0.72, 0.4], [0.82, 0.1]]; // un paysage ; un chat
 export function picArt(id, at, phase = 'day') {
   const p = PICS[id], { t } = paintOf(phase);
   return sprite(framed(() => {
     const u0 = at.u - p.w / 2, v0 = at.v - p.h / 2, Q = (a, b) => wallPt(at.w, u0 + p.w * a, v0 + p.h * b), q4 = (m) => quad([Q(m, m), Q(1 - m, m), Q(1 - m, 1 - m), Q(m, 1 - m)]);
-    return S(q4(0), LINE, 1.6) + P(q4(0), t('#F3E3D3')) + P(q4(0.1), t(p.c)) + P(quad([Q(0.1, 0.1), Q(0.9, 0.1), Q(0.9, 0.34), Q(0.6, 0.6), Q(0.35, 0.32), Q(0.1, 0.5)]), t(p.d));
+    return S(q4(0), LINE, 1.6) + P(q4(0), t(p.wood || '#F3E3D3')) + P(q4(0.1), t(p.c)) + P(quad((p.wood ? BUST : HILL).map(([a, b]) => Q(a, b))), t(p.d));
   }, 3), { anchor: pr(...wallPt(at.w, at.u, at.v)), k: k(wallPt(at.w, at.u, at.v)[2]) });
 }
 

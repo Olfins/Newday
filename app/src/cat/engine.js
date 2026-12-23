@@ -7,7 +7,7 @@
 // se pose sur celui qu'on vise. Le tapis glisse sous les meubles ; les cadres et la fenêtre glissent sur les murs.
 // Les petits effets (soulever, balancer, rebondir, s'écraser un peu) ne touchent que l'image.
 import { createWorld, G } from './physics.js';
-import { PICS, placePic, placeRug, placeWindow, squared, WIN } from './free.js';
+import { hang, PICS, placePic, placeRug, placeWindow, squared, WIN } from './free.js';
 import { depthOrder, entriesOf, pickAt } from './scene.js';
 import { RUG, shapeOf } from './shapes.js';
 import { CX, D, EYE, F, HY, k, onPlane, onWall, pr, wallPt, XW } from './view.js';
@@ -272,11 +272,13 @@ export function createEngine(L, opt = {}) {
       return true;
     }
     if (PICS[id]) {
-      const w = sx == null ? PICS[id].at[0] : wallUnder(sx, sy), p = sx == null ? { u: PICS[id].at[1], v: PICS[id].at[2] } : onWall(w, sx, sy) || { u: 4, v: 6 };
-      const q = placePic(layout(), id, w, p.u, p.v);
+      // un cadre va droit au mur : à sa place, ou sur le mur que montre le doigt
+      const w = sx == null ? null : wallUnder(sx, sy), p = w && onWall(w, sx, sy);
+      const q = (p && placePic(layout(), id, w, p.u, p.v)) || hang(layout(), id);
       if (!q) return false;
       st.wall[id] = q; dirty = true; rev++;
-      if (o.drag) begin({ kind: 'pic', id }, sx, sy);
+      // (on le tient par son milieu : le doigt vient d'en bas, du sol, et l'emmène où il veut sur les murs)
+      if (o.drag) { begin({ kind: 'pic', id }, sx, sy); drag.du = 0; drag.dv = 0; }
       emit({ type: 'bring', id });
       return true;
     }

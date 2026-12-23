@@ -119,7 +119,7 @@ export function createRoom3D(canvas, opt = {}) {
     for (const [id, t] of frames) if (!wall[id]) { frames.delete(id); t.m = t.obj; t.a = t.node.rotation.y; t.k = 0; t.wallAt = t.node.position.clone(); leaving.push(t); }
     for (const [id, q] of Object.entries(wall)) {
       const p = PICS[id]; if (!p) continue; let t = frames.get(id);
-      if (!t) { const obj = single(makePiece(deco('picFrame', p.w, p.h), shared, { pic: picTexture(id, p), line: 0.9 })); t = { id, obj, node: st.add(obj) }; frames.set(id, t); }
+      if (!t) { const obj = single(makePiece(deco('picFrame', p.w, p.h, p.wood), shared, { pic: picTexture(id, p), line: 0.9 })); t = { id, obj, node: st.add(obj) }; frames.set(id, t); }
       const [x, y, z] = wallPt(q.w, q.u, q.v); t.node.position.set(x, y, -z); t.node.rotation.y = FACE[q.w]; st.choose(t.obj, id === chosen);
     }
   }

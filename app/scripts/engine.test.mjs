@@ -186,6 +186,31 @@ test('le tapis glisse sous les meubles ; les cadres glissent sur les murs', () =
   assert.equal(E.wall()['pic:4'].w, 'b');
 });
 
+test('une photo encadrée arrive au mur, qu’on la touche ou qu’on la glisse ; elle suit le doigt sur les murs', () => {
+  const E = createEngine(base({ 'table:basse': { x: 0, z: 3, a: 0, y: 0 } })), photo = () => E.wall()['obj:cadre'];
+  assert.ok(E.bringIn('obj:cadre')); run(E, 1.5);
+  assert.ok(photo() && !E.world.has('obj:cadre') && !E.layout().at['obj:cadre'], 'touchée : au mur, pas au sol');
+  assert.equal(E.turn('obj:cadre'), false, 'un cadre ne tourne pas');
+  assert.ok(E.putAway('obj:cadre')); assert.equal(photo(), undefined);
+  // glissée depuis les affaires, sous la pièce : le doigt entre par le sol, puis monte au mur ; elle est sous le doigt
+  const a = pr(3, 0, 0.6), b = pr(4.7, 6.2, 8);
+  assert.ok(E.bringIn('obj:cadre', ...a, { drag: true })); assert.equal(E.dragging().kind, 'pic');
+  assert.ok(photo().v > 1.5, 'le doigt sur le sol : elle est déjà au mur');
+  for (let i = 1; i <= 20; i++) { E.move(a[0] + ((b[0] - a[0]) * i) / 20, a[1] + ((b[1] - a[1]) * i) / 20); E.step(1 / 60); }
+  assert.ok(photo().w === 'b' && Math.abs(photo().u - 4.7) < 0.05 && Math.abs(photo().v - 6.2) < 0.05, 'sous le doigt : ' + JSON.stringify(photo()));
+  const c = pr(-6.6, 6, 3.4); E.move(...c); E.step(1 / 60); assert.equal(photo().w, 'l', 'le mur que montre le doigt');
+  E.up(...c); run(E, 1.5); assert.equal(E.layout().wall['obj:cadre'].w, 'l');
+  // lâchée sur les affaires : rangée
+  const q = photo(), p = pr(-6.6, q.v, q.u); gesture(E, p, [p[0], 470], 10, { tray: true }); assert.equal(photo(), undefined);
+});
+
+test('la fenêtre couvre la place d’un cadre : il s’accroche ailleurs au lieu de rester rangé', () => {
+  for (const u of [-3.6, 0, 3.6]) {
+    const E = createEngine(base({}, { win: { u, v: 2.75 } }));
+    assert.ok(E.bringIn('obj:cadre'), 'fenêtre en ' + u); assert.ok(E.wall()['obj:cadre']);
+  }
+});
+
 test('un article acheté arrive dans la pièce, sur une place libre ; glissé depuis les affaires, on le tient', () => {
   const E = createEngine(base({ 'table:basse': { x: 0, z: 2.6, a: 0, y: 0 } }));
   assert.ok(E.bringIn('sofa:club'));

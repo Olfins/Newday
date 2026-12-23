@@ -302,6 +302,8 @@ export function useRoom(P, { w, calm, react, pick }) {
       if (!b) { b = [Infinity, -Infinity, Infinity]; top.set(e.id, b); }
       for (const [x, y] of pts) { if (x < b[0]) b[0] = x; if (x > b[1]) b[1] = x; if (y < b[2]) b[2] = y; }
     }
+    // (un cadre à l'essai est au mur)
+    for (const [id, q] of Object.entries(E ? E.wall() : {})) if (Q.trial(id)) { const p = picPoly(id, q), xs = p.map((a) => a[0]); top.set(id, [Math.min(...xs), Math.max(...xs), Math.min(...p.map((a) => a[1]))]); }
     const tags = [...top.entries()].map(([id, b]) => {
       const n = Q.trial(id), tw = 26 + 7 * String(n).length;
       return { id, n, x: Math.min(w - tw / 2 - 4, Math.max(tw / 2 + 4, ((b[0] + b[1]) / 2) * u)), y: Math.max(22, b[2] * u - 3) };

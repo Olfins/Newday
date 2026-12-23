@@ -22,7 +22,7 @@ import Cat from './Cat';
 import { shotOf } from './shots';
 import { catOf, lookOf } from './catalog';
 import { AISLES, catById, hasItem, homeOf, install, itemOf, setTint, TINTS, tryHome, wearOf } from './home';
-import { bringIn, layoutOf, layRug, PICS, putAwayPiece } from './free';
+import { bringIn, isGift, layoutOf, layRug, PICS, putAwayPiece } from './free';
 import ItemPic from './ItemPic';
 
 const CLOTHES = AISLES[1].cats.map((c) => c.id);
@@ -38,7 +38,7 @@ const Thumb = React.memo(function Thumb({ id, look, phase, tint, duvet }) {
 
 // Les cadres des murs (offerts) : seulement dans l'inventaire.
 const FRAMES = { id: 'pic', label: 'Cadres', place: true };
-const frames = Object.keys(PICS).map((id) => ({ id, k: id.slice(4), cat: FRAMES, label: 'Un cadre' }));
+const frames = Object.keys(PICS).filter(isGift).map((id) => ({ id, k: id.slice(4), cat: FRAMES, label: 'Un cadre' }));
 // flush() : la pièce vivante s'enregistre d'abord, pour ne rien perdre de ce qu'on vient d'y déplacer.
 // onTry({ id, tint }) : ouvre l'essayage dans la pièce, avec cet article (ou rien) ; notice : un mot après un paiement.
 export default function Shop({ S, update, T, onTry, notice, flush }) {

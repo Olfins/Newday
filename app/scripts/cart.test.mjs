@@ -95,6 +95,21 @@ test('payer : tout est acheté, les pièces dépensées, et la pièce est exacte
   assert.deepEqual(s.lib.room, keep.lib.room);
 });
 
+test('une photo à l’essai, accrochée au mur, se paie comme le reste ; elle reste où on l’a mise', () => {
+  const s = player(200), { d0, d } = trial(s, (L) => { L.wall['obj:cadre'] = { w: 'r', u: 5, v: 4 }; });
+  assert.equal(changed(d0, d), true);
+  assert.deepEqual(cartOf(s, d), [{ id: 'obj:cadre', price: 110 }]);
+  // les cadres offerts, eux, ne coûtent rien, même déplacés
+  assert.deepEqual(cartOf(s, trial(s, (L) => { L.wall['pic:1'] = { w: 'r', u: 5, v: 4 }; delete L.wall['pic:2']; }).d), []);
+  // sans assez de pièces : rien ne change, et elle n'est pas au mur
+  const poor = player(100), keep = JSON.parse(JSON.stringify(poor));
+  assert.equal(pay(poor, T, trial(poor, (L) => { L.wall['obj:cadre'] = { w: 'r', u: 5, v: 4 }; }).d, purse), -1); assert.deepEqual(poor, keep);
+  assert.equal(pay(s, T, d, purse), 110);
+  assert.equal(s.lib.own['obj:cadre'], T); assert.equal(purse(s), 90);
+  assert.deepEqual(layoutOf(s).wall['obj:cadre'], { w: 'r', u: 5, v: 4 });
+  assert.equal(pay(s, T, d, purse), 0, 'payée une seule fois'); assert.equal(purse(s), 90);
+});
+
 test('pas assez de pièces : rien ne change, pas même la pièce', () => {
   const s = player(300), keep = JSON.parse(JSON.stringify(s));
   const { d } = trial(s, (L) => { put(L, 'floor:arbre'); delete L.at['table:basse']; });

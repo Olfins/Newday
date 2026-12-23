@@ -48,7 +48,6 @@ const BILL = {
     souris: { mass: 0.15, mu: 0.4, bounce: 0.3, parts: [[0.19, 0.17, 0, 0.55]] },
     cactus: { mass: 1, mu: 0.5, parts: [[0.29, 0.26, 0, 0.9]] },
     livres: { mass: 1.5, mu: 0.6, parts: [[0.42, 0.32, 0, 0.48]] },
-    cadre: { mass: 0.6, mu: 0.5, parts: [[0.32, 0.17, 0, 0.8]] },
     lampe: { mass: 1.5, mu: 0.5, parts: [[0.34, 0.21, 0, 0.85]] },
     bocal: { mass: 1, mu: 0.5, parts: [[0.24, 0.24, 0, 0.75]] },
     radio: { mass: 2.5, mu: 0.6, parts: [[0.42, 0.24, 0, 0.6]] },
