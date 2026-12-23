@@ -33,10 +33,13 @@ export const PICS = {
 };
 export const isPic = (id) => Object.hasOwn(PICS, id);
 export const isGift = (id) => isPic(id) && id.startsWith('pic:');
-// deep : l'épaisseur du mur (le châssis est au fond) ; bar : ce qu'on voit des montants du châssis, tout autour du carreau.
-export const WIN = { w: WIN0.w, h: WIN0.y1 - WIN0.y0, deep: 1.15, bar: 0.1 };
-// La place que prend la fenêtre sur le mur, rideaux, tringle et appui compris.
-export const winRect = ({ u, v }) => [u - WIN.w / 2 - 1.25, u + WIN.w / 2 + 1.25, v - 0.5, v + WIN.h + 1.35];
+// La fenêtre. w, h : l'ouverture dans le mur ; deep : l'épaisseur du mur (le châssis est au fond) ; bar : ce qu'on voit des
+// montants du châssis, tout autour du carreau ; rod, out : la tringle, au-dessus de l'ouverture et de chaque côté ; pane :
+// largeur et hauteur du carreau par où entre le jour (la lumière de la pièce est réglée dessus).
+export const WIN = { w: 3.45, h: 5.3, deep: 1.15, bar: 0.1, rod: 0.52, out: 0.945, pane: [3.1, 4.8] };
+// La place que prend la fenêtre sur le mur, rideaux, tringle et appui compris : des cadres sont accrochés tout autour, elle ne change pas.
+const SIDE = 2.8;
+export const winRect = ({ u, v }) => [u - SIDE, u + SIDE, v - 0.5, v + 6.15];
 const picRect = (id, { u, v }) => { const p = PICS[id]; return [u - p.w / 2 - 0.12, u + p.w / 2 + 0.12, v - p.h / 2 - 0.12, v + p.h / 2 + 0.12]; };
 // Les limites d'un mur pour le centre d'un cadre (le bord avant des murs de côté est hors champ ; plus bas que le dossier
 // d'un canapé, il aurait l'air posé par terre).
@@ -45,7 +48,7 @@ export function wallBounds(w, pw, ph) {
   if (w === 'b') return { u: [-XW + 0.15 + pw / 2, XW - 0.15 - pw / 2], v };
   return { u: [1.4 + pw / 2, 7.9 - pw / 2], v };
 }
-const WIN_U = [-XW + 0.2 + WIN.w / 2 + 1.25, XW - 0.2 - WIN.w / 2 - 1.25], WIN_V = [1.3, 2.95];
+const WIN_U = [-XW + 0.2 + SIDE, XW - 0.2 - SIDE], WIN_V = [1.3, 2.95];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const apart = (a, b) => a[1] <= b[0] || b[1] <= a[0] || a[3] <= b[2] || b[3] <= a[2];
 // Glisse un rectangle du mur hors de ceux qu'il chevauche, sans sortir de ses limites (null : pas de place ici).

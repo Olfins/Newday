@@ -39,7 +39,7 @@ function landTexture(src, w, h, done) {
 export function createRoom3D(canvas, opt = {}) {
   const st = createStage(canvas, opt.hole ? { ...opt, alpha: true } : opt), { shared } = st, things = new Map(), parked = new Map(), frames = new Map(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), V = new THREE.Vector3();
   let home = { wall: 'base', rug: 'damier', duvet: 'bleu', land: 'jardin', tint: {} }, hour = 13, lampMode = 'auto', lampK = 0, time = 0, win = null, chosen = null; const mill = opt.mill || null;
-  const wallC = () => (WALLS[home.wall] || WALLS.base).c, changed = () => { if (opt.onChange) opt.onChange(); };
+  const wallC = () => (WALLS[home.wall] || WALLS.base).c, jamb = () => hexMix(wallC(), '#EFE4D2', 0.36), changed = () => { if (opt.onChange) opt.onChange(); };
   const single = (m) => ({ parts: m.glass ? [m, m.glass] : [m], ...m });
   const forget = (o) => { st.remove(o); for (const p of o.parts) { p.geo.dispose(); Object.values(p.mats).forEach((x) => x.dispose()); } };
 
@@ -50,12 +50,12 @@ export function createRoom3D(canvas, opt = {}) {
     const put = (m, o) => { const obj = single(m); st.add(obj, o); return obj; };
     fixed.paper = wallPaper(home.wall, wallC()); fixed.shell = put(makeShell(shared, { wall: wallC(), paper: fixed.paper }), { order: 2 });
     fixed.skirt = put(makePiece(deco('skirting'), shared, { tint: hexMix(wallC(), '#FFFFFF', 0.3), line: 0 }), { order: 1 });
-    fixed.frame = put(makePiece(deco('windowFrame'), shared, { tint: wallC(), ink: '#4A3426', line: 0.8 }), { order: 1 }); fixed.cloth = put(makeCloth(deco('curtains'), shared), { order: 1 }); winNodes.push(fixed.frame.node, fixed.cloth.node);
+    fixed.frame = put(makePiece(deco('windowFrame'), shared, { tint: jamb(), ink: '#4A3426', line: 0.8 }), { order: 1 }); fixed.cloth = put(makeCloth(deco('curtains'), shared), { order: 1 }); winNodes.push(fixed.frame.node, fixed.cloth.node);
     fixed.garland = put(makePiece(deco('garland'), shared, { ink: '#2E2A1C', line: 0.4 }), { order: 1 });
     for (const [x, z, seed] of PLANTS) { const o = put(makePiece(deco('hanging', seed), shared, { line: 0.8 })); o.node.position.set(x, 10, -z); plants.push(o); }
     if (!opt.hole) { fixed.view = put(makeView(shared), { order: 3 }); setLand(); }
   }
-  function setWall() { if (!built) return; const was = fixed.paper; fixed.paper = wallPaper(home.wall, wallC()); fixed.shell.paint(wallC(), fixed.paper); if (was) was.tex.dispose(); fixed.skirt.u.uTint.value.set(...linOf(hexMix(wallC(), '#FFFFFF', 0.3))); fixed.frame.u.uTint.value.set(...linOf(wallC())); }
+  function setWall() { if (!built) return; const was = fixed.paper; fixed.paper = wallPaper(home.wall, wallC()); fixed.shell.paint(wallC(), fixed.paper); if (was) was.tex.dispose(); fixed.skirt.u.uTint.value.set(...linOf(hexMix(wallC(), '#FFFFFF', 0.3))); fixed.frame.u.uTint.value.set(...linOf(jamb())); }
   function setLand() {
     if (!fixed.view) return;
     const u = fixed.view.u; for (const k of ['uDay', 'uDusk', 'uNight']) if (u[k].value) u[k].value.dispose();
@@ -173,7 +173,7 @@ export function createRoom3D(canvas, opt = {}) {
     setRug(E.rug(), dt); setFrames(E.wall()); ring.set(E.ring(), dt);
     plants.forEach((o, i) => { o.node.rotation.set(0.012 * Math.sin(time * 0.5 + i), 0.05 * Math.sin(time * 0.23 + 2 * i), 0.014 * Math.sin(time * 0.62 + 1.7 * i)); });
     const envL = lampMode === 'auto' ? null : lampMode ? 1 : 0, e0 = st.env(), want = envL == null ? (e0 ? e0.lampAuto : 0) : envL; if (Math.abs(want - lampK) > 0.003) lampK += (want - lampK) * Math.min(1, dt * 9); else lampK = want;
-    const lamps = lampList(E), env2 = st.setLight({ hour, wall: wallC(), win: { u: w.u, v: w.v, w: WIN.w, h: WIN.h }, lamps });
+    const lamps = lampList(E), env2 = st.setLight({ hour, wall: wallC(), win: { u: w.u, v: w.v, w: WIN.pane[0], h: WIN.pane[1] }, lamps });
     for (const l of lamps) { const g = 1.15 * lampK * (1 + 0.012 * Math.sin(time * 13)); l.t.m.u.uGlow.value.set(l.lin[0] * g * 1.15, l.lin[1] * g * 1.2, l.lin[2] * g * 1.35); }
     const bulb = 0.55 + 0.6 * (e0 ? e0.lampAuto : 0); fixed.garland.u.uGlow.value.set(1.0 * bulb, 0.72 * bulb, 0.36 * bulb); shared.uBulb.value.set(0.060, 0.036, 0.015).multiplyScalar(bulb * 0.9);
     if (fixed.view) fixed.view.u.uMix.value.set(...env2.view);
@@ -204,7 +204,7 @@ export function createRoom3D(canvas, opt = {}) {
   // Une image seule (le guide) : la pièce figée à une heure donnée. La pièce vivante reprend ensuite où elle en était.
   function picture(E, c, { hour: h = 13, w, height, dpr = 2, env = {} }) {
     const was = { time, hour, lampMode, lampK, size: st.size() }, back = cat.understudy(() => 0.37);
-    hour = h; lampMode = 'auto'; st.resize(w, height, dpr); adopt(E, c, env); st.setLight({ hour, wall: wallC(), win: { u: 0, v: 2.75, w: WIN.w, h: WIN.h }, lamps: [] }); lampK = st.env().lampAuto; frame(1 / 60, E, c, { ...env, still: true });
+    hour = h; lampMode = 'auto'; st.resize(w, height, dpr); adopt(E, c, env); st.setLight({ hour, wall: wallC(), win: { u: 0, v: 2.75, w: WIN.pane[0], h: WIN.pane[1] }, lamps: [] }); lampK = st.env().lampAuto; frame(1 / 60, E, c, { ...env, still: true });
     const out = document.createElement('canvas'); out.width = canvas.width; out.height = canvas.height; out.getContext('2d').drawImage(canvas, 0, 0);
     back(); ({ time, hour, lampMode, lampK } = was); st.resize(...was.size); win = null; signs.clear(); for (const t of things.values()) { t.a = null; t.spin = 0; } if (rug) { rug.a = null; rug.spin = 0; }
     return out;

@@ -23,7 +23,8 @@ uniform float uTime;
 export const SOURCES = `
 #define WZ -8.0
 #define PZ(P) (P.z < WZ - 0.02 ? WZ - ${WIN.deep.toFixed(2)} : WZ) // d'où vient la lumière du dehors : le trou du mur ; ou, dans l'épaisseur du mur, le châssis, au fond
-uniform vec4 uWin;        // le carreau : gauche, droite, bas, haut
+uniform vec4 uWin;        // le carreau, par où entre le jour : gauche, droite, bas, haut
+#define HOLE (uWin + vec4(${(-(WIN.w - WIN.pane[0]) / 2).toFixed(3)}, ${((WIN.w - WIN.pane[0]) / 2).toFixed(3)}, 0.0, ${(WIN.h - WIN.pane[1]).toFixed(3)})) // l'ouverture dans le mur, un peu plus grande
 uniform vec3 uSky;        // la lumière du ciel par la fenêtre
 uniform vec3 uSun, uSunC; // vers le soleil (ou la lune) ; sa couleur
 uniform vec4 uLP[${LAMPS}]; // lampe : place, portée de ses ombres

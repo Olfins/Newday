@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { BAR, CLOSE, DEEP, FAR, HOME, REACH, sashOf, slide, SWAY, swayOf, UNIT, viewOf } from '../src/cat/depth.js';
-import { WIN } from '../src/cat/free.js';
+import { WIN, winRect } from '../src/cat/free.js';
 import { AISLES } from '../src/cat/home.js';
 import { PLANS } from '../src/cat/plans.js';
 import { pr } from '../src/cat/view.js';
@@ -27,6 +27,13 @@ test('la fenêtre glisse à droite : le lointain reste en arrière, le premier p
 test('l’œil qui se penche fait la même chose, sans jamais aller trop loin', () => {
   near(slide(FAR, HOME, [0.5, 0])[0], slide(FAR, { u: 0.5, v: HOME.v })[0]);
   for (const w of SPOTS) for (const l of [[-9, -9], [9, 9], [0, 0]]) { const [x, y] = slide(1, w, l); assert.ok(Math.abs(x) <= REACH.x + 1e-9 && y >= -REACH.up - 1e-9 && y <= REACH.down + 1e-9); }
+});
+
+test('la fenêtre est plus grande, mais elle prend la même place sur le mur : aucun cadre accroché ne bouge', () => {
+  const r = winRect({ u: 1, v: 2 }); [-1.8, 3.8, 1.5, 8.15].forEach((x, i) => near(r[i], x)); // (les mesures d'avant, écrites en dur)
+  assert.ok(WIN.w / 2 + WIN.out < 2.8 && WIN.h + WIN.rod < 6.15 && WIN.rod > 0.3 && WIN.out > 0.8, 'la tringle et les rideaux y tiennent');
+  const s = sashOf(HOME); assert.ok(s.w >= 67 && s.h >= 105, 'on voit au moins autant du paysage que sans l’épaisseur du mur : ' + s.w + ' × ' + s.h);
+  const [pw, ph] = WIN.pane; assert.ok(pw <= WIN.w - 2 * BAR && ph <= WIN.h - 2 * BAR && pw * ph > 0.85 * (WIN.w - 2 * BAR) * (WIN.h - 2 * BAR), 'le jour entre par le carreau');
 });
 
 test('le châssis est au fond du mur, et la vue en remplit l’ouverture partout', () => {
