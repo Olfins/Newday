@@ -157,7 +157,7 @@ export default function RoomFlat(P0) {
     const ks = order.filter((e) => e.key !== 'cat').map((e) => e.key);
     if (ks.length !== keysRef.current.length || ks.some((k2) => !keysRef.current.includes(k2))) { keysRef.current = ks; setKeys(ks); pending = true; }
     for (const k2 of [...arts.current.keys()]) if (!seen.has(k2)) arts.current.delete(k2);
-    drawWall(); drawCat(order); core.drawUi(order);
+    drawWall(); drawCat(order); core.drawUi(order, (cat && extra.current.cat && extra.current.cat.head) || null);
     const tags = core.drawTags(order);
     if (!web) { frameRef.current = { list, tags }; setTick((n) => (n + 1) % 1e6); }
     return pending;
@@ -187,12 +187,13 @@ export default function RoomFlat(P0) {
     const i = order.findIndex((e) => e.key === 'cat'), z = 20 + 2 * Math.max(0, i), cz = i >= 0 ? order[i].pose.z : c.z, s = catScale(cz), [cx, cy] = pr(c.x, c.y, cz);
     const f = s / s0, tx = (cx - 76 * s) * u, ty = (cy - 186 * s) * u;
     const X = extra.current;
-    X.cat = { tx, ty, f, z, s, c };
+    const hy = ty + (FEET - (HIGH[c.pose] || 160)) * s * u; // (le haut de sa tête)
+    X.cat = { tx, ty, f, z, s, c, head: { x: cx * u, y: hy + 44 * s * u, r: 40 * s * u } };
     if (web) {
       const n = nodes.current.get('cat');
       if (n) { const tr = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${f.toFixed(4)})`; if (n._tr !== tr) { n.style.transform = tr; n._tr = tr; } if (n._z !== z) { n.style.zIndex = z; n._z = z; } }
       const b = nodes.current.get('bubble');
-      if (b) { const hy = ty + (FEET - (HIGH[c.pose] || 160)) * s * u; b.style.transform = `translate(${f2(cx * u)}px,${f2(hy - 9)}px)`; }
+      if (b) b.style.transform = `translate(${f2(cx * u)}px,${f2(hy - 9)}px)`;
       const wk = nodes.current.get('work');
       if (wk) { wk.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${f.toFixed(4)})`; const ti = order.findIndex((e) => e.key === (c.behind || '') + '#main' || e.key === c.behind); wk.style.zIndex = ti >= 0 ? 21 + 2 * ti : z + 1; }
     }

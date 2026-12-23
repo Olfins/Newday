@@ -325,7 +325,8 @@ export function useRoom(P, { w, calm, react, pick, square }) {
 
   // ---- Ce qui est choisi : ses deux boutons (web), là où edge.js les place : tourner au sol, devant lui (il glisse sur son
   // cercle quand on fait tourner le meuble) ; la croix rouge à son coin, ou à côté de lui ----
-  function drawUi(order, face) {
+  // (face : où est la tête du chat, en pixels, { x, y, r } ; null : on ne la voit pas)
+  function drawUi(order, face = null) {
     if (!E || !web) return;
     const sel = E.selected(), g = E.dragging(), turning = !!g && g.kind === 'rot', o = nodes.current.get('outline');
     let d = '', pts = [];
@@ -351,9 +352,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     if (turning && tn) { const q = E.ring(); if (q) put(tn, slideOn(q, q.th, u, w, h), true); }
     else if (on && tn && rm) {
       const xs = pts.map((p) => p[0] * u), ys = pts.map((p) => p[1] * u), box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, c = E.cat(), P2 = poseSel(sel);
-      // (en images, on ne sait pas où est sa tête : au-dessus de sa place)
-      const kc = c && !face && c.on === sel ? (F / (c.z + D)) * u : 0, head = face || (kc ? { x: CX * u + c.x * kc, y: pr(c.x, (c.y || 0) + 1.15, c.z)[1] * u, r: 0.62 * kc } : null);
-      const T = placeTools({ id: sel, w, h, u, box, ring: P2 && ringOf(sel, P2, u), face: head, top: colorsFor(sel) ? 82 : 0, was: place.current, hold: !!c && c.moving });
+      const T = placeTools({ id: sel, w, h, u, box, ring: P2 && ringOf(sel, P2, u), face, top: colorsFor(sel) ? 82 : 0, was: place.current, hold: !!c && c.moving });
       place.current = { ...T, id: sel, box }; if (T.turn) put(tn, T.turn); put(rm, T.remove);
     }
     const next = { sel, drag: g ? g.kind : null };
