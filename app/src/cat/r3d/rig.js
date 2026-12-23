@@ -74,7 +74,7 @@ export function blendInto(a, b, t) {
 // ---------- Des os aux matrices ----------
 export function createRig(look) {
   const bones = bonesOf(look), id = Object.fromEntries(bones.map((b, i) => [b[0], i])), R = Object.fromEntries(bones.map((b) => [b[0], b[2]]));
-  const skin = new Float32Array(bones.length * 12), at = {}, turn = {};
+  const skin = new Float32Array(bones.length * 12), at = {}, turn = {}; let miss = 0;
   const D = (a, b) => V.sub(R[b], R[a]), len = (a, b) => V.len(D(a, b));
   const L = { up: len('armR', 'foreR'), fo: len('foreR', 'handR'), th: len('thighR', 'shinR'), sh: len('shinR', 'footR') };
   const tl = V.len(V.sub(tailAt(look, 1), tailAt(look, 0))), tseg = tl / TAIL_N, td = V.unit(V.sub(tailAt(look, 1), tailAt(look, 0)));
@@ -103,7 +103,7 @@ export function createRig(look) {
   function limb(a, b, c, S, T, l1, l2, pole, sign) {
     let d = V.sub(T, S), dist = V.len(d);
     const max = (l1 + l2) * 0.998, min = Math.abs(l1 - l2) + 0.5;
-    if (dist > max) { d = V.mul(d, max / dist); dist = max; } else if (dist < min) { d = V.mul(V.unit(dist < 1e-3 ? [0, -1, 0] : d), min); dist = min; }
+    if (dist > max) { miss = Math.max(miss, sign < 0 ? dist - max : 0); d = V.mul(d, max / dist); dist = max; } else if (dist < min) { d = V.mul(V.unit(dist < 1e-3 ? [0, -1, 0] : d), min); dist = min; }
     const u = V.unit(d); let p = V.sub(pole, V.mul(u, V.dot(pole, u))); if (V.len(p) < 1e-3) p = [0, 0, 1]; p = V.unit(p);
     const x = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
     const M = V.add(S, V.add(V.mul(u, x), V.mul(p, h))), E = V.add(S, d), front = V.mul(p, sign), f0 = [0, 0, 1];
@@ -114,7 +114,7 @@ export function createRig(look) {
   }
   // P : la pose ; o.breath : -1 à 1 ; o.wave : (i) → décalage de la queue ; o.minY : le sol ou le coussin sous la queue.
   function solve(P, o = {}) {
-    const n = P.n, [qh, qc, qd, ql, qr] = P.q, br = 1 + 0.022 * (o.breath || 0);
+    miss = 0; const n = P.n, [qh, qc, qd, ql, qr] = P.q, br = 1 + 0.022 * (o.breath || 0);
     put('root', [1, 0, 0, 0, 1, 0, 0, 0, 1], [0, 0, 0]);
     put('hips', matQ(qh), vec(n, 'hip'), 1 + 0.008 * (o.breath || 0));
     put('spine', matQ(Q.mix(qh, qc, 0.45)), child('hips', 'spine'), br);
@@ -164,5 +164,5 @@ export function createRig(look) {
       cur = V.add(cur, V.mul(d, tseg)); dir = d; up = u;
     }
   }
-  return { bones, id, skin, at, turn, solve, mount, where, tailLen: tl };
+  return { bones, id, skin, at, turn, solve, mount, where, tailLen: tl, missed: () => miss }; // (missed : de combien une patte est trop courte pour ce qu'on lui demande)
 }

@@ -6,14 +6,14 @@
 import { PF, Q, V } from './rig.js';
 
 const { sin, cos, PI, min, max, floor, abs } = Math, E = Q.euler;
-const ss = (a, b, v) => { const t = v <= a ? 0 : v >= b ? 1 : (v - a) / (b - a); return t * t * (3 - 2 * t); };
+export const ss = (a, b, v) => { const t = v <= a ? 0 : v >= b ? 1 : (v - a) / (b - a); return t * t * (3 - 2 * t); };
 // monte entre a et b, redescend entre c et d
-const hump = (a, b, c, d, v) => ss(a, b, v) * (1 - ss(c, d, v));
+export const hump = (a, b, c, d, v) => ss(a, b, v) * (1 - ss(c, d, v));
 const to = (X, k, v, w) => { const i = PF[k]; for (let j = 0; j < 3; j++) X.n[i + j] += (v[j] - X.n[i + j]) * w; };
-const turn = (X, i, q, w = 1) => { X.q[i] = Q.mix(X.q[i], Q.mul(X.q[i], q), w); }; // 0 : le bassin, 1 : la poitrine, 2 : la tête, 3 et 4 : les pieds
-const hands = (X, rig, on, f, w, elbow) => { for (const [k, e, s] of [['hR', 'eR', 1], ['hL', 'eL', -1]]) { const p = f(s); if (p) { to(X, k, on ? rig.where(X, on, p) : p, w); if (elbow) to(X, e, [s * elbow[0], elbow[1], elbow[2]], w); } } };
+export const turn = (X, i, q, w = 1) => { X.q[i] = Q.mix(X.q[i], Q.mul(X.q[i], q), w); }; // 0 : le bassin, 1 : la poitrine, 2 : la tête, 3 et 4 : les pieds
+export const hands = (X, rig, on, f, w, elbow) => { for (const [k, e, s] of [['hR', 'eR', 1], ['hL', 'eL', -1]]) { const p = f(s); if (p) { to(X, k, on ? rig.where(X, on, p) : p, w); if (elbow) to(X, e, [s * elbow[0], elbow[1], elbow[2]], w); } } };
 const tailUp = (X, w) => { const h = X.n[PF.hip + 1]; to(X, 't1', [4, h - 4, -27], w); to(X, 't2', [5, h + 14, -38], w); to(X, 't3', [3, h + 40, -39], w); to(X, 't4', [6, h + 64, -32], w); };
-const ears = (X, back, out, w) => { for (const i of [0, 2]) { X.n[PF.ears + i] += (back - X.n[PF.ears + i]) * w; X.n[PF.ears + i + 1] += (out - X.n[PF.ears + i + 1]) * w; } };
+export const ears = (X, back, out, w) => { for (const i of [0, 2]) { X.n[PF.ears + i] += (back - X.n[PF.ears + i]) * w; X.n[PF.ears + i + 1] += (out - X.n[PF.ears + i + 1]) * w; } };
 
 // ---------- Ceux qui durent ----------
 // f(X, rig, t (depuis quand), w, o) → { lid, mouth, look : [x, y], glad (ce que fait son visage : paupières, bouche, regard,
@@ -30,13 +30,13 @@ export const HOLDS = {
   // Il écrit : une ligne après l'autre, du haut de la page vers lui ; puis il relève la tête, cherche ses mots, et tourne la page.
   // o : { y : la hauteur de la table, z : la page, devant lui } (en unités du chat, depuis ce sur quoi il est assis)
   write(X, rig, t, w, o) {
-    const ROWS = 6, per = 1.7, C = ROWS * per + 3.6, c = t % C, row = min(ROWS - 1, floor(c / per)), u = c >= ROWS * per ? 1 : (c - row * per) / per, run = min(1, u / 0.84), back = ss(0.84, 1, u), think = hump(ROWS * per, ROWS * per + 0.6, C - 0.9, C - 0.3, c);
-    const x = -8.5 + 17 * (c >= ROWS * per ? 1 : run * (1 - back)), z = o.z + 8.6 - (row + (c >= ROWS * per ? 0 : back)) * 2.9, live = run < 1 && c < ROWS * per ? 1 : 0;
+    const ROWS = 6, per = 1.7, C = ROWS * per + 3.6, c = t % C, row = min(ROWS - 1, floor(c / per)), u = c >= ROWS * per ? 1 : (c - row * per) / per, run = min(1, u / 0.84), back = row < ROWS - 1 ? ss(0.84, 1, u) : 0, think = hump(ROWS * per, ROWS * per + 0.6, C - 0.9, C - 0.3, c);
+    const end = c - ROWS * per, anew = ss(0.7, 2.6, end), x = -8.5 + 17 * (end >= 0 ? 1 - anew : run * (1 - back)), z = o.z + 8.6 - (row + (end >= 0 ? 0 : back)) * (1 - anew) * 2.9, live = run < 1 && c < ROWS * per ? 1 : 0;
     turn(X, 1, E(13 - 9 * think, x * 0.25), w); turn(X, 2, E(17 - 25 * think, x * 0.7 + 10 * think, -7 * think), w);
     // la pointe du crayon ; la patte le tient un peu plus haut
     // (en cherchant ses mots, il pose le bout de son crayon contre sa joue)
-    const tip = V.mix([x + 1 + live * 0.5 * sin(t * 25), o.y + 0.7 + (back > 0 && c < ROWS * per ? 3.4 * sin(PI * back) : 0), z + live * 0.6 * sin(t * 33)], rig.where(X, 'head', [30, 110, 44]), think), dir = V.unit(V.mix([0.62, 1, -0.34], [-0.72, -0.66, -0.2], think));
-    hands(X, rig, null, (s) => (s > 0 ? V.add(tip, V.add(V.mul(dir, 9), V.mix([3.4, 1.2, -5.5], [2, -9, -2.5], think))) : [-13, o.y + 5.2, o.z - 1.5]), w, [0.95, -0.1, -0.5]);
+    const tip = V.mix([x + 1 + live * 0.5 * sin(t * 25), o.y + 0.7 + (back > 0 && c < ROWS * per ? 3.4 * sin(PI * back) : 0), z + live * 0.6 * sin(t * 33)], rig.where(X, 'head', [25, 103, 40]), think), dir = V.unit(V.mix([0.62, 1, -0.34], [-0.72, -0.66, -0.2], think));
+    hands(X, rig, null, (s) => (s > 0 ? V.add(tip, V.add(V.mul(dir, 9), V.mix([3.4, 1.2, -5.5], [2, -9, -4.5], think))) : [-13, o.y + 5.2, o.z - 3]), w, [0.95, -0.1, -0.5]);
     return { head: 1, lid: 0.6 * (1 - think), mouth: 0, look: think > 0.5 ? [-0.5, 0.65] : [x * 0.03, -0.85], pen: { p: tip, q: Q.mul(Q.frame(dir, [0, 0, 1]), Q.axis(0, 1, 0, 30)), k: w }, page: { z: o.z, k: w }, ink: { n: floor(t / C), rows: c >= ROWS * per ? ROWS : row + run } };
   },
   // Il gratte son poteau, une patte après l'autre, bien appuyé dessus ; puis il s'arrête et nous regarde, content. o.d : la distance du poteau
@@ -81,7 +81,7 @@ export const ACTS = {
   } },
   // Un coucou de la patte.
   hello: { dur: 1.9, run(X, rig, u) {
-    const k = hump(0, 0.2, 0.76, 1, u); to(X, 'hR', rig.where(X, 'chest', [45 + 5 * sin(u * 24), 95 + 4 * cos(u * 24), 13]), k); to(X, 'eR', [0.8, -0.6, -0.3], k); turn(X, 2, E(-3, 3, -7), k); turn(X, 1, E(0, 0, -3), k); return { head: k * 0.6, lid: 0, mouth: 0.9 * k };
+    const k = hump(0, 0.2, 0.76, 1, u); const s = sin(u * 24); turn(X, 1, E(-1, 5, 7), k); turn(X, 2, E(-3, -3, 7 + 1.5 * s), k); to(X, 'hR', rig.where(X, 'chest', [46 + 5 * s, 92 + 4 * cos(u * 24), 14]), k); to(X, 'eR', [0.9, -0.5, -0.2], k); return { head: k * 0.6, lid: 0, mouth: 0.9 * k };
   } },
   // Sa toilette : il se lèche la patte, puis la passe derrière l'oreille.
   groom: { dur: 5.4, run(X, rig, u, o) {

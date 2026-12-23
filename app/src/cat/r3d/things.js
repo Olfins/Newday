@@ -15,7 +15,7 @@ const egg = (B, r, at, o) => B.add(ball(r[0], o.seg || 14), { at, ...o, scale: [
 // Une plaque ronde ou ovale, à plat.
 const disc = (r, h, e = 0.02, seg = 30) => lathe(drum(r, h, Math.min(e, h * 0.45)), seg);
 // Un pot de terre cuite, sa collerette, sa terre.
-function pot(B, r0, r1, h) { B.add(lathe([[0, 0], [r0 * 0.94, 0], [r0, 0.02], [r1 * 0.93, h * 0.68], [r1, h * 0.7], [r1 * 1.02, h * 0.74], [r1 * 1.02, h * 0.96], [r1 * 0.97, h], [r1 * 0.88, h], [r1 * 0.86, h * 0.88]], 26), { col: POT, m: CLAY }); B.add(lathe([[0.001, h * 0.9], [r1 * 0.5, h * 0.9], [r1 * 0.87, h * 0.87]].reverse().map(([r, y]) => [r, y]).reverse(), 18), { col: '#4A3022', m: { fuzz: 0.6 }, scale: [1, 1, 1] }); B.add(lathe([[r1 * 0.88, h * 0.86], [r1 * 0.45, h * 0.915], [0, h * 0.92]], 18), { col: '#4A3022', m: { fuzz: 0.6 } }); }
+export function pot(B, r0, r1, h) { B.add(lathe([[0, 0], [r0 * 0.94, 0], [r0, 0.02], [r1 * 0.93, h * 0.68], [r1, h * 0.7], [r1 * 1.02, h * 0.74], [r1 * 1.02, h * 0.96], [r1 * 0.97, h], [r1 * 0.88, h], [r1 * 0.86, h * 0.88]], 26), { col: POT, m: CLAY }); B.add(lathe([[0.001, h * 0.9], [r1 * 0.5, h * 0.9], [r1 * 0.87, h * 0.87]].reverse().map(([r, y]) => [r, y]).reverse(), 18), { col: '#4A3022', m: { fuzz: 0.6 }, scale: [1, 1, 1] }); B.add(lathe([[r1 * 0.88, h * 0.86], [r1 * 0.45, h * 0.915], [0, h * 0.92]], 18), { col: '#4A3022', m: { fuzz: 0.6 } }); }
 
 // ---------- Au sol ----------
 function laine(B) {
@@ -133,17 +133,6 @@ function livres(B) {
   book(0.8, 0.18, 0.54, 0, 7, '#9A6B22'); book(0.68, 0.16, 0.48, 0.18, -9, '#5C7758', 0.01); book(0.56, 0.14, 0.42, 0.34, 5, '#A04433', -0.02);
   B.add(slab([[-0.022, -0.12], [0, -0.09], [0.022, -0.12], [0.022, 0], [-0.022, 0]], 0.006, 0.002, 1), { at: [0.13, 0.4, 0.245], rot: [-4, 5, 4], col: CREAM });
 }
-function cadre(B) {
-  const w = 0.6, h = 0.76, o = { col: '#99702F', m: METAL };
-  B.group({ at: [0, 0.015, 0.05], rot: [-9, 0, 0] }, () => {
-    B.add(rbox(w - 0.03, h - 0.03, 0.04, 0.012, [1, 1, 1], 1), { at: [0, h / 2, -0.02], col: '#5A3B28' });
-    B.add(grid(1, 1, (u, v) => [(u - 0.5) * (w - 0.13), h / 2 + (v - 0.5) * (h - 0.13), 0.006]), { col: '#F0E4C8', pat: 'image', uv: (p, s) => s });
-    for (const [x, y, L, r] of [[0, 0.045, w, 0], [0, h - 0.045, w, 0], [-w / 2 + 0.045, h / 2, h, 90], [w / 2 - 0.045, h / 2, h, 90]]) { B.add(rbox(L, 0.088, 0.06, 0.028, [4, 1, 1], 3), { at: [x, y, 0.01], rot: [0, 0, r], ...o }); B.add(rbox(L - 0.1, 0.022, 0.03, 0.01, [3, 1, 1], 2), { at: [x * 0.86, h / 2 + (y - h / 2) * 0.885, 0.034], rot: [0, 0, r], ...o, shade: 1.15 }); }
-    for (const sx of [-1, 1]) for (const sy of [0, 1]) { B.add(ball(0.052, 12, 1), { at: [sx * (w / 2 - 0.03), sy ? h - 0.03 : 0.03, 0.026], ...o, shade: 1.08 }); B.add(tube(Array.from({ length: 12 }, (_, i) => { const a = i * 0.62, r = 0.05 - i * 0.003; return [sx * (w / 2 - 0.075 - r * Math.cos(a) * 0.9), (sy ? h - 0.028 : 0.028) + (sy ? 1 : -1) * r * 0.55 * Math.sin(a), 0.045]; }), 0.011, 5), o); }
-    B.add(ball(0.045, 10, 0.8), { at: [0, h - 0.012, 0.03], ...o, shade: 1.1 });
-  });
-  B.add(beam([0, 0.5, -0.04], [0, 0.01, -0.2], 0.12, 0.018, 0.006), { col: '#5A3B28' });
-}
 function lampe(B) {
   const o = { col: BRASS, m: METAL };
   B.add(lathe([[0, 0], [0.19, 0], [0.205, 0.012], [0.205, 0.03], [0.17, 0.05], [0.09, 0.066], [0.05, 0.1], [0.04, 0.13], [0.062, 0.155], [0.066, 0.18], [0.045, 0.21], [0.03, 0.25], [0.028, 0.32], [0.04, 0.335], [0.04, 0.355], [0.02, 0.37], [0, 0.37]], 28), o);
@@ -219,7 +208,8 @@ function aquarium(B) {
   B.add(grid(22, 12, (u, v) => { const x = (u - 0.5) * (w - 0.05), z = (0.5 - v) * (d - 0.05); return [x, 0.085 + 0.03 * Math.sin(x * 5 + 1) * Math.cos(z * 7) + 0.03 * (v - 0.3) + 0.012 * Math.sin(x * 41) * Math.sin(z * 47), z]; }), { col: '#B59668', m: { fuzz: 0.2 } }); for (let i = 0; i < 46; i++) { const x = (r() - 0.5) * (w - 0.12), z = (r() - 0.35) * (d - 0.2); B.add(ball(0.016 + r() * 0.016, 6, 0.7), { at: [x, 0.105 + 0.03 * Math.sin(x * 5 + 1) * Math.cos(z * 7) + 0.02, z], col: ['#C9AE82', '#8E775A', '#D8C6A2', '#7B6A55'][i % 4] }); }
   // la racine, les plantes
   B.add(tube([[-0.24, 0.12, 0.02], [-0.06, 0.2, -0.03], [0.12, 0.24, 0], [0.27, 0.33, -0.05]], (q) => 0.042 - 0.024 * q, 8), { col: '#5B3F2A', m: { fuzz: 0.2 } }); B.add(tube([[0.05, 0.22, -0.01], [0.13, 0.17, 0.08], [0.24, 0.13, 0.12]], (q) => 0.028 - 0.014 * q, 7), { col: '#5B3F2A', m: { fuzz: 0.2 } });
-  const weed = (x, z, H, n, col, W) => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + x * 9, len = H * (0.75 + 0.35 * r()), t = 14 + 26 * r(); B.group({ at: [x, 0.1, z], rot: [t, (a * 180) / Math.PI, 0] }, () => { const leaf = (f) => grid(2, 7, (u, v) => [(u - 0.5) * W * Math.sin(Math.min(1, v * 0.96 + 0.04) * Math.PI) ** 0.7, len * v, 0.10 * len * v * v + 0.02 * Math.sin(v * 7) + (f ? -0.003 : 0.003) + (u - 0.5) ** 2 * 0.02], { flip: f }); B.add(leaf(false), { col, m: { gloss: 0.2 }, shade: 0.9 + r() * 0.3 }); B.add(leaf(true), { col, shade: 0.8 }); }); } };
+  // (chaque feuille se penche autant que la vitre lui laisse de place)
+  const weed = (x, z, H, n, col, W) => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + x * 9, len = H * (0.75 + 0.35 * r()), room = Math.min((w / 2 - 0.035 - x * Math.sign(Math.sin(a))) / Math.abs(Math.sin(a) || 1e-6), (d / 2 - 0.035 - z * Math.sign(Math.cos(a))) / Math.abs(Math.cos(a) || 1e-6)), t = Math.min(14 + 26 * r(), (Math.asin(Math.max(-1, Math.min(1, room / len - 0.12))) * 180) / Math.PI); B.group({ at: [x, 0.1, z], rot: [t, (a * 180) / Math.PI, 0] }, () => { const leaf = (f) => grid(2, 7, (u, v) => [(u - 0.5) * W * Math.sin(Math.min(1, v * 0.96 + 0.04) * Math.PI) ** 0.7, len * v, 0.10 * len * v * v + 0.02 * Math.sin(v * 7) + (f ? -0.003 : 0.003) + (u - 0.5) ** 2 * 0.02], { flip: f }); B.add(leaf(false), { col, m: { gloss: 0.2 }, shade: 0.9 + r() * 0.3 }); B.add(leaf(true), { col, shade: 0.8 }); }); } };
   weed(-0.33, -0.03, 0.42, 9, '#3F7A3A', 0.085); weed(0.36, -0.08, 0.36, 9, '#4F8C3C', 0.06); weed(0.3, 0.1, 0.17, 9, '#2F6B35', 0.04); weed(-0.12, -0.16, 0.34, 6, '#5C9444', 0.05);
   // le poisson rouge
   B.group({ at: [0.07, 0.42, 0.07], rot: [0, -14, 6] }, () => { const g = { col: '#D9661E', m: { gloss: 0.3, glow: 0.3 } }; egg(B, [0.092, 0.056, 0.04], [0, 0, 0], { ...g, seg: 14 }); egg(B, [0.05, 0.03, 0.03], [0.02, -0.028, 0], { col: '#EFA75C', m: { glow: 0.3 }, seg: 10 }); const fin = (P, at, rot) => B.add(slab(P, 0.01, 0.004, 1), { at, rot, ...g, shade: 1.12 }); fin([[0, -0.012], [0.02, -0.02], [0.09, -0.066], [0.075, 0], [0.09, 0.066], [0.02, 0.02], [0, 0.012]].map(([x, y]) => [-x, y]).reverse(), [-0.082, 0, 0], [0, 10, 0]); fin([[-0.05, 0], [0.04, 0], [0, 0.045], [-0.05, 0.05]], [0, 0.045, 0], [0, 0, 0]); fin([[-0.02, 0], [0.02, 0], [-0.012, -0.04], [-0.034, -0.036]].reverse(), [0, -0.045, 0], [0, 0, 0]); for (const s of [-1, 1]) B.add(ball(0.011, 7), { at: [0.062, 0.012, s * 0.029], col: '#1D1614', m: { gloss: 0.5 } }); });
@@ -227,7 +217,7 @@ function aquarium(B) {
 }
 
 export const FLOOR = { laine, gamelle, coussin, griffoir, plante, panier, lampadaire, arbre };
-export const OBJ = { souris, cactus, livres, cadre, lampe, bocal, radio, globe, pendule, boule, maneki, aquarium };
+export const OBJ = { souris, cactus, livres, lampe, bocal, radio, globe, pendule, boule, maneki, aquarium };
 // Ce qui éclaire : la place de l'ampoule, les ouvertures de l'abat-jour (en haut, en bas), la lueur du tissu (glowY : la
 // hauteur de l'ampoule, et jusqu'où elle éclaire l'abat-jour).
 export const LIGHTS = {
@@ -237,12 +227,6 @@ export const LIGHTS = {
 
 // ---------- Ce qui se peint : [largeur, hauteur, dessin(g, w, h, date)] ----------
 const blob = (g, x, y, rx, ry, a = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.fill(); };
-function portrait(g, w, h) { // le portrait d'un chat roux, à l'huile
-  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#EFE3C6'); bg.addColorStop(1, '#D9C49A'); g.fillStyle = bg; g.fillRect(0, 0, w, h); g.save(); g.translate(w / 2, h * 0.5); g.scale(w / 100, w / 100);
-  g.fillStyle = '#C9772C'; blob(g, 0, 62, 34, 42); g.fillStyle = '#EFD3A4'; blob(g, 0, 58, 15, 26); g.fillStyle = '#C9772C'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 34, -14); g.lineTo(s * 31, -50); g.quadraticCurveTo(s * 18, -40, s * 8, -30); g.fill(); } g.fillStyle = '#E8A98C'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 29, -20); g.lineTo(s * 28, -41); g.lineTo(s * 15, -29); g.fill(); }
-  g.fillStyle = '#D8842F'; blob(g, 0, -4, 36, 31); g.fillStyle = '#F2DDB4'; blob(g, -9, 11, 13, 10); blob(g, 9, 11, 13, 10); g.strokeStyle = '#9C5218'; g.lineCap = 'round'; g.lineWidth = 3.4; for (const [a, b, c, d] of [[0, -33, 0, -20], [-9, -31, -7, -20], [9, -31, 7, -20], [-35, -4, -25, -2], [-34, 5, -25, 5], [35, -4, 25, -2], [34, 5, 25, 5], [-26, 50, -14, 54], [26, 50, 14, 54], [-28, 64, -15, 67], [28, 64, 15, 67]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
-  for (const s of [-1, 1]) { g.fillStyle = '#2C1B12'; blob(g, s * 15, -4, 8.4, 9); g.fillStyle = '#7F9A3C'; blob(g, s * 15, -4, 7, 7.8); g.fillStyle = '#17110D'; blob(g, s * 15, -4, 3.2, 6.6); g.fillStyle = '#FFF'; blob(g, s * 15 + 2, -7, 1.8, 2); } g.fillStyle = '#C66B5C'; blob(g, 0, 5, 3.6, 2.6); g.strokeStyle = '#6B3A22'; g.lineWidth = 1.6; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, 7); g.quadraticCurveTo(s * 1, 13, s * 8, 11); g.stroke(); for (const k of [0, 5]) { g.beginPath(); g.moveTo(s * 18, 10 + k); g.lineTo(s * 38, 7 + k * 1.6); g.stroke(); } } g.restore();
-}
 function mappemonde(g, w, h) { // les continents, à grands coups de pinceau
   const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#8FB9C9'); s.addColorStop(0.3, '#2F6D9A'); s.addColorStop(0.7, '#2B6492'); s.addColorStop(1, '#9DBCC4'); g.fillStyle = s; g.fillRect(0, 0, w, h); const X = (lon) => ((lon + 180) / 360) * w, Y = (lat) => ((90 - lat) / 180) * h;
   const land = { '#C58A3E': [[-168, 66, -140, 70, -95, 72, -62, 60, -55, 50, -70, 43, -81, 27, -97, 26, -105, 20, -88, 15, -80, 8, -92, 17, -112, 27, -124, 40, -130, 55, -160, 57]], '#7FA04A': [[-80, 9, -60, 9, -50, 0, -35, -7, -40, -22, -55, -34, -66, -45, -70, -54, -75, -45, -71, -20, -81, -5]], '#D0A04E': [[-17, 15, -8, 34, 10, 37, 32, 31, 43, 12, 51, 11, 40, -5, 40, -17, 30, -32, 19, -35, 12, -18, 9, 4, -8, 5]], '#B5654A': [[-9, 38, -9, 44, 0, 49, 8, 54, 12, 66, 28, 71, 42, 66, 40, 47, 27, 40, 22, 37, 14, 42, 3, 42]], '#A9A34C': [[42, 66, 70, 73, 105, 77, 140, 72, 178, 66, 160, 60, 142, 54, 135, 44, 122, 38, 121, 30, 108, 20, 103, 9, 98, 16, 88, 22, 80, 9, 73, 18, 66, 25, 52, 26, 57, 13, 44, 13, 35, 30, 28, 40, 45, 47]], '#C9803F': [[114, -22, 130, -12, 142, -11, 150, -24, 149, -37, 138, -35, 116, -34]], '#E9E4D4': [[-55, 60, -22, 70, -30, 83, -60, 82, -68, 77], [-180, -72, -90, -75, 0, -70, 90, -67, 180, -72, 180, -90, -180, -90]], '#B07B45': [[95, 5, 106, -6, 116, -8, 119, 4, 108, 2], [131, -1, 150, -7, 147, -10, 138, -8], [44, -13, 50, -15, 47, -25, 43, -22], [130, 32, 141, 36, 145, 44, 140, 40]] };
@@ -253,4 +237,4 @@ function cadran(g, w, h, now = new Date()) { // le cadran, à la vraie heure
   for (let i = 1; i <= 12; i++) { const a = (i * Math.PI) / 6; g.fillText(String(i), c + w * 0.345 * Math.sin(a), c - w * 0.345 * Math.cos(a) + w * 0.008); } for (let i = 0; i < 60; i++) { const a = (i * Math.PI) / 30, l = i % 5 ? 0.45 : 0.435; g.lineWidth = i % 5 ? w * 0.004 : w * 0.01; g.beginPath(); g.moveTo(c + w * l * Math.sin(a), c - w * l * Math.cos(a)); g.lineTo(c + w * 0.465 * Math.sin(a), c - w * 0.465 * Math.cos(a)); g.stroke(); }
   const m = now.getMinutes(), H = (now.getHours() % 12) + m / 60; g.lineCap = 'round'; for (const [a, l, t] of [[(H * Math.PI) / 6, 0.215, 0.036], [(m * Math.PI) / 30, 0.33, 0.024]]) { g.lineWidth = w * t; g.beginPath(); g.moveTo(c - w * 0.05 * Math.sin(a), c + w * 0.05 * Math.cos(a)); g.lineTo(c + w * l * Math.sin(a), c - w * l * Math.cos(a)); g.stroke(); } blob(g, c, c, w * 0.03, w * 0.03);
 }
-export const ART = { 'obj:cadre': [192, 256, portrait], 'obj:globe': [512, 256, mappemonde], 'obj:pendule': [256, 256, cadran] };
+export const ART = { 'obj:globe': [512, 256, mappemonde], 'obj:pendule': [256, 256, cadran] };

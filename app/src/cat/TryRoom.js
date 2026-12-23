@@ -220,7 +220,7 @@ export default function TryRoom({ S, update, T, start, onClose }) {
   const items = Object.keys(group.items).map((k) => itemOf(group.id + ':' + k)).filter((it) => it && (it.price || it.ch || hasItem(S, it.id)));
   const stateOf = (it) => {
     if (isDecor(it)) return set[it.cat.id] === it.k ? (hasItem(S, it.id) ? 'chosen' : 'trial') : null;
-    if (!(draft.L.at[it.id])) return null;
+    if (!(draft.L.at[it.id] || draft.L.wall[it.id])) return null;
     return hasItem(S, it.id) ? 'room' : 'trial';
   };
   const grabs = useRef(new Map());

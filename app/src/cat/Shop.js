@@ -19,9 +19,10 @@ import { phaseNow } from '../bonsai/Window';
 import './lands';
 import { viewSvg } from './views';
 import Cat from './Cat';
+import { shotOf } from './shots';
 import { catOf, lookOf } from './catalog';
 import { AISLES, catById, hasItem, homeOf, install, itemOf, setTint, TINTS, tryHome, wearOf } from './home';
-import { bringIn, layoutOf, layRug, PICS, putAwayPiece } from './free';
+import { bringIn, isGift, layoutOf, layRug, PICS, putAwayPiece } from './free';
 import ItemPic from './ItemPic';
 
 const CLOTHES = AISLES[1].cats.map((c) => c.id);
@@ -31,18 +32,13 @@ const Thumb = React.memo(function Thumb({ id, look, phase, tint, duvet }) {
   const [c, k] = id.split(':'), clothes = CLOTHES.includes(c);
   const xml = useMemo(() => (c === 'land' ? viewSvg(k, phase) : null), [id, phase]);
   if (c === 'land') return <View style={{ width: 64, height: 99, borderRadius: 6, overflow: 'hidden', borderWidth: 3, borderColor: '#F1E9DA' }}><SvgXml xml={xml} width="100%" height="100%" /></View>;
-  if (c === 'hat' || c === 'glasses') return <Cat look={look} state={{ wear: itemOf(id).wear || {} }} size={102} head />;
-  // Costumes et sacs : le chat entier ; bas et chaussures : le bas du corps, en plus grand.
-  if (c === 'suit' || c === 'bag') return <Cat look={look} state={{ wear: itemOf(id).wear || {} }} size={96} />;
-  if (c === 'legs' || c === 'feet') return <View style={{ position: 'absolute', top: c === 'feet' ? -98 : -62 }}><Cat look={look} state={{ wear: itemOf(id).wear || {} }} size={c === 'feet' ? 190 : 160} /></View>;
-  // Écharpes et hauts : le haut du corps, en plus grand.
-  if (clothes) return <View style={{ position: 'absolute', top: c === 'neck' ? -12 : -6 }}><Cat look={look} state={{ wear: itemOf(id).wear || {} }} size={c === 'neck' ? 175 : 155} /></View>;
+  if (clothes) return <Cat look={look} state={{ wear: itemOf(id).wear || {} }} size={110} view={shotOf(id)} />; // chaque vêtement, porté et vu de près
   return <View style={{ width: '100%', height: c === 'wall' ? 110 : 104 }}><ItemPic id={id} tint={tint} duvet={duvet} /></View>;
 }, (a, b) => a.id === b.id && a.phase === b.phase && a.tint === b.tint && a.duvet === b.duvet && JSON.stringify(a.look) === JSON.stringify(b.look));
 
 // Les cadres des murs (offerts) : seulement dans l'inventaire.
 const FRAMES = { id: 'pic', label: 'Cadres', place: true };
-const frames = Object.keys(PICS).map((id) => ({ id, k: id.slice(4), cat: FRAMES, label: 'Un cadre' }));
+const frames = Object.keys(PICS).filter(isGift).map((id) => ({ id, k: id.slice(4), cat: FRAMES, label: 'Un cadre' }));
 // flush() : la pièce vivante s'enregistre d'abord, pour ne rien perdre de ce qu'on vient d'y déplacer.
 // onTry({ id, tint }) : ouvre l'essayage dans la pièce, avec cet article (ou rien) ; notice : un mot après un paiement.
 export default function Shop({ S, update, T, onTry, notice, flush }) {
@@ -121,7 +117,7 @@ export default function Shop({ S, update, T, onTry, notice, flush }) {
         {/* L'essai : le chat habillé ici ; les meubles, dans ta pièce (l'essayage) */}
         {clothes ? (
           <View style={{ marginTop: 12 }}>
-            <View style={{ borderRadius: 16, backgroundColor: '#24483B', alignItems: 'center', paddingTop: 6 }}><Cat look={look} state={{ wear: wearOf(shown), wave: true }} size={230} /></View>
+            <View style={{ borderRadius: 16, backgroundColor: '#24483B', alignItems: 'center', paddingTop: 6 }}><Cat look={look} state={{ wear: wearOf(shown), wave: true }} size={230} live turn /></View>
             <Row style={{ justifyContent: 'space-between', marginTop: 8, minHeight: 38, gap: 8 }}>
               {tried ? <>
                 <View style={{ flex: 1 }}>

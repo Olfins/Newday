@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import '../src/cat/lands.js';
 import { createEngine } from '../src/cat/engine.js';
-import { PICS } from '../src/cat/free.js';
+import { isPic, PICS } from '../src/cat/free.js';
 import { DUVETS, itemOf, TINTS, WALLS } from '../src/cat/home.js';
 import { picFrame, rugShape } from '../src/cat/r3d/decor.js';
 import { linOf } from '../src/cat/r3d/light.js';
@@ -23,11 +23,12 @@ function stage() {
 }
 const duvetOf = (S, k) => { const d = DUVETS[k] || DUVETS.bleu; S.uDuv.value[0].set(...linOf(d.c)); S.uDuv.value[1].set(...linOf(d.m || '#F2E8D0')); S.uDuvK.value = MOTIFS[d.motif] || 0; };
 
+const kindOf = (id) => (isPic(id) ? 'pic' : id.split(':')[0]);
 // Un article, à une couleur : { cv, box } (la toile, et le rectangle dessiné).
 function draw(id, o) {
-  const s = stage(), c = id.split(':')[0], shared = s.shared, piece = o.piece || id; let m;
+  const s = stage(), c = kindOf(id), shared = s.shared, piece = o.piece || id; let m;
   if (c === 'rug') { const kind = id.slice(4), sh = rugShape(kind); m = makeRug(sh, shared, rugTexture(kind)); }
-  else if (c === 'pic') { const p = PICS[id]; m = makePiece(picFrame(p.w, p.h), shared, { pic: picTexture(id, p), line: 0.9 }); }
+  else if (c === 'pic') { const p = PICS[id]; m = makePiece(picFrame(p.w, p.h, p.wood), shared, { pic: picTexture(id, p), line: 0.9 }); }
   else m = makePiece(SHAPES[piece](), shared, { tint: o.tint || '#8E3F36', line: /^(obj|floor):/.test(piece) ? 0.9 : 1.1, lift: /^(obj|floor):/.test(piece) ? 0.045 : 0.12, pic: ART[piece] ? drawn(...ART[piece]) : null, ...(LIGHTS[piece] ? { glowY: LIGHTS[piece].glowY } : {}) });
   duvetOf(shared, o.duvet); const L = LIGHTS[piece]; if (L) { const q = linOf(L.c); m.u.uGlow.value.set(q[0] * 0.75, q[1] * 0.8, q[2] * 0.88); }
   const obj = { parts: m.glass ? [m, m.glass] : [m], ...m }, n = s.add(obj), P = m.geo.attributes.position.array; let top = -9, low = 9, r = 0; for (let i = 0; i < P.length; i += 3) { top = Math.max(top, P[i + 1]); low = Math.min(low, P[i + 1]); r = Math.max(r, Math.hypot(P[i], P[i + 2])); }
@@ -45,7 +46,7 @@ function wall(kind) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // La feuille d'un article : toutes ses couleurs côte à côte (src/cat/sheets.js dit lesquelles, et dans quel ordre).
 window.sheet = async (id) => {
-  const { keys, kind } = SHEETS(id), out = document.createElement('canvas'), g = out.getContext('2d'), c = id.split(':')[0], it = itemOf(id); out.width = SHOT_W * keys.length; out.height = SHOT_H; g.imageSmoothingQuality = 'high'; const N = keys.length;
+  const { keys, kind } = SHEETS(id), out = document.createElement('canvas'), g = out.getContext('2d'), c = kindOf(id), it = itemOf(id); out.width = SHOT_W * keys.length; out.height = SHOT_H; g.imageSmoothingQuality = 'high'; const N = keys.length;
   if (c === 'wall') { const r = wall(id.slice(5)); r.R.setHome({ wall: id.slice(5), land: 'jardin' }); for (let i = 0; i < 3; i++) { r.R.frame(0.016, r.E, null, {}); await sleep(120); } r.R.frame(0.016, r.E, null, {}); g.drawImage(r.cv, 128 * 3, 22 * 3, 352 * 3, 264 * 3, 0, 0, SHOT_W, SHOT_H); return out.toDataURL('image/webp', 0.84); }
   const yaw = c === 'pic' ? 0.32 : c === 'rug' ? 0.42 : it && it.tall && c !== 'bed' ? 0.42 : 0.5, pitch = c === 'rug' ? 0.72 : c === 'pic' ? 0.06 : c === 'duvet' ? 0.5 : 0.34, set = kind === 'tint' ? TINTS[it.tints] : null;
   for (let i = 0; i < N; i++) {

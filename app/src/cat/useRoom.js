@@ -6,10 +6,12 @@ import { AppState, PanResponder, Platform } from 'react-native';
 import { specialOf } from '../bonsai/Window';
 import { t } from '../i18n';
 import { createCat, stillPose } from './catSim';
+import { placeTools, ringOf, slideOn, TOOL } from './edge';
 import { createEngine, picPoly, rugPoly } from './engine';
+import { createFingers } from './fingers';
 import { isPic, serialize } from './free';
 import { itemOf } from './home';
-import { colorsFor, hullOf, nameOf, tagHtml, TOOL } from './RoomUi';
+import { colorsFor, hullOf, nameOf, tagHtml } from './RoomUi';
 import { silhouette } from './scene';
 import { shapeOf } from './shapes';
 import { play, wake } from './sound';
@@ -20,13 +22,15 @@ const f2 = (n) => Math.round(n * 100) / 100, clampTo = (v, a, b) => Math.max(a, 
 export const hourNow = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
 
 // P : les propriétés de la pièce (voir Room.web.js). o : { w (sa largeur, en pixels), calm (« réduire les animations »),
-// react(e) (ce que le dessin fait d'un événement du moteur, d'une caresse, d'une joie), pick (ce qui est sous le doigt) }.
-export function useRoom(P, { w, calm, react, pick }) {
+// react(e) (ce que le dessin fait d'un événement du moteur, d'une caresse, d'une joie), pick (ce qui est sous le doigt),
+// square (la pièce en images : les meubles n'ont que quatre positions) }.
+export function useRoom(P, { w, calm, react, pick, square }) {
   const { L, phase, still, onSave, cheer = 0, paused = false, api } = P, live = !still, u = w / W, h = H * u;
   const props = useRef({}); props.current = { ...P, u, react };
   const root = useRef(null), tray = useRef(null), nodes = useRef(new Map()), regs = useRef(new Map()), fns = useRef({}), tagsNow = useRef({});
   const trayApi = useRef({ set: null }); // les couleurs ont leur propre état (la pièce les prévient : elles seules se redessinent)
-  const uiRef = useRef({ sel: null, drag: null }), place = useRef({ key: '', p: null });
+  const uiRef = useRef({ sel: null, drag: null }), place = useRef(null), hand = useRef(null), carried = useRef(null), veil = useRef(null);
+  if (!hand.current) hand.current = createFingers();
   // la boucle d'images appartient au dessin : il la met ici, et tout ce qui change la pièce la réveille
   const kickRef = useRef(null), kick = useCallback(() => { if (kickRef.current) kickRef.current(); }, []);
   const [burst, setBurst] = useState(null), burstKey = useRef(0), endBurst = useCallback(() => setBurst(null), []);
@@ -40,13 +44,13 @@ export function useRoom(P, { w, calm, react, pick }) {
     sim.current = createCat({ x: start.x, z: start.z, y: start.y, on: start.on, pose: start.pose });
     saved.current = JSON.stringify(serialize(L));
     eng.current = createEngine(L, {
-      cat: sim.current, pick,
+      cat: sim.current, pick, square,
       onSave: (L2) => { saved.current = JSON.stringify(serialize(L2)); if (props.current.onSave) props.current.onSave(L2); },
       onEvent: (e) => {
         const sh = e.id && shapeOf(e.id), m = sh ? sh.mass : 3, mute = eng.current && eng.current.muted();
         if (e.type === 'grab') play('grab', 1, m, mute);
         else if (e.type === 'land' || e.type === 'hit') play(e.type, e.v, m, mute);
-        else if (e.type === 'store' || e.type === 'bring') play(e.type, 1, m, mute);
+        else if (e.type === 'store' || e.type === 'bring' || e.type === 'tick') play(e.type, 1, m, mute);
         else if (e.type === 'drop' && sim.current && sh && !sh.carry) sim.current.visit(e.id);
         tell(e);
         if ((e.type === 'bring' || e.type === 'store') && props.current.onChange) props.current.onChange(e);
@@ -94,20 +98,35 @@ export function useRoom(P, { w, calm, react, pick }) {
     let box = null;
     const fresh = () => { box = null; };
     const local = (cx, cy) => { const r = box || (box = el.getBoundingClientRect()), k2 = r.width / W; return [(cx - r.left) / k2, (cy - r.top) / k2]; };
-    // tourner et retirer sont de vrais boutons : ils répondent eux-mêmes
-    const onTool = (ev) => !!(ev.target && ev.target.closest && ev.target.closest('[data-tool]'));
-    let cur = null; // { id (le doigt), grab (on tient quelque chose), moved, sx, sy }
+    // Le bouton touché, s'il y en a un (tourner et retirer sont de vrais boutons : un appui, ils répondent eux-mêmes). Un doigt
+    // est épais : tout près d'un bouton, le navigateur le croit dessus. Si le point touché (q) est hors du rond et sur ce qui
+    // est choisi, c'est cela qu'on prend, pas le bouton.
+    const toolOf = (ev, q) => {
+      const n = ev.target && ev.target.closest && ev.target.closest('[data-tool]'); if (!n) return null;
+      if (q) { const r = n.getBoundingClientRect(); if (Math.hypot(q.clientX - r.left - r.width / 2, q.clientY - r.top - r.height / 2) > r.width / 2) { fresh(); const hit = E.hitAt(...local(q.clientX, q.clientY)); if (hit && hit.id && hit.id === E.selected()) return null; } }
+      return n.dataset.tool;
+    };
+    const F2 = hand.current;
+    // Tant qu'un doigt tient quelque chose, un voile invisible couvre l'écran : un autre doigt, où qu'il se pose, tombe dessus ;
+    // il tourne ce qu'on tient, et ne touche rien d'autre.
+    const V = document.createElement('div'); veil.current = { node: V, set: () => { const v = carried.current || (cur && cur.grab && cur.id !== 'm') ? 'block' : 'none'; if (V.style.display !== v) V.style.display = v; } };
+    V.setAttribute('aria-hidden', 'true'); Object.assign(V.style, { position: 'fixed', left: 0, top: 0, right: 0, bottom: 0, zIndex: 2147483000, touchAction: 'none', display: 'none' }); document.body.appendChild(V);
+    // les doigts posés sur la pièce ou sur le voile, dans le repère de la pièce
+    const points = (ev) => [...ev.touches].filter((q) => el.contains(q.target) || q.target === V).map((q) => [q.identifier, ...local(q.clientX, q.clientY)]);
+    // Le geste en cours : { id (le doigt, ou 'm' : la souris), grab (on tient quelque chose), knob (le bouton tourner : 0, le
+    // doigt est dessus ; 1, il glisse), twist (deux doigts tournent cet article sans le tenir), moved, sx, sy }.
+    let cur = null, touched = -1e9;
     function start(cx, cy, id) {
       fresh();
       const [sx, sy] = local(cx, cy);
       const hit = E.down(sx, sy);
       cur = { id, grab: !!hit && hit.kind !== 'cat', sx, sy, moved: false };
+      F2.start(sx, sy); veil.current.set();
       kick();
       return cur.grab;
     }
-    function moveTo(cx, cy) {
+    function moveTo(sx, sy) {
       if (!cur) return;
-      const [sx, sy] = local(cx, cy);
       if (Math.hypot(sx - cur.sx, sy - cur.sy) > 5) cur.moved = true;
       if (cur.grab) { E.move(sx, sy); kick(); }
     }
@@ -119,46 +138,95 @@ export function useRoom(P, { w, calm, react, pick }) {
       done(E.up(sx, sy), c && sx < CX + (c.x * F) / (c.z + D) ? -1 : 1);
       kick();
     }
+    // Le bouton tourner : le doigt s'y pose, son cercle apparaît ; il glisse, le meuble tourne avec lui ; il ne glisse pas,
+    // c'est un appui (un quart de tour).
+    function press(cx, cy, id) { fresh(); const g = fns.current.knobAt(), [sx, sy] = local(cx, cy); if (!g || E.square) return; cur = { id, knob: 0, sx, sy }; E.knob(g); kick(); }
+    function slide(cx, cy) {
+      const [sx, sy] = local(cx, cy);
+      if (!cur.knob) { if (Math.hypot(sx - cur.sx, sy - cur.sy) < 5) return false; if (!E.rotStart(E.selected(), cur.sx, cur.sy)) { letGo(); return false; } cur.knob = 1; }
+      E.move(sx, sy); kick(); return true;
+    }
+    function letGo() { const slid = cur.knob === 1; cur = null; if (slid) { wake(); E.up(0, 0); } E.knob(null); kick(); return slid; }
+    // ce point est-il sur ce qui est choisi, ou tout près (m, en pixels) ? Le chat peut être devant.
+    const around = (sx, sy, m) => { const b = place.current && place.current.id === E.selected() && place.current.box, k2 = props.current.u; return !!b && sx * k2 > b.x0 - m && sx * k2 < b.x1 + m && sy * k2 > b.y0 - m && sy * k2 < b.y1 + m; };
+    // Un deuxième doigt : à deux, ils tournent ce qu'on tient ; sinon ce qui est choisi, s'ils l'entourent ; sinon ce qu'ils
+    // touchent. Faux : ce geste n'est pas pour la pièce.
+    function second(ev) {
+      if (cur && cur.knob) return true; // le bouton glisse déjà : l'autre doigt ne compte pas
+      if (cur && cur.grab) { F2.track(points(ev)); return true; }
+      fresh();
+      const P2 = points(ev), sel = E.selected(), can = sel && !isPic(sel); if (P2.length < 2) return false;
+      if (cur) { if (cur.knob === 0) letGo(); cur = null; E.cancel(); }
+      const m = [(P2[0][1] + P2[1][1]) / 2, (P2[0][2] + P2[1][2]) / 2], mine = can && around(...m, 24);
+      const on = !mine && [m, P2[0].slice(1), P2[1].slice(1)].find(([x, y]) => { const q = E.hitAt(x, y, 14); return q && (q.kind === 'piece' || q.kind === 'rug'); });
+      if (on) { E.down(...on); cur = { id: P2[0][0], grab: true, sx: on[0], sy: on[1], moved: false }; F2.start(...on); veil.current.set(); } else if (can && !E.square) { cur = { twist: sel }; F2.start(...m); } else return false;
+      F2.track(P2); kick(); return true;
+    }
     // le toucher : on ne bloque le défilement que si le doigt part d'un meuble
     const ts = (ev) => {
-      if (onTool(ev)) return;
-      if (ev.touches.length > 1) return;
-      const t0 = ev.changedTouches[0];
+      touched = performance.now();
+      if (carried.current) { if (ev.cancelable) ev.preventDefault(); return; } // un article glissé depuis les affaires : l'autre doigt le tourne
+      if (points(ev).length > 1) { if (second(ev) && ev.cancelable) ev.preventDefault(); return; } // (un doigt qui repose ailleurs sur l'écran ne compte pas)
+      const t0 = ev.changedTouches[0], tool = toolOf(ev, t0);
+      if (tool) { if (tool === 'turn') press(t0.clientX, t0.clientY, t0.identifier); return; }
       if (start(t0.clientX, t0.clientY, t0.identifier)) ev.preventDefault();
     };
     const tm = (ev) => {
+      if (carried.current) { if (ev.cancelable) ev.preventDefault(); carried.current(ev); return; }
       if (!cur) return;
-      const t0 = [...ev.changedTouches].find((x) => x.identifier === cur.id);
-      if (!t0) return;
-      if (cur.grab && ev.cancelable) ev.preventDefault();
-      moveTo(t0.clientX, t0.clientY);
+      if (cur.knob != null) { const t0 = [...ev.changedTouches].find((x) => x.identifier === cur.id); if (t0 && slide(t0.clientX, t0.clientY) && ev.cancelable) ev.preventDefault(); return; }
+      const P2 = points(ev); if (!P2.length) return;
+      if ((cur.grab || cur.twist) && ev.cancelable) ev.preventDefault();
+      const q = F2.track(P2);
+      if (cur.twist) { if (q.da) { E.twist(q.da, cur.twist); kick(); } return; }
+      if (cur.grab && q.da) { E.twist(q.da); kick(); }
+      moveTo(q.x, q.y);
     };
-    const te = (ev) => {
-      if (!cur) return;
+    const te = (ev) => { touched = performance.now(); lift(ev); veil.current.set(); };
+    const lift = (ev) => {
+      if (carried.current || !cur) return;
+      const off = ev.type === 'touchcancel';
+      if (cur.knob != null) { if ([...ev.changedTouches].some((x) => x.identifier === cur.id) && letGo() && ev.cancelable) ev.preventDefault(); return; }
+      const P2 = points(ev);
+      if (cur.twist) { if (P2.length < 2) cur = null; return; }
+      // il en reste un : il continue, sans que rien ne saute
+      if (P2.length && cur.grab && !off) { F2.track(P2); cur.id = P2[0][0]; if (ev.cancelable) ev.preventDefault(); return; }
       const t0 = [...ev.changedTouches].find((x) => x.identifier === cur.id);
       if (!t0) return;
       if (cur.grab && ev.cancelable) ev.preventDefault();
-      if (ev.type === 'touchcancel' || (!cur.grab && cur.moved)) { cur = null; E.cancel(); kick(); return; }
+      if (off || (!cur.grab && cur.moved)) { cur = null; E.cancel(); kick(); return; }
       end(t0.clientX, t0.clientY);
     };
-    // la souris
-    const mm = (ev) => { moveTo(ev.clientX, ev.clientY); el.style.cursor = E.dragging() ? 'grabbing' : el.style.cursor; };
-    const mu = (ev) => { window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); end(ev.clientX, ev.clientY); };
-    const md = (ev) => { if (ev.button !== 0 || onTool(ev)) return; if (start(ev.clientX, ev.clientY, 'm')) ev.preventDefault(); window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu); };
+    // la souris ; la molette tourne ce qu'on tient, ou ce qui est choisi quand elle est dessus (sinon, la page défile)
+    const mm = (ev) => { if (cur && cur.knob != null) { slide(ev.clientX, ev.clientY); return; } if (cur) moveTo(...local(ev.clientX, ev.clientY)); el.style.cursor = E.dragging() ? 'grabbing' : el.style.cursor; };
+    const mu = (ev) => {
+      window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu);
+      if (!cur || cur.knob == null) { end(ev.clientX, ev.clientY); return; }
+      if (letGo()) { const stop = (e2) => { e2.stopPropagation(); e2.preventDefault(); }; window.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', stop, true), 0); } // (il a glissé : ce n'est pas un appui)
+    };
+    const md = (ev) => {
+      if (ev.button !== 0) return; const tool = toolOf(ev);
+      if (tool) { if (tool !== 'turn' || performance.now() - touched < 900) return; press(ev.clientX, ev.clientY, 'm'); if (!cur) return; } else if (start(ev.clientX, ev.clientY, 'm')) ev.preventDefault();
+      window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu);
+    };
+    const wheel = (ev) => {
+      const g = E.dragging(); if (E.square || ev.ctrlKey || !ev.deltaY || (g && g.kind === 'rot') || (!g && cur)) return;
+      if (!g) { fresh(); const P1 = local(ev.clientX, ev.clientY), q = E.hitAt(...P1), sel = E.selected(); if (!sel || !q || !(q.kind === 'cat' ? around(...P1, 0) : q.id === sel)) return; } // (le chat est dessus, ou devant : c'est encore le meuble)
+      if (E.twist(clampTo(ev.deltaY * (ev.deltaMode ? 33 : 1), -120, 120) * 0.0022, g ? g.id : E.selected())) { ev.preventDefault(); kick(); }
+    };
     const hover = (ev) => { if (cur) return; fresh(); const [sx, sy] = local(ev.clientX, ev.clientY), hit = E.hitAt(sx, sy); el.style.cursor = hit && hit.kind !== 'cat' ? 'grab' : hit ? 'pointer' : 'default'; };
-    el.addEventListener('touchstart', ts, { passive: false });
-    el.addEventListener('touchmove', tm, { passive: false });
-    el.addEventListener('touchend', te, { passive: false });
-    el.addEventListener('touchcancel', te, { passive: false });
+    for (const n of [el, V]) for (const [k2, f] of [['touchstart', ts], ['touchmove', tm], ['touchend', te], ['touchcancel', te]]) n.addEventListener(k2, f, { passive: false });
     el.addEventListener('mousedown', md);
     el.addEventListener('mousemove', hover);
+    el.addEventListener('wheel', wheel, { passive: false });
     window.addEventListener('scroll', fresh, true); window.addEventListener('resize', fresh);
     Object.assign(el.style, { userSelect: 'none', webkitUserSelect: 'none', webkitTouchCallout: 'none', webkitTapHighlightColor: 'transparent' });
     return () => {
       el.removeEventListener('touchstart', ts); el.removeEventListener('touchmove', tm); el.removeEventListener('touchend', te); el.removeEventListener('touchcancel', te);
-      el.removeEventListener('mousedown', md); el.removeEventListener('mousemove', hover);
+      el.removeEventListener('mousedown', md); el.removeEventListener('mousemove', hover); el.removeEventListener('wheel', wheel);
       window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu);
       window.removeEventListener('scroll', fresh, true); window.removeEventListener('resize', fresh);
+      V.remove(); veil.current = null;
     };
   }, [w, still, calm]);
 
@@ -189,29 +257,37 @@ export function useRoom(P, { w, calm, react, pick }) {
   };
   // une vignette glissée vers le haut entre dans la pièce sous le doigt
   const fromTray = (id) => (ev) => {
-    if (!E) return;
+    if (!E || carried.current) return;
     tell({ type: 'soon', id });
-    const touch = ev.touches ? ev.touches[0] : null, cx0 = touch ? touch.clientX : ev.clientX, cy0 = touch ? touch.clientY : ev.clientY;
+    const touch = ev.touches ? ev.changedTouches[0] : null, mine = (L2) => [...L2].find((x) => x.identifier === touch.identifier), cx0 = touch ? touch.clientX : ev.clientX, cy0 = touch ? touch.clientY : ev.clientY;
     let inside = false;
     // (la place de la pièce, lue une fois : seul un défilement la fait relire)
     let box = root.current.getBoundingClientRect();
     const where = () => box || (box = root.current.getBoundingClientRect()), fresh = () => { box = null; };
     const mv = (e2) => {
-      const p = e2.touches ? e2.touches[0] : e2, cx = p.clientX, cy = p.clientY;
+      const p = e2.touches ? mine(e2.touches) : e2; if (!p) return; const cx = p.clientX, cy = p.clientY;
       const r0 = where();
-      if (!inside && cy < r0.bottom - 4 && cy > r0.top && cx > r0.left && cx < r0.right && Math.hypot(cx - cx0, cy - cy0) > 8) inside = bringIn(id, cx, cy, true);
-      else if (inside) { const r = where(), k2 = r.width / W; E.move((cx - r.left) / k2, (cy - r.top) / k2); kick(); }
+      if (!inside && cy < r0.bottom - 4 && cy > r0.top && cx > r0.left && cx < r0.right && Math.hypot(cx - cx0, cy - cy0) > 8) {
+        inside = bringIn(id, cx, cy, true);
+        if (inside) { hand.current.end(); if (touch) { carried.current = follow; if (veil.current) veil.current.set(); } }
+      } else if (inside) follow(e2);
       if (e2.cancelable && inside) e2.preventDefault();
+    };
+    // (à deux doigts : leur milieu le déplace, leur angle le tourne)
+    const follow = (e2) => {
+      const r = where(), k2 = r.width / W, at = (q) => [(q.clientX - r.left) / k2, (q.clientY - r.top) / k2];
+      const q = e2.touches ? hand.current.track([...e2.touches].filter((x) => x.identifier === touch.identifier || root.current.contains(x.target) || (veil.current && x.target === veil.current.node)).map((x) => [x.identifier, ...at(x)])) : { x: at(e2)[0], y: at(e2)[1], da: 0 };
+      if (q.da) E.twist(q.da); E.move(q.x, q.y); kick();
     };
     // Au doigt, tout le geste va à l'élément touché, même quand il quitte la page (sa vignette disparaît dès que
     // l'article entre dans la pièce) : on l'écoute lui, pas la fenêtre, où rien n'arriverait plus.
     const tgt = touch ? ev.nativeEvent ? ev.nativeEvent.target : ev.target : window;
     const up = (e2) => {
-      wake();
+      const p = e2.changedTouches ? mine(e2.changedTouches) : e2; if (!p) return; // (l'autre doigt se lève : on le tient toujours)
+      wake(); carried.current = null; if (veil.current) veil.current.set();
       if (touch) { tgt.removeEventListener('touchmove', mv); tgt.removeEventListener('touchend', up); tgt.removeEventListener('touchcancel', up); }
       else { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); }
       window.removeEventListener('scroll', fresh, true);
-      const p = e2.changedTouches ? e2.changedTouches[0] : e2;
       if (inside) { const r = where(), k2 = r.width / W, trr = tray.current && tray.current.getBoundingClientRect(); E.up((p.clientX - r.left) / k2, (p.clientY - r.top) / k2, { tray: !!trr && p.clientY >= trr.top }); }
       else if (Math.hypot(p.clientX - cx0, p.clientY - cy0) < 8) bringIn(id);
       kick();
@@ -227,8 +303,13 @@ export function useRoom(P, { w, calm, react, pick }) {
     if (id && E.putAway(id) && props.current.onNote) props.current.onNote(t('{x} est retiré.', { x: t(nameOf(id)) }));
     kick();
   };
+  // le cercle du bouton tourner : autour de ce qui est choisi, le bouton à sa place du moment
+  const poseSel = (id) => (!id || isPic(id) ? null : id === 'rug' ? E.rug() : E.world.pose(id));
+  const knobAt = () => { const id = E && E.selected(), P2 = poseSel(id), T = place.current; return P2 && T && T.id === id && T.turn ? { id, ...ringOf(id, P2, props.current.u), th: T.th } : null; };
+  // les flèches du clavier, sur le bouton tourner : de quinze degrés
+  const nudge = (n) => { if (E && E.twist((n * Math.PI) / 12)) kick(); };
   // ce dont la réglette a besoin, toujours à jour sans la redessiner
-  fns.current = { kick, bringIn, fromTray, turnSel, removeSel, onTint: (id, k2) => props.current.onTint && props.current.onTint(id, k2) };
+  fns.current = { kick, bringIn, fromTray, turnSel, removeSel, knobAt, nudge, onTint: (id, k2) => props.current.onTint && props.current.onTint(id, k2) };
   // ce que l'essayage peut faire dans la pièce (les mêmes gestes que la réglette)
   if (api) {
     api.current = {
@@ -242,24 +323,12 @@ export function useRoom(P, { w, calm, react, pick }) {
     };
   }
 
-  // ---- Ce qui est choisi : ses deux boutons (tourner à gauche, la croix rouge à droite), en haut de lui (web) ----
-  // Ils ne couvrent jamais la tête du chat (face : { x, y, r }, en pixels) : le plus petit écart qui la dégage. Tant qu'il
-  // marche, ils ne bougent pas.
-  function beside(x0, x1, y, face, c, id) {
-    const P = place.current, key = id + '|' + [x0, x1, y].map(Math.round).join(), base = [x0, x1, y]; if (!face) return base;
-    const R0 = TOOL / 2, r = face.r + 16, gap = TOOL + 6, hits = ([a, b, q], m) => [a, b].some((x) => Math.hypot(x - face.x, q - face.y) < r + m);
-    if (P.key === key && ((c && c.moving) || (!hits(P.p, 0) && (!P.moved || hits(base, 8))))) return P.p;
-    let best = base, cost = hits(base, 0) ? Infinity : 0; const left = face.x - r - 1, right = face.x + r + 1;
-    if (cost) for (const y2 of [y, face.y + r + 1, face.y - r - 1]) for (const b of [x1, left, right]) for (const a of [x0, left, right, b - gap]) {
-      if (a < R0 + 2 || b > w - R0 - 2 || b - a < gap || y2 < R0 + 2 || y2 > h - R0 - 2 || hits([a, b, y2], 0)) continue;
-      // (rester sur le meuble : vers son milieu ou vers le bas, plutôt que hors de lui)
-      const k2 = Math.abs(a - x0) * (a < x0 ? 3 : 1) + Math.abs(b - x1) * (b > x1 ? 3 : 1) + Math.abs(y2 - y) * (y2 > y ? 1.2 : 2); if (k2 < cost) { cost = k2; best = [a, b, y2]; }
-    }
-    place.current = { key, p: best, moved: best !== base }; return best;
-  }
-  function drawUi(order, face) {
+  // ---- Ce qui est choisi : ses deux boutons (web), là où edge.js les place : tourner au sol, devant lui (il glisse sur son
+  // cercle quand on fait tourner le meuble) ; la croix rouge à son coin, ou à côté de lui ----
+  // (face : où est la tête du chat, en pixels, { x, y, r } ; null : on ne la voit pas)
+  function drawUi(order, face = null) {
     if (!E || !web) return;
-    const sel = E.selected(), g = E.dragging(), o = nodes.current.get('outline');
+    const sel = E.selected(), g = E.dragging(), turning = !!g && g.kind === 'rot', o = nodes.current.get('outline');
     let d = '', pts = [];
     if (sel === 'rug') { const r = E.rug(); if (r) pts = rugPoly(r).map(([x, z]) => pr(x, 0, z)); }
     else if (sel) {
@@ -269,21 +338,22 @@ export function useRoom(P, { w, calm, react, pick }) {
     }
     if (o && o._d !== d) { o.setAttribute('d', d); o._d = d; }
     const tn = nodes.current.get('turn'), rm = nodes.current.get('remove'), on = pts.length > 0 && !g;
-    for (const [n, vis] of [[tn, on && !isPic(sel)], [rm, on]]) if (n) { const v = vis ? 'visible' : 'hidden'; if (n.style.visibility !== v) { n.style.visibility = v; n.style.transition = 'none'; n._new = vis; } }
-    if (on && tn && rm) {
-      const xs = pts.map((p) => p[0] * u), R0 = TOOL / 2, c = E.cat();
-      const top = colorsFor(sel) ? 82 : R0 + 2, y = clampTo(Math.min(...pts.map((p) => p[1])) * u, top, h - R0 - 2);
-      let x0 = Math.min(...xs), x1 = Math.max(...xs);
-      if (c && c.on === sel && !face) { const k2 = (F / (c.z + D)) * u, m = CX * u + c.x * k2; x0 = Math.min(x0, m - 0.9 * k2 - 16); x1 = Math.max(x1, m + 0.9 * k2 + 16); } // jamais sur le visage du chat
-      if (x1 - x0 < TOOL + 6) { const m = (x0 + x1) / 2; x0 = m - TOOL / 2 - 3; x1 = m + TOOL / 2 + 3; } // un petit objet : côte à côte
-      x0 = clampTo(x0, R0 + 2, w - 1.5 * TOOL - 8); x1 = clampTo(x1, x0 + TOOL + 6, w - R0 - 2);
-      const q = isPic(sel) ? [x0, x1, y] : beside(x0, x1, y, face, c, sel);
-      // (ils arrivent d'un petit bond ; ensuite, s'ils changent de place, ils glissent)
-      const at = (n, x) => {
-        const s = `translate(${f2(x - R0)}px,${f2(q[2] - R0)}px)`; if (n._t !== s) { n.style.transform = s; n._t = s; }
-        if (n._new) { n._new = false; if (!calm && n.firstChild && n.firstChild.animate) n.firstChild.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.65 }, { transform: 'scale(1)' }], { duration: 210, easing: 'ease-out' }); } else if (n.style.transition === 'none') n.style.transition = 'transform .18s ease-out';
-      };
-      at(tn, q[0]); at(rm, isPic(sel) ? (x0 + x1) / 2 : q[1]);
+    for (const [n, vis] of [[tn, turning || (on && !isPic(sel))], [rm, on]]) if (n) { const v = vis ? 'visible' : 'hidden'; if (n.style.visibility !== v) { n.style.visibility = v; n.style.transition = 'none'; n._new = vis; } }
+    // (ils arrivent d'un petit bond ; ensuite, s'ils changent de place, ils glissent. En route, ils ne répondent pas : un doigt
+    // posé là visait le meuble qu'ils traversent, et la croix le retirerait)
+    const put = (n, [x, y], now) => {
+      const s = `translate(${f2(x - TOOL / 2)}px,${f2(y - TOOL / 2)}px)`; if (n._new) n.style.transition = 'none'; else { const v = now ? 'none' : 'transform .18s ease-out'; if (n._v !== v) { n._v = v; n.style.transition = v; } }
+      if (n._t !== s) {
+        if (!n._new && !now && Math.hypot(x - n._at[0], y - n._at[1]) > 12) { n.style.pointerEvents = 'none'; clearTimeout(n._go); n._go = setTimeout(() => { n.style.pointerEvents = 'auto'; }, 230); }
+        n.style.transform = s; n._t = s; n._at = [x, y];
+      }
+      if (n._new) { n._new = false; n._v = null; if (!calm && n.firstChild && n.firstChild.animate) n.firstChild.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.65 }, { transform: 'scale(1)' }], { duration: 210, easing: 'ease-out' }); }
+    };
+    if (turning && tn) { const q = E.ring(); if (q) put(tn, slideOn(q, q.th, u, w, h), true); }
+    else if (on && tn && rm) {
+      const xs = pts.map((p) => p[0] * u), ys = pts.map((p) => p[1] * u), box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, c = E.cat(), P2 = poseSel(sel);
+      const T = placeTools({ id: sel, w, h, u, box, ring: P2 && ringOf(sel, P2, u), face, top: colorsFor(sel) ? 82 : 0, was: place.current, hold: !!c && c.moving });
+      place.current = { ...T, id: sel, box }; if (T.turn) put(tn, T.turn); put(rm, T.remove);
     }
     const next = { sel, drag: g ? g.kind : null };
     if (next.sel !== uiRef.current.sel || next.drag !== uiRef.current.drag) { uiRef.current = next; if (trayApi.current.set) trayApi.current.set(next); }
@@ -302,6 +372,8 @@ export function useRoom(P, { w, calm, react, pick }) {
       if (!b) { b = [Infinity, -Infinity, Infinity]; top.set(e.id, b); }
       for (const [x, y] of pts) { if (x < b[0]) b[0] = x; if (x > b[1]) b[1] = x; if (y < b[2]) b[2] = y; }
     }
+    // (un cadre à l'essai est au mur)
+    for (const [id, q] of Object.entries(E ? E.wall() : {})) if (Q.trial(id)) { const p = picPoly(id, q), xs = p.map((a) => a[0]); top.set(id, [Math.min(...xs), Math.max(...xs), Math.min(...p.map((a) => a[1]))]); }
     const tags = [...top.entries()].map(([id, b]) => {
       const n = Q.trial(id), tw = 26 + 7 * String(n).length;
       return { id, n, x: Math.min(w - tw / 2 - 4, Math.max(tw / 2 + 4, ((b[0] + b[1]) / 2) * u)), y: Math.max(22, b[2] * u - 3) };

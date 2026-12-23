@@ -24,6 +24,7 @@ const CAP = 9, CAP_HEAVY = 6, VPUSH = 6, VPUSH_LIGHT = 10;
 // Le frottement au sol : un meuble s'arrête vite, un petit objet glisse un peu plus.
 const DRAG = 1.3, DRAG_HEAVY = 2;
 const heavy = (B) => B.mass > 8;
+const VBACK = 14; // en tournant, il revient à sa place à 14 unités/s au plus
 const ACC = 900; // la force d'appui contre un obstacle, en accélération
 export const PUSH = 1.25;
 // La pièce saisie rejoint le doigt en une image à 60 Hz ; sur un écran plus rapide, elle s'en approche en douceur
@@ -224,10 +225,12 @@ export function createWorld(items = [], opt = {}) {
     return true;
   }
   // La cible : { x, z, a, y } — y : la hauteur visée pour un objet porté (sinon ignorée).
-  // t.free : on ne fait que tourner, sans tenir la place (contre un mur, il pivote et s'en écarte un peu)
+  // t.free : on ne fait que tourner : contre un mur, il s'en écarte juste ce qu'il faut ; il revient à sa place (x, z) dès
+  // qu'il y tient. t.firm : on le déplace en le tournant (jusqu'à ce qu'on le lâche) : l'angle l'emporte sur la place, un mur
+  // ne le redresse pas.
   function drive(t) {
     if (!held) return;
-    target.free = !!t.free;
+    target.free = !!t.free; if (t.firm) target.firm = true;
     for (const k of ['x', 'z', 'a']) if (Number.isFinite(t[k])) target[k] = t[k];
     if (held.sh.carry && Number.isFinite(t.y)) held.ty = Math.max(0, t.y);
   }
@@ -252,9 +255,12 @@ export function createWorld(items = [], opt = {}) {
     version++;
     return true;
   }
-  function release() {
+  // a : l'angle qu'il devait atteindre ; il y est à deux degrés près (ce contre quoi il s'appuie le retient un peu) : il y est
+  // pile, écarté d'un rien s'il le faut.
+  function release(a) {
     const B = held;
     if (!B) return;
+    if (a != null && Math.cos(a - B.body.getAngle()) > 0.9994) { const m = clearOf(B, a), p = B.body.getPosition(); if (Math.hypot(m[0], m[1]) < 0.08) B.body.setTransform(new Vec2(p.x + m[0], p.y + m[1]), a); }
     held = null; target = null; B.held = false; B.body.setBullet(false);
     B.body.setLinearVelocity(new Vec2(0, 0)); B.body.setAngularVelocity(0); // il se pose là où on le lâche
     for (const O of list.values()) if (O.frozen) { O.frozen = false; O.jam = false; O.body.setType('dynamic'); O.body.setAwake(true); }
@@ -271,23 +277,29 @@ export function createWorld(items = [], opt = {}) {
     let dx = wx - v.x, dz = wz - v.y;
     const busy = touching(B), cap = ACC * h;
     if (busy) { const n = Math.hypot(dx, dz); if (n > cap) { dx *= cap / n; dz *= cap / n; } }
-    if (!target.free) body.setLinearVelocity(new Vec2(v.x + dx, v.y + dz));
+    const turns = target.free || target.firm;
+    if (!turns || B.sh.fixed) body.setLinearVelocity(new Vec2(v.x + dx, v.y + dz));
     if (!B.sh.fixed) {
       let da = aim.a - body.getAngle();
       da = Math.atan2(Math.sin(da), Math.cos(da));
       let ww = Math.max(-14, Math.min(14, da / left)), dw = ww - body.getAngularVelocity();
-      if (busy && !target.free) dw = Math.max(-60 * h, Math.min(60 * h, dw));
+      if (busy && !turns) dw = Math.max(-60 * h, Math.min(60 * h, dw));
       body.setAngularVelocity(body.getAngularVelocity() + dw);
-      // on ne fait que tourner : il tourne au doigt près, et ce qui l'en empêche (un mur, un meuble trop lourd pour
-      // être poussé) le fait pivoter : il s'en écarte dans le même pas
-      if (target.free) { const m = clearOf(B, body.getAngle() + (body.getAngularVelocity()) * h); body.setLinearVelocity(new Vec2(m[0] / h, m[1] / h)); }
+      // il tourne au doigt près, et ce qui l'en empêche (un mur, un meuble trop lourd pour être poussé) le fait pivoter : il
+      // s'en écarte dans le même pas. Où il va dans ce pas : là où est le doigt, ou, s'il ne fait que tourner, vers sa place.
+      if (turns) {
+        const a0 = body.getAngle(), a1 = a0 + body.getAngularVelocity() * h, bx = target.x - p.x, bz = target.z - p.y, s = Math.min(1, (VBACK * h) / (Math.hypot(bx, bz) || 1)), m = target.free ? clearOf(B, a1, bx * s, bz * s) : clearOf(B, a1, wx * h, wz * h);
+        // (planck tourne autour du centre de masse : c'est lui qu'on déplace, pour que le meuble, lui, tourne sur place)
+        const l = body.getLocalCenter(), c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        body.setLinearVelocity(new Vec2((m[0] + l.x * (c1 - c0) - l.y * (s1 - s0)) / h, (m[1] + l.x * (s1 - s0) + l.y * (c1 - c0)) / h));
+      }
     } else if (target.a != null && target.a !== body.getAngle()) body.setTransform(body.getPosition(), target.a);
     body.setAwake(true);
   }
-  // Le déplacement qui sort B (tourné à l'angle a, à sa place) des murs et de ce qui est immobile le temps du geste.
-  function clearOf(B, a) {
+  // Le déplacement qui sort B (tourné à l'angle a, décalé de dx, dz) des murs et de ce qui est immobile le temps du geste.
+  function clearOf(B, a, dx = 0, dz = 0) {
     const p = B.body.getPosition();
-    let pose = { x: p.x, z: p.y, a, y: B.y };
+    let pose = { x: p.x + dx, z: p.y + dz, a, y: B.y };
     const q = keepIn(B.sh, pose);
     if (q) pose = { ...pose, x: q.x, z: q.z };
     for (let n = 0; n < 3; n++) {
@@ -384,7 +396,6 @@ export function createWorld(items = [], opt = {}) {
     vertical(dt);
     if (held) {
       const f = Math.min(1, dt / TAU), p = held.body.getPosition(), a = held.body.getAngle();
-      if (target.free) { target.x = p.x; target.z = p.y; }
       let da = target.a - a; da = Math.atan2(Math.sin(da), Math.cos(da));
       aim = { x: p.x + (target.x - p.x) * f, z: p.y + (target.z - p.y) * f, a: a + da * f };
     }

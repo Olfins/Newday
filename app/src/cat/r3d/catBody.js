@@ -140,6 +140,7 @@ function along(pts, x, y, z) {
 const REG = { head: 0, ear: 1, torso: 2, arm: 3, leg: 3, tail: 4 };
 const regOf = (g) => REG[g.replace(/[LR]$/, '')];
 
+const TIPS = { y: [134, 146], z: -5, k: 0.42, q: 0.62, deep: [28, 36] }; // la pointe de ses oreilles est mince : la peau s'y calcule plus finement
 // Le chat entier, prêt pour la carte graphique : la peau, ses attaches, sa région (tête, oreilles, buste, membres ; le
 // reste : la queue), et de quoi poser le visage dessus. zone : la part du bras, de la jambe, de la queue ; run : où l'on est le
 // long du bras (0 : l'épaule) ou de la queue (0 : sa base). o : { weight, h (finesse), bare (voir shapesOf) }.
@@ -147,7 +148,7 @@ export function buildCat(look, { weight = 0, h = 2, bare = {} } = {}) {
   const shapes = shapesOf(look, weight, bare), fur = HAIR[look.hair].fur, bones = bonesOf(look), id = Object.fromEntries(bones.map((b, i) => [b[0], i])), C = chains(look);
   const f = field(shapes, { floor: 0 });
   const tl = tailAt(look, 1), r = 47 + weight * 4 + fur * 8;
-  const { pos, nor, idx, list } = skin(f, [-r - 3, -5, tl[2] - 12, r + 3, look.ears === 'grandes' || look.ears === 'lynx' ? 178 : 168, 44 + weight * 6], h);
+  const { pos, nor, idx, list } = skin(f, [-r - 3, -5, tl[2] - 12, r + 3, look.ears === 'grandes' || look.ears === 'lynx' ? 178 : 168, 44 + weight * 6], h, bare.ears ? null : TIPS);
   const n = pos.length / 3, nb = bones.length, skI = new Uint8Array(n * 4), skW = new Uint8Array(n * 4), reg = new Uint8Array(n * 4), zone = new Uint8Array(n * 3), run = new Float32Array(n), lim = new Float64Array(3);
   const own = f.shapes.map((s) => ({ r: regOf(s.g), m: s.g.startsWith('arm') ? 0 : s.g.startsWith('leg') ? 1 : s.g === 'tail' ? 2 : -1, J: C[s.g].J, pts: C[s.g].pts, soft: Math.min(C[s.g].soft, 8), ids: C[s.g].names.map((b) => id[b]) })), w = new Float32Array(nb), g = new Float32Array(5), ds = new Float64Array(own.length);
   for (let i = 0; i < n; i++) {

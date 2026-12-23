@@ -4,7 +4,7 @@
 // « Réduire les animations » : il reste immobile, dans la bonne pose.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native';
-import Cat from './Cat';
+import Cat from './CatFlat';
 import { useReduceMotion } from '../motion';
 
 const native = Platform.OS !== 'web';
@@ -110,7 +110,7 @@ export default function Life({ look, state, act, at, s, px, still, say, room, pe
   const pose = walk.moving ? 'walk' : act.pose === 'walk' ? 'front' : act.pose;
   const base = { ...state, pose: act.pose === 'walk' ? 'front' : act.pose, cup: !!act.cup, wave: !!(act.wave || state.wave) && act.pose !== 'sleep' };
   const layer = (st, on, key) => (
-    <View key={key} style={{ position: 'absolute', left: 0, top: 0, opacity: on ? 1 : 0 }}><Cat look={look} state={st} size={H} /></View>
+    <View key={key} style={{ position: 'absolute', left: 0, top: 0, opacity: on ? 1 : 0 }}><Cat look={look} state={st} size={H} view="full" /></View>
   );
   const sx = stretch.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] });
   const slump = state.mood === 'low' ? 0.975 : 1; // las, il se tasse un peu

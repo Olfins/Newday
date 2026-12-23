@@ -82,18 +82,28 @@ export function field(shapes, { floor = null, bumps = null } = {}) {
 }
 
 // La peau d'un champ de distance : { pos, nor, idx, list (les formes voisines d'un point : list(x, y, z)) }.
-// box : [x0, y0, z0, x1, y1, z1] ; h : le pas de la grille.
-export function skin(f, box, h) {
-  const [X0, Y0, Z0] = box, nx = ceil((box[3] - X0) / h) + 1, ny = ceil((box[4] - Y0) / h) + 1, nz = ceil((box[5] - Z0) / h) + 1, nxy = nx * ny, NN = nxy * nz;
+// box : [x0, y0, z0, x1, y1, z1] ; h : le pas de la grille. thin : tout en haut, des formes minces (les oreilles) : la grille s'y
+// resserre peu à peu, { y: [de, à] (la hauteur), z (le plan autour duquel elle se resserre), k, q (son pas en profondeur, en
+// hauteur : une part de h), deep: [derrière, devant] (jusqu'où elle doit encore aller) }.
+export function skin(f, box, h, thin = null) {
+  const [X0, Y0] = box, Zc = thin ? thin.z : 0, Z0 = thin ? min(box[2], Zc - thin.deep[0] / thin.k) : box[2], Z1 = thin ? max(box[5], Zc + thin.deep[1] / thin.k) : box[5], ys = [Y0], sq = [];
+  // chaque étage : sa hauteur (ys), et de combien il est resserré en profondeur (sq)
+  const tight = (y) => { if (!thin) return 0; const t = max(0, min(1, (y - thin.y[0]) / (thin.y[1] - thin.y[0]))); return t * t * (3 - 2 * t); }, step = (j) => { const t = tight(ys[j]); sq[j] = 1 + t * ((thin ? thin.k : 1) - 1); return h * (1 + t * ((thin ? thin.q : 1) - 1)); };
+  while (ys[ys.length - 1] < box[4]) ys.push(ys[ys.length - 1] + step(ys.length - 1)); step(ys.length - 1);
+  const nx = ceil((box[3] - X0) / h) + 1, ny = ys.length, nz = ceil((Z1 - Z0) / h) + 1, nxy = nx * ny, NN = nxy * nz;
+  // de la grille à l'espace (j, k : pas forcément entiers), et retour
+  const yAt = (j) => { const a = max(0, min(ny - 2, fl(j))); return ys[a] + (ys[a + 1] - ys[a]) * (j - a); }, sAt = (j) => { const a = max(0, min(ny - 2, fl(j))); return sq[a] + (sq[a + 1] - sq[a]) * (j - a); }, zAt = (j, k) => Zc + (Z0 + k * h - Zc) * sAt(j);
+  const jOf = (y) => { let a = 0, b = ny - 2; while (a < b) { const m = (a + b + 1) >> 1; if (ys[m] <= y) a = m; else b = m - 1; } return a + (y - ys[a]) / (ys[a + 1] - ys[a]); }, kOf = (z, j) => ((z - Zc) / sAt(j) + Zc - Z0) / h;
   // par blocs de 8 cases : les seules formes à regarder
-  const B = 8, bx = ceil(nx / B), by = ceil(ny / B), bz = ceil(nz / B), lists = new Array(bx * by * bz), R = sqrt(3) * B * h * 0.5;
-  const listAt = (i, j, k) => { const a = (i >> 3) + bx * ((j >> 3) + by * (k >> 3)); return lists[a] || (lists[a] = f.near(X0 + ((i & -8) + 4) * h, Y0 + ((j & -8) + 4) * h, Z0 + ((k & -8) + 4) * h, R)); };
-  const cl = (v, n) => (v < 0 ? 0 : v > n - 1 ? n - 1 : v), list = (x, y, z) => listAt(cl(fl((x - X0) / h), nx), cl(fl((y - Y0) / h), ny), cl(fl((z - Z0) / h), nz));
-  const val = new Float32Array(NN).fill(NaN), at = (i, j, k) => { const a = i + nx * j + nxy * k; let v = val[a]; if (v !== v) v = val[a] = f(X0 + i * h, Y0 + j * h, Z0 + k * h, listAt(i, j, k)); return v; };
+  const B = 8, bx = ceil(nx / B), by = ceil(ny / B), bz = ceil(nz / B), lists = new Array(bx * by * bz);
+  const block = (i, j, k) => { const j1 = min(ny - 1, j + B), z = [zAt(j, k), zAt(j, k + B), zAt(j1, k), zAt(j1, k + B)], z0 = min(...z), z1 = max(...z); return f.near(X0 + (i + B / 2) * h, (ys[j] + ys[j1]) / 2, (z0 + z1) / 2, 0.5 * len3(B * h, max(B * h, ys[j1] - ys[j]), z1 - z0)); };
+  const listAt = (i, j, k) => { const a = (i >> 3) + bx * ((j >> 3) + by * (k >> 3)); return lists[a] || (lists[a] = block(i & -8, j & -8, k & -8)); };
+  const cl = (v, n) => (v < 0 ? 0 : v > n - 1 ? n - 1 : v), list = (x, y, z) => { const j = jOf(y); return listAt(cl(fl((x - X0) / h), nx), cl(fl(j), ny), cl(fl(kOf(z, j)), nz)); };
+  const val = new Float32Array(NN).fill(NaN), at = (i, j, k) => { const a = i + nx * j + nxy * k; let v = val[a]; if (v !== v) v = val[a] = f(X0 + i * h, ys[j], Zc + (Z0 + k * h - Zc) * sq[j], listAt(i, j, k)); return v; };
   // on part de chaque forme, on marche jusqu'à la peau, puis on suit la peau de case en case
   const cell = new Int32Array(NN).fill(-2), todo = [], P = [], I = [];
   const visit = (i, j, k) => { if (i < 0 || j < 0 || k < 0 || i > nx - 2 || j > ny - 2 || k > nz - 2) return; const a = i + nx * j + nxy * k; if (cell[a] === -2) { cell[a] = -1; todo.push(a); } };
-  for (const s of f.shapes) { const c = s.c || s.a, i0 = cl(round((c[0] - X0) / h), nx - 1), j = cl(round((c[1] - Y0) / h), ny - 1), k = cl(round((c[2] - Z0) / h), nz - 1), up = i0 < nx / 2 ? -1 : 1; let i = i0; const v0 = at(i, j, k) < 0; while (i > 0 && i < nx - 2 && at(i + up, j, k) < 0 === v0) i += up; visit(up > 0 ? i : i - 1, j, k); }
+  for (const s of f.shapes) { const c = s.c || s.a, i0 = cl(round((c[0] - X0) / h), nx - 1), j = cl(round(jOf(c[1])), ny - 1), k = cl(round(kOf(c[2], j)), nz - 1), up = i0 < nx / 2 ? -1 : 1; let i = i0; const v0 = at(i, j, k) < 0; while (i > 0 && i < nx - 2 && at(i + up, j, k) < 0 === v0) i += up; visit(up > 0 ? i : i - 1, j, k); }
   const v = new Float32Array(8), EA = [0, 2, 4, 6, 0, 1, 4, 5, 0, 1, 2, 3], EB = [1, 3, 5, 7, 2, 3, 6, 7, 4, 5, 6, 7];
   while (todo.length) {
     const a = todo.pop(), i = a % nx, j = fl(a / nx) % ny, k = fl(a / nxy); let m = 0;
@@ -105,7 +115,7 @@ export function skin(f, box, h) {
     // un premier pas vers la peau, d'après les coins de la case
     const u = sx / n, w = sy / n, t = sz / n, l00 = v[0] + (v[1] - v[0]) * u, l10 = v[2] + (v[3] - v[2]) * u, l01 = v[4] + (v[5] - v[4]) * u, l11 = v[6] + (v[7] - v[6]) * u, a0 = l00 + (l10 - l00) * w, a1 = l01 + (l11 - l01) * w, d = a0 + (a1 - a0) * t;
     const gx = ((v[1] - v[0]) * (1 - w) + (v[3] - v[2]) * w) * (1 - t) + ((v[5] - v[4]) * (1 - w) + (v[7] - v[6]) * w) * t, gy = (l10 - l00) * (1 - t) + (l11 - l01) * t, gz = a1 - a0, g2 = gx * gx + gy * gy + gz * gz || 1, s = max(-0.6, min(0.6, d / sqrt(g2))) / sqrt(g2);
-    cell[a] = P.length / 3; I.push(a); P.push(X0 + (i + u - gx * s) * h, Y0 + (j + w - gy * s) * h, Z0 + (k + t - gz * s) * h);
+    cell[a] = P.length / 3; I.push(a); P.push(X0 + (i + u - gx * s) * h, yAt(j + w - gy * s), zAt(j + w - gy * s, k + t - gz * s));
     // les voisines par les faces que la peau traverse
     if ((m & 0x55) && (m & 0x55) !== 0x55) visit(i - 1, j, k); if ((m & 0xAA) && (m & 0xAA) !== 0xAA) visit(i + 1, j, k);
     if ((m & 0x33) && (m & 0x33) !== 0x33) visit(i, j - 1, k); if ((m & 0xCC) && (m & 0xCC) !== 0xCC) visit(i, j + 1, k);

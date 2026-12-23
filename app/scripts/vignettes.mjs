@@ -13,7 +13,7 @@ const here = path.dirname(fileURLToPath(import.meta.url)), app = path.join(here,
 const need = createRequire(process.env.TOOLS ? path.join(process.env.TOOLS, 'x.js') : import.meta.url), { build } = need('esbuild'), { chromium } = need('playwright-core');
 const { SHEET_IDS, fileOf } = await import('../src/cat/sheets.js');
 
-const js = (await build({ entryPoints: [path.join(here, 'vignettes.page.js')], bundle: true, write: false, format: 'iife', target: 'es2020', nodePaths: [path.join(app, 'node_modules')], logLevel: 'error' })).outputFiles[0].text;
+const js = (await build({ entryPoints: [path.join(here, 'vignettes.page.js')], bundle: true, write: false, format: 'iife', target: 'es2020', nodePaths: [path.join(app, 'node_modules')], define: { 'process.env.EXPO_BASE_URL': '""' }, logLevel: 'error' })).outputFiles[0].text;
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : SHEET_IDS, b = await chromium.launch({ channel: process.env.BROWSER || 'msedge', args: ['--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])] });
 fs.mkdirSync(out, { recursive: true });
 // deux pages de front : la carte graphique suffit, et la moitié du temps

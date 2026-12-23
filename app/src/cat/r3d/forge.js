@@ -57,15 +57,27 @@ function whiskerShape(body) {
 // La peau qui se voit encore sous les vêtements.
 function bareSkin(idx, hide) { const out = new Uint32Array(idx.length); let n = 0; for (let i = 0; i < idx.length; i += 3) { const a = idx[i], b = idx[i + 1], c = idx[i + 2]; if (hide[a] && hide[b] && hide[c]) continue; out[n++] = a; out[n++] = b; out[n++] = c; } return out.slice(0, n); }
 
+// Les derniers résultats, gardés : dix vignettes du même chat ne coûtent pas dix corps. Ce qui est gardé ne sort jamais
+// d'ici : on en rend une copie, que le fil peut céder à la page.
+const memo = (max) => { const m = new Map(); return (key, make) => { const v = m.get(key) || make(); m.delete(key); m.set(key, v); if (m.size > max) m.delete(m.keys().next().value); return v; }; };
+const bodies = memo(12), coats = memo(8);
+
+// La hauteur de sa tête : cheveux et chapeau compris, avec ce qui s'y balance (pompon, antennes, plumet) ; ses oreilles, non :
+// un chapeau les couche.
+const TALL = ['head', 'x0', 'x1', 'x2'];
+function topOf(bones, ...shapes) { const on = new Set(TALL.map((n) => bones.findIndex((b) => b[0] === n))); let y = 150; for (const g of shapes) if (g) for (let i = 0; i < g.pos.length / 3; i++) { const v = g.pos[i * 3 + 1]; if (v > y && v < 260 && on.has(g.skI[i * 4]) && g.skW[i * 4] > 153) y = v; } return y; }
+
 // ---------- Un meuble, un décor, un chat ----------
 export const forgePiece = (id) => SHAPES[id]();
 export const forgeDecor = (name, ...args) => DECOR[name](...args); // les rideaux, la guirlande, les plantes suspendues… (decor.js)
 export const forgeBrush = () => brushStrokes(); // (la touche de pinceau : une image ; il faut un canvas)
 // look : son allure ; weight : son poids (0 à 3) ; wear : ce qu'il porte (wearOf, home.js). De quoi le dessiner (catMesh.js).
-export function forgeCat(look, weight = 0, wear = null) {
-  const o = outfit(wear), on = wears(o), body = buildCat(look, { weight, bare: on ? bareOf(o) : {} }), worn = on ? clothes(body, look, o, weight) : null, coat = coatOf(look, weight), { data, dim, o: corner, g } = paintCoat(body, coat);
+// h, g : la finesse du corps et du pelage (plus grands : plus simples, assez pour une vignette).
+export function forgeCat(look, weight = 0, wear = null, { h = 2, g = 1.5 } = {}) {
+  const o = outfit(wear), on = wears(o), bare = on ? bareOf(o) : {}, shape = JSON.stringify([look.hair, look.ears, look.tail, weight, h, bare]);
+  const body = bodies(shape, () => buildCat(look, { weight, h, bare })), worn = on ? clothes(body, look, o, weight) : null, coat = coatOf(look, weight), head = body.bones.findIndex((b) => b[0] === 'head'), paint = coats(shape + g + JSON.stringify(look), () => paintCoat(body, coat, g));
   return {
-    skin: { pos: body.pos, nor: body.nor, skI: body.skI, skW: body.skW, reg: body.reg, idx: worn ? bareSkin(body.idx, worn.hide) : body.idx }, head: body.bones.findIndex((b) => b[0] === 'head'), coat: { data, dim, o: corner, g }, eyes: coat.eyes, nose: coat.nose,
+    skin: { pos: body.pos.slice(), nor: body.nor.slice(), skI: body.skI.slice(), skW: body.skW.slice(), reg: body.reg.slice(), idx: worn ? bareSkin(body.idx, worn.hide) : body.idx.slice() }, head, top: topOf(body.bones, body, worn && worn.geo, worn && worn.geo.glass), coat: { ...paint, data: paint.data.slice() }, eyes: coat.eyes, nose: coat.nose,
     face: faceShape(body, look), whiskers: whiskerShape(body), worn: worn ? { geo: worn.geo, mount: worn.mount, fold: worn.fold, twist: worn.twist } : null,
   };
 }

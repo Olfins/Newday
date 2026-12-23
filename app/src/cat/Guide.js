@@ -63,7 +63,7 @@ export default function Guide({ visible, S, cat, onDone }) {
   const wear = wearOf(homeOf(S));
   const close = () => { setI(0); dx.setValue(0); onDone(); };
   const art = {
-    hello: <Frame><Cat look={cat.look} state={{ wear, wave: true }} size={196} /></Frame>,
+    hello: <Frame><Cat look={cat.look} state={{ wear, wave: true }} size={196} live /></Frame>,
     needs: (
       <Frame h={226}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, padding: 10 }}>
@@ -80,15 +80,15 @@ export default function Guide({ visible, S, cat, onDone }) {
     notice: (
       <Frame>
         <Row style={{ gap: 6, alignItems: 'flex-end' }}>
-          <View style={{ alignItems: 'center' }}><Cat look={cat.look} state={{ wear, mood: 'happy' }} size={150} /><Label>{t('En forme')}</Label></View>
+          <View style={{ alignItems: 'center' }}><Cat look={cat.look} state={{ wear, mood: 'happy' }} size={150} live /><Label>{t('En forme')}</Label></View>
           <Text style={{ color: '#F0D69A', fontSize: 22, marginBottom: 70 }}>→</Text>
-          <View style={{ alignItems: 'center' }}><Cat look={cat.look} state={{ wear, mood: 'calm', care: 0.35, weight: 1 }} size={150} /><Label>{t('Un peu délaissé')}</Label></View>
+          <View style={{ alignItems: 'center' }}><Cat look={cat.look} state={{ wear, mood: 'calm', care: 0.35, weight: 1 }} size={150} live /><Label>{t('Un peu délaissé')}</Label></View>
         </Row>
       </Frame>
     ),
     back: (
       <Frame>
-        <Cat look={cat.look} state={{ wear, mood: 'happy', wave: true }} size={150} />
+        <Cat look={cat.look} state={{ wear, mood: 'happy', wave: true }} size={150} live />
         <Row style={{ gap: 6, marginTop: 4 }}>
           {Array.from({ length: 7 }, (_, k) => <View key={k} style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: '#F0D69A', backgroundColor: k >= 3 ? '#F0D69A' : 'transparent' }} />)}
         </Row>
@@ -111,7 +111,7 @@ export default function Guide({ visible, S, cat, onDone }) {
       </Frame>
     ),
     home: <Room home={homeOf(S)} L={layoutOf(S)} phase="day" cat={{ look: cat.look, state: { wear } }} still />,
-    go: <Frame><Cat look={cat.look} state={{ wear, wave: true }} size={196} /></Frame>,
+    go: <Frame><Cat look={cat.look} state={{ wear, wave: true }} size={196} live /></Frame>,
   }[sl.id];
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>

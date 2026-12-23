@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { D, EYE, F, H, HY, W } from '../view.js';
 import { brushStrokes } from './brush.js';
-import { LAMPS } from './glsl.js';
+import { HALO, LAMPS } from './glsl.js';
 import { lightAt } from './light.js';
 import { compiled, createMask } from './mask.js';
 
@@ -28,9 +28,11 @@ function paintTexture(data, size = 256) {
 const depthTarget = (w, h) => { const t = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: true, stencilBuffer: false }); t.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); t.depthTexture.minFilter = t.depthTexture.magFilter = THREE.NearestFilter; return t; };
 const v3 = () => new THREE.Vector3(), v4 = (...a) => new THREE.Vector4(...a);
 
+// o : { level (la finesse), alpha (fond transparent), keep (l'image reste dans la toile), exact (la densité demandée, telle quelle),
+// bare (ni soleil ni objet à choisir : ce qui sert à ça n'est pas préparé), brush (la touche de pinceau, déjà faite) }
 export function createStage(canvas, o = {}) {
   let level = o.level || 0, q = QUALITY[level];
-  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: !!o.alpha, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!o.keep });
+  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: !!o.alpha, stencil: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!o.keep });
   gl.outputColorSpace = THREE.LinearSRGBColorSpace; gl.toneMapping = THREE.NoToneMapping; gl.autoClear = false; gl.shadowMap.enabled = false; const VOID = o.alpha ? 0 : 1, BG = o.alpha ? 0 : o.bg ?? 0x0a0806; gl.setClearColor(BG, VOID);
   gl.debug.checkShaderErrors = !!o.debug; gl.capabilities.getMaxAnisotropy(); // (demandé tout de suite : plus tard, la page attendrait la carte graphique)
   const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true;
@@ -62,7 +64,7 @@ export function createStage(canvas, o = {}) {
   }
   const ao = { pre: null, a: null, b: null, out: null }; // la profondeur en petit, les calculs, le résultat lissé
   function resize(w, h, dpr) {
-    cssW = w; cssH = h; const d = o.keep && dpr ? dpr : Math.min(dpr || (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1), q.dpr), pw = Math.max(2, Math.round(w * d)), ph = Math.max(2, Math.round(h * d));
+    cssW = w; cssH = h; const d = (o.keep || o.exact) && dpr ? dpr : Math.min(dpr || (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1), q.dpr), pw = Math.max(2, Math.round(w * d)), ph = Math.max(2, Math.round(h * d));
     gl.setPixelRatio(1); gl.setSize(pw, ph, false); shared.uRes.value.set(pw, ph, d, 1);
     for (const k of Object.keys(ao)) if (ao[k]) { ao[k].dispose(); ao[k] = null; }
     const aw = Math.max(2, Math.round(pw * q.ao)), ah = Math.max(2, Math.round(ph * q.ao)), rt = (count) => new THREE.WebGLRenderTarget(aw, ah, { count, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, generateMipmaps: false });
@@ -73,23 +75,32 @@ export function createStage(canvas, o = {}) {
     const node = new THREE.Group(), twins = []; node.matrixAutoUpdate = true;
     for (const p of obj.parts) {
       const m = new THREE.Mesh(p.geo, p.mats.main); m.renderOrder = p.order || opt.order || 0; m.frustumCulled = false; node.add(m);
-      if (p.mats.line) { const l = new THREE.Mesh(p.geo, p.mats.line); l.frustumCulled = false; l.renderOrder = (p.order || opt.order || 0) + 0.5; node.add(l); }
-      for (const k of ['round', 'flat', 'depth']) if (p.mats[k]) { const t = new THREE.Mesh(p.geo, p.mats[k]); t.frustumCulled = false; t.matrixAutoUpdate = false; t.matrixWorldAutoUpdate = false; t.matrixWorld = m.matrixWorld; if (p.skip === k) continue; S[k].add(t); twins.push([k, t]); }
+      for (const [k, at] of [['veil', 0.45], ['line', 0.5], ['halo', 0.6]]) if (p.mats[k] && (!o.bare || k === 'line')) { const l = k === 'halo' ? new THREE.InstancedMesh(p.geo, p.mats[k], HALO) : new THREE.Mesh(p.geo, p.mats[k]); l.frustumCulled = false; l.renderOrder = (opt.order || 0) + at; l.visible = k === 'line'; node.add(l); }
+      for (const k of ['round', 'flat', 'depth']) if (p.mats[k]) { const t = new THREE.Mesh(p.geo, p.mats[k]); t.frustumCulled = false; t.matrixAutoUpdate = false; t.matrixWorldAutoUpdate = false; t.matrixWorld = m.matrixWorld; if (p.skip === k || (o.bare && k === 'flat')) continue; S[k].add(t); twins.push([k, t]); }
     }
     world.add(node); obj.node = node; obj.twins = twins; dirtyShadow = true; cold = true;
     return node;
   }
-  function remove(obj) { if (!obj.node) return; world.remove(obj.node); for (const [k, t] of obj.twins) S[k].remove(t); obj.node = null; dirtyShadow = true; }
+  function remove(obj) { if (!obj.node) return; choose(obj, false); world.remove(obj.node); for (const m of obj.node.children) if (m.isInstancedMesh) m.dispose(); for (const [k, t] of obj.twins) S[k].remove(t); obj.node = null; dirtyShadow = true; }
+
+  // Choisir un objet : un trait clair en fait le tour ; à l'intérieur, rien ne change. Le pochoir (stencil) retient sa
+  // silhouette : le trait clair ne se pose que hors d'elle, son trait d'encre que dedans.
+  function choose(obj, on) {
+    if (!obj.node || !!obj.chosen === !!on) return; obj.chosen = !!on;
+    const pen = (m, func, op) => { if (m) Object.assign(m, { stencilWrite: !!on, stencilRef: 1, stencilFunc: on ? func : THREE.AlwaysStencilFunc, stencilZPass: on ? op : THREE.KeepStencilOp, stencilZFail: on ? op : THREE.KeepStencilOp }); };
+    for (const { mats: { main, line, veil, halo } } of obj.parts) { pen(veil || main, THREE.AlwaysStencilFunc, THREE.ReplaceStencilOp); pen(line, THREE.EqualStencilFunc, THREE.KeepStencilOp); pen(halo, THREE.NotEqualStencilFunc, THREE.KeepStencilOp); for (const m of obj.node.children) if (m.material === veil || m.material === halo) m.visible = !!on; }
+  }
 
   // Montrer, cacher : l'objet et ses ombres.
   function show(obj, on) { if (!obj.node || obj.node.visible === on) return; obj.node.visible = on; for (const [, t] of obj.twins) t.visible = on; dirtyShadow = true; }
 
   // ---- La lumière de l'heure ----
   let lamps = [], env = null;
-  // L : { hour, wall, floor, win: { u, v, w, h }, lamps: [{ p: [x, y, z], c: '#…', k, up, down, side, range, on }] }
+  // L : { hour, wall, floor, win: { u, v, w, h }, lamps: [{ p: [x, y, z], c: '#…', k, up, down, side, range, on }] } ;
+  // ou, hors de la pièce, sa propre lumière : { env (ce que rend lightAt), win, lamps }
   function setLight(L) {
     lamps = L.lamps || []; const lampsLin = lamps.map((l) => ({ ...l, c: l.lin }));
-    env = lightAt({ hour: L.hour, wall: L.wall, floor: L.floor, lamps: lampsLin });
+    env = L.env || lightAt({ hour: L.hour, wall: L.wall, floor: L.floor, lamps: lampsLin });
     env.amb.forEach((c, i) => shared.uAmb.value[i].set(...c)); shared.uSky.value.set(...env.sky); shared.uSun.value.set(...env.sunDir); shared.uSunC.value.set(...env.sun); shared.uExpo.value = env.expo;
     const w = L.win; shared.uWin.value.set(w.u - w.w / 2, w.u + w.w / 2, w.v, w.v + w.h);
     const on = lamps.filter((l) => l.on).slice(0, LAMPS); shared.uLN.value = on.length; for (let i = 0; i < LAMPS; i++) { const l = on[i]; if (!l) { shared.uLC.value[i].set(0, 0, 0); continue; } shared.uLP.value[i].set(...l.p, l.range); shared.uLC.value[i].set(l.lin[0] * l.k, l.lin[1] * l.k, l.lin[2] * l.k); shared.uLK.value[i].set(l.up, l.down, l.side, i < 2 ? i : -1); }
@@ -139,7 +150,7 @@ export function createStage(canvas, o = {}) {
   }
   // Préparer la carte graphique avant la première image, sans figer la page : tous les programmes à la fois.
   const warm = () => { if (!cold) return null; cold = false; return Promise.all([...[world, S.round, S.flat, S.depth].map((s) => compiled(gl, s, cam)), mask.warm(gl)]); };
-  function setLevel(n) { level = Math.max(0, Math.min(QUALITY.length - 1, n)); q = QUALITY[level]; makeMaps(); mask.setQuality(q); resize(cssW, cssH); return q; }
+  function setLevel(n) { level = Math.max(0, Math.min(QUALITY.length - 1, n)); q = QUALITY[level]; makeMaps(); mask.setQuality(q); resize(cssW, cssH, o.exact ? 1 : undefined); return q; }
   makeMaps();
-  return { THREE, gl, shared, world, cam, setCam, setLens, size: () => [cssW, cssH, o.keep ? shared.uRes.value.z : undefined], add, remove, show, setLight, render, resize, setLevel, warm, level: () => level, q: () => q, env: () => env, dirty: () => { dirtyShadow = true; }, info: () => ({ ...gl.info.render, programs: gl.info.programs.length }), dispose() { for (const t of Object.values(maps)) t.dispose(); for (const t of Object.values(ao)) if (t) t.dispose(); shared.uPaint.value.dispose(); blank.dispose(); mask.dispose(); gl.dispose(); } };
+  return { THREE, gl, shared, world, cam, setCam, setLens, size: () => [cssW, cssH, o.keep ? shared.uRes.value.z : undefined], add, remove, show, choose, setLight, render, resize, setLevel, warm, level: () => level, q: () => q, env: () => env, dirty: () => { dirtyShadow = true; }, info: () => ({ ...gl.info.render, programs: gl.info.programs.length }), dispose() { for (const t of Object.values(maps)) t.dispose(); for (const t of Object.values(ao)) if (t) t.dispose(); shared.uPaint.value.dispose(); blank.dispose(); mask.dispose(); gl.dispose(); } };
 }

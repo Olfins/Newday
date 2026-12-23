@@ -1,4 +1,4 @@
-// Les places du chat sur chaque meuble, dans les quatre sens : il s’y installe, s’y tient, et en redescend proprement.
+// Les places du chat sur chaque meuble, dans les quatre sens et de travers : il s’y installe, s’y tient, et en redescend proprement.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createActor } from '../src/cat/r3d/actor.js';
@@ -15,16 +15,17 @@ import { itemOf } from '../src/cat/home.js';
 import { inPoly, prismsAt, shapeOf, topUnder } from '../src/cat/shapes.js';
 import { anchorsOf, goalAt } from '../src/cat/routine.js';
 
-const TURNS = [0, 1, 2, 3].map((q) => (q * Math.PI) / 2), near2 = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+// les quatre quarts de tour ; et de travers, comme on les laisse quand on tourne librement (d'autres angles pour chaque meuble : FREE)
+const TURNS = [0, 1, 2, 3].map((q) => (q * Math.PI) / 2), FREE = (n) => [((0.35 + n * 0.37) % 3.1), -((0.5 + n * 0.53) % 3.1)], near2 = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 test('chaque canapé, chaque fauteuil, chaque lit a ses places, dans tous les sens', () => {
   for (const c of ['sofa', 'bed']) for (const it of ['velours', 'pouf', 'banane', 'angle', 'griffe', 'club', 'chesterfield', 'bois', 'futon', 'barreaux', 'cabane', 'baldaquin', 'nuage']) { const id = c + ':' + it; if (itemOf(id)) assert.ok(SEATS[id] && SEATS[id].sit.length && SEATS[id].lie.length, id); }
-  for (const id of Object.keys(SEATS)) for (const a of TURNS) {
+  for (const [n, id] of Object.keys(SEATS).entries()) for (const a of [...TURNS, ...FREE(n), 0.6, -0.72, 0.85, 2.5]) {
     const pose = { x: 1, z: 4, a, y: 0 }, S = seatsOf(id, pose), P = prismsAt(shapeOf(id), pose);
     for (const p of [...S.sit, ...S.lie]) {
       assert.ok(POSES[p.pose || 'seat'], p.pose); assert.ok(P.some((q) => inPoly(q.poly, p.x, p.z)), id + ' : sur le meuble');
       const top = topUnder(P, p.x, p.z, p.y + 0.35), h = shapeOf(id).seat ?? (top && top.y); assert.ok(h && Math.abs(h - p.y) < 0.13, id + ' : à la hauteur du coussin, ' + p.y + ' et ' + h);
       // tourné comme le meuble ; dans un lit vu de côté : le dos à la tête de lit, face aux pieds
-      if (!SEATS[id].round) assert.ok(near2(p.face, SEATS[id].long && Math.abs(Math.sin(a)) > 0.5 ? a + Math.PI / 2 : a) < 1e-6, id + ' : tourné comme le meuble');
+      if (!SEATS[id].round) assert.ok(near2(p.face, SEATS[id].long && Math.abs(Math.sin(a)) > 0.7 ? a + Math.PI / 2 : a) < 1e-6, id + ' : tourné comme le meuble');
       assert.ok(!P.some((q) => q.y0 < 1 && inPoly(q.poly, ...p.foot)), id + ' : il monte depuis le sol, pas depuis le meuble');
     }
   }
@@ -38,7 +39,7 @@ function visit(id, kind, a, then) {
   jumps = 0; run(4); assert.equal(jumps, 0, id + ' : il s’y tient tranquille');
   if (then) { then(E); run(1.2); assert.ok(!E.cat().on, id + ' : il est descendu'); run(2); assert.ok(out.y < 0.02 && out.y > -0.02, id + ' : par terre, ' + out.y); const c = E.cat(); for (const o of E.world.ids()) assert.ok(!E.world.prisms(o).some((q) => q.y0 < 1 && inPoly(q.poly, c.x, c.z)), id + ' : pas dans le meuble'); }
 }
-for (const id of Object.keys(SEATS)) test('il s’installe sur ' + id + ', dans les quatre sens', () => { for (const a of TURNS) for (const kind of ['sit', 'lie']) if (SEATS[id][kind].length) visit(id, kind, a); });
+for (const [n, id] of Object.keys(SEATS).entries()) test('il s’installe sur ' + id + ', dans les quatre sens et de travers', () => { for (const a of [...TURNS, ...FREE(n)]) for (const kind of ['sit', 'lie']) if (SEATS[id][kind].length) visit(id, kind, a); });
 test('on glisse, on tourne ou on retire le meuble sous lui : il descend sans rester en l’air', () => {
   for (const id of ['sofa:velours', 'sofa:club', 'bed:bois', 'floor:coussin', 'floor:arbre']) {
     visit(id, 'sit', 0, (E) => E.turn(id)); visit(id, 'sit', Math.PI / 2, (E) => E.putAway(id));

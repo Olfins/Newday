@@ -31,9 +31,9 @@ function through(actor, out, g, pose, y0 = null) {
   return bad;
 }
 
-for (const id of Object.keys(SEATS)) test('rien ne traverse : ' + id, () => {
-  const g = SHAPES[id]();
-  for (const a of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) { const pose = { x: 0, z: 0, a, y: 0 }, S = seatsOf(id, pose); for (const kind of ['sit', 'lie']) S[kind].forEach((seat, n) => { for (const weight of [0, 3]) for (const pz of kind === 'lie' ? ['sleep', 'sit'] : ['sit']) {
+for (const [k, id] of Object.keys(SEATS).entries()) test('rien ne traverse : ' + id, () => {
+  const g = SHAPES[id](), free = [(0.4 + k * 0.41) % 3.1, -((0.7 + k * 0.47) % 3.1)]; // (de travers aussi : d'autres angles pour chaque meuble)
+  for (const a of [0, Math.PI / 2, -Math.PI / 2, Math.PI, ...free]) { const pose = { x: 0, z: 0, a, y: 0 }, S = seatsOf(id, pose); for (const kind of ['sit', 'lie']) S[kind].forEach((seat, n) => { for (const weight of free.includes(a) ? [3] : [0, 3]) for (const pz of kind === 'lie' ? ['sleep', 'sit'] : ['sit']) {
     const actor = createActor(LOOK, { rand: rnd(9) }), c = { x: seat.x, y: seat.y, z: seat.z, pose: pz, left: false, moving: false, on: id, air: false, jump: null, face: seat.face, seat }; actor.dress({ weight });
     for (let i = 0; i < 150; i++) { const out = actor.update(1 / 30, c, { eye: [0, 4.4, -6] }); if (i >= 90 && i % 12 === 0) assert.deepEqual(through(actor, out, g, pose, seat.y), [], [id, 'angle ' + Math.round((a * 180) / Math.PI), kind, n, pz, weight].join(' ')); }
   } }); }

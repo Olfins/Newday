@@ -1,0 +1,130 @@
+// Sa table basse et ce qu'il y a dessus, pour chaque activité du pomodoro : ce qui reste posé (benchOf), et ce qu'il tient ou
+// fait bouger (TOOLS ; crafts.js dit où). Mesures : celles du chat (165 de haut debout) ; la table part de son bord, z = 0, du côté
+// du chat ; le reste a son zéro là où il pose, ou là où on le tient. Module pur (testé dans scripts/r3dWorks.test.mjs).
+import { CANVAS, HEART, heartAt, PALETTE, TOP } from './crafts.js';
+import { arc, ball, beam, BRASS, builder, drum, grid, lathe, rbox, slab, tube } from './geo.js';
+import { mugIn } from './props.js';
+import { rrect } from './tables.js';
+import { OBJ, pot } from './things.js';
+
+const U = 0.02, WAX = { gloss: 0.32 }, METAL = { gloss: 0.75 }, ENAMEL = { gloss: 0.5 }, FELT = { fuzz: 0.8 }, CLOTH = { fuzz: 0.5 };
+const OAK = '#B97F50', DARK = '#6E4630', CREAM = '#F0E2C6', RED = '#A83E33', GOLD = '#C99A3E';
+// Un atelier où l'on mesure en k : les motifs gardent leur grain.
+const scaled = (B, k) => { const m = (v) => v * k, W = { add(g, o = {}) { const ax = o.axis ?? 0; B.add(g, { ...o, at: (o.at || [0, 0, 0]).map(m), scale: (o.scale || [1, 1, 1]).map(m), ...(o.pat && !o.uv ? { uv: (p, s) => (s || [p[ax], p[(ax + 1) % 3] + 0.73 * p[(ax + 2) % 3]]).map(m) } : null) }); return W; }, group(o, fn) { B.group({ ...o, at: (o.at || [0, 0, 0]).map(m) }, () => fn(W)); return W; } }; return W; };
+const made = (fn) => () => { const B = builder(); fn(scaled(B, U), B); return B.out(); };
+// Un objet de la pièce (en mesures de la pièce), posé ici, k fois plus grand.
+const put = (B, make, at, k = 1, a = 0) => B.group({ at, rot: [0, a, 0] }, (W) => make(scaled(W, k / U)));
+const paw = (B, at, r, o, rot = [0, 0, 0]) => B.group({ at, rot }, () => { B.add(ball(r, 12), { at: [0, -0.42 * r, 0], scale: [1.08, 0.86, 0.26], ...o }); for (const [x, y] of [[-1.12, 0.45], [-0.42, 1.05], [0.42, 1.05], [1.12, 0.45]]) B.add(ball(r * 0.4, 10), { at: [x * r, y * r, 0], scale: [1, 1.18, 0.42], ...o }); });
+const line = (pts, r, o, closed = false, seg = 6) => [tube(pts, r, seg, closed), o];
+const heart = (k, n = 40) => Array.from({ length: n }, (_, i) => heartAt(1 - (i + 0.5) / n, k)); // (sens direct)
+const FISH = [...arc(0, 0, 4.4, 28, 332, 14, 2.7), [7.6, -2.7], [6.8, 0], [7.6, 2.7]]; // un poisson, nez à gauche
+
+// ---------- La table, et le tapis dessous ----------
+export const table = made((B) => {
+  const W = 120, D = 38, o = { col: OAK, pat: 'bois', m: WAX }, x = W / 2 - 9;
+  B.add(slab(rrect(W, D, 9), 3.2, 1.2), { at: [0, TOP - 1.6, D / 2], rot: [-90, 0, 0], ...o });
+  for (const z of [5.5, D - 5.5]) B.add(rbox(W - 22, 4.6, 2.2, 0.8, [6, 1, 1], 2), { at: [0, TOP - 5.2, z], ...o, shade: 0.8 }); for (const s of [-1, 1]) B.add(rbox(2.2, 4.6, D - 13, 0.8, [1, 1, 2], 2), { at: [s * x, TOP - 5.2, D / 2], axis: 2, ...o, shade: 0.8 });
+  for (const s of [-1, 1]) for (const z of [6, D - 6]) B.add(lathe([[0, 0], [2, 0], [2.3, 0.6], [3.9, 20], [4, TOP - 3.4], [0, TOP - 3.4]], 14), { at: [s * x, 0, z], col: DARK, pat: 'bois', axis: 1, m: WAX });
+});
+// Un tapis de laine, rond, en rangs de couleur (m.glow : pas de trait entre deux rangs) ; le trait de son bord vient d'un fond plat, dessous.
+export const mat = made((B) => { const N = 9; for (let i = 0; i < N; i++) { const r = 4 + i * 8; B.add(tube(Array.from({ length: 56 }, (_, j) => { const a = (j / 56) * 2 * Math.PI; return [r * 1.02 * Math.sin(a), 0, r * 0.86 * Math.cos(a)]; }), 5, 6, true), { at: [0, -0.95, 0], scale: [1, 0.19, 1], col: [CREAM, CREAM, CREAM, CREAM, CREAM, '#C98A66', CREAM, '#86A08F', '#6E8A7C'][i], shade: 0.95 + 0.05 * (i % 2), m: { fuzz: 0.75, glow: 0.32 } }); } B.add(lathe([[0, -0.4], [73.2, -0.4], [74.2, 0], [73.2, 0.4], [0, 0.4]], 56), { at: [0, -1.4, 0], scale: [1, 1, 0.853], col: '#6E8A7C', m: { fuzz: 0.75 } }); });
+
+// ---------- Ce qui est posé ----------
+const cup = (B, at, a) => put(B, mugIn, at, 1, a);
+const jar = (B, at, col) => B.group({ at }, () => { B.add(lathe([[0, 0], [5, 0], [5.6, 0.7], [5.8, 9.6], [5.5, 10.4], [5, 10.4], [4.9, 3], [0, 2.6]], 24), { col, m: ENAMEL }); B.add(tube(Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * 6.2832; return [5.85 * Math.sin(a), 6.6, 5.85 * Math.cos(a)]; }), 0.55, 5, true), { col: CREAM, m: ENAMEL }); });
+const spool = (B, at, col, rot = [0, 0, 0]) => B.group({ at, rot }, () => { for (const y of [0, 7]) B.add(lathe(drum(3.5, 1.2, 0.5), 20), { at: [0, y, 0], col: '#D8B27C', m: WAX }); B.add(lathe([[0, 1], [2.7, 1], [2.95, 2.4], [2.95, 5.8], [2.7, 7.1], [0, 7.1]], 20), { col, m: FELT }); for (let i = 0; i < 5; i++) B.add(tube(Array.from({ length: 16 }, (_, j) => { const a = (j / 16) * 6.2832; return [2.98 * Math.sin(a), 1.9 + i * 1.05 + 0.4 * Math.sin(a), 2.98 * Math.cos(a)]; }), 0.3, 4, true), { col, shade: 0.8, m: FELT }); });
+const STILL = {
+  // ses livres, sa tasse, une gomme
+  ecrire(B) { put(B, OBJ.livres, [-42, 0, 18], 0.86, 16); cup(B, [43, 6.3, 17], -10); B.group({ at: [29, 1.4, 27], rot: [0, 24, 0] }, () => { B.add(rbox(5.4, 2.6, 3.4, 0.7, [1, 1, 1], 3), { at: [-1.6, 0, 0], col: '#F3EDE2', m: { fuzz: 0.2 } }); B.add(rbox(4.6, 2.8, 3.6, 0.5, [1, 1, 1], 2), { at: [2.4, 0, 0], col: '#5F8F9E', m: { gloss: 0.15 } }); }); },
+  // sa tasse, une assiette de biscuits en poisson
+  pc(B) {
+    cup(B, [-44, 6.3, 19], 25); B.group({ at: [43, 0, 18] }, () => { B.add(lathe([[0, 0], [5.4, 0], [6, 0.5], [10.4, 1.7], [10.8, 2.2], [10.4, 2.5], [6, 1.5], [0, 1.3]], 30), { col: '#F3EEE2', m: ENAMEL }); B.add(tube(Array.from({ length: 30 }, (_, i) => { const a = (i / 30) * 6.2832; return [10.6 * Math.sin(a), 2.15, 10.6 * Math.cos(a)]; }), 0.35, 5, true), { col: '#5B87A6', m: ENAMEL });
+      for (const [x, y, z, a, k] of [[-2.5, 2.4, 1.5, 20, 1], [3.4, 2.5, -2, -140, 0.95], [0.6, 4.1, 0.4, 75, 0.95]]) B.add(slab(FISH, 1.7, 0.6), { at: [x, y, z], rot: [-90, a, 0], scale: [0.86 * k, 0.86 * k, 1], col: '#D39A55', m: { fuzz: 0.35 } }); });
+  },
+  // sa souris en peluche, qui écoute ; une bougie
+  lire(B) {
+    put(B, OBJ.souris, [-43, 0, 17], 0.9, 6); B.group({ at: [44, 0, 18] }, () => { B.add(lathe([[0, 0], [6.4, 0], [7.6, 0.6], [8.4, 2], [8, 2.2], [6.6, 1.1], [0, 1]], 28), { col: BRASS, m: METAL }); B.add(tube(arc(9.4, 0, 2.2, -160, 160, 12).map(([x, y]) => [x, y + 2.2, 0]), 0.55, 6), { col: BRASS, m: METAL });
+      B.add(lathe([[0, 0.9], [3, 0.9], [3.1, 1.6], [2.9, 11], [2.5, 11.6], [1.4, 11.1], [0, 10.8]], 20), { col: '#F6EBCF', m: { gloss: 0.25 }, def: [(p) => { if (p[1] > 10) p[1] += 0.6 * Math.sin(p[0] * 1.7 + 1); }] }); for (const [a, l] of [[0.6, 4.4], [2.5, 6], [4.3, 3.2]]) B.add(tube([[2.8 * Math.sin(a), 11.2, 2.8 * Math.cos(a)], [3.05 * Math.sin(a), 11 - l * 0.6, 3.05 * Math.cos(a)], [3.02 * Math.sin(a), 11 - l, 3.02 * Math.cos(a)]], (u) => 0.42 + 0.3 * u, 6), { col: '#F6EBCF', m: { gloss: 0.25 } });
+      B.add(tube([[0, 10.6, 0], [0.1, 12, 0], [0.4, 13, 0.1]], 0.2, 5), { col: '#2B2020' }); B.add(lathe([[0, 0], [0.9, 0.7], [1.35, 1.9], [1.1, 3.4], [0.5, 5.1], [0, 6.2]], 14), { at: [0.35, 12.3, 0.1], col: '#FFD27A', m: { glow: 1 } }); });
+  },
+  // son chevalet de table ; ses pinceaux dans un pot, ses tubes de couleur
+  peindre(B) {
+    const w = { col: '#B98A5A', pat: 'bois', m: WAX }, [x, y, z] = CANVAS.at, h = y - TOP, low = h - CANVAS.h / 2; B.group({ at: [x, 0, z], rot: [0, CANVAS.yaw, 0] }, () => {
+      for (const s of [-1, 1]) B.add(beam([s * 10.5, 0.7, 2.6], [s * 3, h + 14.5, -5.4], 1.7, 1.7, 0.4), w); B.add(beam([0, 0.7, -12.5], [0, h + 12.5, -5.8], 1.7, 1.7, 0.4), { ...w, shade: 0.86 });
+      B.add(beam([-13.5, low - 1.1, 1.9], [13.5, low - 1.1, 1.9], 3.4, 1.6, 0.5), w); B.add(beam([-13.5, low - 0.1, 3.7], [13.5, low - 0.1, 3.7], 0.7, 1.7, 0.3), { ...w, shade: 1.06 }); B.add(rbox(4.6, 2.2, 3, 0.6, [1, 1, 1], 2), { at: [0, h + 12.9, -3.9], col: BRASS, m: METAL }); });
+    jar(B, [-45, 0, 21], '#5F7F8A'); for (const [a, b, l, c] of [[14, 10, 21, '#C24F3A'], [-13, 24, 19, '#E9A02F'], [6, -20, 22.5, '#5B8A55']]) B.group({ at: [-45, 2.6, 21], rot: [b, 0, a] }, () => { B.add(tube([[0, 0, 0], [0, l - 6, 0]], 0.62, 7), { col: '#C9A26B', m: WAX }); B.add(tube([[0, l - 6.4, 0], [0, l - 3.6, 0]], 0.8, 8), { col: '#C9CED6', m: METAL }); B.add(lathe([[0, 0], [0.85, 0.2], [1.15, 1.7], [0.7, 3.6], [0, 4.6]], 10), { at: [0, l - 3.8, 0], col: c, m: { fuzz: 0.5 } }); });
+    for (const [x1, z1, a, c] of [[-24, 30, 24, '#C24F3A'], [-12, 32.5, -12, '#4C97A0']]) B.group({ at: [x1, 1.5, z1], rot: [0, a, 0] }, () => { B.add(tube([[-6, 0, 0], [-4.4, 0, 0], [3.4, 0, 0], [4.4, 0, 0]], (u) => (u < 0.1 ? 0.5 : 1.45), 10), { scale: [1, 0.8, 1], def: [(p) => { const k = Math.max(0, -(p[0] + 1) / 6); p[1] *= 1 - 0.75 * k; p[2] *= 1 + 0.35 * k; }], col: '#E7E2D8', m: { gloss: 0.4 } }); B.add(tube([[-1.6, 0, 0], [2.4, 0, 0]], 1.52, 10), { scale: [1, 0.82, 1.02], col: c, m: { gloss: 0.3 } }); B.add(tube([[4.2, 0, 0], [6.2, 0, 0]], 0.85, 8), { col: '#3A3438', m: { gloss: 0.3 } }); });
+  },
+  // le pot de sa plante, un cactus, un transplantoir
+  jardiner(B) {
+    put(B, (W) => pot(W, 0.155, 0.225, 0.28), [-25, 0, 17]); B.add(lathe([[0, 0], [8.4, 0], [10.8, 0.5], [11.4, 1.6], [10.8, 1.8], [0, 1.2]], 28), { at: [-25, 0, 17], col: '#9C5537', m: { fuzz: 0.18 } }); put(B, OBJ.cactus, [47, 0, 15], 0.62, 30);
+    B.group({ at: [22, 1.1, 31.5], rot: [0, -16, 0] }, () => { B.add(tube([[2, 0, 0], [5, 0.3, 0], [11, 0.3, 0]], (u) => 0.9 + 0.35 * Math.sin(u * 3), 8), { col: RED, m: WAX }); B.add(tube([[3, 0.2, 0], [-1, 1, 0]], 0.45, 6), { col: '#B9C0C6', m: METAL }); B.add(grid(8, 6, (u, v) => { const x = -1 - 9.5 * u, s = (2 * v - 1) * 2.8 * Math.sqrt(Math.max(0, 1 - Math.max(0, (u - 0.35) / 0.65) ** 2.2)); return [x, 0.9 - 0.7 * u + 0.1 * s * s, s]; }), { col: '#B9C0C6', m: METAL }); B.add(grid(8, 6, (u, v) => { const x = -1 - 9.5 * u, s = (2 * v - 1) * 2.8 * Math.sqrt(Math.max(0, 1 - Math.max(0, (u - 0.35) / 0.65) ** 2.2)); return [x, 0.75 - 0.7 * u + 0.1 * s * s, s]; }, { flip: true }), { col: '#8F979E', m: METAL }); });
+  },
+  // ses bobines, sa pelote à épingles en tomate, deux petits cœurs déjà finis
+  coudre(B) {
+    spool(B, [47, 0, 13], '#C24F3A'); spool(B, [38, 0, 22], '#E0B23E'); spool(B, [49, 4.1, 27], '#4C97A0', [90, 0, 62]);
+    B.group({ at: [-46, 0, 14] }, () => { B.add(ball(8, 24, 0.72), { at: [0, 5.6, 0], col: '#C4452F', m: FELT, def: [(p) => { const a = Math.atan2(p[0], p[2]), k = 1 - 0.07 * Math.abs(Math.cos(a * 3)) ** 6 * (1 - Math.abs(p[1]) / 9); p[0] *= k; p[2] *= k; if (p[1] > 0) p[1] -= 1.5 * Math.exp(-(p[0] * p[0] + p[2] * p[2]) / 6); }] }); for (let i = 0; i < 5; i++) { const a = (i / 5) * 360; B.add(slab([[0, -1], [4.4, -0.7], [5.6, 0], [4.4, 0.7], [0, 1]], 0.5, 0.2, 2), { at: [0, 10.1, 0], rot: [-90, a, 0], def: [(p) => { p[2] -= 0.05 * p[0] * p[0]; }], col: '#5B8A55', m: FELT }); }
+      for (const [a, b, c] of [[24, 60, '#F0E2C6'], [31, 200, '#5B87A6'], [16, 300, '#E0B23E']]) B.group({ at: [0, 5, 0], rot: [a, b, 0] }, () => { B.add(tube([[0, 4, 0], [0, 10.4, 0]], 0.2, 5), { col: '#C9CED6', m: METAL }); B.add(ball(0.95, 10), { at: [0, 10.8, 0], col: c, m: ENAMEL }); }); });
+    [[-37, 6.5, 26, -34, 12, '#7F9FB5'], [-23, 2.6, 28, -90, 24, '#E0B23E']].forEach(([x, y, z, tip, a, c]) => B.group({ at: [x, y, z], rot: [tip, a, 0] }, () => { for (const f of [1, -1]) B.add(plush(0.52, f), { col: c, m: FELT }); for (let i = 0; i < 14; i++) { const p = heartAt((i + 0.25) / 14, 0.4), q = heartAt((i + 0.7) / 14, 0.4); B.add(tube([[...p, 1.7], [...q, 1.7]], 0.2, 4), { col: '#FFF6E4', m: CLOTH }); } }));
+  },
+};
+// Un cœur rembourré : une face (f : 1 devant, -1 derrière), k fois la taille du grand ; uv : à plat, de 0 à 1.
+function plush(k = 1, f = 1) {
+  const N = 48, R = 8, g = grid(N, R, (u, v) => { const [x, y] = heartAt(f > 0 ? u : 1 - u, k * Math.sin((v * Math.PI) / 2) ** 0.9), z = HEART.d * k * Math.pow(Math.max(0, 1 - v ** 3.2), 0.5); return [x, y, f * z]; }, { closeU: true });
+  for (let i = 0; i < g.P.length / 3; i++) { g.UV[i * 2] = 0.5 + g.P[i * 3] / (HEART.w * k); g.UV[i * 2 + 1] = 0.5 + g.P[i * 3 + 1] / (HEART.h * k); } return g;
+}
+// Tout ce qui est posé sur sa table, d'un seul tenant (y : depuis le sol).
+export const benchOf = (id) => made((B) => B.group({ at: [0, TOP, 0] }, () => STILL[id](B)))();
+
+// ---------- Ce qu'il tient, ou fait bouger ----------
+const leaf = (B, [x, y, z], L, W, tip, turn, col) => B.group({ at: [x, y, z], rot: [tip, turn, 0] }, () => { const f = (d, flip) => grid(6, 10, (u, v) => { const s = 2 * u - 1, w = W * Math.sin(Math.PI * Math.min(1, 0.04 + v * 0.96) ** 0.72) ** 0.8; return [s * w, L * v - 0.02 * L * v * v * 10 * 0.3 + d * 0.2, 0.22 * w * s * s + L * 0.34 * v * v + d]; }, { flip }); B.add(f(0.1, false), { col, m: { gloss: 0.22 } }); B.add(f(-0.1, true), { col, shade: 0.78, m: { gloss: 0.1 } }); B.add(tube(Array.from({ length: 6 }, (_, i) => { const v = i / 5; return [0, L * v - 0.06 * L * v * v, 0.22 + L * 0.34 * v * v]; }), (u) => 0.3 * (1 - 0.7 * u), 5), { col: '#A9C27A' }); });
+const thread = made((B) => { B.add(lathe([[0, 0], [0.26, 0], [0.26, 1], [0, 1]], 6), { col: '#FFF6E4', m: CLOTH }); });
+export const TOOLS = {
+  // l'ordinateur : zéro au milieu de sa base ; son couvercle nous montre une patte, un poisson, un cœur
+  laptop: made((B) => {
+    const alu = { col: '#8793A3', m: { gloss: 0.42 } }; B.add(rbox(35, 1.7, 22, 0.75, [4, 1, 3], 3), { at: [0, 0.85, 0], ...alu }); B.add(rbox(30, 0.4, 10, 0.18, [2, 1, 1], 1), { at: [0, 1.68, 2.6], col: '#343A42', m: { gloss: 0.2 } }); B.add(rbox(9, 0.3, 5.4, 0.14, [1, 1, 1], 1), { at: [0, 1.7, -6.6], col: '#A3AEBB', m: { gloss: 0.5 } });
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) B.add(rbox(2.7, 0.7, 2.5, 0.28, [1, 1, 1], 1), { at: [-13 + i * 3.25 + (r - 1) * 0.5, 2, -0.7 + r * 3.2], col: '#4B535E', m: { gloss: 0.15 } });
+    B.add(tube([[-13, 1.5, 11], [13, 1.5, 11]], 0.9, 8), { col: '#8E959E', m: { gloss: 0.4 } });
+    B.group({ at: [0, 1.6, 11], rot: [17, 0, 0] }, () => { B.add(rbox(35, 22, 1.3, 0.6, [4, 3, 1], 3), { at: [0, 11.4, 0], ...alu }); B.add(rbox(31.5, 18.4, 0.4, 0.15, [1, 1, 1], 1), { at: [0, 11.8, -0.6], col: '#CDE7F2', m: { gloss: 0.3 } }); const w = { col: '#F7F3EA', m: ENAMEL }; paw(B, [0, 11.2, 0.66], 3.3, w); });
+    B.group({ at: [0, 1.6, 11], rot: [17, 0, 0] }, () => { B.add(slab(FISH, 0.3, 0.1, 1), { at: [-11.4, 5.6, 0.76], rot: [0, 0, 24], scale: [0.72, 0.72, 1], col: '#E88A3C', m: ENAMEL }); B.add(slab(heart(1), 0.3, 0.1, 1), { at: [12, 16.6, 0.76], rot: [0, 0, -14], scale: [0.2, 0.2, 1], col: '#C4453A', m: ENAMEL }); });
+  }),
+  // le gros livre, debout : zéro au bas du dos ; il s'ouvre vers le chat, on en voit la couverture
+  book: made((B) => {
+    const o = { col: RED, m: { fuzz: 0.25, gloss: 0.12 } }, gold = { col: GOLD, m: { gloss: 0.72 } }, H = 29; B.add(rbox(4.2, H, 2, 0.95, [1, 3, 1], 4), { at: [0, H / 2, 0.5], ...o, shade: 0.9 }); for (const y of [4, 7.6, 21.4, 25]) B.add(rbox(4.5, 0.9, 2.4, 0.4, [1, 1, 1], 2), { at: [0, y, 0.62], ...gold });
+    for (const s of [-1, 1]) B.group({ at: [0, 0, 0], rot: [0, s * 16, 0] }, () => {
+      B.add(rbox(24.6, H, 1.5, 0.6, [4, 4, 1], 3), { at: [s * 13, H / 2, 0], ...o }); for (let i = 0; i < 3; i++) B.add(rbox(22.4 - i * 0.5, H - 2.4, 1, 0.3, [3, 3, 1], 1), { at: [s * (12 - i * 0.2), H / 2, -1.1 - i * 0.85], col: '#F4ECD8', shade: 1 - 0.06 * (i % 2) });
+      const x = s * 13.4, a = 9.4, b = 11.8, R = (k, e) => rrect((a - k) * 2, (b - k) * 2, e, 4).map(([p, q]) => [x + p, H / 2 + q, 0.85]); B.add(...line(R(0, 2.4), 0.42, gold, true)); B.add(...line(R(1.5, 1.6), 0.22, gold, true));
+      if (s > 0) paw(B, [x, H / 2 + 0.4, 0.75], 4, gold); else { B.add(slab(FISH, 0.8, 0.3, 2), { at: [x + 1.2, H / 2, 0.85], rot: [0, 0, 0], scale: [1.15, 1.15, 1], ...gold }); }
+    });
+  }),
+  // la page qu'il tourne : zéro au pli
+  sheet: made((B) => { const f = (d, flip) => grid(8, 3, (u, v) => [1 + 20 * u, 1.4 + 22.5 * v, -1.8 * Math.sin(Math.PI * u) + d], { flip }); B.add(f(0.12, false), { col: '#F7F0DF' }); B.add(f(-0.12, true), { col: '#F7F0DF', shade: 0.97 }); }),
+  // la toile, sur son châssis : zéro au milieu
+  canvas: made((B) => {
+    const { w, h } = CANVAS; B.add(rbox(w, h, 1.7, 0.5, [3, 3, 1], 2), { col: '#EFE6D2', m: { fuzz: 0.3 } }); B.add(grid(6, 6, (u, v) => [(u - 0.5) * (w - 0.9), (v - 0.5) * (h - 0.9), 0.88]), { col: '#FBF5E6', pat: 'image', uv: (p, s) => s, m: { fuzz: 0.25 } });
+    for (const s of [-1, 1]) { B.add(rbox(2.2, h - 1, 0.9, 0.2, [1, 1, 1], 1), { at: [s * (w / 2 - 1.8), 0, -1.1], col: '#C39A66', pat: 'bois', axis: 1 }); B.add(rbox(w - 1, 2.2, 0.9, 0.2, [1, 1, 1], 1), { at: [0, s * (h / 2 - 1.8), -1.1], col: '#C39A66', pat: 'bois' }); }
+  }),
+  // la palette, à plat : zéro au milieu ; ses couleurs font le tour
+  palette: made((B) => {
+    const P = Array.from({ length: 30 }, (_, i) => { const a = (i / 30) * 2 * Math.PI, r = 1 - 0.3 * Math.exp(-(((a - 4.1) / 0.42) ** 2)); return [11.5 * r * Math.cos(a), 8.4 * r * Math.sin(a)]; }); B.add(slab(P, 1.1, 0.4, 2), { rot: [-90, 0, 0], col: '#C89561', pat: 'bois', m: WAX }); B.add(lathe(drum(1.5, 0.2, 0.05), 14), { at: [-3.6, 0.5, 3], col: '#5A3A28' });
+    PALETTE.forEach((c, i) => { const a = -0.5 + i * 0.62; B.add(ball(1.75, 12, 0.5), { at: [8 * Math.cos(a), 0.7, -5.6 * Math.sin(a)], col: c, m: { gloss: 0.4 }, def: [(p) => { const k = 1 + 0.12 * Math.sin(Math.atan2(p[0], p[2]) * 3 + i); p[0] *= k; p[2] *= k; }] }); });
+  }),
+  // le pinceau, debout sur sa pointe ; ses poils prennent la couleur
+  brush: made((B) => { B.add(lathe([[0, 0], [0.55, 0.9], [1.12, 2.6], [0.95, 4]], 10), { col: 'tint', m: { fuzz: 0.4, gloss: 0.1 } }); B.add(lathe([[0.95, 3.8], [1.02, 4], [0.92, 7], [0.8, 7.2]], 10), { col: '#C9CED6', m: METAL }); B.add(lathe([[0.8, 7], [1.05, 9], [0.95, 13], [0.6, 21], [0.35, 23.4], [0, 23.8]], 10), { col: '#B5473A', m: ENAMEL }); }),
+  // l'arrosoir : zéro sous son fond ; le bec vers la gauche, l'anse vers la droite
+  can: made((B) => {
+    const o = { col: '#3E8586', m: ENAMEL }; B.add(lathe([[0, 0], [7.6, 0], [8, 0.5], [7.7, 1.4], [7, 10], [7.3, 10.6], [7.3, 11.3], [6.8, 11.4], [6.5, 10.6], [6.4, 9.4], [0, 9.2]], 30), o); B.add(tube(Array.from({ length: 30 }, (_, i) => { const a = (i / 30) * 6.2832; return [7.62 * Math.sin(a), 4.4, 7.62 * Math.cos(a)]; }), 0.42, 5, true), { col: CREAM, m: ENAMEL });
+    B.add(tube([[-6, 2.6, 0], [-9, 4, 0], [-13, 7.8, 0], [-17, 11.4, 0]], (u) => 1.9 - 0.75 * u, 10), o); B.group({ at: [-17, 11.4, 0], rot: [0, 0, 48] }, () => { B.add(lathe([[0, -0.6], [1.2, -0.4], [2.9, 1.9], [2.9, 2.5], [2.6, 2.7], [0, 3]], 18), { ...o, shade: 0.94 }); for (let i = 0; i < 7; i++) { const a = i * 1.047, r = i ? 1.7 : 0; B.add(ball(0.28, 6), { at: [r * Math.sin(a), 2.85, r * Math.cos(a)], col: '#1E3B40' }); } });
+    B.add(tube([[6.6, 10.4, 0], [9.6, 12.8, 0], [12.8, 11.4, 0], [13.2, 7.4, 0], [10.6, 4, 0], [7.4, 2.6, 0]], 0.95, 9), o); 
+  }),
+  // la plante : ses feuilles, de chaque côté, et sa tige ; zéro dans la terre
+  leafL: made((B) => { leaf(B, [-0.6, 0, 0.8], 17, 3.9, 26, -82, '#4F8A4C'); leaf(B, [-0.4, 0, -1], 19.5, 3.7, 12, -130, '#417A45'); leaf(B, [-0.2, 0, 1.4], 14, 3.6, 40, -28, '#5E9A55'); }),
+  leafR: made((B) => { leaf(B, [0.6, 0, 0.8], 16, 3.9, 30, 78, '#5E9A55'); leaf(B, [0.4, 0, -0.6], 18.5, 3.7, 14, 36, '#4F8A4C'); }),
+  stem: made((B) => { B.add(tube([[0, 0, 0], [0.3, 8, 0], [0, 15, 0], [0, 21.5, 0]], (u) => 0.85 - 0.25 * u, 8), { col: '#6E9A4C', m: { gloss: 0.15 } }); leaf(B, [0.2, 11, 0], 6, 1.9, 34, 60, '#6CA75E'); }),
+  flower: made((B) => { for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) B.group({ rot: [0, (i + r * 0.5) * 40, 0] }, () => B.add(slab([[0.6, -0.7], [3, -1.75], [5.6, -1.7], [6.6, 0], [5.6, 1.7], [3, 1.75], [0.6, 0.7]], 0.55, 0.22, 2), { at: [0, 0.5 + r * 0.45, 0], rot: [-90 + (r ? 16 : 6), 0, 0], scale: r ? [0.82, 0.82, 1] : [1, 1, 1], def: [(p) => { p[2] += 0.035 * p[0] * p[0]; }], col: r ? '#FFF8EA' : '#F4E4D2', m: CLOTH })); B.add(ball(2.3, 14, 0.62), { at: [0, 1.5, 0], col: '#E5A72E', m: FELT }); B.add(lathe([[0, -1.4], [0.9, -1], [1.9, 0.2], [0, 0.6]], 10), { col: '#6E9A4C' }); }),
+  // le cœur de feutre : zéro au milieu, une image des deux côtés (scenes.js)
+  heart: made((B) => { for (const f of [1, -1]) B.add(plush(1, f), { col: '#FFFFFF', pat: 'image', uv: (p, s) => s, m: FELT }); }),
+  // l'aiguille, debout sur sa pointe, son chas en haut
+  needle: made((B) => { B.add(lathe([[0, 0], [0.36, 2.4], [0.5, 7], [0.56, 11.8]], 8), { col: '#D9DEE4', m: METAL }); B.add(tube([[0, 11.5, 0], [0.7, 12.6, 0], [0.5, 14.2, 0], [0, 14.7, 0], [-0.5, 14.2, 0], [-0.7, 12.6, 0]], 0.32, 6, true), { col: '#D9DEE4', m: METAL }); }),
+  th0: thread, th1: thread, th2: thread, th3: thread,
+};

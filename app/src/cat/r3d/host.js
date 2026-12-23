@@ -53,3 +53,5 @@ export function picture(E, c, o, dress) {
   return out;
 }
 export const known = () => it;
+// Le chat sur les autres écrans (Cat.web.js) : une autre petite scène, à part.
+export { inside, show } from './studio.js';

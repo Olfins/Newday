@@ -40,7 +40,7 @@ export default function Today({ S, update, T, wide, openAdd, openGym, openSettin
         {summary}
         <QuoteCard T={T} />
         <Card hero style={{ alignItems: 'center', paddingVertical: 24 }}>
-          <View style={{ height: 84, justifyContent: "flex-end", overflow: "hidden", marginBottom: 8 }}><CatArt S={S} T={T} pose="sleep" size={230} /></View>
+          <View style={{ marginTop: -6, marginBottom: 16 }}><CatArt S={S} T={T} pose="sleep" size={124} /></View>
           <Text style={{ fontFamily: C.serif, color: C.pri, fontSize: 30, fontWeight: '400' }}>{t('Repos')}</Text>
           <Mu style={{ marginTop: 8, textAlign: 'center' }}>{t('Jour off : il ne compte pas dans tes séries.')}</Mu>
           <Btn label={t('Annuler le jour off')} onPress={() => update((s) => toggleOff(s, k))} style={{ marginTop: 20 }} />

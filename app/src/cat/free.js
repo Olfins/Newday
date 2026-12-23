@@ -4,7 +4,7 @@
 // Données : s.lib.free = { v: 1, at: { id: [x, z, a, y] }, wall: { id: [mur, u, v] }, win: [u, v], mute }
 //   at : ce qui est posé au sol ou sur un meuble (x, z : le centre ; a : l'angle ; y : la hauteur de sa base) ;
 //        'rug' est le tapis (son motif reste dans s.lib.set.rug).
-//   wall : les cadres accrochés (mur 'l', 'b' ou 'r' ; u le long du mur, v la hauteur du centre).
+//   wall : les cadres accrochés (mur 'l', 'b' ou 'r' ; u le long du mur, v la hauteur du centre), jamais dans at.
 //   win : la fenêtre, sur le mur du fond (u : le milieu, v : le bas de la vitre).
 // Ce qui est possédé et absent de at (ou de wall) est rangé. L'ancienne pièce (s.lib.room, par zones) n'est
 // jamais modifiée : la première fois, elle est reprise telle quelle (voir migrate) ; revenir en arrière la retrouve.
@@ -21,22 +21,26 @@ export const inRoom = (x, z, m = 0) => x >= ROOM.x0 + m && x <= ROOM.x1 - m && z
 const PLACE_CATS = ['bed', 'sofa', 'table', 'store', 'floor', 'obj'];
 
 // ---- Les cadres et la fenêtre ----
-// Les photos des murs (offertes) : w × h, leur couleur et leur paysage.
+// Ce qui s'accroche aux murs : w × h, ses couleurs, et la place où il arrive (at : le mur, u, v). Les cinq « pic: » sont
+// offerts à tout le monde ; la photo encadrée s'achète (home.js) et s'accroche comme eux.
 export const PICS = {
   'pic:1': { w: 0.8, h: 1.5, c: '#EBCB9A', d: '#B4583F', at: ['l', 5.4, 7.05] },
   'pic:2': { w: 0.8, h: 1.5, c: '#8FB4C4', d: '#5C7F6C', at: ['l', 6.5, 5.95] },
   'pic:3': { w: 1.2, h: 1.9, c: '#9DBFC6', d: '#2F4A63', at: ['l', 4, 6.85] },
   'pic:4': { w: 0.9, h: 1.4, c: '#F0C68E', d: '#3F6350', at: ['r', 3.95, 7.2] },
   'pic:5': { w: 0.9, h: 1.4, c: '#E9CE96', d: '#A9503F', at: ['r', 5.75, 7.1] },
+  'obj:cadre': { w: 1.6, h: 2, c: '#E6D5AF', d: '#D8842F', wood: '#A9782F', at: ['b', 4.7, 6.4] },
 };
 export const isPic = (id) => Object.hasOwn(PICS, id);
+export const isGift = (id) => isPic(id) && id.startsWith('pic:');
 export const WIN = { w: WIN0.w, h: WIN0.y1 - WIN0.y0 };
 // La place que prend la fenêtre sur le mur, rideaux, tringle et appui compris.
 export const winRect = ({ u, v }) => [u - WIN.w / 2 - 1.25, u + WIN.w / 2 + 1.25, v - 0.5, v + WIN.h + 1.35];
 const picRect = (id, { u, v }) => { const p = PICS[id]; return [u - p.w / 2 - 0.12, u + p.w / 2 + 0.12, v - p.h / 2 - 0.12, v + p.h / 2 + 0.12]; };
-// Les limites d'un mur pour le centre d'un cadre (le bord avant des murs de côté est hors champ).
-function wallBounds(w, pw, ph) {
-  const v = [0.9 + ph / 2, 9.5 - ph / 2];
+// Les limites d'un mur pour le centre d'un cadre (le bord avant des murs de côté est hors champ ; plus bas que le dossier
+// d'un canapé, il aurait l'air posé par terre).
+export function wallBounds(w, pw, ph) {
+  const v = [1.9 + ph / 2, 9.5 - ph / 2];
   if (w === 'b') return { u: [-XW + 0.15 + pw / 2, XW - 0.15 - pw / 2], v };
   return { u: [1.4 + pw / 2, 7.9 - pw / 2], v };
 }
@@ -68,16 +72,30 @@ export function placePic(L, id, w, u, v) {
   const at = slideOut({ u, v }, (q) => picRect(id, q), wallBounds(w, p.w, p.h), others);
   return at && { w, ...at };
 }
+// Où un cadre s'accroche en arrivant : à sa place, ou juste à côté si elle est prise ; sinon au bout de mur libre le plus
+// proche (sur le même mur d'abord) ; null si les murs sont pleins.
+export function hang(L, id) {
+  const [w0, u0, v0] = PICS[id].at, near = placePic(L, id, w0, u0, v0); if (near) return near;
+  for (const w of [w0, ...['b', 'l', 'r'].filter((o) => o !== w0)]) {
+    const uu = w === w0 ? u0 : w === 'b' ? 0 : 4.6; let best = null, far = Infinity;
+    for (let u = -6; u <= 8; u += 0.5) for (let v = 4; v <= 8.5; v += 0.5) {
+      const q = placePic(L, id, w, u, v), d = Math.hypot(u - uu, v - v0);
+      if (q && d < far && Math.abs(q.u - u) < 0.01 && Math.abs(q.v - v) < 0.01) { best = q; far = d; }
+    }
+    if (best) return best;
+  }
+  return null;
+}
 
 // ---- Ce qui se pose ----
 export const placeable = (id) => id === 'rug' || isPic(id) || (!!itemOf(id) && PLACE_CATS.includes(itemOf(id).cat.id) && !!shapeOf(id));
-// Tout ce qu'on a et qui peut aller dans la pièce : le lit offert, les achats, le tapis, les photos.
+// Tout ce qu'on a et qui peut aller dans la pièce : le lit offert, les achats, le tapis, les cadres offerts.
 export function ownedPieces(S) {
   const own = Object.keys((S.lib && S.lib.own) || {}).filter((id) => hasItem(S, id));
-  return [...new Set(['bed:bois', ...own, 'rug', ...Object.keys(PICS)])].filter(placeable);
+  return [...new Set(['bed:bois', ...own, 'rug', ...Object.keys(PICS).filter(isGift)])].filter(placeable);
 }
 
-// Ces meubles n'ont que quatre positions : ils se posent au quart de tour le plus proche.
+// La pièce en images (RoomFlat.js) n'a que quatre vues de ces meubles : lâchés, ils y vont au quart de tour le plus proche.
 export const squared = (id, a = 0) => (PAINTED.has(id) ? Math.round(a / (Math.PI / 2)) * (Math.PI / 2) : a);
 
 // ---- La pièce, lue des données ----
@@ -87,14 +105,17 @@ export function layoutOf(S) {
   const lib = (S && S.lib) || {}, f = lib.free;
   if (!f || f.v !== 1) return migrate(S);
   const own = new Set(ownedPieces(S)), wall = {};
-  let at = {}, turned = false;
+  let at = {};
   Object.entries(f.at || {}).forEach(([id, p]) => { if (own.has(id) && !isPic(id) && poseOk(p)) at[id] = { x: p[0], z: p[1], a: p[2] || 0, y: p[3] || 0 }; });
-  // une pièce rangée quand les meubles tournaient librement : ils se remettent droits, et rien ne se chevauche
-  for (const id of Object.keys(at)) { const a = squared(id, at[id].a); if (Math.abs(a - at[id].a) > 0.02) { turned = true; at[id].a = a; } }
-  if (turned || snagged(at)) at = untangle(raised(at));
+  if (snagged(at)) at = untangle(raised(at)); // rien ne se chevauche
   Object.entries(f.wall || {}).forEach(([id, p]) => { if (own.has(id) && isPic(id) && Array.isArray(p) && ['l', 'b', 'r'].includes(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2])) wall[id] = { w: p[0], u: p[1], v: p[2] }; });
   const win = Array.isArray(f.win) && Number.isFinite(f.win[0]) && Number.isFinite(f.win[1]) ? { u: f.win[0], v: f.win[1] } : { u: 0, v: WIN0.y0 };
-  return { at, wall, win, mute: !!f.mute };
+  return hungUp({ at, wall, win, mute: !!f.mute }, Object.keys(f.at || {}).filter((id) => own.has(id)));
+}
+// Une photo posée au sol ou sur un meuble, du temps où c'était un objet : elle s'accroche au mur.
+function hungUp(L, ids) {
+  for (const id of ids) if (isPic(id) && !L.wall[id]) { const q = hang(L, id); if (q) L.wall[id] = q; }
+  return L;
 }
 export function serialize(L) {
   const at = {}, wall = {};
@@ -118,13 +139,13 @@ export function migrate(S) {
   // les objets sur leurs meubles, au milieu du dessus
   Object.entries(home.on).forEach(([zone, id]) => {
     const host = home.at[zone], sp = specOf(host), sh = shapeOf(id), hs = shapeOf(host);
-    if (!sp || !sh || !hs || !at[host]) return;
+    if (isPic(id) || !sp || !sh || !hs || !at[host]) return;
     const [x, , z] = frame(zone, sp)(sp.w / 2, 0, sp.d / 2), top = topUnder(prismsAt(hs, at[host]), x, z);
     at[id] = { x, z, a: 0, y: top ? top.y : 0 };
   });
   at.rug = { x: 0, z: 2.775, a: 0, y: 0 };
-  const wall = Object.fromEntries(Object.entries(PICS).map(([id, p]) => [id, { w: p.at[0], u: p.at[1], v: p.at[2] }]));
-  return { at: untangle(at), wall, win: { u: (BAYS[home.win] || BAYS.c).x, v: WIN0.y0 }, mute: false };
+  const wall = Object.fromEntries(Object.entries(PICS).filter(([id]) => isGift(id)).map(([id, p]) => [id, { w: p.at[0], u: p.at[1], v: p.at[2] }]));
+  return hungUp({ at: untangle(at), wall, win: { u: (BAYS[home.win] || BAYS.c).x, v: WIN0.y0 }, mute: false }, Object.values(home.on));
 }
 const zoneFace = (zone) => { const m = /^(back|left|right|free):/.exec(zone); return m ? m[1] : (PLACES.appart.zones[zone] || {}).face || 'free'; };
 
@@ -235,7 +256,7 @@ export const storedOf = (S, L) => ownedPieces(S).filter((id) => !(isPic(id) ? L.
 // La boutique : la pièce avec un article de plus, posé sur une place libre (rien n'est enregistré).
 export function tryLayout(L, id) {
   if (!placeable(id) || L.at[id] || L.wall[id]) return L;
-  if (isPic(id)) return { ...L, wall: { ...L.wall, [id]: { w: PICS[id].at[0], u: PICS[id].at[1], v: PICS[id].at[2] } } };
+  if (isPic(id)) { const q = hang(L, id); return q ? { ...L, wall: { ...L.wall, [id]: q } } : L; }
   const p = findSpot(L.at, id, { x: 0, z: 2.6 });
   return p ? { ...L, at: { ...L.at, [id]: p } } : L;
 }
@@ -248,17 +269,13 @@ export function saveLayout(s, L) { libOf(s).free = serialize(L); return true; }
 export function bringIn(s, id, near) {
   if (!placeable(id) || !ownedPieces(s).includes(id)) return null;
   const L = layoutOf(s);
-  if (isPic(id)) { if (!L.wall[id]) { const q = placePic(L, id, PICS[id].at[0], PICS[id].at[1], PICS[id].at[2]) || freeOnWall(L, id); if (!q) return null; L.wall[id] = q; } saveLayout(s, L); return L.wall[id]; }
+  if (isPic(id)) { if (!L.wall[id]) { const q = hang(L, id); if (!q) return null; L.wall[id] = q; } saveLayout(s, L); return L.wall[id]; }
   if (!L.at[id]) { const p = findSpot(L.at, id, near || { x: 0, z: 2.6 }); if (!p) return null; L.at[id] = p; }
   saveLayout(s, L);
   return L.at[id];
 }
 // Le tapis revient au milieu de la pièce (il passe sous les meubles : il a toujours sa place).
 export function layRug(s) { const L = layoutOf(s); if (!L.at.rug) { L.at.rug = { x: 0, z: 2.775, a: 0, y: 0 }; saveLayout(s, L); } return L.at.rug; }
-function freeOnWall(L, id) {
-  for (const w of ['l', 'b', 'r']) for (let u = -6; u <= 8; u += 0.5) for (let v = 4; v <= 8.5; v += 0.5) { const q = placePic(L, id, w, u, v); if (q && Math.abs(q.u - u) < 0.01 && Math.abs(q.v - v) < 0.01) return q; }
-  return null;
-}
 // Ranger : il reste à toi. Ce qui était posé dessus reste dans la pièce (il tombe au sol).
 export function putAwayPiece(s, id) {
   const L = layoutOf(s);

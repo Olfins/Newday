@@ -19,7 +19,7 @@ function sizeOf(b) {
 }
 
 test('chaque article de l’appartement a sa feuille, une case par couleur', () => {
-  assert.ok(SHEET_IDS.length >= 69);
+  assert.ok(SHEET_IDS.length >= 69); assert.equal(new Set(SHEET_IDS).size, SHEET_IDS.length, 'chacun une seule fois');
   for (const id of SHEET_IDS) assert.deepEqual(sizeOf(read(fileOf(id))), [SHOT_W * SHEETS(id).keys.length, SHOT_H], id);
 });
 
