@@ -188,5 +188,5 @@ export function createRig(look, G = BASE) {
       cur = V.add(cur, V.mul(d, tseg)); dir = d; up = u;
     }
   }
-  return { bones, id, skin, at, turn, on, solve, mount, where, tailLen: tl, missed: () => miss }; // (missed : de combien une patte est trop courte pour ce qu'on lui demande)
+  return { G, bones, id, skin, at, turn, on, solve, mount, where, tailLen: tl, missed: () => miss }; // (missed : de combien une patte est trop courte pour ce qu'on lui demande)
 }

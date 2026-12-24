@@ -57,8 +57,8 @@ vec3 coat(vec3 r) {
 
 // shared : les réglages communs (la lumière, la peinture) ; wear : ce qu'il porte (wearOf, home.js). Renvoie de quoi le dessiner :
 // { parts: [{ geo, mats: { main, round, flat, depth, line } }], u (ses réglages : os, yeux…), mount, fold (voir wear.js), dispose }.
-// (F : ce qu'a rendu forge.js, s'il est déjà prêt)
-export function makeCat(look, weight, shared, wear = null, F = forgeCat(look, weight, wear)) {
+// (stage : son étape ; F : ce qu'a rendu forge.js, s'il est déjà prêt)
+export function makeCat(look, weight, shared, wear = null, stage = null, F = forgeCat(look, weight, wear, {}, stage)) {
   const { skin, head, worn } = F, vol = F.coat;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(skin.pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(skin.nor, 3));
@@ -68,7 +68,7 @@ export function makeCat(look, weight, shared, wear = null, F = forgeCat(look, we
   const u = {
     uBones: { value: new Float32Array(BONES * 12) }, uCoat: { value: tex }, uCo: { value: new THREE.Vector3(...vol.o.map((v) => v - vol.g / 2)) }, uCs: { value: new THREE.Vector3(...vol.dim.map((v) => v * vol.g)) },
     uEyeL: { value: new THREE.Color().setStyle(F.eyes[0], THREE.LinearSRGBColorSpace) }, uEyeR: { value: new THREE.Color().setStyle(F.eyes[1], THREE.LinearSRGBColorSpace) }, uNose: { value: new THREE.Color().setStyle(F.nose, THREE.LinearSRGBColorSpace) },
-    uLid: { value: new THREE.Vector2(0, 0) }, uGaze: { value: new THREE.Vector4(0, 0, 0, 0) }, uPupil: { value: 1 }, uGlad: { value: 0 }, uMouth: { value: 0 }, uShape: { value: look.eye === 'amande' ? 1 : look.eye === 'endormis' ? 2 : 0 },
+    uLid: { value: new THREE.Vector2(0, 0) }, uGaze: { value: new THREE.Vector4(0, 0, 0, 0) }, uPupil: { value: 1 }, uGlad: { value: 0 }, uCool: { value: 0 }, uSmirk: { value: 0 }, uMouth: { value: 0 }, uShape: { value: look.eye === 'amande' ? 1 : look.eye === 'endormis' ? 2 : 0 },
     uLine: { value: 1.25 }, uLift: { value: 0.12 }, uLineF: { value: new THREE.Vector3(0.09, 0.07, 0.11) }, uSide: { value: new THREE.Vector3(1, 0, 0) }, uOff: { value: new THREE.Vector2(1, 1) }, uCare: { value: new THREE.Vector2(0, 0) }, uRough: { value: 0 },
   };
   const U = { ...shared, ...u }, P = passes(DEFORM, 'lineZ()'), light = lightGLSL(), mat = (v, f, o = {}) => new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: f, ...o });
@@ -84,7 +84,7 @@ void main() {
 }`);
   const face = mat(vert('attribute vec2 aUv; attribute float aKind; uniform vec3 uSide; varying vec2 vU; varying float vK; varying vec2 vV;', 'vU = aUv; vK = aKind; vec3 toE = normalize(uEye - w.xyz); vec3 sx = normalize(uSide); vec3 up = normalize(cross(vN, sx)); vV = vec2(dot(toE, normalize(cross(up, vN))), dot(toE, up));'), `${COMMON}${light}${PAINT}${COAT}
 varying vec3 vP, vN, vO; varying vec4 vR; varying vec2 vU, vV; varying float vK;
-uniform vec3 uEyeL, uEyeR, uNose; uniform vec2 uLid; uniform vec4 uGaze; uniform float uPupil, uMouth, uShape, uGlad;
+uniform vec3 uEyeL, uEyeR, uNose; uniform vec2 uLid; uniform vec4 uGaze; uniform float uPupil, uMouth, uShape, uGlad, uCool, uSmirk;
 const vec3 INK = vec3(0.033, 0.0143, 0.0137);
 float edge(float d, float w) { float a = fwidth(d) * 0.75 + 1e-4; return 1.0 - smoothstep(w - a, w + a, d); }
 void main() {
@@ -102,9 +102,10 @@ void main() {
     float ring = 0.845 - 0.05 * clamp(q.y, -0.2, 1.0); col = mix(col, INK, smoothstep(ring - 0.045, ring + 0.03, r));
     float hi = edge(length((q - g * 0.45 - vec2(-0.30, 0.34)) / vec2(0.285, 0.30)), 1.0), h2 = edge(length((q - g * 0.45 - vec2(0.27, -0.36)) / vec2(0.15, 0.145)), 1.0);
     // les paupières : le même poil que le front ; fermées, il reste une courbe tranquille
-    // (mi-closes, elles restent rondes et tombent un peu vers le dehors : l'air doux, jamais fâché ; de joie, elles rient)
-    float x2 = q.x * q.x, arch = 1.0 - x2, shut = mix(-0.30 - 0.36 * arch, -0.50 + 0.66 * arch, uGlad), L = mix(mix(1.35, -0.20, lid) + smoothstep(0.0, 0.25, lid) * (0.30 * arch - 0.17 * q.x * side), shut, smoothstep(0.68, 1.0, lid)), l2 = mix(-1.5, shut - 0.05, lid * lid);
-    if (uShape > 1.5) L = min(L, 0.42 - 0.06 * x2);
+    // (mi-closes, elles restent rondes et tombent un peu vers le dehors : l'air doux, jamais fâché ; de joie, elles rient ;
+    // quand le Mini-boss prend la pose, elles sont droites : uCool)
+    float x2 = q.x * q.x, arch = 1.0 - x2, shut = mix(-0.30 - 0.36 * arch, -0.50 + 0.66 * arch, uGlad), L = mix(mix(1.35, -0.20, lid) + smoothstep(0.0, 0.25, lid) * (0.30 * arch - 0.17 * q.x * side) * (1.0 - uCool), shut, smoothstep(0.68, 1.0, lid)), l2 = mix(-1.5, shut - 0.05, lid * lid);
+    if (uShape > 1.5) L = min(L, 0.42 - 0.06 * x2 - 0.26 * uCool);
     float up = smoothstep(L - 0.03, L + 0.03, q.y), dn = 1.0 - smoothstep(l2 - 0.03, l2 + 0.03, q.y), fur = max(up, dn);
     float ln2 = edge(abs(q.y - L), 0.085) * step(0.02, max(lid, uShape - 1.0)) * smoothstep(1.02, 0.86, abs(q.x));
     vec3 cf = coat(vO); hi *= 1.0 - fur; h2 *= 1.0 - fur;
@@ -118,8 +119,10 @@ void main() {
   }
   if (vK < 2.5) {
     vec2 q = vec2(vU.x * 12.0, vU.y * 7.4 - 0.4); float ax = abs(q.x), px = max(fwidth(q.x), fwidth(q.y)), w = max(0.62, px * 0.62);
-    float mo = max(uMouth, 0.0), sad = clamp(-uMouth, 0.0, 1.0), yn = max(mo - 1.0, 0.0), ln = mix(7.3, 5.0, sad), am2 = mix(1.65, 1.15, sad);
-    float f = -am2 * sin(3.14159 * ax / 6.2) - sad * 0.05 * ax * ax, sl = 0.84 * cos(3.14159 * ax / 6.2), d = ax < ln ? abs(q.y - f) / sqrt(1.0 + sl * sl) : length(vec2(ax - ln, q.y - mix(0.87, -1.6, sad)));
+    // (uSmirk : le sourire en coin, un côté qui monte, l'autre qui se détend)
+    float sk = uSmirk * step(0.0, q.x), far = max(ax - 6.2, 0.0), mo = max(uMouth, 0.0), sad = clamp(-uMouth, 0.0, 1.0), yn = max(mo - 1.0, 0.0), ln = mix(7.3, 5.0, sad) + 3.0 * sk, am2 = mix(1.65, 1.15, sad) * (1.0 - 0.35 * (uSmirk - sk));
+    float f = -am2 * sin(3.14159 * ax / 6.2) - sad * 0.05 * ax * ax, sl = 0.84 * cos(3.14159 * ax / 6.2); if (far > 0.0) { f = mix(f, 0.836 * far - 0.06 * far * far, sk); sl = mix(sl, 0.836 - 0.12 * far, sk); }
+    float d = ax < ln ? abs(q.y - f) / sqrt(1.0 + sl * sl) : length(vec2(ax - ln, q.y - mix(mix(0.87, 2.45, sk), -1.6, sad)));
     float d2 = ax < 0.01 ? 0.0 : ax; d2 = q.y > 0.0 && q.y < 3.6 ? ax : 9.0;
     float k = 1.0 - smoothstep(w - px * 0.5, w + px * 0.5, min(d, d2));
     vec2 o = (q - vec2(0.0, -1.55)) / vec2(3.1 + 1.0 * yn, 3.0 * max(mo, 0.001)); float open = mo > 0.03 ? (1.0 - smoothstep(0.86, 1.06, length(o))) * step(q.y, f + 0.2) : 0.0;

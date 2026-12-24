@@ -37,7 +37,8 @@ export function bonesOf(look) {
 // ---------- Les formes ----------
 // W : le poids (0 à 3) ; les rondeurs suivent celles du dessin.
 // bare : là où il est habillé, le poil est couché sous le tissu (pas de mèches) ; bare.ears : les oreilles sont sous le chapeau.
-export function shapesOf(look, W = 0, bare = {}) {
+// jaw : des joues plus carrées (grow.js).
+export function shapesOf(look, W = 0, bare = {}, jaw = 0) {
   const bw = 4.6 * W, fur = HAIR[look.hair].fur, S = [];
   const e = (g, c, r, k, m) => S.push({ t: 'e', g, c, r, k, m, ...(g === 'head' ? { grp: 1, gk: 3.2 } : {}) });
   const c = (g, a, b, ra, rb, k) => S.push({ t: 'c', g, a, b, ra, rb, k, ...(g === 'head' ? { grp: 1, gk: 3.2 } : {}) });
@@ -49,7 +50,7 @@ export function shapesOf(look, W = 0, bare = {}) {
   // la tête : un crâne rond, des joues larges et basses, un petit museau
   const ck = W * 2.3;
   e('head', [0, 119.5, -1], [36.5 + ck * 0.8 + puff * 0.5, 29.8, 30.5], 7);
-  e('head', [0, 106.5, 2.5], [39.2 + ck * 1.15 + puff, 21.6 + W * 0.3, 29.5 + W], 15);
+  e('head', [0, 106.5 - jaw * 0.4, 2.5], [39.2 + ck * 1.15 + puff + jaw, 21.6 + W * 0.3 + jaw * 0.3, 29.5 + W], 15);
   e('head', [0, 98.5, 27.5], [12.5, 8.2, 9.5], 9);
   for (const [n, s] of SIDES) {
     if (!bare.ears) ear(S, look, n, s);
@@ -107,6 +108,9 @@ function ear(S, look, n, s) {
   if (look.ears === 'lynx') S.push({ t: 'c', g: 'ear' + n, grp: 1, a: [s * 37, 159, -7], b: [s * 41, 171.5, -8], ra: 2.4, rb: 1.2, k: 2 }); // le pinceau
 }
 
+// Ses yeux : leur place sur le crâne et leur taille (G : grow.js) ; leur forme reste celle qu'il a choisie.
+export const eyeOf = (look, G) => ({ x: 15.8 + G.eyeAt[0], y: 114.5 + G.eyeAt[1], rx: (look.eye === 'amande' ? 9.2 : 8.7) * G.eye, ry: (look.eye === 'amande' ? 8.6 : 9.9) * G.eye });
+
 // ---------- L'attache de la peau aux os ----------
 // Chaque forme suit une chaîne d'os ; à chaque articulation, la peau passe de l'un à l'autre en douceur.
 function chains(look) {
@@ -143,9 +147,9 @@ const regOf = (g) => REG[g.replace(/[LR]$/, '')];
 const TIPS = { y: [134, 146], z: -5, k: 0.42, q: 0.62, deep: [28, 36] }; // la pointe de ses oreilles est mince : la peau s'y calcule plus finement
 // Le chat entier, prêt pour la carte graphique : la peau, ses attaches, sa région (tête, oreilles, buste, membres ; le
 // reste : la queue), et de quoi poser le visage dessus. zone : la part du bras, de la jambe, de la queue ; run : où l'on est le
-// long du bras (0 : l'épaule) ou de la queue (0 : sa base). o : { weight, h (finesse), bare (voir shapesOf) }.
-export function buildCat(look, { weight = 0, h = 2, bare = {} } = {}) {
-  const shapes = shapesOf(look, weight, bare), fur = HAIR[look.hair].fur, bones = bonesOf(look), id = Object.fromEntries(bones.map((b, i) => [b[0], i])), C = chains(look);
+// long du bras (0 : l'épaule) ou de la queue (0 : sa base). o : { weight, h (finesse), bare et jaw (voir shapesOf) }.
+export function buildCat(look, { weight = 0, h = 2, bare = {}, jaw = 0 } = {}) {
+  const shapes = shapesOf(look, weight, bare, jaw), fur = HAIR[look.hair].fur, bones = bonesOf(look), id = Object.fromEntries(bones.map((b, i) => [b[0], i])), C = chains(look);
   const f = field(shapes, { floor: 0 });
   const tl = tailAt(look, 1), r = 47 + weight * 4 + fur * 8;
   const { pos, nor, idx, list } = skin(f, [-r - 3, -5, tl[2] - 12, r + 3, look.ears === 'grandes' || look.ears === 'lynx' ? 178 : 168, 44 + weight * 6], h, bare.ears ? null : TIPS);

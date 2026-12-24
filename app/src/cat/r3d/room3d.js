@@ -127,7 +127,7 @@ export function createRoom3D(canvas, opt = {}) {
   const ring = createRing(st, shared); // autour de ce qu'on fait tourner
   // ---- Le chat (cat3d.js), et où on voit sa tête sur le dessin ----
   const cat = createCat3D(st, { rand: opt.rand }), { signs } = cat;
-  function setCat({ look, weight = 0, wear = null }) { const F = mill && mill.take(mill.catName(look, weight, wear)); if (!cat.set({ look, weight, wear }, F)) return false; for (const t of tufts) t.m.u.uTint.value.set(...linOf(cat.fur())); return true; }
+  function setCat(who) { const F = mill && mill.take(mill.catName(who)); if (!cat.set(who, F)) return false; for (const t of tufts) t.m.u.uTint.value.set(...linOf(cat.fur())); return true; }
   const faceAt = () => { if (!cat.seen()) return null; const [x, y, z] = cat.atHead([0, 122, 6]), k = F / (z + D), [sx, sy] = pr(x, y, z); return { x: sx, y: sy, r: 40 * U * k }; };
   const headAt = () => (cat.seen() ? pr(...cat.atHead([0, cat.crown(), 0])) : null);
 

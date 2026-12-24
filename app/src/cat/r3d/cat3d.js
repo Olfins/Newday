@@ -3,6 +3,7 @@
 // Il ne décide de rien : c (où il est, ce qu'il fait) et env (ce qui l'entoure) lui sont donnés à chaque image (actor.js).
 import * as THREE from 'three';
 import { colorsOf } from '../catalog.js';
+import { BASE, growOf } from '../grow.js';
 import { createActor, U } from './actor.js';
 import { makeCat } from './catMesh.js';
 import { linOf } from './light.js';
@@ -17,17 +18,17 @@ const PROPS = { mug: (sh) => makePiece(mug(), sh, { line: 0.9 }), pen: (sh) => m
 // o : { rand, props (d'autres choses à tenir, comme PROPS ; paint(g, w, h, pic) : comment se peint leur image, scenes.js) }
 export function createCat3D(st, o = {}) {
   const { shared } = st, props = { ...PROPS, ...o.props }, V = new THREE.Vector3(), M = new THREE.Matrix4();
-  let cat = null, actor = null, last = null, who = '', body = '', whole = null, fur = '#D9874A', gone = null, wait = 0; // gone : son corps d'avant
-  const keyOf = (look, weight, wear) => JSON.stringify(look) + (weight || 0) + JSON.stringify(wear || 0);
+  let cat = null, actor = null, last = null, who = '', body = '', whole = null, fur = '#D9874A', gone = null, wait = 0, G = BASE, u1 = U; // gone : son corps d'avant ; G : ses proportions (grow.js) ; u1 : une de ses unités, dans la pièce
+  const keyOf = ({ look, weight, wear, stage }) => JSON.stringify(look) + (weight || 0) + JSON.stringify(wear || 0) + (stage ?? 3);
   // Le corps d'avant part quand le nouveau a été dessiné : ils partagent les mêmes programmes de la carte graphique, qu'il
   // faudrait sinon refaire.
   const clear = () => { if (gone) gone.dispose(); gone = null; };
-  // who : { look, weight, wear (wearOf, home.js) } ; rien n'est refait si rien n'a changé. Une autre tenue ne coupe pas son
-  // geste. F : ce qu'a rendu la forge (forge.js), s'il est prêt.
-  function set({ look, weight = 0, wear = null }, F) {
-    const b = JSON.stringify([look.hair, look.ears, look.tail]), key = keyOf(look, weight, wear); if (key === who) return false; who = key;
-    const next = makeCat(look, weight, shared, wear, F || undefined); clear(); if (cat) { st.remove(cat); gone = cat; wait = 3; } cat = next; st.add(cat); cat.node.matrixAutoUpdate = true; fur = colorsOf(look).base; care.now = null;
-    if (!actor || b !== body) { const was = actor && actor.state; actor = createActor(look, { rand: o.rand }); if (was) actor.state.yaw = was.yaw; body = b; }
+  // a : { look, weight, wear (wearOf, home.js), stage (son étape) } ; rien n'est refait si rien n'a changé. Une autre tenue ne coupe
+  // pas son geste. F : ce qu'a rendu la forge (forge.js), s'il est prêt.
+  function set(a, F) {
+    const { look, weight = 0, wear = null, stage = null } = a, b = JSON.stringify([look.hair, look.ears, look.tail, stage ?? 3]), key = keyOf(a); if (key === who) return false; who = key; G = growOf(stage); u1 = U * G.size;
+    const next = makeCat(look, weight, shared, wear, stage, F || undefined); clear(); if (cat) { st.remove(cat); gone = cat; wait = 3; } cat = next; st.add(cat); cat.node.matrixAutoUpdate = true; fur = colorsOf(look).base; care.now = null;
+    if (!actor || b !== body) { const was = actor && actor.state; actor = createActor(look, { rand: o.rand, grow: G }); if (was) actor.state.yaw = was.yaw; body = b; }
     whole = { look, mount: cat.mount, fold: cat.fold, twist: cat.twist, weight }; actor.dress(whole); return true;
   }
 
@@ -43,7 +44,7 @@ export function createCat3D(st, o = {}) {
   const held = {}, signs = createPuffs(shared, o.rand); st.add(signs); const Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), beat = { z: 0.6, steam: 0, smell: 1, emit: 0 };
   function hold(name, on) { let h = held[name]; if (!h && on) { const m = props[name](shared); h = held[name] = { parts: m.glass ? [m, m.glass] : [m], ...m, m, was: '' }; st.add(h); h.node.matrixAutoUpdate = false; } if (h) st.show(h, !!on); return h; }
   // un point du chat au repos, porté par sa tête : où il est dans la pièce [x, y, z]
-  function atHead(v) { const h = actor.rig.at.head, m = actor.rig.turn.head, n = cat.node, d = [v[0], v[1] - 93, v[2]], p = [0, 1, 2].map((i) => h[i] + m[i * 3] * d[0] + m[i * 3 + 1] * d[1] + m[i * 3 + 2] * d[2]); V.set(...p).applyMatrix4(n.matrixWorld); return [V.x, V.y, -V.z]; }
+  function atHead(v) { V.set(...actor.rig.on('head', v)).applyMatrix4(cat.node.matrixWorld); return [V.x, V.y, -V.z]; }
   const repaint = (h, paint, o) => { const t = h.m.u.uPic.value; paint(t.image.getContext('2d'), t.image.width, t.image.height, o); t.needsUpdate = true; };
   function carry(a, c) {
     const H = a.held, n = cat.node; n.updateMatrixWorld();
@@ -53,7 +54,7 @@ export function createCat3D(st, o = {}) {
       if (e.tint && e.tint !== h.tint) { h.tint = e.tint; h.m.u.uTint.value.set(...linOf(e.tint === 'fur' ? fur : e.tint)); } if (e.pic && e.pic.key !== h.was) { h.was = e.pic.key; repaint(h, props[k].paint, e.pic); }
     }
     const h = hold('page', H.page && H.page.k > 0.02 && c.desk); if (!h || !H.page || !c.desk) return;
-    const d = H.page.z * U, s = Math.min(1, H.page.k * 1.6); M.makeRotationY(a.yaw).scale(V.set(s, 1, s)); M.setPosition(a.x + d * Math.sin(a.yaw), c.desk[1] + 0.003, -a.z + d * Math.cos(a.yaw)); h.node.matrix.copy(M); h.node.matrixWorldNeedsUpdate = true;
+    const d = H.page.z * u1, s = Math.min(1, H.page.k * 1.6) * G.size; M.makeRotationY(a.yaw).scale(V.set(s, 1, s)); M.setPosition(a.x + d * Math.sin(a.yaw), c.desk[1] + 0.003, -a.z + d * Math.cos(a.yaw)); h.node.matrix.copy(M); h.node.matrixWorldNeedsUpdate = true;
     if (H.ink) { const key = H.ink.n + ':' + Math.floor(H.ink.rows * 8); if (key !== h.was) { h.was = key; repaint(h, ink, H.ink); } }
   }
   function float(dt, a, c, still) {
@@ -72,8 +73,8 @@ export function createCat3D(st, o = {}) {
   function step(dt, c, env, { lift = 0, dim = false } = {}) {
     if (gone && --wait <= 0) clear();
     const a = actor.update(dt, c, { happy: care.mood === 'happy' ? 1 : 0, low: care.mood === 'low' ? 1 : 0, ...env }), n = cat.node; last = a; coatNow(dt);
-    n.position.set(a.x, a.y + lift * (c.air ? 0 : 1), -a.z); n.rotation.y = a.yaw; n.scale.set(U * (1 + a.squash * 0.5), U * (1 - a.squash), U * (1 + a.squash * 0.5)); st.show(cat, true);
-    const u = cat.u; u.uBones.value.set(actor.rig.skin); u.uLid.value.set(a.lid, a.lid); u.uGaze.value.set(a.gaze[0], a.gaze[1], 0, 0); u.uMouth.value = a.mouth; u.uGlad.value = a.glad; u.uOff.value.set(a.off[0], a.off[1]); u.uPupil.value = a.pupil * (dim ? 1.06 : 0.98);
+    n.position.set(a.x, a.y + lift * (c.air ? 0 : 1), -a.z); n.rotation.y = a.yaw; n.scale.set(u1 * (1 + a.squash * 0.5), u1 * (1 - a.squash), u1 * (1 + a.squash * 0.5)); st.show(cat, true);
+    const u = cat.u; u.uBones.value.set(actor.rig.skin); u.uLid.value.set(a.lid, a.lid); u.uGaze.value.set(a.gaze[0], a.gaze[1], 0, 0); u.uMouth.value = a.mouth; u.uGlad.value = a.glad; u.uCool.value = a.cool; u.uSmirk.value = a.smirk; u.uOff.value.set(a.off[0], a.off[1]); u.uPupil.value = a.pupil * (dim ? 1.06 : 0.98);
     const h = actor.rig.turn.head, cy = Math.cos(a.yaw), sy = Math.sin(a.yaw); u.uSide.value.set(h[0] * cy + h[6] * sy, h[3], -h[0] * sy + h[6] * cy);
     return a;
   }
@@ -85,12 +86,12 @@ export function createCat3D(st, o = {}) {
 
   return {
     set, setState, step, finish, hide, away, atHead, pet, cheer, signs, props,
-    has: () => !!cat, seen: () => seen() && cat.node.visible && !!last, last: () => last, forget: () => { last = null; }, actor: () => actor, node: () => cat && cat.node, crown: () => (cat ? cat.top : 165), fur: () => fur, care, whole: () => whole,
-    wears: (a) => who === keyOf(a.look, a.weight, a.wear),
+    has: () => !!cat, seen: () => seen() && cat.node.visible && !!last, last: () => last, forget: () => { last = null; }, actor: () => actor, node: () => cat && cat.node, uniforms: () => cat && cat.u, crown: () => (cat ? cat.top : 165), fur: () => fur, care, whole: () => whole,
+    wears: (a) => who === keyOf(a), grow: () => G,
     // il est déjà installé là où c le met, sans qu'on l'ait vu venir
     settle(c, env) { if (!actor) return; actor.wake(); if (c) for (let i = 0; i < 40; i++) actor.update(1 / 30, c, { ...env, still: true }); },
     // un autre comédien le temps d'une image ; rend de quoi reprendre le premier là où il en était
-    understudy(rand) { const was = [actor, last]; if (cat) { actor = createActor(whole.look, { rand }); actor.dress(whole); } return () => { [actor, last] = was; }; },
+    understudy(rand) { const was = [actor, last]; if (cat) { actor = createActor(whole.look, { rand, grow: G }); actor.dress(whole); } return () => { [actor, last] = was; }; },
     dispose() { clear(); if (cat) { st.remove(cat); cat.dispose(); } for (const h of Object.values(held)) { if (h.m.u.uPic.value) h.m.u.uPic.value.dispose(); st.remove(h); for (const p of h.parts) { p.geo.dispose(); Object.values(p.mats).forEach((x) => x.dispose()); } } st.remove(signs); signs.dispose(); },
   };
 }

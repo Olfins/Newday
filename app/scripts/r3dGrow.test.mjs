@@ -100,3 +100,47 @@ test('chaque geste part du repos et y revient, à chaque étape', () => {
     const o = live(A, c, ACTS[name].dur / growOf(st).tempo + 1.6, {}, step); assert.ok(most < 16, `${at} : ${most.toFixed(1)}`); assert.ok(gap(h0, A.rig.at.handR) < 3.2, `${at} : ses pattes retombent, ${gap(h0, A.rig.at.handR).toFixed(1)}`); assert.ok(Math.abs(o.y) < 0.05 && o.smirk < 0.01 && A.state.lid < (pose === 'sleep' ? 2 : 0.05), `${at} : tout est retombé (${o.y.toFixed(2)}, ${o.smirk.toFixed(2)}, ${A.state.lid.toFixed(2)})`);
   }
 });
+
+// ---------- Son visage, ses vêtements ----------
+import { itemOf } from '../src/cat/home.js';
+import { forgeCat } from '../src/cat/r3d/forge.js';
+const FAST = { h: 3.2, g: 4 }, forge = (st, look = LOOK, wear = null, W = 0) => forgeCat(look, W, wear, FAST, st);
+// le contour d'une pastille du visage (kind : 0 et 1, les yeux ; 2, la bouche)
+const boxOf = (f, kind) => { const b = [999, -999, 999, -999]; for (let i = 0; i < f.kind.length; i++) if (f.kind[i] === kind) { b[0] = Math.min(b[0], f.pos[i * 3]); b[1] = Math.max(b[1], f.pos[i * 3]); b[2] = Math.min(b[2], f.pos[i * 3 + 1]); b[3] = Math.max(b[3], f.pos[i * 3 + 1]); } return b; };
+test('à chaque étape ses yeux gardent la forme choisie ; ils sont seulement plus grands petit, et ses moustaches poussent', () => {
+  for (const eyes of ['ronds', 'amande', 'endormis']) { const look = lookOf({ ...BASE_LOOK, eye: eyes }), at = (st) => boxOf(forge(st, look).face, 1), form = ([a, b, c, d]) => (b - a) / (d - c), was = form(at(3)); let big = 99;
+    for (const st of ST) { const b = at(st), w = (b[1] - b[0]) * growOf(st).head[0] * growOf(st).size; assert.ok(Math.abs(form(b) / was - 1) < 0.02, `${eyes} ${st} : la même forme`); assert.ok(b[1] - b[0] < big + 0.01, `${eyes} ${st} : pas plus grands qu’avant`); big = b[1] - b[0]; assert.ok(w > 14 && w < 24, `${eyes} ${st} : ${w.toFixed(1)}`); } }
+  let long = 0; for (const st of [0, 1, 2, 3, 4, 5, 6]) { const w = forge(st).whiskers.pos; let x = 0; for (let i = 0; i < w.length; i += 3) x = Math.max(x, w[i]); assert.ok(x > long + 0.4, 'ses moustaches, étape ' + st); long = x; }
+});
+test('sans étape, ou au « Bon compagnon », la forge rend le chat de toujours', () => {
+  const flat = (o, at = '', out = {}) => { for (const [k, v] of Object.entries(o || {})) if (ArrayBuffer.isView(v)) out[at + k] = v; else if (v && typeof v === 'object') flat(v, at + k + '.', out); return out; };
+  const w = { ...itemOf('hat:bonnet').wear, ...itemOf('glasses:laiton').wear }, a = flat(forgeCat(LOOK, 1, w, FAST)), b = flat(forgeCat(LOOK, 1, w, FAST, 3)); assert.deepEqual(Object.keys(a), Object.keys(b)); for (const k of Object.keys(a)) assert.deepEqual(a[k], b[k], k);
+});
+test('les verres des lunettes entourent ses yeux à chaque étape, sans se toucher', () => {
+  for (const k of ['glasses:laiton', 'glasses:noires']) for (const eyes of ['ronds', 'amande']) for (const st of ST) {
+    const F = forge(st, lookOf({ ...BASE_LOOK, eye: eyes }), itemOf(k).wear), g = F.worn.geo.glass.pos, at = `${k} ${eyes} ${st}`; for (const [kind, s] of [[0, -1], [1, 1]]) { const e = boxOf(F.face, kind); let a = 999, b = -999, c = 999, d = -999; for (let i = 0; i < g.length; i += 3) if (g[i] * s > 0) { a = Math.min(a, g[i]); b = Math.max(b, g[i]); c = Math.min(c, g[i + 1]); d = Math.max(d, g[i + 1]); } assert.ok(a < e[0] && b > e[1] && c < e[2] && d > e[3], `${at} : l’œil dépasse`); assert.ok(Math.min(Math.abs(a), Math.abs(b)) > 2.4, at + ' : les verres se touchent'); }
+  }
+});
+test('chaque vêtement tient à chaque étape : les mêmes attaches, rien au loin', () => {
+  for (const k of ['suit:astronaute', 'top:costume', 'hat:hautforme', 'legs:jean', 'feet:bottescuir', 'neck:rouge']) { const it = itemOf(k); assert.ok(it && it.wear, k); for (const st of [0, 6]) { const F = forge(st, LOOK, it.wear), rig = createRig(LOOK, growOf(st)); rig.mount(F.worn.mount, F.worn); rig.solve(POSES[growOf(st).stand], { minY: 0 }); const g = F.worn.geo, p = posed(rig, g), n = p.length / 3; assert.ok(n > 20, k); for (let i = 0; i < n; i++) { const y = p[i * 3 + 1]; assert.ok(Math.hypot(p[i * 3], p[i * 3 + 2]) < 130 && y > -4 && y < 270, `${k} ${st} : un point à ${[...p.slice(i * 3, i * 3 + 3)].map((v) => v.toFixed(0))}`); } } }
+});
+
+// ---------- Le chat entier (cat3d.js) ----------
+import { createCat3D } from '../src/cat/r3d/cat3d.js';
+import * as THREE from 'three';
+const v3 = () => ({ value: new THREE.Vector3() }), stageOf = () => ({ shared: { uEye: v3(), uPic: { value: null } }, add(p) { p.node = new THREE.Group(); }, remove(p) { p.node = null; }, show(p, on) { if (p.node) p.node.visible = on; } });
+const whole = (st, o = {}) => { const K = createCat3D(stageOf(), { rand: rnd(4) }); K.set({ look: LOOK, weight: 0, wear: null, stage: st, ...o }, forge(st, LOOK, o.wear || null)); return K; };
+test('dans la pièce, il a la taille de son étape, et ses points sont là où on les voit', () => {
+  for (const st of ST) {
+    const K = whole(st), G = growOf(st), c = here({}); K.settle(c, { eye }); K.step(1 / 60, c, { eye, still: true }); K.finish(1 / 60, c, { still: true }); const n = K.node(); n.updateMatrixWorld();
+    assert.ok(Math.abs(n.scale.x - 0.02 * G.size) < 0.002, 'étape ' + st); const nose = K.actor().rig.on('head', [0, 101, 36]), p = new THREE.Vector3(...nose).applyMatrix4(n.matrixWorld), q = K.atHead([0, 101, 36]); assert.ok(gap([p.x, p.y, -p.z], q) < 0.001, st + ' : son nez');
+  }
+});
+test('il change de corps quand il change d’étape, et seulement alors', () => {
+  const K = whole(1), who = { look: LOOK, weight: 0, wear: null }; assert.equal(K.set({ ...who, stage: 1 }), false); assert.ok(K.wears({ ...who, stage: 1 }) && !K.wears({ ...who, stage: 2 })); assert.equal(K.set({ ...who, stage: 2 }, forge(2)), true); assert.equal(K.actor().rig.G, growOf(2));
+  const A = K.actor(), back = K.understudy(rnd(2)); assert.notEqual(K.actor(), A); assert.equal(K.actor().rig.G, growOf(2), 'son double a son âge'); back(); assert.equal(K.actor(), A); assert.ok(K.wears({ ...who, stage: 2 }));
+  assert.equal(whole(null).wears({ ...who, stage: 3 }), true, 'sans étape : le chat de toujours');
+});
+test('le sourire en coin et les yeux plissés arrivent jusqu’à son visage', () => {
+  const K = whole(6), c = SITS; let top = 0; K.settle(c, { eye }); const u = K.node() && K.uniforms(); for (let i = 0; i < 60 * 8; i++) { K.step(1 / 60, c, { eye }); if (u.uSmirk.value > top) { top = u.uSmirk.value; assert.ok(u.uCool.value > 0); } } assert.ok(top > 0.9, 'sourire : ' + top); assert.equal(u.uSmirk.value < 1, true);
+});

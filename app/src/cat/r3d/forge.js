@@ -1,8 +1,9 @@
 // La forge : tout ce qui ne se calcule qu'une fois (la forme d'un meuble ; le corps du chat, son pelage, son visage, ses
 // vêtements), en nombres seulement : des tableaux prêts pour la carte graphique. Elle peut donc travailler à part, sans que
 // la page attende (mill.js). Module pur, testé dans scripts/r3d.test.mjs.
+import { growOf } from '../grow.js';
 import { brushStrokes } from './brush.js';
-import { buildCat, coatOf } from './catBody.js';
+import { buildCat, coatOf, eyeOf } from './catBody.js';
 import { paintCoat } from './coat.js';
 import * as DECOR from './decor.js';
 import { SHAPES } from './pieces.js';
@@ -36,20 +37,20 @@ function noseTip(body, V, kind) {
   }
   for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { const a = s0 + i * S + j, b = s0 + i * S + ((j + 1) % S), c = a + S, d = b + S; V.idx.push(a, b, c, b, d, c); }
 }
-function faceShape(body, look) {
-  const V = { pos: [], nor: [], uv: [], kind: [], idx: [] }, am = look.eye === 'amande';
-  for (const s of [-1, 1]) patch(body, s * 15.8, 114.5, am ? 9.2 : 8.7, am ? 8.6 : 9.9, 1.5, 6, 28, s < 0 ? 0 : 1, V);
+function faceShape(body, look, G) {
+  const V = { pos: [], nor: [], uv: [], kind: [], idx: [] }, e = eyeOf(look, G);
+  for (const s of [-1, 1]) patch(body, s * e.x, e.y, e.rx, e.ry, 1.5, 6, 28, s < 0 ? 0 : 1, V);
   patch(body, 0, 96.6, 12, 7.4, 0.2, 5, 24, 2, V);
   noseTip(body, V, 3);
   return floats(V);
 }
-// Les moustaches : trois traits fins de chaque côté, qui retombent un peu.
-function whiskerShape(body) {
+// Les moustaches : trois traits fins de chaque côté, qui retombent un peu. k : leur longueur (elles poussent avec l'âge).
+function whiskerShape(body, k) {
   const pos = [], dir = [], t = [], idx = [], N = 9;
   for (const s of [-1, 1]) for (const [y0, y1, z1, l] of [[100.2, 103.5, 20, 48], [97.4, 97, 22, 49], [94.8, 90.6, 21, 46]]) {
-    const x0 = s * 12.5, z0 = body.hit(x0, y0) + 0.2, P = (u) => [x0 + (s * l - x0) * u, y0 + (y1 - y0) * u - 2.6 * u * u + 1.4 * Math.sin(u * 3), z0 + (z1 - z0) * u + 5 * Math.sin(u * Math.PI * 0.75)], k = pos.length / 3;
+    const x0 = s * 12.5, z0 = body.hit(x0, y0) + 0.2, P = (u) => [x0 + (s * l - x0) * u * k, y0 + ((y1 - y0) * u - 2.6 * u * u + 1.4 * Math.sin(u * 3)) * k, z0 + ((z1 - z0) * u + 5 * Math.sin(u * Math.PI * 0.75)) * k], n = pos.length / 3;
     for (let i = 0; i <= N; i++) { const a = P(i / N), b = P(i / N + 0.02), d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; for (const q of [-1, 1]) { pos.push(...a); dir.push(...d); t.push(q, i / N); } }
-    for (let i = 0; i < N; i++) { const a = k + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    for (let i = 0; i < N; i++) { const a = n + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
   return floats({ pos, nor: dir, uv: t, idx });
 }
@@ -72,13 +73,14 @@ export const forgePiece = (id) => SHAPES[id]();
 export const forgeDecor = (name, ...args) => DECOR[name](...args); // les rideaux, la guirlande, les plantes suspendues… (decor.js)
 export const forgeBrush = () => brushStrokes(); // (la touche de pinceau : une image ; il faut un canvas)
 // look : son allure ; weight : son poids (0 à 3) ; wear : ce qu'il porte (wearOf, home.js). De quoi le dessiner (catMesh.js).
-// h, g : la finesse du corps et du pelage (plus grands : plus simples, assez pour une vignette).
-export function forgeCat(look, weight = 0, wear = null, { h = 2, g = 1.5 } = {}) {
-  const o = outfit(wear), on = wears(o), bare = on ? bareOf(o) : {}, shape = JSON.stringify([look.hair, look.ears, look.tail, weight, h, bare]);
-  const body = bodies(shape, () => buildCat(look, { weight, h, bare })), worn = on ? clothes(body, look, o, weight) : null, coat = coatOf(look, weight), head = body.bones.findIndex((b) => b[0] === 'head'), paint = coats(shape + g + JSON.stringify(look), () => paintCoat(body, coat, g));
+// h, g : la finesse du corps et du pelage (plus grands : plus simples, assez pour une vignette) ; stage : son étape (0 à 6, stages.js).
+// Son corps est le même à toutes les étapes, joues du boss à part : ses os l'étirent (rig.js) ; ses yeux et ses moustaches changent.
+export function forgeCat(look, weight = 0, wear = null, { h = 2, g = 1.5 } = {}, stage = null) {
+  const G = growOf(stage), jaw = G.jaw, o = outfit(wear), on = wears(o), bare = on ? bareOf(o) : {}, shape = JSON.stringify([look.hair, look.ears, look.tail, weight, h, bare, jaw]);
+  const body = bodies(shape, () => buildCat(look, { weight, h, bare, jaw })), worn = on ? clothes(body, look, o, weight, G) : null, coat = coatOf(look, weight), head = body.bones.findIndex((b) => b[0] === 'head'), paint = coats(shape + g + JSON.stringify(look), () => paintCoat(body, coat, g));
   return {
     skin: { pos: body.pos.slice(), nor: body.nor.slice(), skI: body.skI.slice(), skW: body.skW.slice(), reg: body.reg.slice(), idx: worn ? bareSkin(body.idx, worn.hide) : body.idx.slice() }, head, top: topOf(body.bones, body, worn && worn.geo, worn && worn.geo.glass), coat: { ...paint, data: paint.data.slice() }, eyes: coat.eyes, nose: coat.nose,
-    face: faceShape(body, look), whiskers: whiskerShape(body), worn: worn ? { geo: worn.geo, mount: worn.mount, fold: worn.fold, twist: worn.twist } : null,
+    face: faceShape(body, look, G), whiskers: whiskerShape(body, G.whisk), worn: worn ? { geo: worn.geo, mount: worn.mount, fold: worn.fold, twist: worn.twist } : null,
   };
 }
 export const FORGE = { piece: forgePiece, decor: forgeDecor, brush: forgeBrush, cat: forgeCat };
