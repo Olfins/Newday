@@ -10,12 +10,22 @@ export const WORKS = {
   peindre: { label: 'Il peint une toile.' },
   jardiner: { label: 'Il arrose sa plante.' },
   coudre: { label: 'Il coud un petit cœur.' },
+  ranger: { label: 'Il range ses jouets dans le coffre.' },
+  cubes: { label: 'Il empile ses cubes.' },
+  plier: { label: 'Il plie sa petite couverture.' },
 };
 export const WORK_IDS = Object.keys(WORKS);
 export const FRAMES = 4;
-// Une nouvelle activité à chaque séance, jamais deux fois de suite la même.
-export function nextWork(prev, rnd = Math.random) {
-  const pool = WORK_IDS.filter((w) => w !== prev);
+// Ce qu'il fait à chaque âge (stages.js) : un chaton range ses jouets, un grand chat travaille à l'ordinateur.
+export const WORKS_AT = {
+  chaton: ['ranger', 'cubes', 'plier', 'peindre'],
+  jeune: ['ecrire', 'lire', 'peindre', 'jardiner', 'coudre'],
+  adulte: ['pc', 'lire'],
+  boss: ['pc', 'lire'],
+};
+// Une nouvelle activité de son âge à chaque séance, jamais deux fois de suite la même.
+export function nextWork(prev, age, rnd = Math.random) {
+  const pool = WORKS_AT[age].filter((w) => w !== prev);
   return pool[Math.floor(rnd() * pool.length) % pool.length];
 }
 export const workOf = (id) => (WORKS[id] ? id : 'ecrire');
@@ -31,6 +41,13 @@ function paw(x, y, fur, rot = 0) {
   const g = `<g transform="rotate(${rot} ${x} ${y})">`;
   return g + S(d, LINE, 2.6) + P(d, fur) + soft(x - 2, y - 3, 5, 3, '#FFFFFF', 0.25, 0.1) + S(`M${x - 3} ${y - 8} v3 M${x + 3} ${y - 8} v3`, mix(fur, SH, 0.45), 1, 0.6) + '</g>';
 }
+const dot = (x, y, r, c) => `<circle cx="${r1(x)}" cy="${r1(y)}" r="${r}" fill="${c}"/>`;
+const disc = (x, y, rx, ry = rx) => `M${r1(x - rx)} ${r1(y)}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`;
+// Les images de ses cubes, de son coffre, de sa couverture : au milieu, zéro.
+const STAR = 'M' + Array.from({ length: 10 }, (_, i) => { const a = (i * Math.PI) / 5, r = i % 2 ? 2.6 : 5.4; return `${r1(r * Math.sin(a))} ${r1(-r * Math.cos(a))}`; }).join('L') + 'Z';
+const HEART = 'M0 5C-9 -1 -5 -7.5 0 -2.8C5 -7.5 9 -1 0 5Z', FISH = 'M-6 0Q-1.5 -5 3 -0.6L6.4 -3.6V3.6L3 0.6Q-1.5 5 -6 0Z', PAWS = disc(0, 1.6, 2.9, 2.4) + disc(-3.4, -2.2, 1.3) + disc(0, -3.4, 1.3) + disc(3.4, -2.2, 1.3);
+const at = (x, y, rot, s) => `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${rot})">${s}</g>`;
+const CUBES = [['#4C97A0', PAWS], ['#E3AE38', STAR], ['#C9503D', HEART], ['#6E9A5C', FISH]], cube = (i, x, y, rot = 0) => at(x, y, rot, thing(rect(-8, -8, 16, 16), CUBES[i][0]) + P('M-8 -8h16l-3 3h-10Z', '#FFFFFF', 0.22) + P(CUBES[i][1], '#FFF3DC'));
 // Le pupitre : un plateau vu un peu d'en haut, qui cache le bas du chat assis.
 const DESK = (wood) => thing('M-76 -26 L76 -26 L72 -36 L-72 -36Z', mix(wood, '#FFF1DC', 0.18)) + thing('M-76 -26 H76 V12 H-76Z', wood) + S('M-76 -22 H76', mix(wood, SH, 0.35), 1.6, 0.6) + soft(0, -2, 60, 10, SH, 0.18, 0.2);
 
@@ -88,6 +105,25 @@ export function workParts(id, frame = 0, fur = '#D9874A', { desk = true, dy = 0 
     const [nx, ny] = pts[Math.min(n, pts.length) - 1], up = f % 2 ? -12 : -4;
     o.push(S(`M${nx} ${ny} Q${nx + 8} ${ny + up - 10} ${nx + 14} ${ny + up}`, '#A8433A', 1, 0.8), S(`M${nx + 14} ${ny + up} l6 -8`, '#8E959E', 1.6));
     o.push(paw(nx + 18, ny + up - 6, fur, 20), paw(-30, -40, fur, -10));
+  }
+  if (k === 'ranger') { // sa balle va dans le coffre ; puis il referme le couvercle, et garde son doudou
+    const [x, y] = [[6, -38], [40, -78], [42, -57]][f] || [0, 0], ball = f < 3 ? thing(disc(x, y, 8.5), '#D2503E') + P(`M${x - 8.2} ${y - 2}Q${x} ${y - 9} ${x + 8.2} ${y - 2}L${x + 8.2} ${y + 2}Q${x} ${y - 4} ${x - 8.2} ${y + 2}Z`, '#FBF1DC') : '', teal = '#4F8C8E';
+    o.push(thing('M-50 -28Q-48 -46 -41 -47H-33Q-26 -46 -24 -28Z', '#86AFA9'), thing('M-43 -62Q-56 -64 -55 -47Q-48 -44 -43 -55Z', '#EBD9C3', 2), thing('M-31 -62Q-18 -64 -19 -47Q-26 -44 -31 -55Z', '#EBD9C3', 2), thing(disc(-37, -56, 10, 9), '#EBD9C3'), dot(-40.5, -57, 1.3, LINE), dot(-33.5, -57, 1.3, LINE), P('M-38.4 -53.6h2.8l-1.4 1.8Z', '#B3565A'));
+    if (f < 3) o.push(thing('M25 -52L29 -72H66L70 -52Z', mix(teal, SH, 0.28)), S('M35 -53L37 -71M60 -53L58 -71', '#C99A3E', 2), thing(rect(53, -61, 11, 11), '#E3AE38', 2)); if (f === 2) o.push(ball);
+    o.push(thing(rect(24, -53, 47, 26), teal), S('M32 -52V-28M63 -52V-28', '#C99A3E', 3.4), at(47.5, -40, 0, P(STAR, '#F4E3B4'))); if (f < 2) o.push(ball);
+    if (f === 3) o.push(thing('M22 -52Q22 -67 47.5 -67Q73 -67 73 -52Z', mix(teal, '#FFFFFF', 0.12)), S('M32 -53Q32 -63 35 -65M63 -53Q63 -63 60 -65', '#C99A3E', 3.4));
+    o.push(paw(-52, -38, fur, -14), f === 3 ? paw(50, -71, fur, 6) : f === 2 ? paw(60, -76, fur, 20) : paw(x + 10, y - 6, fur, 24));
+  }
+  if (k === 'cubes') { // la tour monte, il lève les pattes… et elle s'écroule
+    const pile = [2, 3, 4, 0][f], X = 44; if (f === 3) o.push(cube(0, X, -35), cube(1, 22, -34, 90), cube(2, -2, -37, 24), cube(3, -26, -34, 180)); else { for (let i = 0; i < pile; i++) o.push(cube(i, X + (f === 2 ? i * i * 0.5 : 0), -35 - 16.4 * i)); if (f === 0) o.push(cube(3, -40, -34, 180)); }
+    if (f < 2) { const y = -72 - 16.4 * f; o.push(cube(f + 2, X - 3, y, -9), paw(X + 10, y - 6, fur, 24), f ? paw(-34, -34, fur, -8) : paw(-50, -38, fur, -10)); } else o.push(paw(-56, f === 2 ? -80 : -64, fur, -24), paw(64, f === 2 ? -76 : -62, fur, 24));
+  }
+  if (k === 'plier') { // un côté, l'autre, puis en deux : un petit paquet, avec un poisson
+    const [a, b] = [[-50, 50], [-24, 50], [-24, 24], [-24, 24]][f], edge = '#D9705E', cream = '#F7DFA4', sheet = (x0, x1, c) => thing(`M${x0} -27L${x0 + 4} -40H${x1 - 4}L${x1} -27Z`, edge) + P(`M${x0 + 3} -29L${x0 + 6} -38H${x1 - 6}L${x1 - 3} -29Z`, c);
+    o.push(thing('M-62 -66A12 12 0 1 0 -54 -46A14 14 0 0 1 -62 -66Z', '#F6C54E', 2), thing(rect(-70, -45, 16, 5), '#C39A66', 2), S('M66 -54L70 -66', '#D9584A', 2.2), thing('M58 -54H72L70 -30H60Z', '#FBF6EA', 2));
+    if (f < 3) { o.push(sheet(a, b, '#8FC2C2')); let g = ''; for (let x = a + 9; x < b - 5; x += 9) g += `M${x} -29.4V-37.6`; o.push(S(g, '#2C7C86', 3.4, 0.55), S(`M${a + 5} -33.4H${b - 5}`, '#2C7C86', 3, 0.5)); if (f > 0) o.push(sheet(-24, 1, cream)); if (f > 1) o.push(sheet(-1, 24, cream)); }
+    else o.push(sheet(-24, 24, cream), at(0, -6, 0, sheet(-24, 24, cream)), at(0, -39.4, 0, P(FISH, edge)));
+    o.push(paw([-48, 4, -16, -33][f], [-36, -39, -40, -36][f], fur, [-10, 14, 10, -6][f]), paw([48, 48, 16, 33][f], [-36, -36, -40, -36][f], fur, [10, 10, -10, 6][f]));
   }
   return dy ? `<g transform="translate(0 ${r1(dy)})">${o.join('')}</g>` : o.join('');
 }

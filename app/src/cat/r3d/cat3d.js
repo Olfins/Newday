@@ -15,7 +15,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Ce qu'il peut tenir.
 const PROPS = { mug: (sh) => makePiece(mug(), sh, { line: 0.9 }), pen: (sh) => makePiece(pen(), sh, { line: 0.75 }), page: (sh) => makePiece(page(), sh, { line: 0.8, pic: drawn(256, 216, (g, w, h) => ink(g, w, h)) }), ...Object.fromEntries(Array.from({ length: CUSHIONS }, (_, i) => ['cushion' + i, (sh) => makePiece(cushion(i), sh, { line: 0.8 })])) };
 
-// o : { rand, props (d'autres choses à tenir, comme PROPS ; paint(g, w, h, pic) : comment se peint leur image, scenes.js) }
+// o : { rand, props (d'autres choses à tenir, comme PROPS ; paint(g, w, h, pic) : comment se peint leur image ; soft(patron, points, form) :
+// comment se plie une chose souple ; scenes.js) }
 export function createCat3D(st, o = {}) {
   const { shared } = st, props = { ...PROPS, ...o.props }, V = new THREE.Vector3(), M = new THREE.Matrix4();
   let cat = null, actor = null, last = null, who = '', body = '', whole = null, fur = '#D9874A', gone = null, wait = 0, G = BASE, u1 = U; // gone : son corps d'avant ; G : ses proportions (grow.js) ; u1 : une de ses unités, dans la pièce
@@ -49,20 +50,22 @@ export function createCat3D(st, o = {}) {
   // un point du chat au repos, porté par sa tête : où il est dans la pièce [x, y, z]
   function atHead(v) { V.set(...actor.rig.on('head', v)).applyMatrix4(cat.node.matrixWorld); return [V.x, V.y, -V.z]; }
   const repaint = (h, paint, o) => { const t = h.m.u.uPic.value; paint(t.image.getContext('2d'), t.image.width, t.image.height, o); t.needsUpdate = true; };
+  // Une chose souple change de forme : ses points, et leur sens (rest : son patron, gardé).
+  const reform = (h, soft, form) => { const { position: P, normal: N } = h.m.geo.attributes; h.rest ||= { pos: P.array.slice(), nor: N.array.slice() }; soft(h.rest, { pos: P.array, nor: N.array }, form); P.needsUpdate = N.needsUpdate = true; };
   function carry(a, c) {
     const H = a.held, n = cat.node; n.updateMatrixWorld();
     for (const k of Object.keys(props)) {
       if (k === 'page') continue; const e = H[k], h = hold(k, e && e.k > 0.02); if (!h || !e) continue; const s = Math.max(0.01, e.k) / U; if (e.s) S3.set(e.s[0] * s, e.s[1] * s, e.s[2] * s); else S3.setScalar(s);
       h.node.matrix.compose(V.set(...e.p), Q4.set(...e.q), S3).premultiply(n.matrixWorld); h.node.matrixWorldNeedsUpdate = true;
-      if (e.tint && e.tint !== h.tint) { h.tint = e.tint; h.m.u.uTint.value.set(...linOf(e.tint === 'fur' ? fur : e.tint)); } if (e.pic && e.pic.key !== h.was) { h.was = e.pic.key; repaint(h, props[k].paint, e.pic); }
+      if (e.tint && e.tint !== h.tint) { h.tint = e.tint; h.m.u.uTint.value.set(...linOf(e.tint === 'fur' ? fur : e.tint)); } if (e.pic && e.pic.key !== h.was) { h.was = e.pic.key; repaint(h, props[k].paint, e.pic); } if (e.form && e.form.key !== h.form) { h.form = e.form.key; reform(h, props[k].soft, e.form.f); }
     }
     const h = hold('page', H.page && H.page.k > 0.02 && c.desk); if (!h || !H.page || !c.desk) return;
     const d = H.page.z * u1, s = Math.min(1, H.page.k * 1.6) * G.size * (H.page.s || 1); M.makeRotationY(a.yaw).scale(V.set(s, 1, s)); M.setPosition(a.x + d * Math.sin(a.yaw), c.desk[1] + 0.003, -a.z + d * Math.cos(a.yaw)); h.node.matrix.copy(M); h.node.matrixWorldNeedsUpdate = true;
     if (H.ink) { const key = H.ink.n + ':' + Math.floor(H.ink.rows * 8); if (key !== h.was) { h.was = key; repaint(h, ink, H.ink); } }
   }
   function float(dt, a, c, still) {
-    if (still) return; const asleep = c.pose === 'sleep' && !c.moving && !c.air && a.lid > 0.9;
-    if (asleep && (beat.z -= dt) <= 0) { beat.z = 1.25; signs.spawn('z', atHead([16, 146, 14])); } if (beat.slept && !asleep) signs.hush('z'); beat.slept = asleep;
+    if (still) return; const asleep = c.pose === 'sleep' && !c.moving && !c.air && a.lid > 0.9, naps = asleep || !!a.emit && a.emit.k === 'z';
+    if (asleep && (beat.z -= dt) <= 0) { beat.z = 1.25; signs.spawn('z', atHead([16, 146, 14])); } if (beat.slept && !naps) signs.hush('z'); beat.slept = naps;
     if (a.held.mug && a.held.mug.k > 0.7 && (beat.steam -= dt) <= 0) { beat.steam = 0.42; V.set(...a.held.mug.p).applyMatrix4(cat.node.matrixWorld); signs.spawn('steam', [V.x, V.y + 0.13, -V.z - 0.1]); } // (devant son museau : elle monte en venant vers nous)
     const e = a.emit; if (!e) beat.emit = 0; else if ((beat.emit -= dt) <= 0) { beat.emit = e.every; V.set(...e.p).applyMatrix4(cat.node.matrixWorld); signs.spawn(e.k, [V.x, V.y, -V.z], { v: e.v }); } // (l'eau de l'arrosoir, un cœur fini)
     if (care.now < 0.45 && !asleep && (beat.smell -= dt) <= 0) { beat.smell = 1.5; signs.spawn('smell', atHead([26, 100, 34])); }

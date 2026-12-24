@@ -91,7 +91,7 @@ const wanted = (k) => { for (const p of people) if (p.asked === k) return true; 
 
 // ---------- Une image fixe ----------
 // Une à la fois, chacune entre deux images de la page.
-const BEST = { ecrire: 5, pc: 2, lire: 2.2, peindre: 28, jardiner: 4.2, coudre: 13.2 }, at = (actor, t) => { for (const h of Object.values(actor.state.hold)) h.t = t; }; // l'instant où chaque activité se comprend le mieux
+const BEST = { ecrire: 5, pc: 2, lire: 2.2, peindre: 28, jardiner: 4.2, coudre: 13.2, ranger: 11.3, cubes: 9.6, plier: 2.7 }, at = (actor, t) => { for (const h of Object.values(actor.state.hold)) h.t = t; }; // l'instant où chaque activité se comprend le mieux
 let line = Promise.resolve(); const frame = () => new Promise((ok) => { requestAnimationFrame(ok); setTimeout(ok, 120); });
 async function snap(w, F) { await (await open()).photo.fit(F); const p = line.then(async () => { const h = await open(); await frame(); return develop(h, w, F); }); line = p.catch(() => {}); return p; } // (elle attend ses tissus avant de prendre son tour)
 async function develop(h, w, F) {

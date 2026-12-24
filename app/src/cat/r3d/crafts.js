@@ -1,9 +1,11 @@
-// Ses activités à sa table basse, pendant le pomodoro : il tape, lit, peint, jardine, coud (écrire est dans gestures.js).
+// Ses activités à sa table basse, pendant le pomodoro : il tape, lit, peint, jardine, coud (écrire est dans gestures.js) ; petit, il range
+// ses jouets, empile des cubes, plie sa couverture.
 // Chacune est une petite scène qui recommence et ne dépend que de t, depuis quand elle dure : où vont ses pattes, sa tête et son
 // regard, où est chaque chose qu'il tient (bench.js). Mesures : celles du chat. Module pur (testé dans scripts/r3dWorks.test.mjs).
 import { BASE, riseOf, SEATED } from '../grow.js';
 import { ears, hands, hump, ss, turn } from './gestures.js';
 import { PF, Q, V } from './rig.js';
+import { COVER, cover } from './soft.js';
 
 const { sin, cos, PI, min, max, floor, abs, hypot, atan2 } = Math, E = Q.euler, U = 0.02, DEG = 180 / PI;
 const clamp = (v, a, b) => max(a, min(b, v)), mix = (a, b, t) => a + (b - a) * t;
@@ -30,6 +32,19 @@ export function fitted(f, rig) {
 const wrist = (grip, s = 1, back = 5) => V.add(grip, V.mul(V.unit(V.sub([s * 16, 48, 0], grip)), back));
 // Regarder un point : [lacet, tangage] depuis sa tête (eye : où sont ses yeux).
 const toward = (p, eye = [0, 84, 6]) => { const d = V.sub(p, eye); return [clamp(atan2(d[0], d[2]) * DEG, -58, 58), clamp(-atan2(d[1], hypot(d[0], d[2])) * DEG, -12, 40)]; };
+// Un trajet : K : [[quand, où, de combien il passe au-dessus, comment], …] ; il part et arrive en douceur, sauf s'il tombe ('g') ou s'il
+// rebondit ('l').
+const route = (K, c) => { let i = 0; while (i < K.length - 2 && c >= K[i + 1][0]) i++; const [a, p] = K[i], [b, q, up = 0, how] = K[i + 1], l = clamp((c - a) / (b - a), 0, 1), u = how ? l : ss(0, 1, l), v = V.mix(p, q, u); if (how === 'g') v[1] = mix(p[1], q[1], l * l); if (up) v[1] += 4 * up * u * (1 - u); return v; };
+// Une patte qui va d'une prise à l'autre : L : [[elle prend à, elle lâche à, où elle est à l'instant c], …], dans l'ordre d'une boucle de durée C ;
+// entre deux, elle y va en passant un peu au-dessus (up).
+const paws = (L, c, C, up = 3) => {
+  const n = L.length, i = L.findIndex((h) => c <= h[1]), h = L[i < 0 ? 0 : i], from = h[0] + (i < 0 ? C : 0); if (c >= from) return h[2](c);
+  const p = L[(((i < 0 ? 0 : i) - 1) + n) % n], was = p[1] - (i === 0 ? C : 0), u = ss(was, from, c); return V.add(V.mix(p[2](p[1]), h[2](h[0]), u), [0, 4 * up * u * (1 - u), 0]);
+};
+// De combien il doit s'étirer (0 à 1) pour que cette patte (s : 1 la droite, -1 la gauche) arrive là : de ce côté, l'épaule s'avance.
+const far = (p, s, o) => ss(28, 38, V.len(V.sub(p, [s * 14.5, o.y + 21, o.z - 23])));
+// Une patte autour d'une chose ronde (son milieu c, son rayon r), du côté de l'épaule.
+const round = (c, r, s = 1) => V.add(c, V.mul(V.unit(V.sub([s * 16, 52, 0], c)), r + 4.6));
 
 // ---------- Ses toiles ----------
 // Des coups de pinceau, dans l'ordre : c : la couleur ('fur' : celle de son pelage), w : la largeur, p : par où il passe (x vers
@@ -67,8 +82,16 @@ export const STITCHES = 16, HEART = { w: 26.5, h: 24, d: 4.8 };
 // Le bord du cœur à la part f du tour (depuis le creux du haut), réduit de k vers son milieu : [x, y].
 export const heartAt = (f, k = 1) => { const a = f * 2 * PI, x = 16 * sin(a) ** 3, y = 13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a); return [(x / 32) * HEART.w * k, ((y + 2.5) / 29) * HEART.h * k]; };
 
+// ---------- Ses jouets, ses cubes ----------
+export const CHEST = { x: 29, z: 12.5, w: 23, h: 14, d: 20 }; // son coffre (son milieu, sur la table), et ses mesures ; le couvercle s'ouvre vers la droite
+export const TOP_TILT = 44.6; // couchée, sa toupie penche de tant
+export const CUBE = 9.6, TOWER = [33, 10]; // le côté d'un cube ; où monte sa tour (x, z)
+// (petit, sa grosse tête prend de la place : il monte sa tour un peu plus loin)
+// Où chaque cube attend, tombé de la tour : [x, z, de combien il est de travers, combien de quarts de tour il a faits en roulant].
+const LIES = [null, [17.5, 12, 14, 1], [3, 13.5, -11, 2], [-13, 11, 15, 3]];
+
 // f(X, rig, t, w, o) → comme dans gestures.js, plus : held (ce qu'il tient ou touche : { p, q, k, s : étiré, pic : son image }), emit
-// (ce qui s'en échappe), eye (il nous regarde). o : { y : le dessus de la table, z : son bord, lean : tout rond, il se penche, big : petit, sa
+// (ce qui s'en échappe), eye (il nous regarde) ; form : comment est pliée une chose souple (soft.js). o : { y : le dessus de la table, z : son bord, lean : tout rond, il se penche, big : petit, sa
 // grosse tête prend plus de place (0 à 1) : il se tient plus droit, et ce qu'il a près du museau est un peu plus loin, broad : sa poitrine de boss }.
 export const CRAFTS = {
   // Des rafales de touches ; puis il s'arrête : une fois il cherche, une patte sous le menton, une fois ce qu'il lit le fait rire.
@@ -126,5 +149,59 @@ export const CRAFTS = {
     const from = V.mix(pt(max(0, i - 1)), pt(i), ss(0.16, 0.34, u)), d = V.sub(eye, from), sag = max(0, 26 - V.len(d)) * 0.36, thread = (k) => V.add(V.add(from, V.mul(d, k)), [0, -4 * sag * k * (1 - k), 1.2 * sin(PI * k)]), held = { heart: { p, q, k: w * (1 - ss(0.3, 0.9, put)), pic: { key: n + ':' + (i + (u > 0.24 ? 1 : 0)), n, stitches: min(STITCHES, i + (u > 0.24 ? 1 : 0)) } }, needle: { p: tip, q: Q.frame(dir, [0, 0, 1]), k: w } };
     for (let k = 0; k < 4; k++) { const a = thread(k / 4), b = thread((k + 1) / 4), v = V.sub(b, a); held['th' + k] = { p: a, q: Q.frame(v, [0, 0.1, 1]), k: w * (end > 0.2 || !i ? 0 : 1), s: [1, max(0.05, V.len(v)), 1] }; }
     return { head: 1 - 0.95 * hump(0.9, 1.4, 2.9, 3.4, end), eye: show > 0.6, lid: 0.3 * (1 - show), mouth: laugh, look: [-0.1, -0.7 * (1 - show)], held, emit: show > 0.9 ? { k: 'heart', p: [p[0], p[1] + 16, p[2]], every: 1.1 } : null };
+  },
+  // Il range sa balle, sa toupie (il la lance d'abord), son cube ; son doudou, lui, il ne peut pas : il le serre. Une tape, le couvercle
+  // retombe d'un coup et le fait sursauter ; tout fier, il nous regarde… puis il rouvre le coffre, l'air de rien, et ressort tout.
+  ranger(X, rig, t, w, o) {
+    const C = 28, c = t % C, T = (x, y, z) => [x, o.y + y, o.z + z], K = CHEST, x0 = K.x - K.w / 2, hinge = T(K.x + K.w / 2, K.h, K.z);
+    const ball = (c) => route([[0, T(-14, 6, 12.5)], [1.5, T(-14, 6, 12.5)], [2.5, T(24, 21, 12), 1], [2.65, T(24.4, 21, 12.5)], [2.95, T(24.7, 7.6, 14), 0, 'g'], [3.25, T(24.7, 7.6, 14.3), 3.2, 'l'], [3.4, T(24.7, 7.6, 14.5), 1, 'l'], [25.75, T(24.7, 7.6, 14.5)], [26.1, T(22, 21, 12)], [26.75, T(-14, 6, 12.5), 1], [C, T(-14, 6, 12.5)]], c);
+    const spin = hump(4.6, 4.85, 7, 7.6, c), slow = ss(4.85, 7.5, c), tip = (c) => route([[0, T(-6, 0, 11)], [4, T(-6, 0, 11)], [4.45, T(-3, 0, 11.5), 1], [7.7, T(-3, 0, 11.5)], [8.55, T(32, 15.5, 12), 1], [8.7, T(33, 15, 12)], [8.95, T(36.6, 8.9, 10.8), 0, 'g'], [9.15, T(36.6, 8.9, 10.8), 1.3, 'l'], [18.5, T(36.6, 8.9, 10.8)], [18.68, T(37.2, 8, 10.8)], [24.45, T(37.2, 8, 10.8)], [24.8, T(29, 16, 12)], [25.4, T(-6, 0, 11), 1], [C, T(-6, 0, 11)]], c);
+    const lie = 1 - ss(4.02, 4.4, c) - ss(8.6, 8.95, c) - 0.8 * ss(18.5, 18.68, c) + 1.8 * ss(24.45, 24.85, c) + ss(25, 25.4, c), wob = spin * (2 + 13 * slow ** 3), prec = c * 9, axis = V.unit([sin((lie * TOP_TILT) / DEG) + sin((wob * cos(prec)) / DEG), cos((lie * TOP_TILT) / DEG), sin((wob * sin(prec)) / DEG)]), u = clamp(c - 4.6, 0, 3), whirl = 1700 * (u - (u * u) / 6), qt = Q.mul(Q.frame(axis, [0, 0, 1]), Q.axis(0, 1, 0, whirl)), stem = (c) => V.add(tip(c), V.mul(axis, 11.5));
+    const cube = (c) => route([[0, T(9.5, 4.35, 13)], [9.95, T(9.5, 4.35, 13)], [10.55, T(11, 13, 10)], [11, T(11, 13, 10)], [11.75, T(32, 19.5, 14), 2], [11.9, T(33, 19.5, 14.5)], [12.2, T(33.9, 6.1, 15.9), 0, 'g'], [12.4, T(33.9, 6.1, 15.9), 1.5, 'l'], [23.1, T(33.9, 6.1, 15.9)], [23.45, T(31, 19.5, 14)], [24, T(9.5, 4.35, 13), 2], [C, T(9.5, 4.35, 13)]], c), turned = route([[0, [0, 20, 0]], [10.1, [0, 20, 0]], [11.1, [0, -70, 0]], [11.8, [0, -84, 0]], [23.1, [0, -90, 0]], [24, [0, 20, 0]], [C, [0, 20, 0]]], c);
+    // le couvercle : dressé (1), rabattu (0). Une tape sur le coffre : il bascule, tombe et rebondit ; pour rouvrir, il le soulève par le bord et le lance.
+    const drop = clamp((c - 18.12) / 0.6, 0, 1), lift = ss(22.05, 22.6, c), fling = ss(22.5, 22.95, c), open = c < 21 ? 1 - drop ** 2.4 + 0.07 * sin(PI * clamp((c - 18.72) / 0.2, 0, 1)) : 0.53 * lift + 0.47 * fling + 0.05 * hump(22.9, 23, 23, 23.25, c), phi = -98 * open, ql = Q.axis(0, 0, 1, phi), edge = (c) => V.add(hinge, Q.rot(Q.axis(0, 0, 1, -52 * ss(22.05, 22.6, c)), [-26.5, 3, -7]));
+    const bang = hump(18.2, 18.45, 18.95, 19.3, c), pat = max(hump(19.6, 19.72, 19.75, 19.9, c), hump(20, 20.12, 20.15, 20.3, c)), knock = hump(17.98, 18.08, 18.12, 18.3, c), away = max(bang, hump(21.5, 22.2, 22.8, 23.3, c));
+    const hug = hump(14, 14.8, 16.5, 17.3, c), doubt = hump(12.6, 13.2, 13.8, 14.4, c), proud = hump(20.3, 20.7, 21.4, 21.8, c), d = V.mix(T(-27, 0.5, 11.5), T(-1, 0.9, 7), hug), qd = E(-6 - 4 * hug, 14 - 18 * hug, 7 - 7 * hug + 5 * hug * sin(t * 2.4));
+    const right = paws([[1.45, 2.6, (c) => round(ball(c), 6)], [3.95, 4.7, (c) => wrist(stem(c), 1, 4)], [5.2, 6.9, () => T(14, 9, 2)], [7.6, 8.65, (c) => wrist(stem(c), 1, 4)], [9.9, 11.85, (c) => round(cube(c), 4.4)], [12.6, 13.9, () => T(x0 + 0.5, K.h + 5.4, 6)], [14.7, 16.5, () => V.add(d, [13, 7, -1])], [17.6, 18.5, () => T(x0 - 9 + 4.5 * knock - 3 * bang, 10, 5 - 2 * bang)], [19.45, 21.5, () => T(x0 + 6, K.h + 10 - 4.2 * pat, 6)], [22.02, 22.6, edge], [23.1, 24.02, (c) => round(cube(c), 4.4)], [24.45, 25.42, (c) => wrist(stem(c), 1, 4)], [25.8, 26.78, (c) => round(ball(c), 6)], [27.3, C, () => T(14, 7, 2)]], c, C), a = far(right, 1, o), left = V.add(d, V.mix([8, 8, -6.5 - 5 * a], [-13, 7, -2], hug));
+    const side = clamp((right[0] - 14) / 20, 0, 1), [yaw, pitch] = toward(V.mix(right, V.add(d, [0, 14, 0]), max(hug, 0.7 * doubt)), o.eye), us = max(proud, hump(27, 27.3, 27.7, 28, c)), joy = hump(2.95, 3.15, 3.6, 3.9, c), sly = hump(21.5, 21.75, 22, 22.4, c);
+    turn(X, 1, E(o.lean + 7 - 5 * hug - 3 * proud + 7 * a - (6 + 2 * o.big) * away, 2 - 25 * a, (4 + 7 * side) * o.big), w); turn(X, 2, E((pitch * 0.34 - 2 - 7 * o.big) * (1 - us) + 8 * hug * (1 - o.big) - 4 * us - (4 + 3 * o.big) * away, yaw * 0.42 * (1 - us) - 14 * sly, 3 * sin(prec * spin) * spin + 9 * doubt + 7 * hug + 5 * us + 5 * side * o.big + 4 * away), w); ears(X, 5 * (joy + proud) - 6 * doubt - 12 * bang, 7 * doubt - 3 * proud + 8 * bang, w * max(joy, proud, doubt, bang));
+    hands(X, rig, null, (s) => (s > 0 ? right : left), w, [0.95, -0.3, -0.35]);
+    return { head: 1 - 0.95 * us, eye: us > 0.4, lid: 0.95 * hug + 0.3 * sly, glad: hug > 0.3 ? 1 : 0, mouth: 0.9 * joy + 0.35 * hug + 0.9 * us + 0.4 * sly + 0.8 * bang, look: [clamp(yaw / 40, -0.8, 0.8) * (1 - sly) - 0.7 * sly, clamp(-pitch / 44, -0.75, 0.4) * (1 - sly)], emit: hug > 0.85 ? { k: 'heart', p: rig.where(X, 'head', [t % 2.6 < 1.3 ? 30 : -30, 152, 16]), every: 1.3 } : c > 18.72 && c < 18.85 ? { k: 'dust', p: T(K.x - 4, K.h + 1, K.z + K.d / 2), every: 0.06 } : null,
+      held: { balle: { p: ball(c), q: Q.mul(Q.axis(0, 0, 1, -6 * (ball(c)[0] + 14)), E(-14, 20, 24)), k: w }, toupie: { p: tip(c), q: qt, k: w }, cubeJ: { p: cube(c), q: E(...turned), k: w }, doudou: { p: d, q: qd, k: w }, couvercle: { p: hinge, q: ql, k: w } } };
+  },
+  // Il empile ses cubes en retenant son souffle ; la tour tient, il lève les pattes de joie… et tout s'écroule. Il rit, et recommence.
+  cubes(X, rig, t, w, o) {
+    const C = 17.2, c = t % C, T = (x, y, z) => [x, o.y + y, o.z + z], [tx, tz] = V.add([...TOWER, 0], [4 * o.big, 4 * o.big, 0]), half = CUBE / 2, boom = 12.1;
+    // la tour se balance un peu quand on la touche, et de plus en plus quand elle est haute
+    const shake = hump(4.5, 4.7, 5.1, 6, c) * 0.5 + hump(9.9, 10.2, 10.9, 12, c) * 0.55 + 1.5 * ss(11, boom, c) ** 2 * (c < boom + 1 ? 1 : 0), sway = shake * (0.35 * sin(t * 8.5) - (c > 11 ? 0.9 * ss(11, boom, c) : 0)), on = (i) => { const a = i / 3; return T(tx + 5.5 * sway * a * a, half + CUBE * i, tz + 0.8 * sway * a); };
+    const YAW = [-5, 3, -4, 5], up = [null, [0.9, 2.1], [3.1, 4.5], [8, 9.9]], cubeAt = (i, c) => {
+      const [x, z, yaw, rolls] = LIES[i], R = T(x, half, z), qR = Q.mul(Q.axis(0, 1, 0, yaw), Q.axis(0, 0, 1, 90 * rolls)), qT = Q.axis(0, 1, 0, YAW[i]), [g, d] = up[i];
+      if (c < boom) { // il attend, monte sur la tour, y reste (le dernier passe d'une patte à l'autre)
+        const by = T(tx - 12, 12, tz + 4), K = i < 2 ? [[g, R], [mix(g, d, 0.72), V.add(on(i), [-1.5, 4, 0]), 4], [d, on(i)]] : i < 3 ? [[g, R], [3.65, by], [4.2, V.add(on(i), [-2, 3.5, 1])], [d, on(i)]] : [[6.3, R], [7.2, T(3, 11, 10), 2], [7.6, T(3, 11, 10)], [8.2, by], [9.1, V.add(on(i), [-3, 4, 2])], [9.45, V.add(on(i), [-1, 3, 0])], [d, on(i)]], u = i < 2 ? ss(g, mix(g, d, 0.72), c) : i < 3 ? ss(g, 4.1, c) : ss(7.6, 8.9, c);
+        return { p: c < K[0][0] ? R : c > d ? on(i) : route(K, c), q: Q.mix(qR, qT, u) };
+      }
+      // il tombe : une chute, deux rebonds, il roule et se pose sur une face
+      const late = 0.05 * (3 - i), D = 0.95 + 0.1 * i, u = clamp((c - boom - late) / D, 0, 1), go = 1 - (1 - u) ** 1.9, S = on(i), a = 90 * rolls * go, tau = u * D, H = S[1] - R[1], G = 330, fall = Math.sqrt((2 * H) / G), v = 0.32 * G * fall, r = tau - fall, y = tau < fall ? H - (G * tau * tau) / 2 : r < (2 * v) / G ? v * r - (G * r * r) / 2 : 0, rad = a / DEG, lift = half * (abs(cos(rad)) + abs(sin(rad)) - 1);
+      return { p: [mix(S[0], R[0], go), R[1] + max(y, lift), mix(S[2], R[2], go) + (10 + 3 * o.big) * ss(0, 0.4, go) * (1 - ss(0.5, 1, go))], q: Q.mul(Q.axis(0, 1, 0, mix(YAW[i], yaw, go)), Q.axis(0, 0, 1, a)) };
+    };
+    const held = { cube0: { p: T(tx, half, tz), q: Q.axis(0, 1, 0, YAW[0]), k: w } }; for (let i = 1; i < 4; i++) held['cube' + i] = { ...cubeAt(i, c), k: w };
+    const take = (i, s = 1) => (c) => round(cubeAt(i, c).p, 4.6, s), joy = hump(10.6, 11, 11.95, 12.25, c), oh = hump(boom - 0.25, boom + 0.04, 13.6, 14.2, c), laugh = hump(14.3, 14.7, 15.9, 16.5, c), hold = max(hump(4.4, 4.7, 5.4, 6.2, c), hump(8.8, 9.2, 10.2, 10.6, c));
+    const cheer = (s) => T(s * (31 + 3 * o.big + 2 * sin(t * 15) * joy), 24 - 7 * o.big + 6 * joy, -2 + 6 * o.big - 2 * oh), right = paws([[0.85, 2.12, take(1)], [3.05, 4.55, take(2)], [5.2, 6.6, () => T(14, 14, 3)], [7.5, 9.95, take(3)], [10.7, 13.4, () => cheer(1)], [14.4, 16.2, () => T(13, 7 + 1.6 * laugh * abs(sin(t * 12)), 3)]], c, C), left = paws([[0.01, 7.75, take(3, -1)], [8.4, 9.9, () => T(-18, 9, 4)], [10.7, 13.3, () => cheer(-1)], [14.1, C, take(3, -1)]], c, C);
+    const busy = c < 10.3 || c > 16.6, F = V.mix(busy ? V.mix(right, [tx, right[1], right[2]], 0.4) : V.mix(right, T(tx, 30, tz), 0.9), T(2, 4, 13), hump(boom + 0.1, boom + 0.7, 16.2, 16.8, c)), [yaw, pitch] = toward(F, o.eye), a = far(right, 1, o), b = far(left, -1, o), side = clamp((right[0] - 10) / 18, 0, 1), us = max(hump(10.8, 11.15, 11.7, 11.95, c), hump(14.6, 15, 15.8, 16.3, c));
+    turn(X, 1, E(o.lean + 6 - 7 * joy + 1.4 * laugh * sin(t * 13) * (1 - o.big) - 12 * oh + 7 * max(a, b), 1 + 25 * (b - a), 14 * side * o.big), w); turn(X, 2, E((pitch * 0.36 - 3 - 6 * o.big) * (1 - us) - 4 * us - 4 * oh, yaw * 0.42 * (1 - us), 4 * hold + 5 * joy * sin(t * 7) - 6 * laugh + 5 * side * o.big), w); ears(X, 5 * joy - 14 * oh, 9 * oh - 3 * joy, w * max(joy, oh));
+    hands(X, rig, null, (s) => (s > 0 ? right : left), w, [0.95, -0.3, -0.35]);
+    return { head: 1 - 0.95 * us, eye: us > 0.4, lid: 0.95 * max(hump(10.85, 11, 11.45, 11.65, c), hump(14.45, 14.65, 15.6, 15.9, c)), glad: us > 0.05 ? 1 : 0, mouth: 1.2 * joy * (c < boom ? 1 : 0) + 0.95 * oh + 1.1 * laugh + 0.16 * hold, look: [clamp(yaw / 40, -0.8, 0.8), clamp(-pitch / 44, -0.75, 0.5)], held };
+  },
+  // Il plie sa petite couverture : un côté, l'autre, puis en deux ; il la tapote. Elle est si douce qu'il pose la tête dessus et s'endort… il
+  // se réveille en sursaut, et la déplie.
+  plier(X, rig, t, w, o) {
+    const C = 21, c = t % C, T = (x, y, z) => [x, o.y + y, o.z + z], flap = (a, b) => hump(a, a + 1.5, b, b + 1.3, c), f = [flap(1, 18.1), flap(2, 18.1), hump(4.9, 6.4, 16.7, 17.8, c)], base = T(0, 0.75, 0.6), at = (x, z, y = 0.5) => V.add(base, cover([x, y, z], [0, 1, 0], f)[0]);
+    const nap = hump(10, 11.3, 15.1, 15.28, c), start = hump(15.12, 15.25, 16, 16.6, c), pat = (s) => hump(7.2, 7.4, 8.9, 9.1, c) * max(0, sin((c - 7.2) * 8 + (s > 0 ? 0 : PI))), hold = (x, z, y = 4.2) => (c) => V.add(at(x, z), [x > 0 ? 1.5 : -1.5, y, -2]);
+    const packet = (s) => T(s * (12 + 3 * nap + 13 * glee), 8.2 + 3.4 * pat(s) - 2.6 * glee, 10 - 5 * glee - 3.5 * start), glee = hump(9.1, 9.5, 10.1, 10.8, c), H = (s) => paws([[0, 0.55, () => T(s * (17 + 9 * sin(PI * c)), 5.6, 4.5)], [s < 0 ? 1 : 2, s < 0 ? 2.5 : 3.5, hold(s * 30.5, 2.5)], [4, 4.6, () => T(s * (9 + 3 * sin(c * 9)), 7, 7)], [4.9, 5.7, () => V.add(at(s * 13, 0.8), [s * 2, 3.6 + 1.6 * f[2], -3 - 1 * f[2]])], [6.6, 16.4, () => packet(s)], [17.1, 17.75, () => V.add(at(s * 14, 5.5, -0.5), [s * 2.5, 4.4, -3])], [18.1, 19.4, hold(s * 30.5, 2.5)], [20, C, () => T(s * (17 + 9 * sin(PI * (c - C))), 5.6, 4.5)]], c, C);
+    const right = H(1), left = H(-1), mid = V.mul(V.add(right, left), 0.5), [yaw, pitch] = toward([c < 4 ? right[0] + left[0] : 0, mid[1], mid[2] + 4], o.eye), breath = nap * sin(t * 1.9);
+    turn(X, 1, E(o.lean + 7 + 11 * max(far(right, 1, o), far(left, -1, o)) * (1 - nap) - 3 * o.big + (22 - 6 * o.big) * nap - 6 * start - 7 * glee + 0.6 * breath, 0.16 * yaw * (1 - nap)), w); turn(X, 2, E((pitch * 0.36 - 2 - 6 * o.big) * (1 - nap) + 13 * nap - 7 * start - 5 * glee, yaw * 0.4 * (1 - nap) + 22 * hump(15.3, 15.6, 15.8, 16.1, c) - 16 * hump(15.8, 16.1, 16.3, 16.6, c), 8 * nap + 4 * glee), w); ears(X, -7 * nap + 6 * start, 8 * nap - 4 * start, w * max(nap, start));
+    hands(X, rig, null, (s) => (s > 0 ? right : left), w, [0.95, -0.3, -0.35]);
+    return { head: 1, lid: ss(0.55, 0.95, nap), glad: glee > 0.4 ? 1 : 0, mouth: 0.9 * start + 0.7 * glee, look: [clamp(yaw / 40, -0.7, 0.7), clamp(-pitch / 44, -0.8, 0.3) * (1 - start)], emit: nap > 0.97 ? { k: 'z', p: rig.where(X, 'head', [16, 146, 14]), every: 1.25 } : null,
+      held: { couverture: { p: base, q: [0, 0, 0, 1], k: w, form: { key: f.map((v) => v.toFixed(3)).join(), f } } } };
   },
 };

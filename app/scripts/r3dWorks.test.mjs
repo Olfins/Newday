@@ -1,6 +1,8 @@
-// Ses six activités du pomodoro, en volume : ce qui se vérifie sans carte graphique. Chacune tourne une minute entière, mince
+// Ses activités du pomodoro, en volume : ce qui se vérifie sans carte graphique. Chacune tourne une minute entière, mince
 // ou tout rond : ses pattes atteignent ce qu'il tient, rien ne saute d'une image à l'autre, rien ne traverse ni sa table ni
 // lui, et tout tient dans l'image. À chaque étape (grow.js) : un chaton a les pattes courtes, sa table est à leur mesure.
+// Elles sont nombreuses : ici, celles du jeune chat ; chaque autre âge a son petit fichier (r3dWorksChaton.test.mjs…), qui relance celui-ci avec les
+// siennes. Tous ces fichiers tournent en même temps.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BASE_LOOK, lookOf } from '../src/cat/catalog.js';
@@ -12,11 +14,17 @@ import { Q, V } from '../src/cat/r3d/rig.js';
 import { growOf } from '../src/cat/grow.js';
 import { itemOf } from '../src/cat/home.js';
 import { backOf, frameOf, placeOf, SHOTS, topOf } from '../src/cat/shots.js';
-import { WORK_IDS } from '../src/cat/work.js';
+import { cover, COVER, SOFT } from '../src/cat/r3d/soft.js';
+import { AGES } from '../src/cat/stages.js';
+import { WORK_IDS, WORKS_AT } from '../src/cat/work.js';
+
+const AGE = globalThis.WORKS_OF || 'jeune', MINE = WORK_IDS.filter((id) => AGES.find((a) => WORKS_AT[a].includes(id)) === AGE), once = AGE === 'jeune' ? test : () => {}; // (once : ce qui ne dépend pas de l'activité)
 
 const U = 0.02, LOOK = lookOf(BASE_LOOK), rnd = (s = 5) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, gap = (a, b) => V.len(V.sub(a, b));
 const points = (g) => { const out = []; for (let i = 0; i < g.pos.length; i += 3) out.push([g.pos[i] / U, g.pos[i + 1] / U, g.pos[i + 2] / U]); return out; }, SHAPE = {}, shape = (k) => SHAPE[k] || (SHAPE[k] = points(TOOLS[k] ? TOOLS[k]() : null));
 const scale = (h) => (h.s || [1, 1, 1]).map((v) => v * h.k), put = (h, v) => { const s = scale(h); return V.add(h.p, Q.rot(h.q, [v[0] * s[0], v[1] * s[1], v[2] * s[2]])); };
+// Une chose souple n'est pas à plat comme son patron : ses points (un sur n), là où l'étoffe est maintenant.
+const now = (k, h, n = 1) => (h.form ? shape(k).filter((_, i) => i % n === 0).map((p) => SOFT[k](p, [0, 1, 0], h.form.f)[0]) : shape(k));
 // Il travaille : each(t, ce que rend le comédien, le comédien), image par image, une fois installé.
 const STAGES = [0, 1, 2, 3, 4, 5, 6];
 function work(id, { weight = 0, seconds = 60, fps = 30, stage = 3, each }) {
@@ -30,20 +38,21 @@ for (let i = 0; i < BASE.pos.length / 3; i++) { let w = 0; for (let j = 0; j < 4
 const NECK = createActor(LOOK).rig.bones[HID][2]; // (son articulation, au repos ; à une autre étape, sa tête est étirée depuis là)
 const inHead = (A, p) => { const m = A.rig.turn.head, K = A.rig.G.head, d = V.sub(p, A.rig.at.head), q = [0, 1, 2].map((c) => (m[c] * d[0] + m[3 + c] * d[1] + m[6 + c] * d[2]) / K[c] + NECK[c]); return q[1] < 90 ? q[1] - 90 : Math.min(q[1] - 89, (HEAD.get(bin(q[1], q[0], q[2])) || 0) - Math.hypot(q[0], q[2])); };
 // Ce que chaque patte tient, ou touche, la plupart du temps.
-const HANDS = { ecrire: [['handR', 'pen']], pc: [['handL', 'laptop'], ['handR', 'laptop']], lire: [['handL', 'book'], ['handR', 'book']], peindre: [['handR', 'brush'], ['handL', 'palette']], jardiner: [['handR', 'can']], coudre: [['handR', 'needle'], ['handL', 'heart']] };
+const HANDS = { ecrire: [['handR', 'pen']], pc: [['handL', 'laptop'], ['handR', 'laptop']], lire: [['handL', 'book'], ['handR', 'book']], peindre: [['handR', 'brush'], ['handL', 'palette']], jardiner: [['handR', 'can']], coudre: [['handR', 'needle'], ['handL', 'heart']],
+  ranger: [['handL', 'doudou']], cubes: [['handL', 'cube3']], plier: [['handL', 'couverture'], ['handR', 'couverture']] };
 
-test('chaque activité du pomodoro a sa scène en volume, son décor et son cadrage', () => {
+once('chaque activité du pomodoro a sa scène en volume, son décor et son cadrage', () => {
   for (const id of WORK_IDS) { assert.ok(SHOTS[id] && SHOTS[id].pose === 'sit', id + ' : son cadrage'); assert.ok(benchOf(id).pos.length > 300, id + ' : son décor'); assert.ok(HANDS[id]); const { w, h } = placeOf(id, 170); assert.ok(w > h && w <= 250, id + ' : elle tient sur un petit téléphone'); }
 });
-for (const id of WORK_IDS) {
+for (const id of MINE) {
   for (const stage of STAGES) test(`${id}, étape ${stage} : ses pattes atteignent ce qu’il tient, et rien ne saute`, () => {
     for (const weight of [0, 3]) {
       let far = 0, was = null, jump = 0, what = ''; const touch = HANDS[id].map(() => 0); let n = 0;
       work(id, { weight, stage, fps: 60, seconds: stage === 3 ? 50 : 30, each: (t, o, A) => {
-        const at = A.rig.at, held = o.held, now = { handL: at.handL, handR: at.handR, head: at.head }; far = Math.max(far, A.rig.missed()); n++;
-        for (const [k, h] of Object.entries(held)) { if (!h.p) continue; assert.ok([...h.p, ...h.q, h.k, ...(h.s || [])].every(Number.isFinite), k + ' : des nombres'); assert.ok(TOOLS[k] || k === 'pen', id + ' : ' + k + ' a sa forme'); if (h.k > 0.5) now[k] = h.p; }
-        HANDS[id].forEach(([hand, k], i) => { const h = held[k]; if (!h) return; const P = k === 'pen' ? [[0, 6, 0], [0, 10, 0]] : shape(k); let m = 99; for (let j = 0; j < P.length; j += k === 'pen' ? 1 : 3) m = Math.min(m, gap(put(h, P[j]), at[hand])); if (m < 11) touch[i]++; });
-        if (was) for (const k of Object.keys(now)) if (was[k]) { const d = gap(was[k], now[k]); if (d > jump) { jump = d; what = k + ' à ' + t.toFixed(1); } } was = now;
+        const at = A.rig.at, held = o.held, here = { handL: at.handL, handR: at.handR, head: at.head }; far = Math.max(far, A.rig.missed()); n++;
+        for (const [k, h] of Object.entries(held)) { if (!h.p) continue; assert.ok([...h.p, ...h.q, h.k, ...(h.s || [])].every(Number.isFinite), k + ' : des nombres'); assert.ok(TOOLS[k] || k === 'pen', id + ' : ' + k + ' a sa forme'); if (h.k > 0.5) here[k] = h.p; if (h.form && h.k > 0.5) now(k, h, 97).forEach((p, i) => { here[k + ' ' + i] = put(h, p); }); }
+        HANDS[id].forEach(([hand, k], i) => { const h = held[k]; if (!h) return; const P = k === 'pen' ? [[0, 6, 0], [0, 10, 0]] : now(k, h, 7); let m = 99; for (let j = 0; j < P.length; j += k === 'pen' ? 1 : 3) m = Math.min(m, gap(put(h, P[j]), at[hand])); if (m < 11) touch[i]++; });
+        if (was) for (const k of Object.keys(here)) if (was[k]) { const d = gap(was[k], here[k]); if (d > jump) { jump = d; what = k + ' à ' + t.toFixed(1); } } was = here;
       } });
       assert.ok(far < 1.5, `poids ${weight} : à portée de pattes, il manque ${far.toFixed(1)}`); assert.ok(jump < 3.2, `poids ${weight} : ${what} saute de ${jump.toFixed(1)}`); touch.forEach((k, i) => assert.ok(k > n * 0.6, `poids ${weight} : ${HANDS[id][i].join(' et ')} : ${Math.round((100 * k) / n)} %`));
     }
@@ -54,7 +63,7 @@ for (const id of WORK_IDS) {
     for (const weight of [0, 2]) work(id, { weight, stage, fps: 10, seconds: 45, each: (t, o, A) => {
       const z0 = edgeOf(weight), chest = A.rig.at.chest, wide = G.chest, high = TOP * k0, over = (p) => p[2] > z0 && p[2] < z0 + 38 * k0 && Math.abs(p[0]) < 60 * k0;
       for (const [k, h] of Object.entries(o.held)) {
-        if (!h.p || h.k < 0.9 || !TOOLS[k]) continue; const P = shape(k); let low = 99, deep = -99;
+        if (!h.p || h.k < 0.9 || !TOOLS[k]) continue; const P = now(k, h); let low = 99, deep = -99;
         for (let j = 0; j < P.length; j += 2) { const p = put(h, P[j]); if (over(p)) low = Math.min(low, p[1]); if (Math.hypot((p[0] - chest[0]) / 15 / wide[0], (p[1] - chest[1]) / 17 / wide[1], (p[2] - chest[2]) / 13 / wide[2]) < 1) note(weight, t, k + ' dans son corps', 1); deep = Math.max(deep, inHead(A, p)); }
         if (low < high - 1.2) note(weight, t, k + ' sous le dessus de la table', high - low); if (deep > 1) note(weight, t, k + ' dans sa tête', deep);
       }
@@ -70,9 +79,9 @@ const FAR = 650, seen = (s, [x, y, z], back = 1) => { const mid = s.mid + ((back
 const skinned = (b, m) => { const out = []; for (let i = 0; i < b.pos.length / 3; i += 9) { const p = [b.pos[i * 3], b.pos[i * 3 + 1], b.pos[i * 3 + 2]], q = [0, 0, 0]; for (let j = 0; j < 4; j++) { const w = b.skW[i * 4 + j] / 255; if (!w) continue; const o = b.skI[i * 4 + j] * 12; for (let r = 0; r < 3; r++) q[r] += w * (m[o + r * 4] * p[0] + m[o + r * 4 + 1] * p[1] + m[o + r * 4 + 2] * p[2] + m[o + r * 4 + 3]); } out.push(q); } return out; };
 for (const stage of STAGES) test(`étape ${stage} : chaque scène tient entière dans son image, et la remplit`, () => {
   const G = growOf(stage), k0 = G.desk.k, body = [0, 3].map((w) => forgeCat(LOOK, w, null, {}, stage).skin);
-  for (const id of WORK_IDS) {
+  for (const id of MINE) {
     const s = frameOf(id, stage); let lo = [9, 9], hi = [-9, -9], n = 0; const see = (p, k) => { const q = seen(s, V.mul(p, G.size)); for (const i of [0, 1]) { assert.ok(Math.abs(q[i]) < 1, `${id} : ${k} sort du cadre (${q.map((v) => v.toFixed(2))})`); lo[i] = Math.min(lo[i], q[i]); hi[i] = Math.max(hi[i], q[i]); } };
-    for (const weight of [0, 3]) { const dz = edgeOf(weight); points(mat()).forEach((p, i) => { if (i % 3 === 0) see(V.mul(p, 1 + 0.06 * G.desk.big), 'le tapis'); }); for (const g of [table(), benchOf(id)]) points(g).forEach((p, i) => { if (i % 3 === 0) see([p[0] * k0, p[1] * k0, p[2] * k0 + dz], 'le décor'); }); work(id, { weight, stage, fps: 2, seconds: 40, each: (t, o, A) => { for (const [k, h] of Object.entries(o.held)) if (h.p && TOOLS[k] && h.k > 0.9) shape(k).forEach((p, i) => { if (i % 5 === 0) see(put(h, p), k); }); if (n++ % 9 === 0) skinned(body[weight ? 1 : 0], A.rig.skin).forEach((p) => see(p, 'lui')); } }); }
+    for (const weight of [0, 3]) { const dz = edgeOf(weight); points(mat()).forEach((p, i) => { if (i % 3 === 0) see(V.mul(p, 1 + 0.06 * G.desk.big), 'le tapis'); }); for (const g of [table(), benchOf(id)]) points(g).forEach((p, i) => { if (i % 3 === 0) see([p[0] * k0, p[1] * k0, p[2] * k0 + dz], 'le décor'); }); work(id, { weight, stage, fps: 2, seconds: 40, each: (t, o, A) => { for (const [k, h] of Object.entries(o.held)) if (h.p && TOOLS[k] && h.k > 0.9) now(k, h).forEach((p, i) => { if (i % 5 === 0) see(put(h, p), k); }); if (n++ % 9 === 0) skinned(body[weight ? 1 : 0], A.rig.skin).forEach((p) => see(p, 'lui')); } }); }
     assert.ok(hi[0] - lo[0] > 1.45 && hi[1] - lo[1] > 1.6, `${id} : elle remplit l’image (${(hi[0] - lo[0]).toFixed(2)} × ${(hi[1] - lo[1]).toFixed(2)})`);
   }
 });
@@ -80,7 +89,7 @@ for (const stage of STAGES) test(`étape ${stage} : chaque scène tient entière
 for (const stage of [3, 0, 6]) test(`étape ${stage} : un grand chapeau ou un costume tient dans l’image de chaque scène : on recule juste assez`, () => {
   const G = growOf(stage);
   for (const k of ['hat:bonnet', 'hat:hautforme', 'hat:couronne', 'suit:abeille', 'suit:chevalier', 'suit:licorne', 'suit:astronaute']) {
-    const F = forgeCat(LOOK, 0, itemOf(k).wear, {}, stage), W = F.worn, on = { ...LOOK }, parts = [W.geo, W.geo.glass].filter(Boolean); for (const id of WORK_IDS) {
+    const F = forgeCat(LOOK, 0, itemOf(k).wear, {}, stage), W = F.worn, on = { ...LOOK }, parts = [W.geo, W.geo.glass].filter(Boolean); for (const id of MINE) {
       const A = createActor(on, { rand: rnd(), grow: G }), c = roleAt(id, 0, G), env = { eye: [0, 4, -12] }, s = frameOf(id, stage), back = backOf(s, topOf(G, F.top, s)); A.dress({ weight: 0, mount: W.mount, fold: W.fold, twist: W.twist }); let hi = -9, side = 0; for (let i = 0; i < 40; i++) A.update(1 / 30, c, env);
       for (let i = 0; i < 14; i++) { for (let j = 0; j < 14; j++) A.update(1 / 10, c, env); for (const g of parts) for (const p of skinned(g, A.rig.skin)) { const [x, y] = seen(s, V.mul(p, G.size), back); hi = Math.max(hi, y); side = Math.max(side, Math.abs(x)); } }
       assert.ok(hi < 1 && side < 1, `${k}, ${id} : coupé (haut ${hi.toFixed(2)}, côté ${side.toFixed(2)})`); assert.ok(hi > 0.8, `${k}, ${id} : trop loin (${hi.toFixed(2)})`);
@@ -98,7 +107,7 @@ function writes(k, stage, weight, each) {
   const G = growOf(stage), A = createActor(LOOK, { rand: rnd(), grow: G }), edge = tb.desk[2] + TABLES[k].d / 2; A.dress({ weight }); for (let i = 0; i < 60; i++) A.update(1 / 30, c, {});
   for (let i = 0; i < 300; i++) each(A.update(1 / 20, c, {}), A, c, { u1: U * G.size, edge, y: tb.desk[1] });
 }
-test('dans sa pièce, à chaque table, le petit écrit pour de vrai : ses pattes arrivent à la feuille, sa tête passe au-dessus', () => {
+once('dans sa pièce, à chaque table, le petit écrit pour de vrai : ses pattes arrivent à la feuille, sa tête passe au-dessus', () => {
   const bad = []; for (const stage of [0, 1, 2]) { const body = [0, 3].map((w) => forgeCat(LOOK, w, null, {}, stage).skin); for (const k of Object.keys(TABLES)) for (const weight of [0, 3]) {
     let miss = 0, low = 99, far = 0, n = 0; writes(k, stage, weight, (o, A, c, T) => { miss = Math.max(miss, A.rig.missed()); assert.ok(o.held.page, 'sa feuille'); const z = o.z - o.held.page.z * T.u1; far = Math.max(far, Math.abs(z - (T.edge - 0.2))); if (n++ % 20 === 0) { const S = body[weight ? 1 : 0], H = skinned(S, A.rig.skin); for (let i = 0; i < H.length; i++) if (S.skI[i * 9 * 4] === HID && o.z - H[i][2] * T.u1 < T.edge) low = Math.min(low, o.y + H[i][1] * T.u1 - T.y); } });
     const at = `étape ${stage}, ${k}, poids ${weight}`; if (miss > 2) bad.push(`${at} : il manque ${miss.toFixed(1)}`); if (low < -0.06) bad.push(`${at} : sa tête passe ${(-low).toFixed(2)} sous le dessus de la table`); if (far > 0.12) bad.push(`${at} : la feuille est à ${far.toFixed(2)} de sa place sur la table`);
@@ -106,19 +115,29 @@ test('dans sa pièce, à chaque table, le petit écrit pour de vrai : ses pattes
 });
 // Ce que la caméra de la pièce voit de sa feuille : la part que sa tête ne cache pas (low : le bas de sa tête dans l'image, colonne par colonne).
 import { pr } from '../src/cat/view.js';
-test('dans sa pièce, le petit ne cache pas sa feuille sous son menton : on voit ce qu’il fait', () => {
+once('dans sa pièce, le petit ne cache pas sa feuille sous son menton : on voit ce qu’il fait', () => {
   const bad = []; for (const stage of [0, 1, 2]) { const S = forgeCat(LOOK, 0, null, {}, stage).skin; for (const k of Object.keys(TABLES)) { let shown = 0, m = 0, n = 0; writes(k, stage, 0, (o, A, c, T) => {
     if (n++ % 25) return; const low = {}, at = ([x, y, z]) => pr(o.x + x * T.u1, o.y + y * T.u1, o.z - z * T.u1), H = skinned(S, A.rig.skin); for (let i = 0; i < H.length; i++) if (S.skI[i * 9 * 4] === HID) { const [x, y] = at(H[i]), b = Math.floor(x / 2); low[b] = Math.max(low[b] ?? -1e9, y); }
     const P = o.held.page, y = (T.y - o.y) / T.u1; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const [sx, sy] = at([i * 4.5 * P.s, y, P.z + j * 4 * P.s]); m++; if (!((low[Math.floor(sx / 2)] ?? -1e9) > sy)) shown++; } }); if (shown / m < 0.96) bad.push(`étape ${stage}, ${k} : on voit ${Math.round((100 * shown) / m)} % de sa feuille`); } }
   assert.deepEqual(bad, []);
 });
-test('ses coussins : juste sous lui, empilés, et seulement s’il en a besoin', () => {
+once('ses coussins : juste sous lui, empilés, et seulement s’il en a besoin', () => {
   for (const stage of STAGES) for (const k of Object.keys(TABLES)) { let last = null, role = null, u1 = 0; writes(k, stage, 0, (o, A, c, T) => { last = o; role = c; u1 = T.u1; }); const L = Object.entries(last.held).filter(([n]) => /^cushion/.test(n)).map(([, h]) => h).sort((a, b) => a.p[1] - b.p[1]);
     if (stage > 2) { assert.equal(L.length, 0, `étape ${stage}, ${k}`); continue; } let y = role.y; for (const h of L) { const lo = last.y + h.p[1] * u1; assert.ok(Math.abs(lo - y) < 0.05, `étape ${stage}, ${k} : un coussin flotte (${lo.toFixed(2)} au lieu de ${y.toFixed(2)})`); y = lo + points(cushion(0)).reduce((m, p) => Math.max(m, p[1]), 0) * h.s[1] * h.k * u1; } if (L.length) assert.ok(Math.abs(y - last.y) < 0.05, `étape ${stage}, ${k} : il est assis à ${last.y.toFixed(2)}, le haut de la pile est à ${y.toFixed(2)}`); }
 });
 
 // ---------- Sa toile ----------
-test('sa toile avance coup de pinceau après coup de pinceau, sous la pointe, puis il en commence une autre', () => {
+once('sa toile avance coup de pinceau après coup de pinceau, sous la pointe, puis il en commence une autre', () => {
   assert.ok(PICTURES.length >= 3); for (const P of PICTURES) for (const s of P) assert.ok(s.p.length >= 2 && s.p.flat().every((v) => v >= 0 && v <= 1), 'dans la toile');
   let was = null; const seenAll = new Set(); for (let t = 0; t < 240; t += 0.1) { const a = paintAt(t); seenAll.add(a.n); if (was && was.n === a.n) assert.ok(a.done + a.part >= was.done + was.part - 1e-6, 'rien ne s’efface'); if (a.tip) { const s = PICTURES[a.n][a.done], end = s.p; assert.ok(end && a.part >= 0 && a.part <= 1); } was = a; } assert.equal(seenAll.size, PICTURES.length);
+});
+
+// ---------- Sa couverture ----------
+once('sa couverture : à plat, puis pliée en petit paquet ; l’étoffe ne se déchire pas, ne s’étire pas, ne passe pas sous la table', () => {
+  const n0 = [0, 1, 0], at = (x, z, f) => cover([x, 0, z], n0, f), W = COVER.w / 2; assert.deepEqual(at(20, 5, [0, 0, 0]), [[20, 0, 5], n0]);
+  for (let x = -W; x <= W; x += 4) for (let z = 0; z <= COVER.d; z += 2) { const [p] = at(x, z, [1, 1, 1]); assert.ok(Math.abs(p[0]) < W - COVER.side + 2.5 && p[2] > COVER.mid - 2.5, 'pliée : ' + p.map((v) => v.toFixed(1))); }
+  for (const f of [[0.3, 0, 0], [0.5, 0.2, 0], [1, 0.7, 0], [1, 1, 0.25], [1, 1, 0.6], [1, 1, 0.95], [1, 1, 1]]) for (let x = -W; x <= W; x += 1) for (let z = 0; z <= COVER.d; z += 1) {
+    const [p, n] = at(x, z, f); assert.ok(p[1] > -0.6, `sous la table : ${p[1].toFixed(2)} (${f})`); assert.ok(Math.abs(V.len(n) - 1) < 1e-6);
+    if (x < W) { const d = gap(p, at(x + 1, z, f)[0]); assert.ok(d > 0.3 && d < 1.4, `${f} en ${x}, ${z} : ${d.toFixed(2)}`); } if (z < COVER.d) { const d = gap(p, at(x, z + 1, f)[0]); assert.ok(d > 0.3 && d < 1.4, `${f} en ${x}, ${z} : ${d.toFixed(2)}`); }
+  }
 });
