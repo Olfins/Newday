@@ -8,9 +8,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../theme';
 import { t, tn } from '../i18n';
 import { Btn, Row } from '../components/ui';
-import { CloseIcon } from '../components/icons';
+import { CloseIcon, CrownIcon } from '../components/icons';
 import { Coin, CoinPill } from '../components/Coin';
 import { tagOf } from '../bonsai/shopState';
+import { BOSS_TAB } from './boss';
 import { itemOf } from './home';
 
 const web = Platform.OS === 'web';
@@ -99,7 +100,8 @@ function Aisles({ cats, tab, onPick, wide }) {
         const on = c.id === tab;
         return (
           <Pressable key={c.id} onPress={() => onPick(c.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={({ pressed }) => ({ paddingVertical: HIT, marginVertical: -HIT, opacity: pressed ? 0.75 : 1 })}>
-            <View style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, backgroundColor: on ? C.pri : C.chip }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, backgroundColor: on ? C.pri : C.chip }}>
+              {c === BOSS_TAB ? <CrownIcon size={13} color={on ? C.onPri : undefined} /> : null}
               <Text numberOfLines={1} style={{ color: on ? C.onPri : C.tx, fontWeight: '600', fontSize: 13 }}>{t(c.label)}</Text>
             </View>
           </Pressable>
@@ -110,10 +112,12 @@ function Aisles({ cats, tab, onPick, wide }) {
 }
 
 // ---- Un article du catalogue ----
-// Ce qu'il est pour toi : une pièce et un nombre, « À toi », « Offert », ou un défi à gagner.
-export const priceWords = (it, owned) => ({ mine: t('À toi'), gift: t('Offert'), locked: t('Défi'), price: t('{n} pièces', { n: it.price }) })[tagOf(it, owned)];
+// Ce qu'il est pour toi : une pièce et un nombre, « À toi », « Offert », un défi à gagner, ou le cadeau du Mini-boss.
+export const priceWords = (it, owned) => ({ mine: t('À toi'), gift: t('Offert'), locked: t('Défi'), boss: t('Offerte au Mini-boss'), price: t('{n} pièces', { n: it.price }) })[tagOf(it, owned)];
 function Price({ it, owned }) {
-  if (tagOf(it, owned) !== 'price') return <Text style={{ color: C.mu, fontSize: 12 }}>{priceWords(it, owned)}</Text>;
+  const tag = tagOf(it, owned);
+  if (tag === 'boss') return <Row style={{ gap: 4 }}><CrownIcon size={13} /><Text numberOfLines={1} style={{ flexShrink: 1, color: C.tx, fontSize: 12, fontWeight: '600' }}>{t('Mini-boss')}</Text></Row>; // (son prix : le devenir)
+  if (tag !== 'price') return <Text style={{ color: C.mu, fontSize: 12 }}>{priceWords(it, owned)}</Text>;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       <Coin size={13} />

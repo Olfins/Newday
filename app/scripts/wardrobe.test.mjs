@@ -15,13 +15,13 @@ test('chaque vêtement et chaque costume se dessine sur chaque chat et dans chaq
   for (const c of CLOTHES) for (const [k, it] of Object.entries(c.items)) {
     const wear = wearOf({ [c.id]: k });
     LOOKS.forEach((l, i) => POSES.forEach((p, j) => ok(catSvg(lookOf(l), { ...p, wear }), `${c.id}:${k} chat ${i} pose ${j}`)));
-    assert.ok(it.label && (it.price || it.ch || k === 'none'), c.id + ':' + k);
+    assert.ok(it.label && (k === 'none' || [it.price, it.ch, it.stage].filter(Boolean).length === 1), c.id + ':' + k); // il s'achète, se gagne, ou s'offre en grandissant
   }
 });
 
 test('les chapeaux disent quoi faire des oreilles, et chaque costume existe au dessin', () => {
   for (const it of Object.values(CLOTHES.find((c) => c.id === 'hat').items)) if (it.wear) assert.ok(EARS[it.wear.hat], it.label);
-  for (const k of Object.keys(CLOTHES.find((c) => c.id === 'suit').items)) if (k !== 'none') { assert.ok(SUITS[k], k); assert.ok(EARS[SUITS[k].hat], k); }
+  for (const [k, it] of Object.entries(CLOTHES.find((c) => c.id === 'suit').items)) if (k !== 'none') { assert.ok(SUITS[k], k); assert.ok(EARS[SUITS[k].hat] || (it.boss && !('hat' in SUITS[k])), k); } // (un costume Boss peut laisser la tête nue)
   // les oreilles cachées ne se dessinent pas : le dessin change avec le chapeau
   const l = lookOf({}), a = catSvg(l, { wear: { hat: 'bonnet' } }), b = catSvg(l, { wear: { hat: 'couronne' } });
   assert.notEqual(a.length, b.length);

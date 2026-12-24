@@ -1,13 +1,16 @@
 // Il a changé d'âge (parties.js) : lui avant, lui maintenant, une phrase et un bouton. Le Mini-boss a droit à plus solennel :
-// seul dans la lumière, avec, au mur, le portrait du tout petit chaton qu'il était.
+// seul dans la lumière, dans la tenue qu'on lui offre (boss.js), avec, au mur, le portrait du tout petit chaton qu'il était.
+// Cette tenue, il ne la porte que sur cette image : dans sa pièce, c'est toujours le joueur qui l'habille.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Platform, ScrollView, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { C } from '../theme';
 import { t, tn } from '../i18n';
 import { announce, useReduceMotion } from '../motion';
+import { CrownIcon } from '../components/icons';
 import { Btn } from '../components/ui';
 import { growthOf } from '../bonsai/growth';
+import { finestOf, wearing } from './boss';
 import CatArt from './CatArt';
 import { catOf } from './catalog';
 import { beforeOf } from './parties';
@@ -25,7 +28,7 @@ const STARS = [[8, 20, 15], [88, 12, 19], [94, 46, 12], [46, 7, 12], [4, 54, 11]
 
 // Ce qu'on dit à chaque âge. n : ses habitudes faites depuis le début.
 const wordsOf = (a, x, n) => (a === 3
-  ? { title: t('{x} est devenu Mini-boss', { x }), lines: [t('{x} est devenu', { x }), t('Mini-boss')], body: tn(n, 'Il a commencé tout petit. {n} habitude plus tard, c’est lui le patron. Et c’est toi qui l’as mené jusque-là.', 'Il a commencé tout petit. {n} habitudes plus tard, c’est lui le patron. Et c’est toi qui l’as mené jusque-là.'), ok: t('À vos ordres, patron') }
+  ? { title: t('{x} est devenu Mini-boss', { x }), lines: [t('{x} est devenu', { x }), t('Mini-boss')], body: tn(n, 'Il a commencé tout petit. {n} habitude plus tard, c’est lui le patron. Et c’est toi qui l’as mené jusque-là.', 'Il a commencé tout petit. {n} habitudes plus tard, c’est lui le patron. Et c’est toi qui l’as mené jusque-là.'), gift: t('Un cadeau l’attend dans ton inventaire : son habit de Mini-boss, et sa robe.'), ok: t('À vos ordres, patron') }
   : a === 2 ? { title: t('{x} est devenu grand !', { x }), body: t('Le dos droit, le pas tranquille : le voilà sûr de lui. C’est ta régularité qui l’a mené là.'), ok: t('Bravo, {x} !', { x }) }
     : { title: t('{x} a grandi !', { x }), body: t('Fini, le tout petit chaton : il est plus grand, plus curieux, et toujours aussi câlin. Ce sont tes habitudes qui l’ont fait grandir.'), ok: t('Bravo, {x} !', { x }) });
 
@@ -70,7 +73,7 @@ export default function Party({ S, T, a, onDone }) {
                     </View>
                     {name(from, { marginTop: 5 })}
                   </Animated.View>
-                  <Animated.View style={{ position: 'absolute', left: 44, right: 0, bottom: 8, alignItems: 'center', opacity: ease(0.28, 0.5), transform: [{ scale: pop }] }}><CatArt S={S} T={T} size={big(gr.st, 232)} onReady={ready} /></Animated.View>
+                  <Animated.View style={{ position: 'absolute', left: 44, right: 0, bottom: 8, alignItems: 'center', opacity: ease(0.28, 0.5), transform: [{ scale: pop }] }}><CatArt S={S} T={T} wear={wearing([finestOf(S)])} size={big(gr.st, 232)} onReady={ready} /></Animated.View>
                 </>
               ) : (
                 // (deux colonnes : les pieds sur la même ligne, chaque nom sous son chat, sur deux lignes s'il est long)
@@ -96,6 +99,11 @@ export default function Party({ S, T, a, onDone }) {
               </View>
             ) : <Text accessibilityRole="header" style={{ fontFamily: C.serif, color: C.tx, fontSize: 24, lineHeight: 30, marginTop: 18, textAlign: 'center' }}>{said.title}</Text>}
             <Text style={{ color: C.tx, fontSize: 15, lineHeight: 22, marginTop: 8, opacity: 0.9, textAlign: 'center' }}>{said.body}</Text>
+            {said.gift ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12 }}>
+                <View style={{ width: 20 }}><CrownIcon size={20} /></View><Text style={{ flexShrink: 1, color: C.tx, fontSize: 14, lineHeight: 20, fontWeight: '600' }}>{said.gift}</Text>
+              </View>
+            ) : null}
             <Btn label={said.ok} active onPress={() => onDone(a)} style={{ marginTop: 18 }} />
           </ScrollView>
         </View>

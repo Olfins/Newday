@@ -1,7 +1,8 @@
 // Le chat pour la carte graphique : sa peau, son pelage (peint une fois dans un petit volume de couleurs : les rayures
 // tournent vraiment autour du corps), ses yeux, sa truffe, sa bouche et ses moustaches. Mesures : catBody.js.
 import * as THREE from 'three';
-import { makeWear } from './catWear.js';
+import { fabricMat, makeWear } from './catWear.js';
+import { splitFabrics } from './fabrics.js';
 import { forgeCat } from './forge.js';
 import { COMMON, lightGLSL, PAINT, passes } from './glsl.js';
 
@@ -17,7 +18,7 @@ function onHead(V, head) {
 }
 
 // ---------- Les matières ----------
-const BONES = 31;
+const BONES = 43;
 const SKIN = `
 uniform vec4 uBones[${BONES * 3}]; uniform vec2 uOff; attribute vec4 aI, aW; // uOff : le sac, les lunettes (0 : ôtés)
 void deform(inout vec3 p, inout vec3 n) {
@@ -143,5 +144,7 @@ varying vec3 vP; varying float vT;
 void main() { Surf s; s.N = s.Ng = vec3(0.0, 0.5, 0.86); s.wrap = 0.8; s.fuzz = 0.0; s.gloss = 0.0; s.metal = 0.0; s.emi = vec3(0.0); s.thin = 0.0; s.thinC = vec3(0.0); s.alb = vec3(0.92, 0.84, 0.70); gl_FragColor = toScreen(lit(vP, s), 0.78 * (1.0 - vT * vT * 0.6)); }`, { transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const mats = { main, line, round: mat(P.round.v, P.round.f, { side: THREE.DoubleSide }), flat: mat(P.flat.v, P.flat.f, { side: THREE.DoubleSide }), depth: mat(P.depth.v, P.depth.f) };
   const parts = [{ geo, mats }, { geo: onHead(F.face, head), mats: { main: face }, order: 3 }, { geo: onHead(F.whiskers, head), mats: { main: wh }, order: 4 }]; if (worn) parts.push(...makeWear(worn.geo, U, SKIN));
-  return { parts, u, head, top: F.top, mount: worn ? worn.mount : {}, fold: worn ? worn.fold : 0, twist: worn ? worn.twist : 0, verts: skin.pos.length / 3, dispose() { tex.dispose(); for (const p of parts) { p.geo.dispose(); Object.values(p.mats).forEach((m) => m.dispose()); } } };
+  return { parts, u, head, top: F.top, mount: worn ? worn.mount : {}, skirt: worn ? worn.skirt : null, fold: worn ? worn.fold : 0, twist: worn ? worn.twist : 0, verts: skin.pos.length / 3, dispose() { tex.dispose(); for (const p of parts) { p.geo.dispose(); Object.values(p.mats).flat().forEach((m) => m.dispose()); } } };
 }
+// Les matières qu'il faut à une forme cousue (wear.js), à préparer d'avance : stage.js, learn.
+export const fabricsOf = (geo) => splitFabrics(geo.idx, geo.pat).groups.map(({ f }) => ['tissu ' + f, (shared) => fabricMat(f, shared, SKIN)]);

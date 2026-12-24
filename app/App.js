@@ -30,6 +30,7 @@ import Guide from './src/cat/Guide';
 import { catOf } from './src/cat/catalog';
 import Party from './src/cat/Party';
 import { celebrated, partyOf } from './src/cat/parties';
+import { dueOf, giveDue } from './src/cat/boss';
 import { foresee } from './src/cat/foresee';
 import { SortHabits } from './src/components/CategoryPicker';
 import { CoinRain } from './src/components/Coin';
@@ -138,6 +139,10 @@ function Main() {
     if (!why) why = pw;
     setRain({ id: Date.now(), n: e.total - p.total, label: why ? t(GAIN_LABEL[why]) : '' });
   }, [S, T]);
+
+  // Le Mini-boss reçoit sa tenue (cat/boss.js), une seule fois : le jour où il le devient, ou à la mise à jour s'il l'est déjà.
+  // (sans compter comme une modification : chaque appareil la lui donne de son côté, la synchro n'a rien à demander)
+  useEffect(() => { if (!S || DEMO) return; const st = growthOf(S).st; if (dueOf(S, st).length) update((s) => giveDue(s, T, st), true); }, [S]);
 
   // La pièce du chat se prépare en coulisse, une fois l'app ouverte.
   useEffect(() => { if (!S || !theme) return undefined; const id = setTimeout(() => foresee(S, T), 1500); return () => clearTimeout(id); }, [!!S && !!theme]);

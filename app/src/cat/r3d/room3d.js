@@ -128,6 +128,7 @@ export function createRoom3D(canvas, opt = {}) {
   // ---- Le chat (cat3d.js), et où on voit sa tête sur le dessin ----
   const cat = createCat3D(st, { rand: opt.rand }), { signs } = cat;
   function setCat(who) { const F = mill && mill.take(mill.catName(who)); if (!cat.set(who, F)) return false; for (const t of tufts) t.m.u.uTint.value.set(...linOf(cat.fur())); return true; }
+  const fit = (who) => cat.fit(mill && mill.peek(mill.catName(who))); // sa nouvelle tenue, prête à être portée sans figer la page
   const faceAt = () => { if (!cat.seen()) return null; const [x, y, z] = cat.atHead([0, 122, 6]), k = F / (z + D), [sx, sy] = pr(x, y, z); return { x: sx, y: sy, r: 40 * U * cat.grow().size * cat.grow().head[0] * k }; };
   const headAt = () => (cat.seen() ? pr(...cat.atHead([0, cat.crown(), 0])) : null);
 
@@ -213,7 +214,7 @@ export function createRoom3D(canvas, opt = {}) {
   const api = {
     // tout préparer d'avance, un meuble à la fois (la page reste vivante), puis la carte graphique ; la première image vient ensuite, d'un coup
     async ready(E, calm) { if (mill) await Promise.all(E.world.ids().map((id) => (SHAPES[id] && !things.has(id) && !parked.has(id) ? mill.askPiece(id).then(() => (calm ? null : ensure(id))) : null))); let t0 = performance.now(); for (const id of E.world.ids()) { ensure(id); if (performance.now() - t0 > 12) { await (calm || breath)(); t0 = performance.now(); } } for (const f of [buildFixed, () => setRug(E.rug(), 0), () => setFrames(E.wall())]) { await (calm || breath)(); f(); } await (calm || breath)(); return st.warm(); },
-    stage: st, frame, pick, adopt, picture, headAt, faceAt, resize: st.resize, setCat, setState: cat.setState,
+    stage: st, frame, pick, adopt, picture, headAt, faceAt, resize: st.resize, setCat, fit, setState: cat.setState,
     // le paysage derrière la vitre : ce qu'il y faut de jour, de crépuscule et de nuit [j, c, n] (la page le peint)
     view: () => (st.env() ? st.env().view : [1, 0, 0]),
     // construire d'avance ce qui va sans doute entrer (la vignette qu'on touche)

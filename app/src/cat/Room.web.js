@@ -186,7 +186,7 @@ function Live(P) {
   useEffect(() => { if (M.R) { M.R.setHome(dressOf(home)); kickRef.current(); } }, [homeKey]);
   useEffect(() => {
     if (!M.R || !cat) return undefined; let dead = false; const a = catOf(cat); // une autre tenue : elle se coud à part, puis il la porte
-    (M.R.wears(a) ? Promise.resolve() : M.m.cook({ cat: a })).then(() => { if (!dead && M.R) { M.R.setCat(a); kickRef.current(); } }); return () => { dead = true; };
+    (M.R.wears(a) ? Promise.resolve() : M.m.cook({ cat: a }).then(() => !dead && M.R && M.R.fit(a))).then(() => { if (!dead && M.R) { M.R.setCat(a); kickRef.current(); } }); return () => { dead = true; };
   }, [catKey]);
   useEffect(() => { if (M.R && cat) M.R.setState(cat.state); }, [stateKey]);
   // hors de l'écran, ou l'app derrière une autre : elle dort (et garde ce qui ne l'était pas encore)

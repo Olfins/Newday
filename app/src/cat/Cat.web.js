@@ -13,8 +13,8 @@ const same = (a, b) => a.size === b.size && a.head === b.head && a.view === b.vi
 
 export const canTurn = () => has3D(); // en volume, il a un dos
 export default React.memo(function Cat(P) {
-  const [lost, setLost] = useState(() => !has3D()), Flat = P.flat || CatFlat;
-  return lost ? <Flat {...P} /> : <Volume {...P} onLost={() => setLost(true)} />;
+  const [lost, setLost] = useState(() => !has3D());
+  return lost ? <Plain {...P} /> : <Volume {...P} onLost={() => setLost(true)} />;
 }, same);
 
 // La silhouette qui attend, dans les unités du chat (pieds à 0) : le chat entier, roulé en boule, ou assis à sa table.
@@ -26,8 +26,21 @@ const Shade = ({ name, stage }) => {
   return <svg viewBox={`${-w / 2 + (s.x || 0)} ${-s.mid - h / 2} ${w} ${h}`} width="100%" height="100%" style={{ display: 'block' }}><path d={s.pose === 'sleep' ? BALL : s.pose === 'sit' ? SIT : UP} transform={`scale(${growOf(stage).size})`} fill="#0B1210" opacity={0.16} /></svg>;
 };
 
+// Le dessin à plat. Une image fixe attend d'être près de l'écran, comme en volume : la boutique et l'essayage en ont des dizaines.
+function Plain({ flat: Flat = CatFlat, ...P }) {
+  const me = useRef(null), [near, setNear] = useState(() => !!P.live || typeof IntersectionObserver === 'undefined');
+  useLayoutEffect(() => {
+    if (near) return undefined;
+    const eye = new IntersectionObserver((L) => { if (L[L.length - 1].isIntersecting) { eye.disconnect(); setNear(true); } }, { rootMargin: '260px', scrollMargin: '260px' }); eye.observe(me.current);
+    return () => eye.disconnect();
+  }, []);
+  if (near) return <Flat {...P} />;
+  const name = viewOf(P), { w, h } = placeOf(name, P.size || 160);
+  return <View accessible={!!P.label} accessibilityRole={P.label ? 'image' : undefined} accessibilityLabel={P.label} style={{ width: w, height: h }}><div ref={me} style={{ width: w, height: h }}><Shade name={name} stage={P.state && P.state.stage} /></div></View>;
+}
+
 function Volume(P) {
-  const { look, state = {}, size = 160, label, live, turn, onLost, flat: Flat = CatFlat } = P, calm = useReduceMotion(), name = viewOf(P), { w, h } = placeOf(name, size), alive = !!live && !calm;
+  const { look, state = {}, size = 160, label, live, turn, onLost } = P, calm = useReduceMotion(), name = viewOf(P), { w, h } = placeOf(name, size), alive = !!live && !calm;
   const cv = useRef(null), under = useRef(null), me = useRef(null), at = useRef(null), [late, setLate] = useState(false), tell = useRef(P.onReady); tell.current = P.onReady;
   const over = live ? (name === 'sleep' ? [0.12 * w, 0.14 * h, 0.05 * h] : state.work ? [0, 0.08 * h, 0] : [0.4 * w, 0.08 * h, 0.04 * h]) : [0, 0, 0]; // l'image dépasse un peu de sa place : sa queue, sa patte levée, ses cœurs
   const spec = { shot: name, w, h, over, look, stage: state.stage, weight: state.weight || 0, wear: state.wear && Object.keys(state.wear).length ? state.wear : null, mood: state.mood || 'happy', care: state.care ?? 1, wave: !!state.wave, cup: !!state.cup, work: state.work, live: alive }, now = useRef(spec); now.current = spec;
@@ -50,7 +63,7 @@ function Volume(P) {
   return (
     <View pointerEvents={hand ? 'auto' : 'none'} accessible={!!label} accessibilityRole={label ? 'image' : undefined} accessibilityLabel={label} style={{ width: w, height: h }}>
       <div {...hand} style={{ position: 'relative', width: w, height: h, touchAction: hand ? 'pan-y' : undefined, cursor: hand ? 'grab' : undefined, userSelect: 'none' }}>
-        <div ref={under} style={full}>{late ? <Flat {...P} label={undefined} /> : <Shade name={name} stage={state.stage} />}</div>
+        <div ref={under} style={full}>{late ? <Plain {...P} label={undefined} /> : <Shade name={name} stage={state.stage} />}</div>
         <canvas ref={cv} aria-hidden style={{ position: 'absolute', left: -over[0], top: -over[1], width: w + 2 * over[0], height: h + over[1] + over[2], opacity: 0, pointerEvents: 'none' }} />
       </div>
     </View>

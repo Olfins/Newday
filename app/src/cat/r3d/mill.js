@@ -37,7 +37,7 @@ export function ask(kind, name, args) {
 }
 // Prendre ce qui est prêt (une seule fois), ou rien.
 export function take(name) { const r = ready.get(name); ready.delete(name); return r || null; }
-export const has = (name) => ready.has(name);
+export const has = (name) => ready.has(name), peek = (name) => ready.get(name) || null; // (peek : le regarder sans le prendre)
 export const catName = ({ look, weight, wear, stage }) => 'cat ' + JSON.stringify([look, weight || 0, wear || null, stage ?? 3]);
 export const askCat = (who) => { const { look, weight = 0, wear = null, stage = null } = who, name = catName(who); for (const k of ready.keys()) if (k.startsWith('cat ') && k !== name) ready.delete(k); return ask('cat', name, [look, weight, wear, {}, stage]); };
 export const askPiece = (id) => ask('piece', id, [id]);

@@ -116,7 +116,7 @@ test('tout est traduit en russe et en anglais', async () => {
   const keys = new Set([...STAGES, ...Object.values(ZONES).map((p) => p.label), ...Object.values(PLACES.appart.bays).map((p) => p.label), ...Object.values(TINTS).flatMap((x) => Object.values(x).map((p) => p.label))]);
   for (const w of Object.values(WORKS)) keys.add(w.label);
   for (const a of AISLES) { keys.add(a.label); for (const c of a.cats) { keys.add(c.label); for (const it of Object.values(c.items)) { keys.add(it.label); if (it.desc) keys.add(it.desc); } } }
-  for (const f of ['cat/Room', 'cat/HomeCard', 'cat/Shop', 'cat/Guide', 'cat/Life', 'screens/Bonsai', 'screens/Today', 'components/discipline', 'components/WeekRecap', 'components/YearRecap', 'components/Intro']) {
+  for (const f of ['cat/Room', 'cat/HomeCard', 'cat/Shop', 'cat/BossShelf', 'cat/TryOutfit', 'cat/Fitting', 'cat/Party', 'cat/Guide', 'cat/Life', 'screens/Bonsai', 'screens/Today', 'components/discipline', 'components/WeekRecap', 'components/YearRecap', 'components/Intro']) {
     const src = readFileSync(new URL('../src/' + f + '.js', import.meta.url), 'utf8');
     for (const m of src.matchAll(/\bt\('((?:[^'\\]|\\.)*)'/g)) keys.add(m[1]);
     for (const m of src.matchAll(/\btn\([^']*'[^']*', '([^']*)'/g)) keys.add(m[1]);

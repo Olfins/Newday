@@ -154,10 +154,11 @@ test('le sourire en coin et les yeux plissés arrivent jusqu’à son visage', (
 // ---------- Les cadrages (shots.js) ----------
 import { AISLES } from '../src/cat/home.js';
 import { backOf, frameOf, shotOf, SHOTS } from '../src/cat/shots.js';
+import { floorOf } from '../src/cat/r3d/skirt.js';
 // Où tombe un point du chat dans l'image : de -1 à 1 si le cadre le montre. slim : la part de la largeur qu'on voit vraiment.
 const FAR = 650, put = (s, [x, y, z], slim = 1) => { const a = (s.yaw * Math.PI) / 180, p = (s.pitch * Math.PI) / 180, X = x * Math.cos(a) + z * Math.sin(a) - (s.x || 0), Z = z * Math.cos(a) - x * Math.sin(a), Y = y - s.mid, k = FAR / (FAR - Z * Math.cos(p) - Y * Math.sin(p)); return [(X * k * 2) / (s.box[0] * slim), ((Y * Math.cos(p) - Z * Math.sin(p)) * k * 2) / s.box[1]]; };
 const span = (s, p, slim, size) => { let lo = 9, hi = -9, side = 0; for (let i = 0; i < p.length; i += 3) { const [x, y] = put(s, [p[i] * size, p[i + 1] * size, p[i + 2] * size], slim); lo = Math.min(lo, y); hi = Math.max(hi, y); side = Math.max(side, Math.abs(x)); } return { lo, hi, side }; };
-const poseIn = (st, name, F, W = 0) => { const G = growOf(st), rig = createRig(LOOK, G); if (F && F.worn) rig.mount(F.worn.mount, F.worn); rig.solve(fatten(clonePose(POSES[name]), name, W), { minY: 0 }); return rig; };
+const poseIn = (st, name, F, W = 0) => { const G = growOf(st), rig = createRig(LOOK, G); if (F && F.worn) rig.mount(F.worn.mount, F.worn, F.worn.skirt); rig.solve(fatten(clonePose(POSES[name]), name, W), { minY: 0, skirt: floorOf(name, {}) }); return rig; };
 test('un cadrage garde la forme de sa place dans la page, à chaque étape ; au « Bon compagnon », il ne bouge pas', () => {
   for (const k of Object.keys(SHOTS)) { assert.equal(frameOf(k, 3), SHOTS[k]); assert.equal(frameOf(k), SHOTS[k]); for (const st of ST) { const s = frameOf(k, st); assert.ok(Math.abs(s.box[0] / s.box[1] - SHOTS[k].box[0] / SHOTS[k].box[1]) < 1e-9, k + st); for (const q of ['yaw', 'pitch', 'pose', 'cam', 'fade']) assert.equal(s[q], SHOTS[k][q], k + st + q); } }
 });

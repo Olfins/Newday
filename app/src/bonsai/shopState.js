@@ -8,18 +8,37 @@ export function lookOf(setup, trying) {
 }
 
 // L'état du bouton d'une carte.
-// installed : déjà dans la pièce ; install : possédé ; locked : défi pas encore gagné ;
+// installed : déjà dans la pièce ; install : possédé ; locked : pas encore gagné (un défi, ou la dernière étape du chat) ;
 // buy : achetable ; short : il manque `missing` pièces.
 export function cardState({ item, has, on, coins }) {
   if (has) return { kind: on ? 'installed' : 'install' };
-  if (item.ch) return { kind: 'locked' };
+  if (item.ch || item.stage) return { kind: 'locked' };
   if (coins < item.price) return { kind: 'short', missing: item.price - coins };
   return { kind: 'buy' };
 }
 
-// Ce qu'un article est pour toi, sur une carte d'essayage : « mine » (acheté, ou gagné avec un défi), « gift » (offert à
-// tous), « locked » (un défi à gagner), « price » (un prix).
-export const tagOf = (item, has) => (has ? (item.price || item.ch ? 'mine' : 'gift') : item.ch ? 'locked' : 'price');
+// Ce qu'un article est pour toi, sur une carte d'essayage : « mine » (acheté, gagné, ou reçu en grandissant), « gift » (offert
+// à tous), « locked » (un défi à gagner), « boss » (offert au Mini-boss), « price » (un prix).
+export const tagOf = (item, has) => (has ? (item.price || item.ch || item.stage ? 'mine' : 'gift') : item.ch ? 'locked' : item.stage ? 'boss' : 'price');
+
+// Où tombe chaque case d'une bande d'essayage : { id: { x, y } }. cells : [{ id, head }], les cartes et les titres (head).
+// Une rangée ; ou une grille (wide) large de inner, où un titre prend toute la ligne. card, head : [largeur, hauteur].
+export function stripOf(cells, { wide, inner, gap, card, head }) {
+  const out = {}; let x = 0, y = 0;
+  for (const c of cells) {
+    if (wide && x && (c.head || x + card[0] > inner)) { x = 0; y += card[1] + gap; }
+    out[c.id] = { x, y };
+    if (wide && c.head) y += head[1] + gap; else x += (c.head ? head : card)[0] + gap;
+  }
+  return out;
+}
+
+// Les cases à montrer tout de suite quand un rayon s'ouvre sur l'article id (rien : au début) : lui et n voisins de chaque côté ;
+// près d'un bord, autant de cases. Les autres peuvent attendre un instant.
+export function aroundOf(cells, id, n) {
+  const i = Math.max(0, cells.findIndex((c) => c.id === id)), from = Math.max(0, Math.min(i - n, cells.length - 2 * n - 1));
+  return new Set(cells.slice(from, from + 2 * n + 1).map((c) => c.id));
+}
 
 // Ce que le lecteur d'écran annonce pour une carte : l'action (ou le nom), la phrase d'ambiance,
 // puis les états (installé, offert, défi…). Les morceaux vides sont omis.

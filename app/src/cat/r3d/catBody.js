@@ -31,6 +31,7 @@ export function bonesOf(look) {
   }
   for (let i = 0; i < TAIL_N; i++) out.push(['tail' + i, i ? 'tail' + (i - 1) : 'hips', tailAt(look, i / TAIL_N)]);
   out.push(['x0', 'chest', [0, 80, 14]], ['x1', 'chest', [0, 80, -12]], ['x2', 'head', [0, 150, 0]]); // ce qui se balance : un pan d'écharpe, un sac, un pompon (rig.mount)
+  for (let i = 0; i < 12; i++) out.push(['k' + i, 'hips', [24 * Math.sin((i * Math.PI) / 6), 51, 20 * Math.cos((i * Math.PI) / 6)]]); // les panneaux d'une jupe (skirt.js)
   return out;
 }
 
@@ -153,7 +154,7 @@ export function buildCat(look, { weight = 0, h = 2, bare = {}, jaw = 0 } = {}) {
   const f = field(shapes, { floor: 0 });
   const tl = tailAt(look, 1), r = 47 + weight * 4 + fur * 8;
   const { pos, nor, idx, list } = skin(f, [-r - 3, -5, tl[2] - 12, r + 3, look.ears === 'grandes' || look.ears === 'lynx' ? 178 : 168, 44 + weight * 6], h, bare.ears ? null : TIPS);
-  const n = pos.length / 3, nb = bones.length, skI = new Uint8Array(n * 4), skW = new Uint8Array(n * 4), reg = new Uint8Array(n * 4), zone = new Uint8Array(n * 3), run = new Float32Array(n), lim = new Float64Array(3);
+  const n = pos.length / 3, nb = id.x0, skI = new Uint8Array(n * 4), skW = new Uint8Array(n * 4), reg = new Uint8Array(n * 4), zone = new Uint8Array(n * 3), run = new Float32Array(n), lim = new Float64Array(3);
   const own = f.shapes.map((s) => ({ r: regOf(s.g), m: s.g.startsWith('arm') ? 0 : s.g.startsWith('leg') ? 1 : s.g === 'tail' ? 2 : -1, J: C[s.g].J, pts: C[s.g].pts, soft: Math.min(C[s.g].soft, 8), ids: C[s.g].names.map((b) => id[b]) })), w = new Float32Array(nb), g = new Float32Array(5), ds = new Float64Array(own.length);
   for (let i = 0; i < n; i++) {
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], L = list(x, y, z), k = f.each(L, x, y, z, ds);

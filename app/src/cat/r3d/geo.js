@@ -157,11 +157,13 @@ export const PATS = {
   bois: 1, corde: 2, vichy: 3, couette: 4, osier: 5, paille: 6, rayures: 7, image: 8, pages: 9,
   tissu: 20, coton: 21, maille: 22, mailleBande: 23, mariniere: 24, carreaux: 25, chemise: 26, veste: 27, costume: 28, jean: 29, cotele: 30, pantalon: 31, bain: 32, basket: 33, botte: 34, chausson: 35, tabard: 36,
   abeille: 37, grenouille: 38, dinosaure: 39, licorne: 40, chevalier: 41, astronaute: 42, cotes: 43, maille2: 44, echarpe: 45, pan: 46, pois: 47, eponge: 48,
+  // Les tissus des collections Boss : sur le corps (49 à 68), ou à plat, sur une pièce qui a ses propres repères (le même, plus 20 : « …2 »).
+  ...Object.fromEntries(['craie', 'perdrix', 'velours', 'chevrons', 'poule', 'lin', 'pois', 'tartan', 'satin', 'matelasse', 'cachemire', 'club', 'losanges', 'galon', 'perles', 'pattes', 'bicolore', 'brogue', 'ecaille', 'pli'].flatMap((k, i) => [[k === 'pois' ? 'pois1' : k, 49 + i], [k + '2', 69 + i]])),
 };
 export function builder() {
   const store = () => ({ pos: [], nor: [], col: [], mat: [], uv: [], pat: [], idx: [] }), W = store(), G = store(); let stack = [], seed = 0;
-  // Une place dans l'espace : tourner (z, puis x, puis y), puis glisser.
-  const placer = (at = [0, 0, 0], rot = [0, 0, 0]) => { const [rx, ry, rz] = rot.map((v) => v * RAD), cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry), cz = Math.cos(rz), sz = Math.sin(rz); return ([x, y, z]) => { [x, y] = [x * cz - y * sz, x * sz + y * cz]; [y, z] = [y * cx - z * sx, y * sx + z * cx]; [x, z] = [x * cy + z * sy, -x * sy + z * cy]; return [x + at[0], y + at[1], z + at[2]]; }; };
+  // Une place dans l'espace : tourner (z, puis x, puis y), agrandir (size), puis glisser.
+  const placer = (at = [0, 0, 0], rot = [0, 0, 0], size = 1) => { const [rx, ry, rz] = rot.map((v) => v * RAD), cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry), cz = Math.cos(rz), sz = Math.sin(rz); return ([x, y, z]) => { [x, y] = [x * cz - y * sz, x * sz + y * cz]; [y, z] = [y * cx - z * sx, y * sx + z * cx]; [x, z] = [x * cy + z * sy, -x * sy + z * cy]; return [x * size + at[0], y * size + at[1], z * size + at[2]]; }; };
   // o : { at, rot (degrés), scale, def : [fonctions qui déforment un point], col, shade (un peu plus clair ou foncé), m,
   //       pat, c2, axis (le fil du bois : 0, 1 ou 2), uv : fonction (point d'origine, uv de la forme) → [u, v], glass }
   function add(sh, o = {}) {
@@ -197,6 +199,6 @@ export function builder() {
   }
   const pack = (V) => ({ pos: new Float32Array(V.pos), nor: new Float32Array(V.nor), col: new Uint8Array(V.col), mat: new Uint8Array(V.mat), uv: new Float32Array(V.uv), pat: new Uint8Array(V.pat), idx: V.pos.length / 3 > 65535 ? new Uint32Array(V.idx) : new Uint16Array(V.idx) });
   // group : tout ce qui est ajouté dans fn se place d'un bloc
-  const B = { add, group(o, fn) { stack.push(placer(o.at, o.rot)); fn(B); stack.pop(); return B; }, out: () => { const g = pack(W); if (G.pos.length) g.glass = pack(G); return g; } };
+  const B = { add, group(o, fn) { stack.push(placer(o.at, o.rot, o.size)); fn(B); stack.pop(); return B; }, out: () => { const g = pack(W); if (G.pos.length) g.glass = pack(G); return g; } };
   return B;
 }
