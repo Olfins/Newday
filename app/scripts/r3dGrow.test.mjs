@@ -20,19 +20,21 @@ test('à chaque étape, un point de sa peau et ses vêtements suivent le même o
 test('le squelette du « Bon compagnon » est au millième près celui d’avant', () => {
   const a = createRig(LOOK), b = createRig(LOOK, growOf(3)); for (const k of ['stand', 'sit', 'sleep', 'desk']) { a.solve(POSES[k]); b.solve(POSES[k]); assert.deepEqual([...b.skin], [...a.skin], k); }
 });
-test('ses membres gardent leur longueur quel que soit le geste, et s’allongent avec l’âge', () => {
+test('ses membres gardent leur longueur quel que soit le geste, et s’allongent avec l’âge ; petit, ses bras s’étirent un peu quand il attrape', () => {
   let leg = 0; for (const st of ST) { const G = growOf(st), rig = createRig(LOOK, G), L = []; for (const k of [G.stand, G.sit, 'leap', 'desk']) { rig.solve(POSES[k]); L.push([gap(rig.at.armR, rig.at.foreR), gap(rig.at.thighR, rig.at.shinR)]); }
-    for (const [a, t] of L) assert.ok(Math.abs(a - L[0][0]) < 0.1 && Math.abs(t - L[0][1]) < 0.1, st + ' : des os rigides'); if (st < 6) { assert.ok(L[0][1] * G.size > leg, st + ' : ses jambes'); leg = L[0][1] * G.size; } }
+    for (const [a, t] of L) { assert.ok(Math.abs(t - L[0][1]) < 0.1, st + ' : des jambes rigides'); assert.ok(st > 2 ? Math.abs(a - L[0][0]) < 0.1 : a / L[0][0] < G.soft + 0.01, `${st} : son bras (${(a / L[0][0]).toFixed(3)})`); }
+    assert.ok(L[0][0] / Math.min(...L.map((l) => l[0])) < 1.04, st + ' : debout au repos, ses bras ne s’étirent pas');
+    if (st < 3) { const X = clonePose(POSES[G.sit]), far = V.add(rig.at.armR, [0, 0, 60]); far.forEach((v, i) => { X.n[PF.hR + i] = v; }); rig.solve(X); const a = gap(rig.at.armR, rig.at.foreR) / L[0][0]; assert.ok(a > G.soft - 0.04 && a < G.soft + 0.02, `${st} : il s’étire de ${a.toFixed(3)}, pas plus de ${G.soft}`); } if (st < 6) { assert.ok(L[0][1] * G.size > leg, st + ' : ses jambes'); leg = L[0][1] * G.size; } }
 });
 
 // ---------- Ses postures ----------
 import { buildCat } from '../src/cat/r3d/catBody.js';
 import { fatten } from '../src/cat/r3d/poses.js';
 const skins = new Map(), bodyOf = (W) => { if (!skins.has(W)) skins.set(W, buildCat(LOOK, { weight: W, h: 3.2 })); return skins.get(W); };
-// sa peau dans cette pose : les points, et l'os qui compte le plus pour chacun
+// sa peau (ou un habit, dont les poids font 255, 128 ou 64 : catWear.js) dans cette pose : ses points
 function posed(rig, B) {
   const n = B.pos.length / 3, out = new Float32Array(n * 3), m = rig.skin;
-  for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const w = B.skW[i * 4 + j] / 255; if (!w) continue; const b = B.skI[i * 4 + j] * 12; for (let r = 0; r < 3; r++) out[i * 3 + r] += w * (m[b + r * 4] * B.pos[i * 3] + m[b + r * 4 + 1] * B.pos[i * 3 + 1] + m[b + r * 4 + 2] * B.pos[i * 3 + 2] + m[b + r * 4 + 3]); }
+  for (let i = 0; i < n; i++) { const sum = B.skW[i * 4] + B.skW[i * 4 + 1] + B.skW[i * 4 + 2] + B.skW[i * 4 + 3]; for (let j = 0; j < 4; j++) { const w = B.skW[i * 4 + j] / sum; if (!w) continue; const b = B.skI[i * 4 + j] * 12; for (let r = 0; r < 3; r++) out[i * 3 + r] += w * (m[b + r * 4] * B.pos[i * 3] + m[b + r * 4 + 1] * B.pos[i * 3 + 1] + m[b + r * 4 + 2] * B.pos[i * 3 + 2] + m[b + r * 4 + 3]); } }
   return out;
 }
 const boneOf = (B, i) => B.bones[B.skI[i * 4]][0], TORSO = new Set(['hips', 'spine', 'chest', 'neck']);
@@ -143,4 +145,31 @@ test('il change de corps quand il change d’étape, et seulement alors', () => 
 });
 test('le sourire en coin et les yeux plissés arrivent jusqu’à son visage', () => {
   const K = whole(6), c = SITS; let top = 0; K.settle(c, { eye }); const u = K.node() && K.uniforms(); for (let i = 0; i < 60 * 8; i++) { K.step(1 / 60, c, { eye }); if (u.uSmirk.value > top) { top = u.uSmirk.value; assert.ok(u.uCool.value > 0); } } assert.ok(top > 0.9, 'sourire : ' + top); assert.equal(u.uSmirk.value < 1, true);
+});
+
+// ---------- Les cadrages (shots.js) ----------
+import { AISLES } from '../src/cat/home.js';
+import { backOf, frameOf, shotOf, SHOTS } from '../src/cat/shots.js';
+// Où tombe un point du chat dans l'image : de -1 à 1 si le cadre le montre. slim : la part de la largeur qu'on voit vraiment.
+const FAR = 650, put = (s, [x, y, z], slim = 1) => { const a = (s.yaw * Math.PI) / 180, p = (s.pitch * Math.PI) / 180, X = x * Math.cos(a) + z * Math.sin(a) - (s.x || 0), Z = z * Math.cos(a) - x * Math.sin(a), Y = y - s.mid, k = FAR / (FAR - Z * Math.cos(p) - Y * Math.sin(p)); return [(X * k * 2) / (s.box[0] * slim), ((Y * Math.cos(p) - Z * Math.sin(p)) * k * 2) / s.box[1]]; };
+const span = (s, p, slim, size) => { let lo = 9, hi = -9, side = 0; for (let i = 0; i < p.length; i += 3) { const [x, y] = put(s, [p[i] * size, p[i + 1] * size, p[i + 2] * size], slim); lo = Math.min(lo, y); hi = Math.max(hi, y); side = Math.max(side, Math.abs(x)); } return { lo, hi, side }; };
+const poseIn = (st, name, F, W = 0) => { const G = growOf(st), rig = createRig(LOOK, G); if (F && F.worn) rig.mount(F.worn.mount, F.worn); rig.solve(fatten(clonePose(POSES[name]), name, W), { minY: 0 }); return rig; };
+test('un cadrage garde la forme de sa place dans la page, à chaque étape ; au « Bon compagnon », il ne bouge pas', () => {
+  for (const k of Object.keys(SHOTS)) { assert.equal(frameOf(k, 3), SHOTS[k]); assert.equal(frameOf(k), SHOTS[k]); for (const st of ST) { const s = frameOf(k, st); assert.ok(Math.abs(s.box[0] / s.box[1] - SHOTS[k].box[0] / SHOTS[k].box[1]) < 1e-9, k + st); for (const q of ['yaw', 'pitch', 'pose', 'cam', 'fade']) assert.equal(s[q], SHOTS[k][q], k + st + q); } }
+});
+test('le chat entier tient dans son cadre à chaque étape, oreilles comprises, debout et couché ; petit, on voit qu’il est petit', () => {
+  const bad = []; let was = 0; // (endormi, l'image dépasse de son cadre : over, Cat.web.js)
+  for (const st of ST) for (const ears of ['pointues', 'grandes']) for (const W of [0, 3]) {
+    const G = growOf(st), look = lookOf({ ...BASE_LOOK, ears }), B = buildCat(look, { weight: W, h: 3.2 }), at = `étape ${st}, ${ears}, poids ${W}`; for (const [shot, pose] of [['full', G.stand], ['full', G.sit], ['back', G.stand], ['sleep', 'sleep']]) { const r = span(frameOf(shot, st), posed(poseIn(st, pose, null, W), B), 1, G.size); const [dn, up, sd] = shot === 'sleep' ? [1.08, 1.25, 1.2] : [1, 1, 1.02]; if (r.lo < -dn || r.hi > up || r.side > sd) bad.push(`${at}, ${shot} ${pose} : ${r.lo.toFixed(2)} à ${r.hi.toFixed(2)}, côté ${r.side.toFixed(2)}`); if (pose === G.stand && shot === 'full' && !W && ears === 'pointues' && st < 6) { assert.ok(r.hi > was + (st < 5 ? 0.01 : -0.02), `${at} : pas plus grand dans l’image (${r.hi.toFixed(2)})`); was = r.hi; assert.ok(r.hi - r.lo > 1.25, at + ' : trop loin'); } }
+  }
+  assert.deepEqual(bad, []);
+});
+test('sa tête remplit son portrait de la même façon à chaque étape', () => {
+  const B = bodyOf(0), of = (st) => { const p = posed(poseIn(st, growOf(st).stand), B), q = []; for (let i = 0; i < p.length / 3; i++) if (/^head|^ear/.test(boneOf(B, i))) q.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); return span(frameOf('head', st), q, 1, growOf(st).size); }, a = of(3);
+  for (const st of ST) { const r = of(st); assert.ok(r.lo > -0.95 && r.hi < 0.98 && r.side < 0.98, `étape ${st} : ${JSON.stringify(r)}`); assert.ok(Math.abs(r.hi - a.hi) < 0.17 && Math.abs(r.side - a.side) < 0.14, `étape ${st} : ${JSON.stringify(r)} contre ${JSON.stringify(a)}`); }
+});
+test('dans sa vignette, chaque vêtement porté se voit en entier et de près, à chaque étape', () => {
+  const bad = []; for (const c of AISLES[1].cats) for (const k of Object.keys(c.items)) { if (k === 'none' || !c.items[k].wear) continue; const id = c.id + ':' + k, name = shotOf(id);
+    for (const st of ST) { if (st === 3) continue; const F = forge(st, LOOK, itemOf(id).wear), g = F.worn.geo; let p = posed(poseIn(st, growOf(st).stand, F), g); const r = span(frameOf(name, st), p, c.id === 'suit' ? 0.8 : 0.6, growOf(st).size), back = backOf(frameOf(name, st), 0); if (c.id === 'suit') continue; if (!(r.lo > -1 && r.hi < 1 && r.side < 1)) bad.push(`${id} ${st} coupé : ${r.lo.toFixed(2)} à ${r.hi.toFixed(2)}, côté ${r.side.toFixed(2)}`); if (Math.max((r.hi - r.lo) / 2, r.side) < 0.3 || back !== 1) bad.push(`${id} ${st} trop loin`); } }
+  assert.deepEqual(bad, []);
 });

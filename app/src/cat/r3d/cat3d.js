@@ -8,12 +8,12 @@ import { createActor, U } from './actor.js';
 import { makeCat } from './catMesh.js';
 import { linOf } from './light.js';
 import { drawn, makePiece } from './matter.js';
-import { ink, mug, page, pen } from './props.js';
+import { cushion, CUSHIONS, ink, mug, page, pen } from './props.js';
 import { createPuffs } from './puffs.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Ce qu'il peut tenir.
-const PROPS = { mug: (sh) => makePiece(mug(), sh, { line: 0.9 }), pen: (sh) => makePiece(pen(), sh, { line: 0.75 }), page: (sh) => makePiece(page(), sh, { line: 0.8, pic: drawn(256, 216, (g, w, h) => ink(g, w, h)) }) };
+const PROPS = { mug: (sh) => makePiece(mug(), sh, { line: 0.9 }), pen: (sh) => makePiece(pen(), sh, { line: 0.75 }), page: (sh) => makePiece(page(), sh, { line: 0.8, pic: drawn(256, 216, (g, w, h) => ink(g, w, h)) }), ...Object.fromEntries(Array.from({ length: CUSHIONS }, (_, i) => ['cushion' + i, (sh) => makePiece(cushion(i), sh, { line: 0.8 })])) };
 
 // o : { rand, props (d'autres choses à tenir, comme PROPS ; paint(g, w, h, pic) : comment se peint leur image, scenes.js) }
 export function createCat3D(st, o = {}) {
@@ -54,7 +54,7 @@ export function createCat3D(st, o = {}) {
       if (e.tint && e.tint !== h.tint) { h.tint = e.tint; h.m.u.uTint.value.set(...linOf(e.tint === 'fur' ? fur : e.tint)); } if (e.pic && e.pic.key !== h.was) { h.was = e.pic.key; repaint(h, props[k].paint, e.pic); }
     }
     const h = hold('page', H.page && H.page.k > 0.02 && c.desk); if (!h || !H.page || !c.desk) return;
-    const d = H.page.z * u1, s = Math.min(1, H.page.k * 1.6) * G.size; M.makeRotationY(a.yaw).scale(V.set(s, 1, s)); M.setPosition(a.x + d * Math.sin(a.yaw), c.desk[1] + 0.003, -a.z + d * Math.cos(a.yaw)); h.node.matrix.copy(M); h.node.matrixWorldNeedsUpdate = true;
+    const d = H.page.z * u1, s = Math.min(1, H.page.k * 1.6) * G.size * (H.page.s || 1); M.makeRotationY(a.yaw).scale(V.set(s, 1, s)); M.setPosition(a.x + d * Math.sin(a.yaw), c.desk[1] + 0.003, -a.z + d * Math.cos(a.yaw)); h.node.matrix.copy(M); h.node.matrixWorldNeedsUpdate = true;
     if (H.ink) { const key = H.ink.n + ':' + Math.floor(H.ink.rows * 8); if (key !== h.was) { h.was = key; repaint(h, ink, H.ink); } }
   }
   function float(dt, a, c, still) {

@@ -1,5 +1,6 @@
 // Les six scènes du pomodoro, prêtes pour le studio : sa table et son tapis, ce qu'il tient, les images qui avancent (sa toile,
 // son cœur de feutre), et leur lumière. Ce qui bouge : crafts.js ; les formes : bench.js.
+import { BASE } from '../grow.js';
 import { benchOf, mat, table, TOOLS } from './bench.js';
 import { along, edgeOf, HEART, heartAt, PICTURES, STITCHES, TOP } from './crafts.js';
 import { drawn, makePiece } from './matter.js';
@@ -23,14 +24,16 @@ function felt(g, w, h, { n = 0, stitches = 0 } = {}) {
 }
 const PICS = { canvas: [picture, 196, 168], heart: [felt, 132, 122] };
 const NEEDS = { ecrire: [], pc: ['laptop'], lire: ['book', 'sheet'], peindre: ['canvas', 'palette', 'brush'], jardiner: ['can', 'leafL', 'leafR', 'stem', 'flower'], coudre: ['heart', 'needle', 'th0', 'th1', 'th2', 'th3'] };
-// La lueur de l'écran sur son museau, celle de la bougie sur son livre. (sans ombre : elles sont toutes proches)
-const near = (x, y, z, lin, k) => ({ p: [x * U, (TOP + y) * U, z * U], lin, k, up: 1.5, down: -1.5, side: 1, range: 6, on: true });
-const GLOW = { pc: (z) => [near(0, 17, z + 11, [0.5, 0.78, 1], 0.55)], lire: (z) => [near(44, 17, z + 18, [1, 0.62, 0.28], 0.75)] };
+// La lueur de l'écran sur son museau, celle de la bougie sur son livre. (sans ombre : elles sont toutes proches ; plus près
+// d'un petit chat, elles éclairent moins fort)
+const near = (x, y, dz, lin, k) => (e, size, small) => ({ p: [x * small, (TOP + y) * small, e + dz * small].map((v) => v * U * size), lin, k: k * size * size, up: 1.5, down: -1.5, side: 1, range: 6, on: true });
+const GLOW = { pc: [near(0, 17, 11, [0.5, 0.78, 1], 0.55)], lire: [near(44, 17, 18, [1, 0.62, 0.28], 0.75)] };
 
-// weight : son poids (la table recule un peu) ; fur : la couleur de son pelage. Rend { props (cat3d.js), still(shared) : les meubles, lamps }.
-export function sceneOf(id, { weight = 0, fur } = {}) {
-  const z = edgeOf(weight), props = {};
+// weight : son poids (la table recule un peu) ; fur : la couleur de son pelage ; G : ses proportions (grow.js ; tout est à sa mesure).
+// Rend { props (cat3d.js), still(shared) : les meubles (o), où (z) et de quelle taille (k), lamps }.
+export function sceneOf(id, { weight = 0, fur, G = BASE } = {}) {
+  const z = edgeOf(weight), size = G.size, small = G.desk.k, props = {};
   for (const k of NEEDS[id]) { const P = PICS[k], paint = P && ((g, w, h, o) => P[0](g, w, h, o, fur)); props[k] = Object.assign((sh) => makePiece(TOOLS[k](), sh, /^th/.test(k) ? { line: 0 } : { ...line, pic: P ? drawn(P[1], P[2], (g, w, h) => paint(g, w, h)) : null }), { paint }); }
-  const still = (shared) => [[mat, 0], [table, z], [() => benchOf(id), z]].map(([f, dz]) => { const m = makePiece(f(), shared, line); if (id === 'lire') m.u.uGlow.value.set(1, 0.62, 0.24); return { o: { parts: [m], ...m }, z: dz * U }; });
-  return { props, still, lamps: GLOW[id] ? GLOW[id](z) : [] };
+  const still = (shared) => [[mat, 0, 1 + 0.06 * G.desk.big], [table, z, small], [() => benchOf(id), z, small]].map(([f, dz, k]) => { const m = makePiece(f(), shared, line); if (id === 'lire') m.u.uGlow.value.set(1, 0.62, 0.24); return { o: { parts: [m], ...m }, z: dz * U * size, k: size * k }; });
+  return { props, still, lamps: (GLOW[id] || []).map((f) => f(z, size, small)) };
 }

@@ -30,13 +30,14 @@ export const HOLDS = {
   // Il écrit : une ligne après l'autre, du haut de la page vers lui ; puis il relève la tête, cherche ses mots, et tourne la page.
   // o : { y : la hauteur de la table, z : la page, devant lui } (en unités du chat, depuis ce sur quoi il est assis)
   write(X, rig, t, w, o) {
+    const cheek = rig.G.desk.cheek;
     const ROWS = 6, per = 1.7, C = ROWS * per + 3.6, c = t % C, row = min(ROWS - 1, floor(c / per)), u = c >= ROWS * per ? 1 : (c - row * per) / per, run = min(1, u / 0.84), back = row < ROWS - 1 ? ss(0.84, 1, u) : 0, think = hump(ROWS * per, ROWS * per + 0.6, C - 0.9, C - 0.3, c);
     const end = c - ROWS * per, anew = ss(0.7, 2.6, end), x = -8.5 + 17 * (end >= 0 ? 1 - anew : run * (1 - back)), z = o.z + 8.6 - (row + (end >= 0 ? 0 : back)) * (1 - anew) * 2.9, live = run < 1 && c < ROWS * per ? 1 : 0;
     turn(X, 1, E(13 - 9 * think, x * 0.25), w); turn(X, 2, E(17 - 25 * think, x * 0.7 + 10 * think, -7 * think), w);
     // la pointe du crayon ; la patte le tient un peu plus haut
-    // (en cherchant ses mots, il pose le bout de son crayon contre sa joue)
-    const tip = V.mix([x + 1 + live * 0.5 * sin(t * 25), o.y + 0.7 + (back > 0 && c < ROWS * per ? 3.4 * sin(PI * back) : 0), z + live * 0.6 * sin(t * 33)], rig.where(X, 'head', [25, 103, 40]), think), dir = V.unit(V.mix([0.62, 1, -0.34], [-0.72, -0.66, -0.2], think));
-    hands(X, rig, null, (s) => (s > 0 ? V.add(tip, V.add(V.mul(dir, 9), V.mix([3.4, 1.2, -5.5], [2, -9, -4.5], think))) : [-13, o.y + 5.2, o.z - 3]), w, [0.95, -0.1, -0.5]);
+    // (en cherchant ses mots, il pose le bout de son crayon contre sa joue ; petit, il le garde en l'air)
+    const tip = V.mix([x + 1 + live * 0.5 * sin(t * 25), o.y + 0.7 + (back > 0 && c < ROWS * per ? 3.4 * sin(PI * back) : 0), z + live * 0.6 * sin(t * 33)], cheek ? rig.where(X, 'head', [25, 103, 40]) : [15 + sin(t * 2.4), o.y + 9 + 0.8 * sin(t * 3.1), o.z + 3], think), dir = V.unit(V.mix([0.62, 1, -0.34], cheek ? [-0.72, -0.66, -0.2] : [0.45, 1, -0.5], think));
+    hands(X, rig, null, (s) => (s > 0 ? V.add(tip, V.add(V.mul(dir, 9), V.mix([3.4, 1.2, -5.5], cheek ? [2, -9, -4.5] : [3.4, 1.2, -5.5], think))) : [-13, o.y + 5.2, o.z - 3]), w, [0.95, -0.1, -0.5]);
     return { head: 1, lid: 0.6 * (1 - think), mouth: 0, look: think > 0.5 ? [-0.5, 0.65] : [x * 0.03, -0.85], pen: { p: tip, q: Q.mul(Q.frame(dir, [0, 0, 1]), Q.axis(0, 1, 0, 30)), k: w }, page: { z: o.z, k: w }, ink: { n: floor(t / C), rows: c >= ROWS * per ? ROWS : row + run } };
   },
   // Il gratte son poteau, une patte après l'autre, bien appuyé dessus ; puis il s'arrête et nous regarde, content. o.d : la distance du poteau

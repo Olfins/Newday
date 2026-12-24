@@ -1,6 +1,6 @@
 // Ce que le chat tient (sa tasse, son crayon, sa page) et ce qui traîne quand son poil n'est plus brossé (une boule de
 // poils). Mesures : celles de la pièce. Module pur, sauf ink : la page écrite, peinte sur une toile.
-import { ball, builder, lathe, rbox, slab, tube } from './geo.js';
+import { ball, builder, lathe, puff, rbox, slab, tube } from './geo.js';
 
 const ENAMEL = { gloss: 0.5 };
 // La tasse : posée en son milieu, l'anse vers la droite ; une petite patte peinte devant.
@@ -25,6 +25,14 @@ export function page() {
   leaf(0.012, -0.01, 2.2, 0.004, 0.9); leaf(-0.008, 0.006, -1.4, 0.011, 0.95);
   B.add({ P: [-w / 2, 0, d / 2, w / 2, 0, d / 2, w / 2, 0, -d / 2, -w / 2, 0, -d / 2], I: [0, 1, 2, 0, 2, 3], UV: [0, 0, 1, 0, 1, 1, 0, 1] }, { at: [0, 0.0165, 0], rot: [0, 180, 0], col: '#F6EEDB', pat: 'image', uv: (p, s) => s });
   return B.out();
+}
+// Un coussin de sol, posé à plat (0,22 de haut) : petit, il s'assoit dessus pour arriver à la table. i : lequel de la pile.
+export const CUSHIONS = 4, COLORS = ['#A8483C', '#6E8A7C', '#C99A3E', '#5B7F92'];
+export function cushion(i = 0) {
+  const B = builder(), w = 1.12, d = 1.16, h = 0.22, col = COLORS[i % COLORS.length], m = { fuzz: 0.7 }, r = 0.1, X = w / 2 - r, Z = d / 2 - r;
+  B.add(rbox(w - 0.02, h, d - 0.02, r, [6, 2, 6], 4), { at: [0, h / 2, 0], col, m });
+  const ring = []; for (const [sx, sz, a0] of [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]]) for (let j = 0; j <= 5; j++) { const a = ((a0 + j * 18) * Math.PI) / 180; ring.push([sx * X + r * Math.cos(a), h / 2, sz * Z + r * Math.sin(a)]); }
+  B.add(tube(ring, 0.014, 6, true), { col, shade: 0.72, m }); B.add(ball(0.035, 10, 0.45), { at: [0, h - 0.004, 0], col, shade: 0.72, m }); return B.out();
 }
 // Ce qui est écrit : rows lignes (la dernière en cours), d'une écriture qui change à chaque page (n).
 export function ink(g, w, h, { n = 0, rows = 0 } = {}) {

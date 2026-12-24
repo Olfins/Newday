@@ -4,7 +4,8 @@
 // image fixe ne se fait qu'une fois, et se garde. Rien ne se dessine hors de l'écran ; sans personne, tout se range.
 import * as THREE from 'three';
 import { colorsOf } from '../catalog.js';
-import { backOf, SHOTS } from '../shots.js';
+import { growOf } from '../grow.js';
+import { backOf, frameOf, SHOTS, topOf } from '../shots.js';
 import { U, wrap } from './actor.js';
 import { createCat3D } from './cat3d.js';
 import { roleAt } from './crafts.js';
@@ -59,16 +60,17 @@ function rest() { clearTimeout(tidy); if (!people.size) tidy = setTimeout(() => 
 
 // Un chat pour ce qu'on demande : seul, ou à sa table avec ce qu'il fait (scenes.js).
 function hire(h, w) {
-  if (!w.work) return createCat3D(h.st); const S = sceneOf(w.work, { weight: w.weight, fur: colorsOf(w.look).base }), K = createCat3D(h.st, { props: S.props }), L = S.still(h.st.shared); for (const { o, z } of L) h.st.add(o).position.set(0, 0, z);
-  return { ...K, lamps: S.lamps, away(on) { K.away(on); for (const { o } of L) h.st.show(o, !on); }, dispose() { K.dispose(); for (const { o } of L) { h.st.remove(o); o.geo.dispose(); Object.values(o.mats).forEach((m) => m.dispose()); } } };
+  if (!w.work) return createCat3D(h.st); const G = growOf(w.stage), S = sceneOf(w.work, { weight: w.weight, fur: colorsOf(w.look).base, G }), K = createCat3D(h.st, { props: S.props }), L = S.still(h.st.shared); for (const { o, z, k } of L) { const n = h.st.add(o); n.position.set(0, 0, z); n.scale.setScalar(k); }
+  return { ...K, size: G.size, lamps: S.lamps, away(on) { K.away(on); for (const { o } of L) h.st.show(o, !on); }, dispose() { K.dispose(); for (const { o } of L) { h.st.remove(o); o.geo.dispose(); Object.values(o.mats).forEach((m) => m.dispose()); } } };
 }
 
 // ---------- Faire une image ----------
+const farOf = (s, K) => backOf(s, topOf(K.grow(), K.crown(), s)); // de combien reculer pour sa tenue
 // D'où on regarde ce cadrage (mid : la hauteur visée), puis ce que cela fait au chat : où est notre œil, où il est, ce qu'il fait.
 const eyeOf = (s, mid) => { const p = s.pitch * RAD, a = (s.cam || 0) * RAD; return [D * Math.cos(p) * Math.sin(a), mid + D * Math.sin(p), D * Math.cos(p) * Math.cos(a)]; };
 const envOf = (s) => { const [x, y, z] = eyeOf(s, s.mid * U); return { eye: [x, y, -z] }; };
 const MAT = 1.9 * U; // l'épaisseur de son tapis : le sol est dessous
-const roleOf = (s, w, turn = 0) => (w.work ? roleAt(w.work, w.weight) : { x: 0, y: 0, z: 0, pose: s.pose || 'stand', moving: false, air: false, on: null, seat: null, face: s.yaw * RAD + turn, cup: !!w.cup });
+const roleOf = (s, w, turn = 0) => (w.work ? roleAt(w.work, w.weight, growOf(w.stage)) : { x: 0, y: 0, z: 0, pose: s.pose || 'stand', moving: false, air: false, on: null, seat: null, face: s.yaw * RAD + turn, cup: !!w.cup });
 // Le chat K vu par le cadrage s, dans une image de W × H points ; box : la place du cadre dedans ; px : la densité ; back : de
 // combien on recule. Rend où l'image se trouve dans la toile.
 function shoot(h, K, s, { W, H, box, px }, back, t) {
@@ -77,14 +79,14 @@ function shoot(h, K, s, { W, H, box, px }, back, t) {
   st.shared.uRes.value.z = px; h.uWide.value.set(...(s.ground || [1.55, 1.2]));
   // (le cadre n'est pas toujours au milieu de l'image : la vue glisse, sans changer de perspective)
   st.setLens((2 * D * box.w) / (s.box[0] * U * back * cw), (2 * D * box.h) / (s.box[1] * U * back * ch), (2 * box.y + box.h - H) / ch); st.setCam(x + rx, y, z + rz, rx, mid, rz);
-  for (const c of h.cast) c.away(c !== K); if (h.lamps !== (K.lamps || null)) { h.lamps = K.lamps || null; st.setLight({ ...LIGHT, lamps: [...LIGHT.lamps, ...(K.lamps || [])] }); h.ground.position.y = K.lamps ? -MAT : 0; }
+  for (const c of h.cast) c.away(c !== K); if (h.lamps !== (K.lamps || null)) { h.lamps = K.lamps || null; st.setLight({ ...LIGHT, lamps: [...LIGHT.lamps, ...(K.lamps || [])] }); h.ground.position.y = K.lamps ? -MAT * K.size : 0; }
   if (h.cast.size > 1) st.dirty(); st.render(t, true);
   return [(cw - W) / 2, (ch - H) / 2, W, H];
 }
 const copy = (to, img, [x, y, w, h]) => { const g = to.getContext('2d'); g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, to.width, to.height); g.drawImage(img, x, y, w, h, 0, 0, to.width, to.height); };
 
 // ---------- Fabriquer les corps, dans l'ordre où l'on en a besoin ----------
-const forge = createQueue(async ({ name, who, fine, ok }) => { await mill.ask('cat', name, [who.look, who.weight || 0, who.wear || null, fine]); const F = mill.take(name); if (F) await ok(F); }, 2);
+const forge = createQueue(async ({ name, who, fine, ok }) => { await mill.ask('cat', name, [who.look, who.weight || 0, who.wear || null, fine, who.stage]); const F = mill.take(name); if (F) await ok(F); }, 2);
 const wanted = (k) => { for (const p of people) if (p.asked === k) return true; return false; };
 
 // ---------- Une image fixe ----------
@@ -93,10 +95,10 @@ const BEST = { ecrire: 5, pc: 2, lire: 2.2, peindre: 28, jardiner: 4.2, coudre: 
 let line = Promise.resolve(); const frame = () => new Promise((ok) => { requestAnimationFrame(ok); setTimeout(ok, 120); });
 function snap(w, F) { const p = line.then(async () => { const h = await open(); await frame(); return develop(h, w, F); }); line = p.catch(() => {}); return p; }
 async function develop(h, w, F) {
-  const s = SHOTS[w.shot], K = w.work ? hire(h, w) : h.photo; if (w.work) h.cast.add(K); K.set(w, F); K.setState(w); const warm = h.st.warm(); if (warm) await warm; if (it !== h) throw new Error('parti');
+  const s = frameOf(w.shot, w.stage), K = w.work ? hire(h, w) : h.photo; if (w.work) h.cast.add(K); K.set(w, F); K.setState(w); const warm = h.st.warm(); if (warm) await warm; if (it !== h) throw new Error('parti');
   const back = K.understudy(() => 0.37), c = roleOf(s, w), env = { ...envOf(s), still: true }, a = K.actor(); env.look = env.eye;
   K.settle(c, env); Object.assign(a.state, { blink: 99, bt: 9, ear: 99, et: 9 }); if (w.work) at(a, w.at ?? BEST[w.work]); if (w.wave) { a.play('hello', 1); for (let i = 0; i < 26; i++) K.step(1 / 30, c, env); }
-  K.step(1 / 60, c, env); K.finish(1 / 60, c, env); h.st.dirty(); const rect = shoot(h, K, s, w.size, backOf(s, K.crown()), 1), out = document.createElement('canvas'); out.width = w.size.w; out.height = w.size.h; copy(out, h.canvas, rect); back(); if (w.work) { h.cast.delete(K); K.dispose(); }
+  K.step(1 / 60, c, env); K.finish(1 / 60, c, env); h.st.dirty(); const rect = shoot(h, K, s, w.size, farOf(s, K), 1), out = document.createElement('canvas'); out.width = w.size.w; out.height = w.size.h; copy(out, h.canvas, rect); back(); if (w.work) { h.cast.delete(K); K.dispose(); }
   if (s.fade) { const g = out.getContext('2d'), y = (s.fade / s.box[1]) * out.height, f = g.createLinearGradient(0, 0, 0, y); f.addColorStop(0, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = f; g.fillRect(0, 0, out.width, y); }
   return out;
 }
@@ -113,7 +115,7 @@ const glance = (a, b) => { const k = Object.keys({ ...a, ...b }).find((x) => str
 
 // Quelqu'un veut voir le chat dans sa toile : { set(spec), turn(dx), let(), pet(side), leave() }.
 // spec : { shot (shots.js), w, h (la place de son cadre, en points de la page), over: [côtés, haut, bas] (de combien l'image en
-// dépasse), look, weight, wear, mood, care, wave, cup, live,
+// dépasse), look, weight, wear, stage (son étape), mood, care, wave, cup, live,
 // work (ce qu'il fait à sa table, work.js) } ; on.first(tout de suite ?) : la première image est là ; on.lost() : plus de 3D.
 export function show(canvas, on) {
   const id = ++count; let spec = null, key = '', begun = false;
@@ -127,7 +129,7 @@ export function show(canvas, on) {
   const put = (img, rect) => { const z = spec.size; if (canvas.width !== z.w || canvas.height !== z.h) { canvas.width = z.w; canvas.height = z.h; } copy(canvas, img, rect); };
   const arrived = (now) => { if (!begun) { begun = true; on.first(now); } };
   const drop = () => { const k = me.asked; me.asked = ''; if (k && !wanted(k)) forge.drop(k); };
-  const keyOf = (w) => str([w.shot, w.size.w, w.size.h, w.look, w.weight, w.wear, w.mood, w.care, w.wave, w.cup, w.work, w.at]);
+  const keyOf = (w) => str([w.shot, w.stage, w.size.w, w.size.h, w.look, w.weight, w.wear, w.mood, w.care, w.wave, w.cup, w.work, w.at]);
 
   function set(s) {
     const was = spec; spec = { ...s, size: sizeOf(s) }; const k = keyOf(spec) + !!s.live; if (k === key) return; key = k; me.live = !!s.live;
@@ -143,9 +145,9 @@ export function show(canvas, on) {
     forge.ask(k, { name: 'portrait ' + k, who: w, fine: SMALL, ok: async (F) => { if (!wanted(k)) return; const img = await snap(w, F); kept.set(k, img); if (kept.size > KEEP) kept.delete(kept.keys().next().value); for (const p of people) if (p.asked === k) p.want(); } }, me.seen ? 1 : 2);
   }
   function wantCat() {
-    const w = spec, k = 'vivant ' + id + str([w.look, w.weight || 0, w.wear || null]); if (me.made === k) { wake(); return; } if (!me.near || me.asked === k) return; drop(); me.asked = k;
+    const w = spec, k = 'vivant ' + id + str([w.look, w.weight || 0, w.wear || null, w.stage]); if (me.made === k) { wake(); return; } if (!me.near || me.asked === k) return; drop(); me.asked = k;
     forge.ask(k, { name: k, who: w, ok: async (F) => {
-      const h = await open(); if (me.asked !== k) return; const fresh = !me.cat, s = SHOTS[spec.shot]; if (fresh) { me.cat = hire(h, w); h.cast.add(me.cat); }
+      const h = await open(); if (me.asked !== k) return; const fresh = !me.cat, s = frameOf(spec.shot, spec.stage); if (fresh) { me.cat = hire(h, w); h.cast.add(me.cat); }
       me.cat.set(w, F); me.cat.setState(spec); const warm = h.st.warm(); if (warm) await warm; if (it !== h || !me.cat) return; me.made = k; if (me.asked === k) me.asked = '';
       if (fresh) { me.cat.settle(roleOf(s, spec), envOf(s)); if (w.work) at(me.cat.actor(), BEST[w.work] - 2); me.wait = 0.5; me.back = 0; } else if (!s.pose) { const a = me.cat.actor(); a.state.qv += 1.7; if (me.look) a.notice(me.look, 1.2); } // (il sursaute un peu, et regarde ce qui a changé)
       me.look = null; me.last = 0; wake();
@@ -153,10 +155,10 @@ export function show(canvas, on) {
   }
   // Une image de sa vie : il respire, regarde ailleurs, fait coucou de temps en temps ; tourné du doigt, il se remet de face.
   function play(h, now) {
-    const s = SHOTS[spec.shot], K = me.cat, a = K.actor(), dt = me.last ? Math.min(0.1, (now - me.last) / 1000) : 1 / 60, env = envOf(s); me.last = now;
+    const s = frameOf(spec.shot, spec.stage), K = me.cat, a = K.actor(), dt = me.last ? Math.min(0.1, (now - me.last) / 1000) : 1 / 60, env = envOf(s); me.last = now;
     if (me.held) env.look = env.eye; else { me.idle += dt; if (me.idle > 1.6) me.spin *= Math.exp(-dt * 2.4); if (Math.abs(me.spin) < 0.004) me.spin = 0; }
     if (spec.wave && (me.wait -= dt) <= 0) { me.wait = 7.5 + Math.random() * 5; if (!a.state.act && Math.abs(me.spin) < 0.5) a.play('hello', 1); }
-    const c = roleOf(s, spec, me.spin), to = backOf(s, K.crown()); me.back = me.back ? me.back + (to - me.back) * near(dt, 7) : to;
+    const c = roleOf(s, spec, me.spin), to = farOf(s, K); me.back = me.back ? me.back + (to - me.back) * near(dt, 7) : to;
     K.step(dt, c, env); K.finish(dt, c, env); K.signs.step(dt); put(h.canvas, shoot(h, K, s, spec.size, me.back, now / 1000)); arrived(false);
   }
   const eye = new IntersectionObserver((L) => { me.seen = L[L.length - 1].isIntersecting; if (me.seen) { me.last = me.due = 0; want(); wake(); } });

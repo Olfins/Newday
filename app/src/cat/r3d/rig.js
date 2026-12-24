@@ -100,9 +100,9 @@ export function createRig(look, G = BASE) {
   const wide = (bone, v) => (K[bone] ? apply(K[bone], v) : v), rest = (a, b) => V.sub(R[b], R[a]), D = (a, b) => wide(a, rest(a, b)), len = (a, b) => V.len(D(a, b));
   const L = { up: len('armR', 'foreR'), fo: len('foreR', 'handR'), th: len('thighR', 'shinR'), sh: len('shinR', 'footR') };
   const tl = V.len(V.sub(tailAt(look, 1), tailAt(look, 0))) * G.tail[0], tseg = tl / TAIL_N;
-  // la matrice d'un os : m (sa rotation), p (où est son articulation), s (gonfler : la respiration)
-  function put(name, m, p, s = 1) {
-    const i = id[name] * 12, r = R[name]; at[name] = p; turn[name] = m; if (K[name]) m = times(m, K[name]);
+  // la matrice d'un os : m (sa rotation), p (où est son articulation), s (gonfler : la respiration), long (l'allonger encore)
+  function put(name, m, p, s = 1, long = null) {
+    const i = id[name] * 12, r = R[name]; at[name] = p; turn[name] = m; if (K[name]) m = times(m, long ? times(long, K[name]) : K[name]);
     for (let k = 0; k < 3; k++) {
       const a = m[k * 3] * s, b = m[k * 3 + 1] * (1 + (s - 1) * 0.3), c = m[k * 3 + 2] * s;
       skin[i + k * 4] = a; skin[i + k * 4 + 1] = b; skin[i + k * 4 + 2] = c; skin[i + k * 4 + 3] = p[k] - (a * r[0] + b * r[1] + c * r[2]);
@@ -123,17 +123,19 @@ export function createRig(look, G = BASE) {
     const nk = V.add(ch, Q.rot(qc, D('chest', 'neck'))), hd = V.add(nk, Q.rot(Q.mix(qc, qd, 0.5), D('neck', 'head'))); return V.add(hd, Q.rot(qd, wide('head', V.sub(v, R.head))));
   }
   // Un membre : de S vers T en deux os, l'articulation du milieu poussée vers pole. sign : le devant de l'os au repos
-  // est du côté du genou (+1) ou à l'opposé du coude (-1).
+  // est du côté du genou (+1) ou à l'opposé du coude (-1). Petit, il a la tête trop grosse pour ses pattes : elles s'étirent un peu
+  // (G.soft) quand elles vont chercher quelque chose, en douceur, sans se tendre tout à fait.
   function limb(a, b, c, S, T, l1, l2, pole, sign) {
-    let d = V.sub(T, S), dist = V.len(d);
+    let d = V.sub(T, S), dist = V.len(d), la = null, lb = null;
+    if (sign < 0 && G.soft > 1) { const s = Math.min(G.soft, 1 + 0.03 * Math.log(1 + Math.exp((dist / (l1 + l2) / 0.97 - 1) / 0.03))); if (s > 1.002) { l1 *= s; l2 *= s; la = rod(rest(a, b), [s, 1]); lb = rod(rest(b, c), [s, 1]); } }
     const max = (l1 + l2) * 0.998, min = Math.abs(l1 - l2) + 0.5;
     if (dist > max) { miss = Math.max(miss, sign < 0 ? dist - max : 0); d = V.mul(d, max / dist); dist = max; } else if (dist < min) { d = V.mul(V.unit(dist < 1e-3 ? [0, -1, 0] : d), min); dist = min; }
     const u = V.unit(d); let p = V.sub(pole, V.mul(u, V.dot(pole, u))); if (V.len(p) < 1e-3) p = [0, 0, 1]; p = V.unit(p);
     const x = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
     const M = V.add(S, V.add(V.mul(u, x), V.mul(p, h))), E = V.add(S, d), front = V.mul(p, sign), f0 = [0, 0, 1];
-    put(a, turnTo(rest(a, b), f0, V.sub(M, S), front), S);
+    put(a, turnTo(rest(a, b), f0, V.sub(M, S), front), S, 1, la);
     const d2 = V.sub(E, M), fr2 = V.sub(front, V.mul(V.unit(d2), V.dot(front, V.unit(d2))));
-    put(b, turnTo(rest(b, c), f0, d2, V.len(fr2) < 0.05 ? V.mul(u, -sign) : fr2), M);
+    put(b, turnTo(rest(b, c), f0, d2, V.len(fr2) < 0.05 ? V.mul(u, -sign) : fr2), M, 1, lb);
     return E;
   }
   // P : la pose ; o.breath : -1 à 1 ; o.wave : (i) → décalage de la queue ; o.minY : le sol ou le coussin sous la queue.
