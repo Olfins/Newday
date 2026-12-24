@@ -1,27 +1,32 @@
-// L'écran « Crée ton chat » : au premier lancement, puis quand on veut le modifier.
+// L'écran « Crée ton chat », prénom compris et gratuit ; ensuite, le service « Changement esthétique » (services.js) : le même
+// écran, avec le chat actuel et sans son prénom. On y essaie tout librement, et on ne paie qu'en validant, si son
+// apparence a vraiment changé.
 // Le chat reste visible en haut ; les rubriques et leurs options viennent du catalogue (catalog.js).
-import React, { useEffect, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../theme';
 import { t } from '../i18n';
 import { Btn, Field, Row } from '../components/ui';
 import { CheckIcon, CloseIcon } from '../components/icons';
-import { announce } from '../motion';
+import { announce, useReduceMotion } from '../motion';
+import { wallet } from '../bonsai/coins';
 import Cat from './Cat';
-import { BASE_LOOK, cleanName, FURS, GROUPS, lookOf, NAME_MAX, NOSES, randomLook, saveCat } from './catalog';
+import { cleanName, FURS, GROUPS, lookOf, NAME_MAX, NOSES, randomLook, saveCat } from './catalog';
+import { useTill } from './Fitting';
+import { ServiceBar } from './ServiceUi';
+import { changeLook, LOOK_PRICE, lookDue } from './services';
 
-// first : première création (« Plus tard » au lieu de fermer).
-export default function Creator({ visible, cat, update, T, onClose, first }) {
-  const [look, setLook] = useState(BASE_LOOK);
+// cat : le chat à transformer ; rien : la première création (« Plus tard » au lieu de fermer).
+// onClose(mot) : après un paiement, ce que la boutique affiche ; rien si on quitte.
+export default function Creator({ S, cat, update, T, onClose }) {
+  const first = useRef(!cat).current; // (il ne change pas de rôle en route)
+  const [look, setLook] = useState(() => (cat ? cat.look : lookOf(null)));
   const [name, setName] = useState('');
   const [tab, setTab] = useState(GROUPS[0].id);
-  const { height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  useEffect(() => {
-    if (visible) { setLook(cat ? cat.look : lookOf(null)); setName(cat ? cat.name : ''); setTab(GROUPS[0].id); }
-  }, [visible]);
-  if (!visible) return null;
+  const [err, setErr] = useState(null);
+  const { height } = useWindowDimensions(), insets = useSafeAreaInsets(), calm = useReduceMotion();
+  const till = useTill(S, update);
 
   const group = GROUPS.find((g) => g.id === tab);
   const ok = !!cleanName(name);
@@ -31,18 +36,26 @@ export default function Creator({ visible, cat, update, T, onClose, first }) {
     announce(t('{x} est prêt.', { x: cleanName(name) }));
     onClose();
   };
+  // Le service : ce qu'il faudra payer pour cette apparence (0 : la même qu'avant).
+  const purse = (s) => wallet(s, T), coins = purse(S), due = first ? 0 : lookDue(S, look);
+  const change = () => {
+    if (till.busy() || !due || coins < due) return;
+    setErr(null);
+    till.pay((s) => { changeLook(s, look, purse); }, (now) => !lookDue(now, look), () => { const said = t('C’est fait ! {x} a une nouvelle tête.', { x: cat.name }); announce(said); onClose(said); }, () => setErr(t('Le paiement n’a pas pu se faire : rien n’a changé.')));
+  };
+  const leave = () => { if (!till.busy()) onClose(); };
   const size = Math.max(120, Math.min(200, height * 0.24)); // sur un petit écran, le chat laisse la place aux options
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
+    <Modal visible animationType={calm ? 'none' : 'slide'} onRequestClose={leave}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: C.bg }}>
         <View accessibilityViewIsModal style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', paddingTop: insets.top + 12 }}>
           <Row style={{ paddingHorizontal: 16 }}>
-            <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: C.titleW }}>
-              {first ? t('Crée ton chat') : t('Modifier mon chat')}
+            <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, fontFamily: C.serif, color: C.tx, fontSize: first ? 26 : 24, fontWeight: C.titleW }}>
+              {first ? t('Crée ton chat') : t('Changement esthétique')}
             </Text>
             {first ? null : (
-              <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer')} hitSlop={6}
+              <Pressable onPress={leave} accessibilityRole="button" accessibilityLabel={t('Fermer')} hitSlop={6}
                 style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card, borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.7 : 1 })}>
                 <CloseIcon size={18} color={C.tx} />
               </Pressable>
@@ -52,9 +65,10 @@ export default function Creator({ visible, cat, update, T, onClose, first }) {
           <View style={{ marginHorizontal: 16, marginTop: 12, borderRadius: C.radius, backgroundColor: '#24483B', borderWidth: 1, borderColor: C.line, alignItems: 'center', paddingVertical: 4, overflow: 'hidden' }}>
             <Cat look={look} state={{ wave: true }} size={size} label={t('Aperçu de ton chat')} live turn />
             <Btn label={t('Au hasard')} onPress={() => setLook(randomLook())} style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: 'rgba(4,7,6,0.55)' }} textStyle={{ color: '#F6EEDC' }} />
+            {due ? <Btn label={t('Comme avant')} onPress={() => setLook(cat.look)} style={{ position: 'absolute', left: 10, bottom: 10, backgroundColor: 'rgba(4,7,6,0.55)' }} textStyle={{ color: '#F6EEDC' }} /> : null}
           </View>
 
-          <Field value={name} onChangeText={setName} placeholder={t('Son nom')} accessibilityLabel={t('Son nom')} maxLength={NAME_MAX} returnKeyType="done" style={{ marginHorizontal: 16 }} />
+          {first ? <Field value={name} onChangeText={setName} placeholder={t('Son nom')} accessibilityLabel={t('Son nom')} maxLength={NAME_MAX} returnKeyType="done" style={{ marginHorizontal: 16 }} /> : null}
 
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, backgroundColor: C.card, marginTop: 12, marginHorizontal: 16 }}>
             {GROUPS.map((g) => {
@@ -73,11 +87,13 @@ export default function Creator({ visible, cat, update, T, onClose, first }) {
           </ScrollView>
 
           <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 14, borderTopWidth: 1, borderTopColor: C.line }}>
-            {ok ? null : <Text style={{ color: C.mu, fontSize: 13, marginBottom: 8 }}>{t('Donne-lui un nom pour continuer.')}</Text>}
-            <Row>
-              <Btn label={first ? t('Plus tard') : t('Annuler')} ghost onPress={onClose} style={{ flex: 1 }} />
-              <Btn label={first ? t('L’adopter') : t('Enregistrer')} active disabled={!ok} onPress={save} style={{ flex: 1 }} />
-            </Row>
+            {first ? <>
+              {ok ? null : <Text style={{ color: C.mu, fontSize: 13, marginBottom: 8 }}>{t('Donne-lui un nom pour continuer.')}</Text>}
+              <Row>
+                <Btn label={t('Plus tard')} ghost onPress={onClose} style={{ flex: 1 }} />
+                <Btn label={t('L’adopter')} active disabled={!ok} onPress={save} style={{ flex: 1 }} />
+              </Row>
+            </> : <ServiceBar price={LOOK_PRICE} coins={coins} due={due} hint={t('Essaie tout ce que tu veux : tu ne paies qu’en validant.')} err={err} onCancel={leave} onPay={change} />}
           </View>
         </View>
       </KeyboardAvoidingView>

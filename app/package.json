@@ -28,7 +28,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "site": "expo export --platform web && node scripts/site.js",
-    "test": "node --test scripts/"
+    "test": "node --test scripts/*.test.mjs"
   },
   "private": true
 }

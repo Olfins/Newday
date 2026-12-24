@@ -10,6 +10,7 @@ const desk = (cam, x = 0) => shot([184, 174], 52, 0, 20, { pose: 'sit', cam, x, 
 const near = (h, mid, yaw, pitch, o) => shot([2.1 * h, h], mid, yaw, pitch, o);
 export const SHOTS = {
   full: shot([152, 196], 88), head: shot([104, 108], 130, 0, 6), sleep: shot([150, 116], 50, 0, 20, { pose: 'sleep', x: -4 }),
+  back: shot([152, 196], 88, 180), // (l'essayage d'une tenue : de dos)
   // (l'écran de création : ce qu'on choisit, de près)
   eyes: shot([92, 96], 121, 0, 5), ears: shot([104, 108], 128, 0, 6), tail: shot([140, 180], 84, 205, 8),
   hat: near(118, 137, 20, 6), glasses: near(84, 116, 16, 4), neck: near(96, 80, 16, 8), top: near(84, 62, 20, 8), legs: near(62, 27, 24, 10), feet: near(56, 14, 30, 16),

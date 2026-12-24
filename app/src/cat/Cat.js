@@ -6,4 +6,5 @@
 import React from 'react';
 import CatFlat from './CatFlat';
 
+export const canTurn = () => false; // (à plat, il n'a que sa face)
 export default function Cat({ flat: Flat = CatFlat, ...P }) { return <Flat {...P} />; }

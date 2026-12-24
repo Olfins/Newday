@@ -25,12 +25,10 @@ test('une apparence vide ou inconnue redevient celle de base', () => {
   assert.deepEqual(lookOf({ spots: ['nez', 'truc', 'oeil'] }).spots, ['oeil', 'nez']);
 });
 
-test('modifier le chat garde sa date de création', () => {
+test('créer le chat : son prénom est nettoyé, sa date de création notée', () => {
   const s = {};
   saveCat(s, '  Mochi   le chat ', { ...BASE_LOOK, fur: 'noir' }, '2026-12-21');
   assert.deepEqual([s.cat.name, s.cat.look.fur, s.cat.since], ['Mochi le chat', 'noir', '2026-12-21']);
-  saveCat(s, 'Miso', { ...s.cat.look, fur: 'gris' }, '2027-01-05');
-  assert.deepEqual([s.cat.name, s.cat.look.fur, s.cat.since], ['Miso', 'gris', '2026-12-21']);
 });
 
 test('le nom est limité à 20 caractères', () => assert.equal(cleanName('a'.repeat(50)).length, 20));

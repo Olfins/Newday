@@ -106,11 +106,13 @@ export function lookOf(o) {
 export const catOf = (S) => (S && S.cat && S.cat.look ? { name: S.cat.name || '', since: S.cat.since, look: lookOf(S.cat.look) } : null);
 
 export const cleanName = (n) => String(n || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
-// Crée le chat, ou change son nom et son apparence (la date de création reste).
+// Crée le chat, une seule fois : c'est offert. Ensuite, son apparence et son prénom se changent avec les services (services.js).
 export function saveCat(s, name, look, T) {
+  if (catOf(s)) return false;
   // Un nouveau chat arrive dans une pièce avec un lit, rien d'autre (voir places.js).
   if (!s.cat) { s.lib = s.lib || {}; s.lib.room = s.lib.room || { win: 'c', at: { 'mur-g': 'bed:bois' }, on: {} }; }
   s.cat = { ...(s.cat || {}), name: cleanName(name), look: lookOf(look), since: (s.cat && s.cat.since) || T };
+  return true;
 }
 
 export function colorsOf(look) {

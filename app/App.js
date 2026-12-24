@@ -71,7 +71,7 @@ function Main() {
   // Au lancement, l'une après l'autre : la visite, la création du chat, puis le tri des habitudes.
   const [toured, setToured] = useState(false);
   const [later, setLater] = useState({}); // « Plus tard », jusqu'au prochain lancement
-  const [creator, setCreator] = useState(false); // modification du chat ouverte
+  const [creator, setCreator] = useState(false); // « Crée ton chat », rouvert à la main après « Plus tard »
   const [guide, setGuide] = useState(false); // l'explication du suivi, rouverte à la main
   // Design choisi (Prestige, Chrome, Cognac ou Noël), mémorisé sur l'appareil.
   const [theme, setThemeName] = useState(null);
@@ -147,9 +147,10 @@ function Main() {
   if (!S || !theme || !lang) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
 
   const cat = catOf(S);
-  const firstCat = toured && !cat && !later.cat && !DEMO;
+  // Pas encore de chat : l'écran « Crée ton chat ». (le changer ensuite se paie dans la boutique : screens/Bonsai.js)
+  const firstCat = !cat && (creator || (toured && !later.cat && !DEMO));
   // Juste après l'adoption : l'explication du suivi, une fois.
-  const guideOn = !!cat && !creator && (guide || (toured && !DEMO && !S.cat.guided));
+  const guideOn = !!cat && (guide || (toured && !DEMO && !S.cat.guided));
   const current = TABS.find((x) => x.id === tab);
   const Screen = current.screen;
   const pick = (id) => setTab(id);
@@ -240,9 +241,9 @@ function Main() {
       <GymModule visible={gym} onClose={() => setGym(false)} S={S} update={update} T={T} />
       {rain ? <CoinRain key={rain.id} amount={rain.n} label={rain.label} onDone={() => setRain(null)} /> : null}
       <Intro S={S} onReady={() => setToured(true)} />
-      <Creator visible={firstCat || creator} first={!cat} cat={cat} update={update} T={T} onClose={() => { setCreator(false); setLater((l) => ({ ...l, cat: true })); }} />
+      {firstCat ? <Creator S={S} update={update} T={T} onClose={() => { setCreator(false); setLater((l) => ({ ...l, cat: true })); }} /> : null}
       <Guide visible={guideOn} S={S} cat={cat} onDone={() => { setGuide(false); if (!S.cat.guided) update((s) => { s.cat.guided = 1; }); }} />
-      <SortHabits S={S} update={update} visible={toured && !firstCat && !creator && !guideOn && !!S.sortHabits && !later.sort} onLater={() => setLater((l) => ({ ...l, sort: true }))} />
+      <SortHabits S={S} update={update} visible={toured && !firstCat && !guideOn && !!S.sortHabits && !later.sort} onLater={() => setLater((l) => ({ ...l, sort: true }))} />
       <Settings visible={!!settings} focus={settings} onClose={() => setSettings(false)} S={S} update={update} replace={replace} T={T} sync={sync} rem={rem} agenda={agenda}
         theme={C.name} lang={lang} onPalette={choosePalette} onLang={chooseLang} />
       <QuickAdd visible={!!add} initial={add || 'todo'} onClose={() => setAdd(null)} update={update} k={addDay} T={T} />
