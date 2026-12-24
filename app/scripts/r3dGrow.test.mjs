@@ -1,0 +1,102 @@
+// Il grandit, en volume : à chaque étape le même squelette, étiré ; ses pieds au sol, ses pattes en vue, son visage au
+// repos tel que le joueur l'a choisi, ses gestes à son rythme.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BASE_LOOK, lookOf } from '../src/cat/catalog.js';
+import { growOf } from '../src/cat/grow.js';
+import { clonePose, createRig, PF, V } from '../src/cat/r3d/rig.js';
+import { POSES } from '../src/cat/r3d/poses.js';
+
+const LOOK = lookOf(BASE_LOOK), ST = [0, 1, 2, 3, 4, 5, 6], gap = (a, b) => V.len(V.sub(a, b));
+
+// ---------- Le squelette ----------
+test('à chaque étape, un point de sa peau et ses vêtements suivent le même os, étiré', () => {
+  for (const st of ST) { const G = growOf(st), rig = createRig(LOOK, G), P = clonePose(POSES[G.stand]); rig.solve(P);
+    for (const [bone, v] of [['chest', [0, 64, 20]], ['head', [15, 79, 29]], ['head', [0, 165, 0]]]) {
+      const i = rig.id[bone] * 12, m = rig.skin, q = [0, 1, 2].map((r) => m[i + r * 4] * v[0] + m[i + r * 4 + 1] * v[1] + m[i + r * 4 + 2] * v[2] + m[i + r * 4 + 3]);
+      assert.ok(gap(rig.on(bone, v), q) < 0.9, `${st} ${bone} : sur sa peau`); assert.ok(gap(rig.where(P, bone, v), rig.on(bone, v)) < 0.01, `${st} ${bone} : là où la pose le dit`); // (0,9 : sa respiration)
+    } }
+});
+test('le squelette du « Bon compagnon » est au millième près celui d’avant', () => {
+  const a = createRig(LOOK), b = createRig(LOOK, growOf(3)); for (const k of ['stand', 'sit', 'sleep', 'desk']) { a.solve(POSES[k]); b.solve(POSES[k]); assert.deepEqual([...b.skin], [...a.skin], k); }
+});
+test('ses membres gardent leur longueur quel que soit le geste, et s’allongent avec l’âge', () => {
+  let leg = 0; for (const st of ST) { const G = growOf(st), rig = createRig(LOOK, G), L = []; for (const k of [G.stand, G.sit, 'leap', 'desk']) { rig.solve(POSES[k]); L.push([gap(rig.at.armR, rig.at.foreR), gap(rig.at.thighR, rig.at.shinR)]); }
+    for (const [a, t] of L) assert.ok(Math.abs(a - L[0][0]) < 0.1 && Math.abs(t - L[0][1]) < 0.1, st + ' : des os rigides'); if (st < 6) { assert.ok(L[0][1] * G.size > leg, st + ' : ses jambes'); leg = L[0][1] * G.size; } }
+});
+
+// ---------- Ses postures ----------
+import { buildCat } from '../src/cat/r3d/catBody.js';
+import { fatten } from '../src/cat/r3d/poses.js';
+const skins = new Map(), bodyOf = (W) => { if (!skins.has(W)) skins.set(W, buildCat(LOOK, { weight: W, h: 3.2 })); return skins.get(W); };
+// sa peau dans cette pose : les points, et l'os qui compte le plus pour chacun
+function posed(rig, B) {
+  const n = B.pos.length / 3, out = new Float32Array(n * 3), m = rig.skin;
+  for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const w = B.skW[i * 4 + j] / 255; if (!w) continue; const b = B.skI[i * 4 + j] * 12; for (let r = 0; r < 3; r++) out[i * 3 + r] += w * (m[b + r * 4] * B.pos[i * 3] + m[b + r * 4 + 1] * B.pos[i * 3 + 1] + m[b + r * 4 + 2] * B.pos[i * 3 + 2] + m[b + r * 4 + 3]); }
+  return out;
+}
+const boneOf = (B, i) => B.bones[B.skI[i * 4]][0], TORSO = new Set(['hips', 'spine', 'chest', 'neck']);
+// la part d'une patte qu'on voit de face : les points de la main devant le ventre
+function shown(B, p, side) {
+  const cell = new Map(), k = (x, y) => Math.round(x / 3) + ':' + Math.round(y / 3); let all = 0, seen = 0;
+  for (let i = 0; i < p.length / 3; i++) if (TORSO.has(boneOf(B, i))) { const q = k(p[i * 3], p[i * 3 + 1]); cell.set(q, Math.max(cell.get(q) ?? -99, p[i * 3 + 2])); }
+  for (let i = 0; i < p.length / 3; i++) if (boneOf(B, i) === 'hand' + side) { all++; if (p[i * 3 + 2] > (cell.get(k(p[i * 3], p[i * 3 + 1])) ?? -99) - 0.5) seen++; }
+  return seen / all;
+}
+const low = (p) => { let y = 99; for (let i = 1; i < p.length; i += 3) y = Math.min(y, p[i]); return y; };
+test('debout et assis, à chaque étape et à chaque poids : posé au sol, sans s’y enfoncer, les deux pattes en vue', () => {
+  const bad = []; for (const st of ST) for (const W of [0, 1, 2, 3]) for (const kind of ['stand', 'sit']) {
+    const G = growOf(st), rig = createRig(LOOK, G), name = G[kind], P = fatten(clonePose(POSES[name]), name, W), B = bodyOf(W); rig.solve(P, { minY: 0 }); const p = posed(rig, B), y = low(p), at = `étape ${st}, ${kind}, poids ${W}`;
+    if (y < -1.8 || y > 1.2) bad.push(`${at} : le plus bas à ${y.toFixed(1)}`);
+    for (const s of ['L', 'R']) { const v = shown(B, p, s); if (v < 0.45) bad.push(`${at} : patte ${s} visible à ${Math.round(v * 100)} %`); }
+  }
+  assert.deepEqual(bad, []);
+});
+test('chaque étape a sa posture à elle, debout et assis', () => { const seen = new Set(ST.flatMap((st) => [growOf(st).stand, growOf(st).sit])); assert.equal(seen.size, 14); for (const k of seen) assert.ok(POSES[k], k); });
+
+// ---------- Il bouge ----------
+import { createActor } from '../src/cat/r3d/actor.js';
+import { ACTS } from '../src/cat/r3d/gestures.js';
+const rnd = (s = 3) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, eye = [0, 4.4, -6];
+const here = (o) => ({ x: 0, y: 0, z: 2, pose: 'front', moving: false, on: null, air: false, face: 0, ...o }), SITS = here({ pose: 'sit' });
+const actorOf = (st, s = 5) => createActor(LOOK, { rand: rnd(s), grow: growOf(st) });
+const live = (A, c, sec, env = {}, each = null) => { let o = null; for (let t = 0, i = 0; t < sec; t += 1 / 60, i++) { o = A.update(1 / 60, typeof c === 'function' ? c(t) : c, { eye, ...env }); if (each) each(t, o, i); } return o; };
+const feet = (A, B) => { const p = posed(A.rig, B); let y = 99; for (let i = 0; i < p.length / 3; i++) if (boneOf(B, i).startsWith('foot')) y = Math.min(y, p[i * 3 + 1]); return y; };
+
+test('debout, surpris, en marche : ses pieds touchent le sol à chaque étape, sans y entrer ni glisser', () => {
+  const B = bodyOf(0), bad = []; for (const st of ST) {
+    const A = actorOf(st), G = growOf(st), k = 0.02 * G.size, say = (what, y, a, b) => { if (y < a || y > b) bad.push(`étape ${st}, ${what} : ${y.toFixed(1)}`); };
+    live(A, here({}), 2, { still: true }); say('debout', feet(A, B), -1, 1); A.frighten(3); live(A, here({}), 1.2, { still: true }); say('surpris', feet(A, B), -1, 1.4);
+    const W = actorOf(st), v = 1.6; live(W, (t) => here({ moving: true, z: 2 - v * t }), 1.5); let slip = 0, was = null, top = -99, low = 99;
+    live(W, (t) => here({ moving: true, z: 2 - v * (1.5 + t) }), 1.6, {}, (t, o, i) => { if (i % 3 === 0) { const y = feet(W, B); top = Math.max(top, y); low = Math.min(low, y); } const f = ['L', 'R'].map((s) => W.rig.at['foot' + s]), down = f[0][1] < f[1][1] ? 0 : 1, at = o.z * 1 - Math.cos(o.yaw) * f[down][2] * k; if (was && was.down === down) slip = Math.max(slip, Math.abs(at - was.at)); was = { down, at }; });
+    say('en marche, le plus haut', top, -3.6 * G.foot, 1.6); say('en marche, le plus bas', low, -3.6 * G.foot, 1.6); if (slip > 0.02) bad.push(`étape ${st} : le pied posé glisse de ${slip.toFixed(3)}`);
+  }
+  assert.deepEqual(bad, []);
+});
+test('au repos, son visage est celui que le joueur a choisi, à toutes les étapes : yeux ouverts, sourire droit', () => {
+  for (const st of ST) for (const c of [here({}), SITS]) { const A = actorOf(st); A.state.idle = 1e9; A.state.own = 1e9; let shut = 0, n = 0; live(A, c, 12, { happy: 1 }, (t, o) => { if (t < 1) return; n++; if (o.lid > 0.02) shut++; assert.equal(o.smirk, 0, st + ' : sourire en coin'); assert.equal(o.cool, 0, st + ' : paupières plates'); }); assert.ok(shut / n < 0.12, `${st} : il cligne, rien de plus (${Math.round((100 * shut) / n)} %)`); }
+});
+test('le Mini-boss plisse les yeux et sourit un court moment, de temps en temps, puis son visage redevient le sien', () => {
+  for (const c of [here({}), SITS]) {
+    const A = actorOf(6), log = []; let on = 0; live(A, c, 75, { happy: 1 }, (t, o) => { const now = o.smirk > 0.5; if (now && !on) { on = t; log.push({ at: t, lid: 0, cool: 0, dur: 0 }); } const q = log.at(-1); if (now) { q.dur = t - on; q.lid = Math.max(q.lid, o.lid); q.cool = Math.max(q.cool, o.cool); } else on = 0; });
+    assert.ok(log.length >= 4 && log.length <= 8, 'combien de fois en 75 s : ' + log.length); assert.ok(log[0].at < 6, 'bientôt après son arrivée : ' + log[0].at.toFixed(1)); for (const q of log) { assert.ok(q.dur > 1.2 && q.dur < 4, 'un court moment : ' + q.dur.toFixed(1)); assert.ok(q.lid > 0.4 && q.cool > 0.8, 'les yeux plissés : ' + q.lid.toFixed(2)); }
+  }
+  const calm = actorOf(6); live(calm, SITS, 30, { still: true }, (t, o) => assert.ok(o.smirk === 0 && o.cool === 0 && calm.state.lid < 0.02, 'image fixe : rien')); // (« Réduire les animations », les vignettes)
+  for (const st of [0, 1, 2, 3, 4, 5]) live(actorOf(st), SITS, 40, {}, (t, o) => assert.equal(o.smirk, 0, 'étape ' + st));
+});
+test('après une caresse, ou dans un nouvel habit, le boss prend la pose', () => {
+  for (const what of [(A) => A.pet(1), (A) => A.dress({})]) { const A = actorOf(6); live(A, SITS, 1); A.state.own = 1e9; what(A); let top = 0; live(A, SITS, 6.5, {}, (t, o) => { top = Math.max(top, o.smirk); }); assert.ok(top > 0.8, 'son sourire : ' + top.toFixed(2)); }
+});
+test('le chaton est maladroit : il perd l’équilibre et se rattrape ; lui seul', () => {
+  const n = (st) => { const A = actorOf(st); let k = 0, was = null; live(A, SITS, 70, {}, () => { const a = A.state.act && A.state.act.name; if (a === 'oops' && was !== 'oops') k++; was = a; }); return k; }; assert.ok(n(0) >= 2 && n(1) >= 1, 'les petits'); for (const st of [2, 3, 4, 5, 6]) assert.equal(n(st), 0, 'étape ' + st);
+});
+test('les gestes du chaton sont vifs, ceux du boss lents et sûrs', () => {
+  const dur = (st) => { const A = actorOf(st); live(A, SITS, 1); A.state.idle = 1e9; A.state.own = 1e9; A.play('hello', 1); let t = 0; while (A.state.act && t < 9) { live(A, SITS, 1 / 60); t += 1 / 60; } return t; }, hop = (st) => { const A = actorOf(st); live(A, here({}), 1); A.play('cheer'); let y = 0; live(A, here({}), 3, {}, (t, o) => { y = Math.max(y, o.y / (0.02 * growOf(st).size)); }); return y; };
+  const d = ST.map(dur), h = ST.map(hop); for (let i = 1; i < 7; i++) { assert.ok(d[i] > d[i - 1] + 0.05, `durée, étape ${i} : ${d.map((v) => v.toFixed(2))}`); assert.ok(h[i] < h[i - 1] - 0.3, `saut de joie, étape ${i} : ${h.map((v) => v.toFixed(1))}`); }
+});
+test('chaque geste part du repos et y revient, à chaque étape', () => {
+  for (const st of [0, 1, 2, 4, 5, 6]) for (const name of Object.keys(ACTS)) for (const pose of ['front', 'sit', 'sleep']) {
+    const A = actorOf(st), c = here({ pose }), at = `${st} ${name} ${pose}`; let most = 0, was = null; const step = () => { A.state.own = 1e9; const now = [...A.rig.at.handL, ...A.rig.at.handR, ...A.rig.at.head]; if (was) for (let i = 0; i < 9; i++) most = Math.max(most, Math.abs(now[i] - was[i])); was = now; }; live(A, c, 3); A.state.idle = 1e9; A.state.own = 1e9; const h0 = [...A.rig.at.handR]; A.play(name, 1);
+    const o = live(A, c, ACTS[name].dur / growOf(st).tempo + 1.6, {}, step); assert.ok(most < 16, `${at} : ${most.toFixed(1)}`); assert.ok(gap(h0, A.rig.at.handR) < 3.2, `${at} : ses pattes retombent, ${gap(h0, A.rig.at.handR).toFixed(1)}`); assert.ok(Math.abs(o.y) < 0.05 && o.smirk < 0.01 && A.state.lid < (pose === 'sleep' ? 2 : 0.05), `${at} : tout est retombé (${o.y.toFixed(2)}, ${o.smirk.toFixed(2)}, ${A.state.lid.toFixed(2)})`);
+  }
+});

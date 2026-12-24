@@ -125,7 +125,7 @@ export function headgear({ body, look, o, W, w, mount, cover, dom }) {
   if (h === 'bulle') {
     const tip = body.pos.reduce((m, v, i) => (i % 3 === 1 && v > m ? v : m), 0), RX = 62 + max(0, tip - 160) * 0.7, up = max(50, (tip - 121) * 1.33), prof = Array.from({ length: 27 }, (_, i) => { const a = -1.13 + ((PI / 2 + 1.13) * i) / 26; return [i === 26 ? 0 : RX * cos(a), 121 + sin(a) * (a < 0 ? 42 : up)]; });
     E.add(turned(prof, 64), { col: '#CFE8F2', m: { fuzz: 0.05 }, glass: true }); E.add(turned([[24, 80.6], [29, 80], [31.2, 82], [30.8, 85], [28, 86.4], [25, 86]], 40), { col: '#F4F6F8', m: { gloss: 0.4 } }); for (const s of [-1, 1]) E.add(rbox(5, 5, 5, 1.6), { at: [s * 30, 83.4, 0], col: '#A8433A', m: { gloss: 0.3 } });
-    mount.x2 = { at: [0, 84, 0], to: 'chest', k: 140, c: 14, gain: 0, stow: 'seat' };
+    mount.x2 = { at: [0, 84, 0], to: 'chest', like: 'head', k: 140, c: 14, gain: 0, stow: 'seat' };
   }
   if (o.glasses) { const G = builder(); glasses(G); w.piece(G, 'head', 'glasses'); }
 

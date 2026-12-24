@@ -1,13 +1,15 @@
 // Le chat joue sa scène : de ce que décide sa journée (catSim.js : où il est, ce qu'il fait) à un corps qui bouge. Il
 // se tourne vers où il va, pose ses pieds sans glisser, se ramasse et pivote en sautant, s'assoit le dos au dossier,
 // s'enfonce dans le coussin, regarde ce qui bouge, cligne, respire. Module pur (testé dans scripts/r3d.test.mjs).
-// update(dt, c, env) → { x, y, z (de la pièce), yaw, squash, dent, lid, gaze, mouth, held (ce qu'il tient) } ; rig.skin : les matrices des os.
+// update(dt, c, env) → { x, y, z (de la pièce), yaw, squash, dent, lid, cool, smirk, gaze, mouth, held (ce qu'il tient) } ; rig.skin : les
+// matrices des os. o.grow : ses proportions et son rythme, à son étape (grow.js).
+import { BASE } from '../grow.js';
 import { blendInto, clonePose, createRig, PF, PN, Q, V } from './rig.js';
-import { ALERT, CROUCH, LEAP, POSES, SEAT, SIT, STAND, TUCK, walkInto } from './poses.js';
+import { ALERT, CROUCH, fatten, heavier, LEAP, POSES, raised, SEAT, SIT, STAND, TUCK, walkInto } from './poses.js';
 import { CRAFTS } from './crafts.js';
 import { ACTS, HOLDS } from './gestures.js';
 
-export const U = 0.02; // une unité du chat, dans la pièce
+export const U = 0.02; // une unité du chat de toujours, dans la pièce (à une autre étape, la sienne : U fois sa taille)
 const LONG = { ...HOLDS, ...CRAFTS }; // les gestes qui durent
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -23,21 +25,20 @@ const mirrorPose = (p) => { // la même pose de l'autre côté
 // la pose de ce nom ; de l'autre côté si side < 0
 const FLIPPED = {}; const poseOf = (name, side) => (side < 0 ? FLIPPED[name] || (FLIPPED[name] = mirrorPose(POSES[name])) : POSES[name]);
 
-// Couché, un chat plus lourd repose plus haut : son ventre est plus épais.
-const BELLY = { sleep: 2.4, loaf: 2.2, rest: 2.2, curl: 2.2, peek: 2.2, eat: 2.2 };
 // Éveillé là où il dormait : la même place, mais redressé.
 const UPRIGHT = { doze: 'nest', loaf: 'rest', curl: 'peek', sleep: 'seat' };
 export function createActor(look, o = {}) {
-  const rand = o.rand || Math.random, rig = createRig(look), P = clonePose(STAND), vel = new Float64Array(PN), X = clonePose(STAND), R3 = clonePose(STAND), hang = {}; let W = 0, worn = {};
-  const S = { yaw: null, yv: 0, ph: 0, walk: 0, t: rand() * 10, sink: 0, sv: 0, sq: 0, qv: 0, x: null, z: null, vx: 0, vz: 0, air: false, y0: 0, took: 0, look: 0, ly: 0, lp: 0, gx: 0, gy: 0, blink: 2, lid: 0, bt: 9, ear: 3, et: 9, es: 0, glance: 0, gl: null, notice: null, fright: 0, pet: 0, seat: null, mouth: 0, tw: 0, act: null, hold: {}, face: {}, glad: 0, low: 0, hop: 0, idle: 6 + rand() * 9 };
+  const rand = o.rand || Math.random, G = o.grow || BASE, u1 = U * G.size, tall = G.hip - BASE.hip, UP = POSES[G.stand], GO = raised(STAND, tall), ALARM = raised(ALERT, tall), pace = Math.sqrt(G.tempo), pep = clamp(1 + 2 * (G.tempo - 1), 0.5, 1.5);
+  const rig = createRig(look, G), P = clonePose(UP), vel = new Float64Array(PN), X = clonePose(UP), R3 = clonePose(UP), hang = {}; let W = 0, worn = {};
+  const S = { yaw: null, yv: 0, ph: 0, walk: 0, t: rand() * 10, sink: 0, sv: 0, sq: 0, qv: 0, x: null, z: null, vx: 0, vz: 0, air: false, y0: 0, took: 0, look: 0, ly: 0, lp: 0, gx: 0, gy: 0, blink: 2, lid: 0, bt: 9, ear: 3, et: 9, es: 0, glance: 0, gl: null, notice: null, fright: 0, pet: 0, seat: null, mouth: 0, tw: 0, act: null, hold: {}, face: {}, glad: 0, low: 0, hop: 0, cool: 0, smirk: 0, idle: 6 + rand() * 9, own: 2 + rand() * 2 };
 
   // Ce qu'il porte et pèse : { mount, fold, twist } (wear.js), weight. Son geste en cours continue.
-  function dress({ mount = {}, fold = 0, twist = 0, weight = 0 } = {}) { W = weight; worn = mount; rig.mount(mount, { fold, twist }); for (const k of Object.keys(hang)) delete hang[k]; for (const k of Object.keys(mount)) hang[k] = { f: 0, fv: 0, s: 0, sv: 0, k: 1, kv: 0, w: 1, p: null, v: [0, 0, 0], a: [0, 0, 0], out: [0, 0, 1, 1] }; }
+  function dress({ mount = {}, fold = 0, twist = 0, weight = 0 } = {}) { W = weight; S.own = Math.min(S.own, G.own === 'poise' ? 0.7 : 9); worn = mount; rig.mount(mount, { fold, twist }); for (const k of Object.keys(hang)) delete hang[k]; for (const k of Object.keys(mount)) hang[k] = { f: 0, fv: 0, s: 0, sv: 0, k: 1, kv: 0, w: 1, p: null, v: [0, 0, 0], a: [0, 0, 0], out: [0, 0, 1, 1] }; }
   // Ce qui se balance : chaque pièce traîne derrière son geste, puis revient. Le sac et le casque se rangent quand il s'installe.
   function swing(dt, c, y, lying, onSeat, air) {
     const sway = {}; if (dt <= 0) { for (const k of Object.keys(hang)) sway[k] = hang[k].out; return sway; }
     for (const k of Object.keys(hang)) {
-      const h = hang[k], m = worn[k], q = rig.at[k]; if (!q) continue; const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), p = [c.x / U + q[0] * cy + q[2] * sy, y / U + q[1], -c.z / U - q[0] * sy + q[2] * cy], n = near(dt, 22); let jump = !h.p;
+      const h = hang[k], m = worn[k], q = rig.at[k]; if (!q) continue; const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), p = [c.x / u1 + q[0] * cy + q[2] * sy, y / u1 + q[1], -c.z / u1 - q[0] * sy + q[2] * cy], n = near(dt, 22); let jump = !h.p;
       if (h.p) { const d = p.map((v, i) => v - h.p[i]); if (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) > 40) jump = true; else for (let i = 0; i < 3; i++) { const v = d[i] / dt, a = (v - h.v[i]) / dt; h.v[i] = v; h.a[i] += (clamp(a, -2600, 2600) - h.a[i]) * n; } }
       h.p = p; if (jump) { h.v = [0, 0, 0]; h.a = [0, 0, 0]; }
       const lx = h.a[0] * cy - h.a[2] * sy, lz = h.a[0] * sy + h.a[2] * cy, T = rig.turn[m.to], lean = (Math.atan2(T[7], T[4]) * 180) / PI, g = (m.gain || 0) * 0.063, eq = g > 0 && k !== 'x1' ? clamp(-lean, -70, 0) : 0;
@@ -55,15 +56,15 @@ export function createActor(look, o = {}) {
     for (let s = 0; s < n; s++) for (let i = 0; i < PN; i++) { vel[i] += (w0 * w0 * (T.n[i] - P.n[i]) - 2 * z * w0 * vel[i]) * h; P.n[i] += vel[i] * h; }
     const k = near(dt, w0 * 0.72); for (let i = 0; i < 5; i++) P.q[i] = Q.mix(P.q[i], T.q[i], k);
   }
-  const heavy = (name, p) => { if (!W || !BELLY[name]) return p; R3.n.set(p.n); for (let i = 0; i < 5; i++) R3.q[i] = p.q[i]; R3.n[PF.hip + 1] += BELLY[name] * W; return R3; };
+  const heavy = (name, p) => { if (!W || !heavier(name)) return p; R3.n.set(p.n); for (let i = 0; i < 5; i++) R3.q[i] = p.q[i]; return fatten(R3, name, W); };
   // Un geste qui passe (gestures.js, ACTS). side : de quel côté.
   const play = (name, side) => { if (ACTS[name]) S.act = { name, t: 0, side: side || (rand() < 0.5 ? -1 : 1) }; };
   // Ce qu'il fait là où il est : { cup, write, scratch, eat } : de quoi le faire, ou rien.
   function doing(c, down) {
     if (c.moving || c.air) return {}; const o = {};
     if (c.cup) o.cup = {};
-    if (c.work && c.desk) { const y = (c.desk[1] - c.y + down) / U, z = Math.hypot(c.desk[0] - c.x, c.desk[2] - c.z) / U; if (CRAFTS[c.work]) o[c.work] = { y, z, lean: 2.2 * W }; else o.write = { y, z: clamp(z, 24, 38) }; } // (lean : tout rond, il se penche davantage)
-    const d = c.act && c.watch ? Math.hypot(c.watch[0] - c.x, c.watch[2] - c.z) / U : 0; // (trop loin : un meuble l'a gêné, il s'assoit juste à côté)
+    if (c.work && c.desk) { const y = (c.desk[1] - c.y + down) / u1, z = Math.hypot(c.desk[0] - c.x, c.desk[2] - c.z) / u1; if (CRAFTS[c.work]) o[c.work] = { y, z, lean: 2.2 * W }; else o.write = { y, z: clamp(z, 24, 38) }; } // (lean : tout rond, il se penche davantage)
+    const d = c.act && c.watch ? Math.hypot(c.watch[0] - c.x, c.watch[2] - c.z) / u1 : 0; // (trop loin : un meuble l'a gêné, il s'assoit juste à côté)
     if (c.act === 'scratch' && d > 34 && d < 62) o.scratch = { d };
     if (c.act === 'eat' && d < 70) o.eat = {};
     return o;
@@ -87,22 +88,22 @@ export function createActor(look, o = {}) {
     if (!c.air) { const [d, v] = spring(0, S.yv, wrap(want - S.yaw), w0 * w0, 1.9 * w0, dt); S.yaw = wrap(S.yaw + clamp(d, -9 * dt, 9 * dt)); S.yv = clamp(v, -9, 9); }
 
     // ---- La pose voulue ----
-    let T = STAND, w = 11, z = 0.86; const kind = c.pose === 'sleep' ? 'lie' : c.pose === 'sit' ? 'sit' : 'up';
-    const name = kind === 'lie' ? (seat && seat.pose) || 'sleep' : S.hold.eat && S.hold.eat.w > 0.02 && !go && !c.air ? 'eat' : kind === 'sit' ? (seat ? UPRIGHT[seat.pose] || seat.pose || 'seat' : c.work ? 'desk' : 'sit') : 'stand', rest = heavy(name, poseOf(name, seat ? seat.side : c.side));
+    let T = UP, w = 11, z = 0.86; const kind = c.pose === 'sleep' ? 'lie' : c.pose === 'sit' ? 'sit' : 'up';
+    const name = kind === 'lie' ? (seat && seat.pose) || 'sleep' : S.hold.eat && S.hold.eat.w > 0.02 && !go && !c.air ? 'eat' : kind === 'sit' ? (seat ? UPRIGHT[seat.pose] || seat.pose || 'seat' : c.work ? 'desk' : G.sit) : G.stand, rest = heavy(name, poseOf(name, seat ? seat.side : c.side));
     if (c.air && J) {
       const s = J.s; w = 24;
-      if (s < 0.12) { T = CROUCH; w = 30; } else if (s < 0.46) T = LEAP; else { T = J.land === 'sit' ? SEAT : J.land === 'lie' ? SIT : TUCK; w = 15; if (s > 0.8 && J.land === 'up') { T = STAND; w = 20; } }
-    } else if (S.fright > 0) { T = ALERT; w = 26; z = 0.6; } else if (kind === 'lie') { T = rest; w = onSeat || c.y < 0.05 ? 4.6 : 6; z = 0.95; } else if (kind === 'sit') { T = rest; w = 8.5; } else { T = STAND; w = 10; }
-    if (go) { T = STAND; w = 13; }
+      if (s < 0.12) { T = CROUCH; w = 30; } else if (s < 0.46) T = LEAP; else { T = J.land === 'sit' ? SEAT : J.land === 'lie' ? SIT : TUCK; w = 15; if (s > 0.8 && J.land === 'up') { T = GO; w = 20; } }
+    } else if (S.fright > 0) { T = ALARM; w = 26; z = 0.6; } else if (kind === 'lie') { T = rest; w = onSeat || c.y < 0.05 ? 4.6 : 6; z = 0.95; } else if (kind === 'sit') { T = rest; w = 8.5; } else { T = rest; w = 10; }
+    if (go) { T = GO; w = 13; }
     if (o.first !== false && !S.init) { S.init = true; P.n.set(T.n); P.q = T.q.map((q) => [...q]); }
-    toward(T, dt, w, z);
+    toward(T, dt, w * pace, clamp(z + 0.4 * (1 - G.tempo), 0.5, 1)); // (petit, il rebondit un peu ; grand, il se pose sans hésiter)
 
     // ---- Marcher : le pas suit la distance parcourue ; il piétine aussi pour se tourner sur place ----
     const turning = !go && !c.air && kind === 'up' ? clamp(Math.abs(S.yv) / 3, 0, 0.75) : 0, wk = go ? clamp(sp / 0.9, 0, 1) : turning;
     S.walk += (wk - S.walk) * near(dt, go ? 14 : 9);
-    const stride = 26, cyc = stride / 0.56; if (S.walk > 0.02) S.ph = (S.ph + ((go ? sp / U : Math.abs(S.yv) * 14) * dt) / cyc) % 1; else S.ph = 0.25;
+    const stride = (26 * G.hip) / BASE.hip, cyc = stride / 0.56; if (S.walk > 0.02) S.ph = (S.ph + ((go ? sp / u1 : Math.abs(S.yv) * 14) * dt) / cyc) % 1; else S.ph = 0.25;
     X.n.set(P.n); for (let i = 0; i < 5; i++) X.q[i] = P.q[i];
-    if (S.walk > 0.02) walkInto(X, S.ph, S.walk, go ? stride : 9);
+    if (S.walk > 0.02) walkInto(X, S.ph, S.walk, go ? stride : 9, tall);
     // il se penche un peu dans les virages
     if (S.walk > 0.1 && go) { const b = clamp(-S.yv * 1.5, -9, 9) * S.walk; X.q[1] = Q.mul(X.q[1], Q.axis(0, 0, 1, b)); }
 
@@ -115,11 +116,11 @@ export function createActor(look, o = {}) {
 
     // ---- Regarder ----
     const asleep = kind === 'lie' && !go && !c.air; S.glance -= dt;
-    if (S.glance <= 0) { S.glance = 1.8 + rand() * 3.6; const r = rand(); S.gl = asleep ? null : r < 0.42 ? 'eye' : r < 0.62 ? null : [(rand() - 0.5) * 1.5, (rand() - 0.55) * 0.5]; }
+    if (S.glance <= 0) { S.glance = (1.8 + rand() * 3.6) / G.tempo; const r = rand(); S.gl = asleep ? null : r < 0.42 ? 'eye' : r < 0.62 ? null : [(rand() - 0.5) * 1.5, (rand() - 0.55) * 0.5]; }
     if (S.notice && (S.notice.until -= dt) <= 0) S.notice = null;
     const tgt = asleep ? null : env.look || (S.notice && S.notice.at) || (go || c.air ? null : c.watch) || (go || c.air ? null : S.gl === 'eye' ? env.eye : null);
     let gy = 0, gp = 0; const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw);
-    if (tgt) { const hx = c.x, hy = c.y - down + rig.at.head?.[1] * U + 0.3 || c.y + 2.2, hz = c.z, dx = tgt[0] - hx, dy = tgt[1] - hy, dz = -(tgt[2] - hz), lx = dx * cy - dz * sy, lz = dx * sy + dz * cy; gy = Math.atan2(lx, lz); gp = -Math.atan2(dy, Math.hypot(lx, lz)); if (Math.abs(gy) > 2.3) { gy = 0; gp = 0; } }
+    if (tgt) { const hx = c.x, hy = c.y - down + rig.at.head?.[1] * u1 + 0.3 * G.size || c.y + 2.2, hz = c.z, dx = tgt[0] - hx, dy = tgt[1] - hy, dz = -(tgt[2] - hz), lx = dx * cy - dz * sy, lz = dx * sy + dz * cy; gy = Math.atan2(lx, lz); gp = -Math.atan2(dy, Math.hypot(lx, lz)); if (Math.abs(gy) > 2.3) { gy = 0; gp = 0; } }
     else if (Array.isArray(S.gl) && !go && !c.air) [gy, gp] = S.gl;
     if (go) gy += clamp(wrap(want - S.yaw), -0.7, 0.7); // la tête tourne avant le corps
     const my = 1.22, kl = near(dt, env.look ? 9 : 5.5); S.ly += (clamp(gy, -my, my) - S.ly) * kl; S.lp += (clamp(gp, -0.55, 0.42) - S.lp) * kl;
@@ -132,17 +133,19 @@ export function createActor(look, o = {}) {
     S.gx += (clamp((gy - S.ly * 0.86) * 1.5, -0.9, 0.9) - S.gx) * near(dt, 18); S.gy += (clamp(-(gp - S.lp * 0.82) * 1.5, -0.7, 0.7) - S.gy) * near(dt, 18);
 
     // ---- Ses gestes : ce qu'il tient, ce qui lui prend ----
-    const F = { head: 0, lid: 0, mouth: 0, open: 0, dy: 0, glad: 0, look: null }, held = {}, want2 = doing(c, down), calm2 = !go && !c.air && !asleep && !Object.keys(want2).length;
+    const F = { head: 0, lid: 0, mouth: 0, open: 0, dy: 0, glad: 0, cool: 0, smirk: 0, hush: 0, look: null }, held = {}, want2 = doing(c, down), calm2 = !go && !c.air && !asleep && !Object.keys(want2).length;
     for (const k of Object.keys(LONG)) {
       const h = S.hold[k] || (S.hold[k] = { w: 0, t: 0, o: null }), on = want2[k]; if (on) { if (h.w < 0.01) h.t = 0; h.o = on; } h.w += ((on ? 1 : 0) - h.w) * near(dt, on ? 4.2 : 9); if (h.w < 0.012 && !on) { h.w = 0; continue; }
-      if (!env.still) h.t += dt; const w1 = ease(h.w), r = LONG[k](X, rig, h.t, w1, h.o); F.head = Math.max(F.head, r.head * w1); F.lid = Math.max(F.lid, (r.lid || 0) * w1); F.mouth = Math.max(F.mouth, (r.mouth || 0) * w1); if (r.look) F.look = r.look; for (const q of ['mug', 'pen', 'page', 'ink']) if (r[q]) held[q] = r[q]; if (r.held) Object.assign(held, r.held); if (r.emit) F.emit = r.emit; F.glad = Math.max(F.glad, (r.glad || 0) * w1); if (r.eye) { S.gl = 'eye'; S.glance = 0.4; }
+      if (!env.still) h.t += dt * G.tempo; const w1 = ease(h.w), r = LONG[k](X, rig, h.t, w1, h.o); F.head = Math.max(F.head, r.head * w1); F.lid = Math.max(F.lid, (r.lid || 0) * w1); F.mouth = Math.max(F.mouth, (r.mouth || 0) * w1); if (r.look) F.look = r.look; for (const q of ['mug', 'pen', 'page', 'ink']) if (r[q]) held[q] = r[q]; if (r.held) Object.assign(held, r.held); if (r.emit) F.emit = r.emit; F.glad = Math.max(F.glad, (r.glad || 0) * w1); if (r.eye) { S.gl = 'eye'; S.glance = 0.4; }
     }
     // l'envie de s'étirer, de faire sa toilette, de bâiller : de temps en temps, quand rien ne presse
     if (!env.still && calm2 && !S.act && S.fright <= 0) { S.idle -= dt; if (S.idle <= 0) { const st = c.do === 'stretch'; S.idle = st ? 4.5 + rand() * 2.5 : 16 + rand() * 22; if (st) play('stretch'); else if (S.low < 0.5 && (kind === 'sit' && (name === 'sit' || name === 'seat' || name === 'nest'))) play((env.drowsy || 0) > 0.4 && rand() < 0.6 ? 'yawn' : 'groom'); else if (kind === 'up' && rand() < 0.35) play('stretch'); } }
+    // le petit geste de son âge : le chaton perd l'équilibre, le Mini-boss prend la pose (aussi après une caresse, ou dans un nouvel habit)
+    if (G.own && !env.still && calm2 && !S.act && S.fright <= 0 && S.low < 0.3 && (env.drowsy || 0) < 0.4 && (S.own -= dt) <= 0) { S.own = G.own === 'poise' ? 11 + rand() * 7 : 17 + rand() * 13; if (G.own === 'poise' || !onSeat) play(G.own); }
     if (S.act && (go || c.air || S.fright > 0) && S.act.name !== 'cheer' && S.act.name !== 'pet') S.act = null;
     if (S.act) {
-      const A = ACTS[S.act.name]; S.act.t += dt; const u = S.act.t / A.dur, k = go || c.air ? 0 : 1; if (u >= 1) S.act = null;
-      else if (k || S.act.name === 'cheer') { const r = A.run(X, rig, u, { sit: kind === 'sit', lie: asleep, side: S.act.side }); F.head = Math.max(F.head, r.head || 0); F.lid = Math.max(F.lid, r.lid || 0); F.mouth = Math.max(F.mouth, r.mouth || 0); F.open = r.open || 0; F.glad = Math.max(F.glad, r.glad || 0); const was = S.hop; F.dy = r.dy || 0; if (was > 0.5 && F.dy < was && F.dy < 1.2 && !S.fell) { S.qv += onSeat ? 0.7 : 1.5; if (weigh) S.sv += 2.5; S.fell = true; } if (F.dy > 3) S.fell = false; }
+      const A = ACTS[S.act.name]; S.act.t += dt * G.tempo; const u = S.act.t / A.dur, k = go || c.air ? 0 : 1; if (u >= 1) { if (S.act.name === 'pet' && G.own === 'poise') S.own = Math.min(S.own, 0.5); S.act = null; }
+      else if (k || S.act.name === 'cheer') { const r = A.run(X, rig, u, { sit: kind === 'sit', lie: asleep, side: S.act.side }); F.head = Math.max(F.head, r.head || 0); F.lid = Math.max(F.lid, r.lid || 0); F.mouth = Math.max(F.mouth, r.mouth || 0); F.open = r.open || 0; F.glad = Math.max(F.glad, r.glad || 0); F.cool = r.cool || 0; F.smirk = r.smirk || 0; F.hush = r.hush || 0; const was = S.hop; F.dy = (r.dy || 0) * pep; if (was > 0.5 && F.dy < was && F.dy < 1.2 && !S.fell) { S.qv += onSeat ? 0.7 : 1.5; if (weigh) S.sv += 2.5; S.fell = true; } if (F.dy > 3) S.fell = false; }
     }
     S.hop = F.dy; S.face = F; if (F.look) { const k = near(dt, 14); S.gx += (F.look[0] - S.gx) * k; S.gy += (F.look[1] - S.gy) * k; } S.glad += (F.glad - S.glad) * near(dt, F.glad ? 40 : 14);
     // un petit creux : le dos rond, les oreilles basses, la queue par terre
@@ -157,16 +160,16 @@ export function createActor(look, o = {}) {
     S.ear -= dt; if (S.ear <= 0) { S.ear = 2.5 + rand() * 6; S.et = 0; S.es = rand() < 0.5 ? 0 : 2; }
     S.et += dt; const tw = S.et < 0.42 ? Math.sin((S.et / 0.42) * PI * 3) * (1 - S.et / 0.42) * 17 : 0; X.n[PF.ears + S.es] += tw; X.n[PF.ears + S.es + 1] += tw * 0.4;
     S.fright = Math.max(0, S.fright - dt);
-    const mood = asleep ? F.mouth : S.pet > 0 ? 0.75 : Math.max(F.mouth, (env.happy || 0) * 0.8 * (1 - F.head * 0.7)) - 0.9 * S.low * (1 - Math.min(1, F.mouth * 2)); S.mouth += (mood - S.mouth) * near(dt, F.mouth > 0.05 ? 14 : 6);
+    const mood = asleep ? F.mouth : S.pet > 0 ? 0.75 : Math.max(F.mouth, (env.happy || 0) * 0.8 * (1 - F.head * 0.7) * (1 - F.hush)) - 0.9 * S.low * (1 - Math.min(1, F.mouth * 2)); S.cool = F.cool; S.smirk = F.smirk; S.mouth += (mood - S.mouth) * near(dt, F.mouth > 0.05 ? 14 : 6);
     const amp = asleep ? 0.8 : go ? 1.5 : c.air ? 1 : kind === 'sit' ? 4.2 : 5.5, spd = asleep ? 0.5 : S.fright > 0 ? 9 : 1.25;
     S.tw += dt * spd; const wave = (u) => { const a = S.tw * 2 - u * 2.6, k = u * u * amp; return [Math.sin(a) * k * 1.5, Math.sin(a * 0.7 + 1) * k * 0.5, Math.cos(a * 0.8) * k * 0.6]; };
     if (asleep) X.n[PF.hip + 1] += 0; X.n[PF.hR + 1] += breath * 0.35; X.n[PF.hL + 1] += breath * 0.35;
 
     const sway = swing(dt, c, c.y - down, asleep, onSeat, !!c.air);
     rig.solve(X, { breath, wave, sway, minY: c.air || name === 'perch' ? null : (seat ? -1 : 0), minZ: seat && (name === 'seat' || name === 'doze' || name === 'nest') ? -17 : null });
-    const y = c.y - down + F.dy * U, dent = S.seat && S.sink > 0.002 ? { x: S.seat.x, z: S.seat.z, depth: down * 1.12, r: kind === 'lie' ? S.seat.soft * 1.5 : S.seat.soft } : null;
+    const y = c.y - down + F.dy * u1, dent = S.seat && S.sink > 0.002 ? { x: S.seat.x, z: S.seat.z, depth: down * 1.12, r: kind === 'lie' ? S.seat.soft * 1.5 : S.seat.soft } : null;
     if (S.sink < 0.002 && !weigh && Math.abs(S.sv) < 0.01) S.seat = null;
-    return { x: c.x, y, z: c.z, yaw: S.yaw, squash: clamp(S.sq + 0.025 * S.low, -0.09, 0.11), dent, held, emit: F.emit || null, lid: Math.max(S.lid, bl), gaze: [S.gx, S.gy], mouth: S.mouth, glad: S.glad, pupil: S.fright > 0 ? 0.62 : env.look ? 1.12 : 1, off: [hang.x1 && hang.x1.k < 0.5 ? 0 : 1, asleep && S.lid > 0.7 ? 0 : 1] };
+    return { x: c.x, y, z: c.z, yaw: S.yaw, squash: clamp(S.sq + 0.025 * S.low, -0.09, 0.11), dent, held, emit: F.emit || null, lid: Math.max(S.lid, bl), cool: S.cool, smirk: S.smirk, gaze: [S.gx + (asleep ? 0 : G.gaze[0]), S.gy + (asleep ? 0 : G.gaze[1])], mouth: S.mouth, glad: S.glad, pupil: (S.fright > 0 ? 0.62 : env.look ? 1.12 : 1) * G.pupil, off: [hang.x1 && hang.x1.k < 0.5 ? 0 : 1, asleep && S.lid > 0.7 ? 0 : 1] };
   }
   if (o.mount || o.weight) dress(o);
   return {

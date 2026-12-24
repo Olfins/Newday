@@ -1225,7 +1225,7 @@ export default {
   'Bon compagnon': 'Good companion',
   'Chat malin': 'Clever cat',
   'Grand chat': 'Big cat',
-  'Vieux sage': 'Old sage',
+  'Mini-boss': 'Mini boss',
   'Regarder par la fenêtre': 'Look out of the window',
   'Placer ici : {x}': 'Place here: {x}',
   'Déplacer {x}': 'Move {x}',

@@ -54,7 +54,8 @@ export const HOLDS = {
 };
 
 // ---------- Ceux qui passent ----------
-// { dur (secondes), run(X, rig, u (0 à 1), o) → { lid, mouth, head, dy (il décolle : unités du chat) } } ; o : { sit, side, lie }
+// { dur (secondes), run(X, rig, u (0 à 1), o) → { lid, mouth, head, dy (il décolle : unités du chat), cool (la paupière plate),
+// smirk (le sourire en coin), hush (la bouche fermée) } } ; o : { sit, side, lie }
 export const ACTS = {
   // Un grand étirement : sur la pointe des pieds, les bras au ciel, un bâillement, et tout retombe.
   stretch: { dur: 3.1, run(X, rig, u, o) {
@@ -82,6 +83,18 @@ export const ACTS = {
   // Un coucou de la patte.
   hello: { dur: 1.9, run(X, rig, u) {
     const k = hump(0, 0.2, 0.76, 1, u); const s = sin(u * 24); turn(X, 1, E(-1, 5, 7), k); turn(X, 2, E(-3, -3, 7 + 1.5 * s), k); to(X, 'hR', rig.where(X, 'chest', [46 + 5 * s, 92 + 4 * cos(u * 24), 14]), k); to(X, 'eR', [0.9, -0.5, -0.2], k); return { head: k * 0.6, lid: 0, mouth: 0.9 * k };
+  } },
+  // Le Mini-boss prend la pose : il plisse les yeux et il sourit, le menton levé, puis un petit oui de la tête. C'est une
+  // mine qui passe : au repos, son visage est celui que le joueur a choisi.
+  poise: { dur: 2.9, run(X, rig, u, o) {
+    const k = hump(0.02, 0.2, 0.8, 0.97, u), nod = hump(0.5, 0.58, 0.6, 0.72, u), s = o.side || 1; if (!o.lie) turn(X, 1, E(-2.5, s * 2), k); turn(X, 2, E(-6 * k + 9 * nod, -s * 5 * k, s * 4 * k)); ears(X, 3, -2, k);
+    return { head: 0.55 * k, lid: 0.54 * k, cool: k, smirk: hump(0.12, 0.27, 0.8, 0.95, u), hush: k };
+  } },
+  // Le chaton perd l'équilibre : il penche, bat des pattes, se rattrape, tout étonné.
+  oops: { dur: 2.1, run(X, rig, u, o) {
+    const s = o.side || 1, tip = hump(0.04, 0.3, 0.4, 0.56, u), wob = hump(0.5, 0.6, 0.7, 0.94, u) * sin(u * 34), a = s * (15 * tip + 3.2 * wob), f = hump(0.12, 0.26, 0.5, 0.66, u), t = u * 40; if (o.lie) { turn(X, 2, E(-6 * tip), 1); return { head: tip, open: tip, mouth: 0 }; }
+    turn(X, 0, E(0, 0, -0.45 * a)); turn(X, 1, E(-3 * f, 0, -0.55 * a)); turn(X, 2, E(-5 * f, 0, 0.7 * a)); X.n[PF.hip] += 0.24 * a;
+    hands(X, rig, 'chest', (q) => [q * 41, 84 + 8 * sin(t + (q > 0 ? 0 : 2.2)), 13], f, [0.8, -0.3, -0.4]); ears(X, -12, 9, f); return { head: 0.85 * max(f, tip), lid: 0, mouth: 1.1 * f, dy: 0 };
   } },
   // Sa toilette : il se lèche la patte, puis la passe derrière l'oreille.
   groom: { dur: 5.4, run(X, rig, u, o) {

@@ -1225,7 +1225,7 @@ export default {
   'Bon compagnon': 'Добрый друг',
   'Chat malin': 'Смышлёный кот',
   'Grand chat': 'Большой кот',
-  'Vieux sage': 'Старый мудрец',
+  'Mini-boss': 'Мини-босс',
   'Regarder par la fenêtre': 'Посмотреть в окно',
   'Placer ici : {x}': 'Поставить сюда: {x}',
   'Déplacer {x}': 'Переставить: {x}',
