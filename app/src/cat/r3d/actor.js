@@ -27,17 +27,19 @@ const FLIPPED = {}; const poseOf = (name, side) => (side < 0 ? FLIPPED[name] || 
 // Ses coussins (props.js), empilés sous lui jusqu'à up, un peu de travers ; sur une chaise, de plus petits.
 const pile = (held, up, w, chair) => { const n = Math.ceil(up / 13), k = chair ? 0.68 : 1; for (let i = 0; i < n; i++) held['cushion' + i] = { p: [i % 2 ? 1.4 : -1, (up / n) * (i - n) * w, (chair ? 2 : 7) + (i % 2)], q: Q.axis(0, 1, 0, [-5, 8, -3, 6][i % 4]), k: 1, s: [k * w, (up / n / 11) * w, k * w] }; };
 
+const RARE = 22; // (s) entre deux poses du boss, au moins : ses yeux plissés passent, ils ne restent pas (posed : depuis la dernière)
+
 // Éveillé là où il dormait : la même place, mais redressé.
 const UPRIGHT = { doze: 'nest', loaf: 'rest', curl: 'peek', sleep: 'seat' };
 export function createActor(look, o = {}) {
   const rand = o.rand || Math.random, G = o.grow || BASE, u1 = U * G.size, tall = G.hip - BASE.hip, UP = POSES[G.stand], GO = raised(STAND, tall), ALARM = raised(ALERT, tall), pace = Math.sqrt(G.tempo), pep = clamp(1 + 2 * (G.tempo - 1), 0.5, 1.5);
   const rig = createRig(look, G), LONG = { ...HOLDS }, P = clonePose(UP), vel = new Float64Array(PN), X = clonePose(UP), R3 = clonePose(UP), hang = {}; let W = 0, worn = {};
-  const S = { yaw: null, yv: 0, ph: 0, walk: 0, t: rand() * 10, sink: 0, sv: 0, sq: 0, qv: 0, x: null, z: null, vx: 0, vz: 0, air: false, y0: 0, took: 0, look: 0, ly: 0, lp: 0, gx: 0, gy: 0, blink: 2, lid: 0, bt: 9, ear: 3, et: 9, es: 0, glance: 0, gl: null, notice: null, fright: 0, pet: 0, seat: null, mouth: 0, tw: 0, act: null, hold: {}, face: {}, glad: 0, low: 0, hop: 0, cool: 0, smirk: 0, near: 0, nv: 0, idle: 6 + rand() * 9, own: 2 + rand() * 2 };
+  const S = { yaw: null, yv: 0, ph: 0, walk: 0, t: rand() * 10, sink: 0, sv: 0, sq: 0, qv: 0, x: null, z: null, vx: 0, vz: 0, air: false, y0: 0, took: 0, look: 0, ly: 0, lp: 0, gx: 0, gy: 0, blink: 2, lid: 0, bt: 9, ear: 3, et: 9, es: 0, glance: 0, gl: null, notice: null, fright: 0, pet: 0, seat: null, mouth: 0, tw: 0, act: null, hold: {}, face: {}, glad: 0, low: 0, hop: 0, cool: 0, smirk: 0, near: 0, nv: 0, idle: 6 + rand() * 9, own: 2 + rand() * 2, posed: 99 };
 
   for (const [k, f] of Object.entries({ write: HOLDS.write, ...CRAFTS })) LONG[k] = fitted(f, rig); // (les gestes qui durent ; à une table, à la mesure de ses pattes)
 
   // Ce qu'il porte et pèse : { mount, fold, twist } (wear.js), weight. Son geste en cours continue.
-  function dress({ mount = {}, fold = 0, twist = 0, weight = 0 } = {}) { W = weight; S.own = Math.min(S.own, G.own === 'poise' ? 0.7 : 9); worn = mount; rig.mount(mount, { fold, twist }); for (const k of Object.keys(hang)) delete hang[k]; for (const k of Object.keys(mount)) hang[k] = { f: 0, fv: 0, s: 0, sv: 0, k: 1, kv: 0, w: 1, p: null, v: [0, 0, 0], a: [0, 0, 0], out: [0, 0, 1, 1] }; }
+  function dress({ mount = {}, fold = 0, twist = 0, weight = 0 } = {}) { W = weight; S.own = Math.min(S.own, G.own === 'poise' ? (S.posed > RARE ? 0.7 : 99) : 9); worn = mount; rig.mount(mount, { fold, twist }); for (const k of Object.keys(hang)) delete hang[k]; for (const k of Object.keys(mount)) hang[k] = { f: 0, fv: 0, s: 0, sv: 0, k: 1, kv: 0, w: 1, p: null, v: [0, 0, 0], a: [0, 0, 0], out: [0, 0, 1, 1] }; }
   // Ce qui se balance : chaque pièce traîne derrière son geste, puis revient. Le sac et le casque se rangent quand il s'installe.
   function swing(dt, c, y, lying, onSeat, air) {
     const sway = {}; if (dt <= 0) { for (const k of Object.keys(hang)) sway[k] = hang[k].out; return sway; }
@@ -80,7 +82,7 @@ export function createActor(look, o = {}) {
   }
   // env : { look: [x, y, z (de la pièce)] ce qu'il regarde, eye: [x, y, z] (nous), drowsy (0 à 1), happy (0 à 1), low (0 à 1 : un petit creux), still (sans geste) }
   function update(dt, c, env = {}) {
-    dt = Math.min(dt, 0.1); S.t += dt;
+    dt = Math.min(dt, 0.1); S.t += dt; S.posed += dt;
     if (S.x == null) { S.x = c.x; S.z = c.z; }
     if (c.waking && !S.woke && !env.still) play('yawn'); S.woke = !!c.waking; // il se réveille : un bâillement avant de se lever
     const jx = c.x - S.x, jz = c.z - S.z, far = Math.hypot(jx, jz) > 1.2; S.x = c.x; S.z = c.z;
@@ -150,10 +152,10 @@ export function createActor(look, o = {}) {
     // l'envie de s'étirer, de faire sa toilette, de bâiller : de temps en temps, quand rien ne presse
     if (!env.still && calm2 && !S.act && S.fright <= 0) { S.idle -= dt; if (S.idle <= 0) { const st = c.do === 'stretch'; S.idle = st ? 4.5 + rand() * 2.5 : 16 + rand() * 22; if (st) play('stretch'); else if (S.low < 0.5 && (kind === 'sit' && (name === 'sit' || name === 'seat' || name === 'nest'))) play((env.drowsy || 0) > 0.4 && rand() < 0.6 ? 'yawn' : 'groom'); else if (kind === 'up' && rand() < 0.35) play('stretch'); } }
     // le petit geste de son âge : le chaton perd l'équilibre, le Mini-boss prend la pose (aussi après une caresse, ou dans un nouvel habit)
-    if (G.own && !env.still && calm2 && !S.act && S.fright <= 0 && S.low < 0.3 && (env.drowsy || 0) < 0.4 && (S.own -= dt) <= 0) { S.own = G.own === 'poise' ? 11 + rand() * 7 : 17 + rand() * 13; if (G.own === 'poise' || !onSeat) play(G.own); }
+    if (G.own && !env.still && calm2 && !S.act && S.fright <= 0 && S.low < 0.3 && (env.drowsy || 0) < 0.4 && (S.own -= dt) <= 0) { S.own = G.own === 'poise' ? RARE + rand() * 16 : 17 + rand() * 13; if (G.own === 'poise') S.posed = 0; if (G.own === 'poise' || !onSeat) play(G.own); }
     if (S.act && (go || c.air || S.fright > 0) && S.act.name !== 'cheer' && S.act.name !== 'pet') S.act = null;
     if (S.act) {
-      const A = ACTS[S.act.name]; S.act.t += dt * G.tempo; const u = S.act.t / A.dur, k = go || c.air ? 0 : 1; if (u >= 1) { if (S.act.name === 'pet' && G.own === 'poise') S.own = Math.min(S.own, 0.5); S.act = null; }
+      const A = ACTS[S.act.name]; S.act.t += dt * G.tempo; const u = S.act.t / A.dur, k = go || c.air ? 0 : 1; if (u >= 1) { if (S.act.name === 'pet' && G.own === 'poise' && S.posed > 8) S.own = Math.min(S.own, 0.5); S.act = null; }
       else if (k || S.act.name === 'cheer') { const r = A.run(X, rig, u, { sit: kind === 'sit', lie: asleep, side: S.act.side }); F.head = Math.max(F.head, r.head || 0); F.lid = Math.max(F.lid, r.lid || 0); F.mouth = Math.max(F.mouth, r.mouth || 0); F.open = r.open || 0; F.glad = Math.max(F.glad, r.glad || 0); F.cool = r.cool || 0; F.smirk = r.smirk || 0; F.hush = r.hush || 0; const was = S.hop; F.dy = (r.dy || 0) * pep; if (was > 0.5 && F.dy < was && F.dy < 1.2 && !S.fell) { S.qv += onSeat ? 0.7 : 1.5; if (weigh) S.sv += 2.5; S.fell = true; } if (F.dy > 3) S.fell = false; }
     }
     S.hop = F.dy; S.face = F; if (F.look) { const k = near(dt, 14); S.gx += (F.look[0] - S.gx) * k; S.gy += (F.look[1] - S.gy) * k; } S.glad += (F.glad - S.glad) * near(dt, F.glad ? 40 : 14);

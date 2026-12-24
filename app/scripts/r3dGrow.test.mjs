@@ -81,13 +81,17 @@ test('au repos, son visage est celui que le joueur a choisi, à toutes les étap
 test('le Mini-boss plisse les yeux et sourit un court moment, de temps en temps, puis son visage redevient le sien', () => {
   for (const c of [here({}), SITS]) {
     const A = actorOf(6), log = []; let on = 0; live(A, c, 75, { happy: 1 }, (t, o) => { const now = o.smirk > 0.5; if (now && !on) { on = t; log.push({ at: t, lid: 0, cool: 0, dur: 0 }); } const q = log.at(-1); if (now) { q.dur = t - on; q.lid = Math.max(q.lid, o.lid); q.cool = Math.max(q.cool, o.cool); } else on = 0; });
-    assert.ok(log.length >= 4 && log.length <= 8, 'combien de fois en 75 s : ' + log.length); assert.ok(log[0].at < 6, 'bientôt après son arrivée : ' + log[0].at.toFixed(1)); for (const q of log) { assert.ok(q.dur > 1.2 && q.dur < 4, 'un court moment : ' + q.dur.toFixed(1)); assert.ok(q.lid > 0.4 && q.cool > 0.8, 'les yeux plissés : ' + q.lid.toFixed(2)); }
+    assert.ok(log.length >= 2 && log.length <= 4, 'combien de fois en 75 s : ' + log.length); assert.ok(log[0].at < 6, 'bientôt après son arrivée : ' + log[0].at.toFixed(1)); for (const q of log) { assert.ok(q.dur > 1.2 && q.dur < 4, 'un court moment : ' + q.dur.toFixed(1)); assert.ok(q.lid > 0.4 && q.cool > 0.8, 'les yeux plissés : ' + q.lid.toFixed(2)); }
   }
   const calm = actorOf(6); live(calm, SITS, 30, { still: true }, (t, o) => assert.ok(o.smirk === 0 && o.cool === 0 && calm.state.lid < 0.02, 'image fixe : rien')); // (« Réduire les animations », les vignettes)
   for (const st of [0, 1, 2, 3, 4, 5]) live(actorOf(st), SITS, 40, {}, (t, o) => assert.equal(o.smirk, 0, 'étape ' + st));
 });
 test('après une caresse, ou dans un nouvel habit, le boss prend la pose', () => {
   for (const what of [(A) => A.pet(1), (A) => A.dress({})]) { const A = actorOf(6); live(A, SITS, 1); A.state.own = 1e9; what(A); let top = 0; live(A, SITS, 6.5, {}, (t, o) => { top = Math.max(top, o.smirk); }); assert.ok(top > 0.8, 'son sourire : ' + top.toFixed(2)); }
+});
+test('ses yeux plissés restent rares : ni tout le temps, ni à chaque vêtement qu’on lui essaie', () => {
+  const part = (every, s) => { const A = actorOf(6); let shut = 0, n = 0, next = 0; live(A, SITS, s, { happy: 1 }, (t, o) => { if (every && t >= next) { next = t + every; A.dress({}); } n++; if (o.cool > 0.3) shut++; }); return shut / n; };
+  const calm = part(0, 240), fitting = part(2.5, 60); assert.ok(calm < 0.14, `au repos, ${Math.round(100 * calm)} % du temps`); assert.ok(fitting < 0.18, `à l’essayage, ${Math.round(100 * fitting)} % du temps`);
 });
 test('le chaton est maladroit : il perd l’équilibre et se rattrape ; lui seul', () => {
   const n = (st) => { const A = actorOf(st); let k = 0, was = null; live(A, SITS, 70, {}, () => { const a = A.state.act && A.state.act.name; if (a === 'oops' && was !== 'oops') k++; was = a; }); return k; }; assert.ok(n(0) >= 2 && n(1) >= 1, 'les petits'); for (const st of [2, 3, 4, 5, 6]) assert.equal(n(st), 0, 'étape ' + st);
