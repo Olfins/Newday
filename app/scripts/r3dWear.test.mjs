@@ -29,7 +29,7 @@ test('les costumes et les hauts vont aux chats lourds, aux longs poils et à tou
 });
 test('les chapeaux tiennent compte des oreilles : cachées, couchées, ou libres', () => {
   const tall = (b) => { let y = 0; for (let i = 0; i < b.pos.length / 3; i++) if (b.reg[i * 4 + 1] > 127) y = Math.max(y, b.pos[i * 3 + 1]); return y; };
-  for (const [name, w] of WARDROBE.filter(([n]) => n.startsWith('hat:'))) for (const ears of Object.keys(LOOK_EARS)) { const { o, body, r } = dressed(lookOf({ ears }), 0, w), rule = EAR_RULE[o.hat] || 'show'; if (rule === 'hide') assert.equal(tall(body), 0, name + ' : des oreilles dépassent'); else assert.ok(tall(body) > 130, name + ' : plus d’oreilles'); assert.equal(r.fold > 0, rule === 'fold', name + ' ' + ears); }
+  for (const [name, w] of WARDROBE.filter(([n]) => n.startsWith('hat:'))) for (const ears of Object.keys(LOOK_EARS)) { const { o, body, r } = dressed(lookOf({ ears }), 0, w), rule = EAR_RULE[o.hat] || 'show'; if (rule === 'hide') assert.equal(tall(body), 0, name + ' : des oreilles dépassent'); else assert.ok(tall(body) > 130, name + ' : plus d’oreilles'); assert.equal(r.fold > 20, rule === 'fold', name + ' ' + ears); } // libres : écartées de 20° au plus, par un chapeau large
 });
 test('ce qu’un tissu couvre n’est plus dessiné dessous, et rien d’autre ne disparaît', () => {
   const W = Object.fromEntries(WARDROBE), look = lookOf(BASE_LOOK), hidden = (name, y0, y1, min, max) => { const { body, r } = dressed(look, 0, W[name]); let n = 0, k = 0; for (let i = 0; i < r.hide.length; i++) { const y = body.pos[i * 3 + 1]; if (y > y0 && y < y1 && body.reg[i * 4 + 2] > 200) { n++; k += r.hide[i]; } } assert.ok(k / n >= min && k / n <= max, name + ' : ' + (k / n).toFixed(2)); };

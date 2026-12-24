@@ -150,7 +150,14 @@ export function createStage(canvas, o = {}) {
   }
   // Préparer la carte graphique avant la première image, sans figer la page : tous les programmes à la fois.
   const warm = () => { if (!cold) return null; cold = false; return Promise.all([...[world, S.round, S.flat, S.depth].map((s) => compiled(gl, s, cam)), mask.warm(gl)]); };
+  // Des matières à garder prêtes (les tissus du chat) : chacune se prépare une fois, sans figer la page, et reste là même quand plus
+  // rien ne s'en sert. list : [[son nom, comment la faire (shared)]] ; tenue quand elles sont toutes prêtes.
+  // (three.js ne reprend un programme que pour une forme qui a les mêmes attributs : celle-ci les a, sans un seul point)
+  const none = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) none.setAttribute(k, new THREE.BufferAttribute(new Float32Array(0), 3));
+  const kept = new Map(), learn = (list) => Promise.all(list.map(([name, make]) => {
+    if (!kept.has(name)) { const s = new THREE.Scene(), m = make(shared); s.add(new THREE.Mesh(none, m)); kept.set(name, { m, done: compiled(gl, s, cam) }); } return kept.get(name).done;
+  }));
   function setLevel(n) { level = Math.max(0, Math.min(QUALITY.length - 1, n)); q = QUALITY[level]; makeMaps(); mask.setQuality(q); resize(cssW, cssH, o.exact ? 1 : undefined); return q; }
   makeMaps();
-  return { THREE, gl, shared, world, cam, setCam, setLens, size: () => [cssW, cssH, o.keep ? shared.uRes.value.z : undefined], add, remove, show, choose, setLight, render, resize, setLevel, warm, level: () => level, q: () => q, env: () => env, dirty: () => { dirtyShadow = true; }, info: () => ({ ...gl.info.render, programs: gl.info.programs.length }), dispose() { for (const t of Object.values(maps)) t.dispose(); for (const t of Object.values(ao)) if (t) t.dispose(); shared.uPaint.value.dispose(); blank.dispose(); mask.dispose(); gl.dispose(); } };
+  return { THREE, gl, shared, world, cam, setCam, setLens, size: () => [cssW, cssH, o.keep ? shared.uRes.value.z : undefined], add, remove, show, choose, setLight, render, resize, setLevel, warm, learn, level: () => level, q: () => q, env: () => env, dirty: () => { dirtyShadow = true; }, info: () => ({ ...gl.info.render, programs: gl.info.programs.length }), dispose() { for (const { m } of kept.values()) m.dispose(); for (const t of Object.values(maps)) t.dispose(); for (const t of Object.values(ao)) if (t) t.dispose(); shared.uPaint.value.dispose(); blank.dispose(); mask.dispose(); gl.dispose(); } };
 }

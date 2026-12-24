@@ -80,6 +80,10 @@ export const PlusIcon =({ size = 22, color = C.tx }) => (
   <Svg {...base(size, color)}><Line x1="12" y1="5" x2="12" y2="19" /><Line x1="5" y1="12" x2="19" y2="12" /></Svg>
 );
 // Flèche vers le bas (pour ouvrir/fermer un bloc).
+// Une petite couronne pleine : les collections Boss.
+export const CrownIcon = ({ size = 14, color = '#E0B23E' }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24"><Path d="M3.4 20 L1.6 7.6 L7.6 11.6 L12 4 L16.4 11.6 L22.4 7.6 L20.6 20Z" fill={color} /></Svg>
+);
 export const ChevronIcon = ({ size = 18, color = C.tx }) => (
   <Svg {...base(size, color)}><Path d="M6 9l6 6 6-6" /></Svg>
 );

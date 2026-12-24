@@ -93,7 +93,7 @@ const wanted = (k) => { for (const p of people) if (p.asked === k) return true; 
 // Une à la fois, chacune entre deux images de la page.
 const BEST = { ecrire: 5, pc: 2, lire: 2.2, peindre: 28, jardiner: 4.2, coudre: 13.2 }, at = (actor, t) => { for (const h of Object.values(actor.state.hold)) h.t = t; }; // l'instant où chaque activité se comprend le mieux
 let line = Promise.resolve(); const frame = () => new Promise((ok) => { requestAnimationFrame(ok); setTimeout(ok, 120); });
-function snap(w, F) { const p = line.then(async () => { const h = await open(); await frame(); return develop(h, w, F); }); line = p.catch(() => {}); return p; }
+async function snap(w, F) { await (await open()).photo.fit(F); const p = line.then(async () => { const h = await open(); await frame(); return develop(h, w, F); }); line = p.catch(() => {}); return p; } // (elle attend ses tissus avant de prendre son tour)
 async function develop(h, w, F) {
   const s = frameOf(w.shot, w.stage), K = w.work ? hire(h, w) : h.photo; if (w.work) h.cast.add(K); K.set(w, F); K.setState(w); const warm = h.st.warm(); if (warm) await warm; if (it !== h) throw new Error('parti');
   const back = K.understudy(() => 0.37), c = roleOf(s, w), env = { ...envOf(s), still: true }, a = K.actor(); env.look = env.eye;
@@ -147,7 +147,7 @@ export function show(canvas, on) {
   function wantCat() {
     const w = spec, k = 'vivant ' + id + str([w.look, w.weight || 0, w.wear || null, w.stage]); if (me.made === k) { wake(); return; } if (!me.near || me.asked === k) return; drop(); me.asked = k;
     forge.ask(k, { name: k, who: w, ok: async (F) => {
-      const h = await open(); if (me.asked !== k) return; const fresh = !me.cat, s = frameOf(spec.shot, spec.stage); if (fresh) { me.cat = hire(h, w); h.cast.add(me.cat); }
+      const h = await open(); await h.photo.fit(F); if (me.asked !== k || it !== h) return; const fresh = !me.cat, s = frameOf(spec.shot, spec.stage); if (fresh) { me.cat = hire(h, w); h.cast.add(me.cat); }
       me.cat.set(w, F); me.cat.setState(spec); const warm = h.st.warm(); if (warm) await warm; if (it !== h || !me.cat) return; me.made = k; if (me.asked === k) me.asked = '';
       if (fresh) { me.cat.settle(roleOf(s, spec), envOf(s)); if (w.work) at(me.cat.actor(), BEST[w.work] - 2); me.wait = 0.5; me.back = 0; } else if (!s.pose) { const a = me.cat.actor(); a.state.qv += 1.7; if (me.look) a.notice(me.look, 1.2); } // (il sursaute un peu, et regarde ce qui a changé)
       me.look = null; me.last = 0; wake();

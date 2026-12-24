@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { colorsOf } from '../catalog.js';
 import { BASE, growOf } from '../grow.js';
 import { createActor, U } from './actor.js';
-import { makeCat } from './catMesh.js';
+import { fabricsOf, makeCat } from './catMesh.js';
 import { linOf } from './light.js';
 import { drawn, makePiece } from './matter.js';
 import { cushion, CUSHIONS, ink, mug, page, pen } from './props.js';
@@ -29,8 +29,11 @@ export function createCat3D(st, o = {}) {
     const { look, weight = 0, wear = null, stage = null } = a, b = JSON.stringify([look.hair, look.ears, look.tail, stage ?? 3]), key = keyOf(a); if (key === who) return false; who = key; G = growOf(stage); u1 = U * G.size;
     const next = makeCat(look, weight, shared, wear, stage, F || undefined); clear(); if (cat) { st.remove(cat); gone = cat; wait = 3; } cat = next; st.add(cat); cat.node.matrixAutoUpdate = true; fur = colorsOf(look).base; care.now = null;
     if (!actor || b !== body) { const was = actor && actor.state; actor = createActor(look, { rand: o.rand, grow: G }); if (was) actor.state.yaw = was.yaw; body = b; }
-    whole = { look, mount: cat.mount, fold: cat.fold, twist: cat.twist, weight }; actor.dress(whole); return true;
+    whole = { look, mount: cat.mount, skirt: cat.skirt, fold: cat.fold, twist: cat.twist, weight }; actor.dress(whole); return true;
   }
+
+  // Ses tissus, prêts avant qu'il les porte (F : ce qu'a rendu la forge) : sinon, la page se figerait le temps de les préparer.
+  const fit = (F) => (F && F.worn ? st.learn(fabricsOf(F.worn.geo)) : Promise.resolve());
 
   // ---- Son état : l'humeur (repas), le poil (soins) ----
   const care = { want: 1, now: null, mood: 'happy' };
@@ -85,7 +88,7 @@ export function createCat3D(st, o = {}) {
   function away(on) { if (on) hide(); if (signs.node) signs.node.visible = !on; }
 
   return {
-    set, setState, step, finish, hide, away, atHead, pet, cheer, signs, props,
+    set, fit, setState, step, finish, hide, away, atHead, pet, cheer, signs, props,
     has: () => !!cat, seen: () => seen() && cat.node.visible && !!last, last: () => last, forget: () => { last = null; }, actor: () => actor, node: () => cat && cat.node, uniforms: () => cat && cat.u, crown: () => (cat ? cat.top : 165), fur: () => fur, care, whole: () => whole,
     wears: (a) => who === keyOf(a), grow: () => G,
     // il est déjà installé là où c le met, sans qu'on l'ait vu venir

@@ -9,7 +9,7 @@ import { buildCat } from '../src/cat/r3d/catBody.js';
 import { makeCat } from '../src/cat/r3d/catMesh.js';
 import { forgeCat } from '../src/cat/r3d/forge.js';
 import { createQueue } from '../src/cat/r3d/queue.js';
-import { backOf, placeOf, shotOf, SHOTS } from '../src/cat/shots.js';
+import { backOf, FLATS, placeOf, shotOf, SHOTS } from '../src/cat/shots.js';
 
 const LOOK = lookOf(BASE_LOOK), wear = (...ids) => Object.assign({}, ...ids.map((id) => itemOf(id).wear));
 const flat = (x, at = '', out = {}) => { if (ArrayBuffer.isView(x)) out[at] = x; else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) flat(v, at + '/' + k, out); return out; };
@@ -58,6 +58,14 @@ test('dans sa vignette, chaque vêtement se voit en entier, et de près', () => 
     assert.ok(s && s.box[0] / s.box[1] >= 2, id + ' : son cadre couvre toute la vignette, même large');
     for (let i = 0; i < pos.length; i += 3) { const [x, y] = put(s, [pos[i], pos[i + 1], pos[i + 2]], 0.6); lo = Math.min(lo, y); hi = Math.max(hi, y); side = Math.max(side, Math.abs(x)); }
     assert.ok(lo > -0.98 && hi < 0.98 && side < 0.98, `${id} est coupé : ${lo.toFixed(2)} à ${hi.toFixed(2)}, côté ${side.toFixed(2)}`); assert.ok(Math.max((hi - lo) / 2, side) > 0.3, `${id} est trop loin : ${(hi - lo).toFixed(2)}, ${side.toFixed(2)}`);
+  }
+});
+test('à plat aussi (sans 3D), chaque vêtement a son gros plan, qui le montre en entier', () => {
+  for (const c of AISLES[1].cats) for (const k of Object.keys(c.items)) {
+    if (k === 'none') continue; const id = c.id + ':' + k, f = FLATS[shotOf(id)]; assert.ok(f && f !== FLATS.full, id + ' : son cadrage à plat'); if (!itemOf(id).boss) continue;
+    const [tall, top, head] = f, box = (head ? HEAD_BOX : BOX).split(' ').map(Number), hi = -box[1] + (top / tall) * box[3], lo = hi - box[3] / tall; let a = 999, b = -999; // ce que le cadre montre : de lo à hi
+    const { pos } = forgeCat(LOOK, 0, itemOf(id).wear).worn.geo; for (let i = 1; i < pos.length; i += 3) { a = Math.min(a, pos[i]); b = Math.max(b, pos[i]); }
+    const seen = (Math.min(b, hi) - Math.max(a, lo)) / (b - a), part = (b - a) / (hi - lo); assert.ok(seen > 0.94, `${id} : on n’en voit que ${(seen * 100).toFixed(0)} %`); assert.ok(part > 0.1, `${id} est trop loin : ${part.toFixed(2)}`);
   }
 });
 test('les cadres du chat entier et de sa tête gardent la place qu’ils avaient dans les pages', () => {

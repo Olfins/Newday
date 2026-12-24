@@ -54,6 +54,7 @@ export default function Bonsai({ S, update, T, wide, openCreator, openGuide }) {
       {back ? note(t('Tes pièces te reviennent'), t('Le bonsaï laisse la place à ton chat. Les {n} pièces dépensées pour ses pots, feuillages et décorations te sont rendues. Tes murs, objets et paysages sont gardés.', { n: back }), (s) => { s.lib.back.seen = 1; }) : null}
       {back2 ? note(t('Ta pièce se libère'), t('Tu peux maintenant tout déplacer, et même la fenêtre. Ton canapé, ta table et ta commode te sont offerts. Les couleurs de canapé sont devenues gratuites, et trois objets quittent la boutique : les {n} pièces dépensées te sont rendues.', { n: back2 }), (s) => { s.lib.back2.seen = 1; }) : null}
       {refund ? note(t('Le compagnon laisse sa place'), t('Les {n} pièces dépensées pour l’ancien compagnon te sont rendues. Elles t’attendent dans la boutique.', { n: refund }), (s) => { s.tree.refundSeen = 1; }) : null}
+      {S.lib && S.lib.gift ? note(t('Un cadeau pour le patron'), t('{x} est Mini-boss : son habit et sa robe sont dans ton inventaire, plus bas sur cette page. À toi de choisir s’il les porte.', { x: (cat && cat.name) || t('Ton chat') }), (s) => { delete s.lib.gift; }) : null}
       <HomeCard S={S} update={update} T={T} coins={wallet(S, T)} openCreator={openCreator} paused={!!trying} roomApi={roomApi} />
       {/* La boutique et ses fenêtres comptent pour une seule carte : sinon, sur deux colonnes, les suivantes changeraient de place. */}
       <>

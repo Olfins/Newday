@@ -7,6 +7,7 @@
 // Il grandit (grow.js) : chaque os étire la part de la sculpture qu'il porte ; ses poses s'écrivent dans ses propres unités.
 import { BASE } from '../grow.js';
 import { bonesOf, tailAt, TAIL_N } from './catBody.js';
+import { createDrape } from './skirt.js';
 
 // ---------- Petits outils : vecteurs [x, y, z], rotations (quaternions [x, y, z, w]) ----------
 export const V = {
@@ -110,8 +111,8 @@ export function createRig(look, G = BASE) {
   }
   // Ce qui se balance (un pan d'écharpe, un sac, un pompon ; wear.js) : m : { x0, x1, x2 : { at (sa place au repos), to (l'os qui le porte), like
   // (l'os dont il prend la taille, si ce n'est pas le même) } }.
-  // E : { fold, twist } : ses oreilles sous un chapeau, couchées sur le côté et tournées vers le bas.
-  const hung = [], under = { fold: 0, twist: 0 }; function mount(m, E) { hung.length = 0; under.fold = (E && E.fold) || 0; under.twist = (E && E.twist) || 0; for (const k of ['x0', 'x1', 'x2']) if (m && m[k]) { R[k] = m[k].at; const g = K[m[k].like || m[k].to]; hung.push([k, m[k].to, g ? Math.cbrt(g[0] * g[4] * g[8]) : 1]); } }
+  // E : { fold, twist } : ses oreilles sous un chapeau, couchées sur le côté et tournées vers le bas. skirt : sa jupe (skirt.js).
+  let drape = null; const hung = [], under = { fold: 0, twist: 0 }; function mount(m, E, skirt) { hung.length = 0; drape = skirt ? createDrape(skirt, { G, on, at, turn }, look.tail === 'touffue' ? 1 : 0) : null; if (skirt) skirt.ring.forEach((p, i) => { R['k' + i] = p; }); under.fold = (E && E.fold) || 0; under.twist = (E && E.twist) || 0; for (const k of ['x0', 'x1', 'x2']) if (m && m[k]) { R[k] = m[k].at; const g = K[m[k].like || m[k].to]; hung.push([k, m[k].to, g ? Math.cbrt(g[0] * g[4] * g[8]) : 1]); } }
   function hang(o) { for (const [k, to, big] of hung) { const [fwd, side, show, broad = 1] = (o.sway && o.sway[k]) || [0, 0, 1], size = show * big, a = turn[to], b = matQ(Q.mul(Q.axis(0, 0, 1, side), Q.axis(1, 0, 0, fwd))), m = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) m.push((a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]) * (c ? size : size * broad)); put(k, m, child(to, k)); } }
   const child = (parent, name) => V.add(at[parent], apply(turn[parent], D(parent, name)));
   // Où est maintenant un point du chat au repos porté par cet os.
@@ -138,7 +139,8 @@ export function createRig(look, G = BASE) {
     put(b, turnTo(rest(b, c), f0, d2, V.len(fr2) < 0.05 ? V.mul(u, -sign) : fr2), M, 1, lb);
     return E;
   }
-  // P : la pose ; o.breath : -1 à 1 ; o.wave : (i) → décalage de la queue ; o.minY : le sol ou le coussin sous la queue.
+  // P : la pose ; o.breath : -1 à 1 ; o.wave : (i) → décalage de la queue ; o.minY : le sol ou le coussin sous la queue ; o.skirt : sur
+  // quoi se pose sa jupe (skirt.js, floorOf), avec dt et sway.
   function solve(P, o = {}) {
     miss = 0; const n = P.n, [qh, qc, qd, ql, qr] = P.q, br = 1 + 0.022 * (o.breath || 0);
     put('root', [1, 0, 0, 0, 1, 0, 0, 0, 1], [0, 0, 0]);
@@ -151,12 +153,15 @@ export function createRig(look, G = BASE) {
     for (const [s, k, side] of [['L', 0, -1], ['R', 2, 1]]) {
       let e = Q.axis(1, 0, 0, n[E + k]); if (under.twist) e = Q.mul(Q.axis(0, 1, 0, side * under.twist), e); const m = matQ(Q.mul(qd, Q.mul(Q.axis(0, 0, 1, -side * (n[E + k + 1] + under.fold)), e)));
       put('ear' + s, m, child('head', 'ear' + s));
-      const sh = child('chest', 'arm' + s), hand = limb('arm' + s, 'fore' + s, 'hand' + s, sh, vec(n, 'h' + s), L.up, L.fo, vec(n, 'e' + s), -1);
-      put('hand' + s, turn['fore' + s], hand);
       const hp = child('hips', 'thigh' + s), foot = limb('thigh' + s, 'shin' + s, 'foot' + s, hp, vec(n, 'f' + s), L.th, L.sh, vec(n, 'k' + s), 1);
       put('foot' + s, matQ(s === 'L' ? ql : qr), foot);
     }
-    tail(P, o); hang(o);
+    tail(P, o); if (drape) drape.solve(o.skirt).forEach(([m, p], i) => put('k' + i, m, p));
+    for (const s of ['L', 'R']) { // (les bras après la jupe : ses mains se posent dessus)
+      const to = vec(n, 'h' + s), sh = child('chest', 'arm' + s), hand = limb('arm' + s, 'fore' + s, 'hand' + s, sh, drape ? drape.clear(to, 7.4 * G.hand + 1.2) : to, L.up, L.fo, vec(n, 'e' + s), -1);
+      put('hand' + s, turn['fore' + s], hand);
+    }
+    hang(o);
     return skin;
   }
   // La queue suit une courbe lisse par ses points, à longueur constante ; elle se pose sur ce qu'il y a dessous.

@@ -5,6 +5,8 @@
 // wearOf (home.js) dit ce qu'il porte ; dress et EARS (draw.js) le traduisent, comme pour le dessin. Mesures : catBody.js.
 import { dress, EARS } from '../draw.js';
 import { BASE } from '../grow.js';
+import { isCoat } from './bossBits.js';
+import { BARE_ARMS, BOSS_THICK, BOSS_WAIST, bossWear, GOWNS } from './bossWear.js';
 import { ball, rbox, ss, tube } from './geo.js';
 import { headgear, HOODS } from './hats.js';
 import { BUCKLE, builder, bust, carve, cone, curve, dark, GOLD, heart, light, mixH, onSpine, plate, RAINBOW, ribbon, ring, ringTube, UNDER, weave } from './sew.js';
@@ -13,18 +15,19 @@ const { abs, cos, sin, sqrt, max, min, exp, PI } = Math, RAD = 180 / PI;
 
 // ---------- Ce qu'il porte ----------
 export function outfit(w) { const o = dress(w || {}), hat = o.hat && o.hat !== 'none' ? o.hat : null; return { ...o, hat, ears: EARS[hat] || 'show', hood: HOODS.has(hat) }; }
-export const wears = (o) => !!(o.hat || o.top || o.legs || o.feet || o.scarf || o.bow || o.bell || o.kerchief || o.glasses || o.bag);
+const NECK = ['scarf', 'bow', 'bell', 'kerchief', 'tie', 'silk', 'cravat', 'pearls', 'gems'], neckOf = (o) => NECK.some((k) => o[k]);
+export const wears = (o) => !!(o.hat || o.top || o.legs || o.feet || o.glasses || o.bag || neckOf(o));
 // Ce qui se couche sous le tissu : les mèches du poil long, et les oreilles sous un bonnet ou une capuche (voir shapesOf).
-export const bareOf = (o) => ({ ears: o.ears === 'hide', head: o.hood, torso: !!o.top, arm: !!o.top, leg: !!(o.legs || o.feet === 'bottes'), tail: !!o.tailC, neck: !!(o.scarf || o.bow || o.bell || o.kerchief || o.hood) });
+export const bareOf = (o) => ({ ears: o.ears === 'hide', head: o.hood, torso: !!o.top, arm: !!o.top && !BARE_ARMS.has(o.top), leg: !!(o.legs || o.feet === 'bottes' || o.feet === 'bottines' || GOWNS.has(o.top)), tail: !!o.tailC, neck: !!(neckOf(o) || o.hood) });
 
 const HEAD = 0, EAR = 1, BUST = 2, ARM = 3, LEG = 4, TAIL = 5, OUT = -60;
-const THICK = { pull: 2.2, tshirt: 1.35, chemise: 1.6, veste: 2.7, costume: 2.5, suit: 1.7 };
+const THICK = { pull: 2.2, tshirt: 1.35, chemise: 1.6, veste: 2.7, costume: 2.5, suit: 1.7, ...BOSS_THICK };
 const LEGS = { '#4F6F96': 'jean', '#A8634A': 'cotele', '#4E8FB0': 'bain' }; // le tissu d'un pantalon, d'après sa couleur (home.js)
 const vee = (y) => (10.5 * max(0, y - 53)) / 43; // l'ouverture en V d'une veste, à cette hauteur
 
 // ---------- L'habiller ----------
 // body : buildCat ; o : outfit ; W : le poids. Rend { geo, hide (les points de peau que le tissu couvre), mount (ce qui se
-// balance : { x0, x1, x2 }), fold et twist (comment ses oreilles se couchent sous un chapeau) }. G : ses proportions (grow.js) ;
+// balance : { x0, x1, x2 }), skirt (sa jupe, skirt.js), fold et twist (comment ses oreilles se couchent sous un chapeau) }. G : ses proportions (grow.js) ;
 // l'habit est cousu sur la même sculpture à tous les âges, seules les lunettes suivent ses yeux.
 export function clothes(body, look, o, W = 0, G = BASE) {
   const { pos, reg, zone, run } = body, n = pos.length / 3, w = weave(body.bones), on = bust(body.shapes), cover = new Float32Array(n), mount = {}, dom = new Uint8Array(n), part = new Float32Array(n * 6);
@@ -34,19 +37,22 @@ export function clothes(body, look, o, W = 0, G = BASE) {
   // l'extérieur vers la peau : ce qu'un tissu couvre déjà n'est pas dessiné dessous.
   const cloth = (fn, T, s, more) => { const D = new Float32Array(n); for (let i = 0; i < n; i++) { let d = 0; for (let g = 0; g < 6; g++) { const p = part[i * 6 + g]; if (p > 0.004) d += p * max(-8, min(12, fn(g, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], run[i]))); } D[i] = d; } w.skin(carve(body, D, T, { cover, ...more }), s); for (let i = 0; i < n; i++) if (D[i] > cover[i]) cover[i] = D[i]; };
   if (o.suit === 'chevalier') { const st = (v) => (v ? mixH(v, '#66707F', 0.42) : v); o = { ...o, topC: st(o.topC), glove: st(o.glove), feetC: st(o.feetC), hatC: st(o.hatC) }; } // l'acier brille : sa couleur est plus sombre
-  const { suit, topC: c, topC2: c2 } = o, hem = 38 - W, waist = 43 - W, thick = THICK[o.top] || 0, over = o.legs && !suit ? 0.9 : 0, open = o.top === 'veste' || o.top === 'costume';
+  if (GOWNS.has(o.top) && o.legs === 'jupe') o = { ...o, legs: null }; // une seule jupe à la fois
+  // l'ourlet du haut ; avec une jupe, il est rentré dedans (une veste, elle, reste par-dessus)
+  const { topC: c, topC2: c2 } = o, suit = o.top === 'suit' ? o.suit : null, hem = o.legs === 'jupe' ? (isCoat(o.top) ? 43.5 : 47) : 38 - W, waist = BOSS_WAIST[o.top] || 43 - W, thick = THICK[o.top] || 0, over = o.legs && !suit ? 0.9 : 0, open = o.top === 'veste' || o.top === 'costume';
   const steel = suit === 'chevalier', M = steel ? { fuzz: 0, gloss: 0.68 } : suit === 'astronaute' ? { fuzz: 0.3, gloss: 0.1 } : { fuzz: 0.75 };
   const wave = (x, y, z) => (steel ? 0 : 0.22 * sin(y * 0.45 + x * 0.35) + 0.16 * sin(z * 0.6 - y * 0.8 + 1)); // le tissu n'est jamais tout à fait lisse
 
   if (o.tabard) cloth((g, x, y, z) => (g !== BUST || abs(z) < 4 ? OUT : min(12.5 - abs(x), y - 35 - abs(x) * 0.42, 89 - y)), () => 3, { col: o.tabard, c2: GOLD, pat: 'tabard', m: { fuzz: 0.5 } });
-  if (o.glove) cloth((g, x, y, z, a) => (g === ARM ? a - 25 : OUT), (x, y, z, d) => 2.2 + 0.9 * ss(6, 2, d), { col: o.glove, m: M });
-  if (o.feet) shoes();
-  if (o.top) top();
-  if (o.legs && !suit) legs();
-  neck(); if (o.bag) bags(); if (suit) extras();
+  if (o.glove && suit) cloth((g, x, y, z, a) => (g === ARM ? a - 25 : OUT), (x, y, z, d) => 2.2 + 0.9 * ss(6, 2, d), { col: o.glove, m: M });
+  const kit = { body, look, o, W, G, w, on, mount, cloth, hem, waist, thick, wave, bowTie, skirt: null }, boss = bossWear(kit); // (les collections Boss : bossWear.js)
+  if (o.feet) boss.feet() || shoes();
+  if (o.top) boss.top() || top();
+  if (o.legs && !suit) boss.legs() || legs(); boss.socks();
+  boss.neck() || neck(); if (o.bag) boss.bag() || bags(); if (suit) extras();
   const { fold, twist } = headgear({ body, look, o, W, w, mount, cover, dom, G });
   const hide = new Uint8Array(n); for (let i = 0; i < n; i++) hide[i] = cover[i] > UNDER ? 1 : 0;
-  return { geo: w.out(), hide, mount, fold, twist };
+  return { geo: w.out(), hide, mount, skirt: kit.skirt, fold, twist };
 
   // ---- Le haut, et les costumes d'une pièce ----
   function top() {
@@ -83,8 +89,9 @@ export function clothes(body, look, o, W = 0, G = BASE) {
       for (const s of [-1, 1]) for (const [y0, y1, wide, low] of [[88, 70, 7.4, 0], [72.5, 54, 6.4, 1]]) B.add(plate(4, 12, (u, v) => { const y = y0 + (y1 - y0) * v, k = low ? sin(PI * min(1, (1 - v) * 0.55 + 0.02)) * (1 - v * 0.55) : 1 - 0.25 * v; return at(s, vee(y) - 0.6 + u * wide * k, y, thick + 0.5 + 0.5 * sin(PI * u)); }, 0.9), { col: light(c, suit2 ? 0.1 : 0.16), m: { fuzz: 0.35, gloss: night ? 0.3 : 0 } });
       for (const s of [-1, 1]) B.add(plate(22, 7, (u, v) => { const a = 0.52 + (PI - 0.52) * u; return on(s * a, 90 - 1.6 * cos(a) - (suit2 ? 6.4 : 8.4) * v, thick + 0.7 + 1.5 * sin(PI * min(1, v * 1.1))); }, 1), { col: light(c, suit2 ? 0.1 : 0.16), m: { fuzz: 0.35 } });
       if (suit2) {
-        const tie = c2 || '#A8433A'; if (night) bowTie(B, '#26262E', 0.62, 84.5, 1.6);
-        else { B.add(ribbon([84.5, 80, 74, 68, 62, 58.5, 56].map((y) => on(0, y, 1.9)), (t) => (t > 0.82 ? 8.2 * (1 - (t - 0.82) / 0.19) : 3.6 + 5.2 * t), 1.1), { col: tie, m: { fuzz: 0.3, gloss: 0.12 } }); B.add(rbox(6, 5, 3.6, 1.5), { at: on(0, 86, 1.9).p, col: dark(tie, 0.12), m: { fuzz: 0.3 } }); }
+        const tie = c2 || '#A8433A', own = !(o.tie || o.cravat); // (une cravate achetée remplace la sienne)
+        if (own && night) bowTie(B, '#26262E', 0.62, 84.5, 1.6);
+        if (own && !night) { B.add(ribbon([84.5, 80, 74, 68, 62, 58.5, 56].map((y) => on(0, y, 1.9)), (t) => (t > 0.82 ? 8.2 * (1 - (t - 0.82) / 0.19) : 3.6 + 5.2 * t), 1.1), { col: tie, m: { fuzz: 0.3, gloss: 0.12 } }); B.add(rbox(6, 5, 3.6, 1.5), { at: on(0, 86, 1.9).p, col: dark(tie, 0.12), m: { fuzz: 0.3 } }); }
         buttons([50.5, 44.5], T + 0.3, dark(c, 0.5), 1.35);
       } else {
         buttons([48.5, 42.5], T + 0.2, BUCKLE, 1.3, 0.7);
