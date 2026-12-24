@@ -1617,6 +1617,7 @@ export default {
   'Son nouveau prénom': 'Its new name',
   'Tu ne paies qu’en confirmant.': 'You only pay when you confirm.',
   'C’est noté : ton chat s’appelle {x}.': 'Noted: your cat is now called {x}.',
+  'C’est fait ! {x} a une nouvelle tête.': 'Done! {x} has a brand-new look.',
   'Essayer une tenue': 'Try an outfit',
   'Compose une tenue complète, tourne ton chat, puis paie le tout à la fin.': 'Put together a full outfit, turn your cat around, then pay for it all at the end.',
   'Touche un article pour l’essayer.': 'Tap an item to try it on.',

@@ -41,8 +41,8 @@ const FRAMES = { id: 'pic', label: 'Cadres', place: true };
 const frames = Object.keys(PICS).filter(isGift).map((id) => ({ id, k: id.slice(4), cat: FRAMES, label: 'Un cadre' }));
 // flush() : la pièce vivante s'enregistre d'abord, pour ne rien perdre de ce qu'on vient d'y déplacer.
 // onTry({ aisle, id, tint }) : ouvre l'essayage de ce rayon, avec cet article (ou rien) ; notice : { aisle, text }, un mot après
-// un paiement ; openCreator(quoi) : ouvre un service (« look », « name »).
-export default function Shop({ S, update, T, onTry, notice, flush, openCreator }) {
+// un paiement ; onService(id) : ouvre un service (« look », « name »).
+export default function Shop({ S, update, T, onTry, notice, flush, onService }) {
   const [mode, setMode] = useState(null); // 'shop', 'mine' (l'inventaire), ou fermé
   const [msg, setMsg] = useState(null);
   const [aisle, setAisle] = useState('home');
@@ -142,7 +142,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, openCreator }
             </View>
             <View style={{ transform: [{ rotate: '-90deg' }] }}><ChevronIcon size={20} color="#F6EEDC" /></View>
           </Pressable>}
-          {clothes && cat && openCreator ? <Services tall openCreator={openCreator} style={{ marginTop: 8 }} /> : null}
+          {clothes && cat && onService ? <Services open={onService} style={{ marginTop: 8 }} /> : null}
         </>}
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6, flexGrow: 0 }}

@@ -18,6 +18,7 @@ import { ServiceBar } from './ServiceUi';
 import { changeLook, LOOK_PRICE, lookDue } from './services';
 
 // cat : le chat à transformer ; rien : la première création (« Plus tard » au lieu de fermer).
+// onClose(mot) : après un paiement, ce que la boutique affiche ; rien si on quitte.
 export default function Creator({ S, cat, update, T, onClose }) {
   const first = useRef(!cat).current; // (il ne change pas de rôle en route)
   const [look, setLook] = useState(() => (cat ? cat.look : lookOf(null)));
@@ -40,7 +41,7 @@ export default function Creator({ S, cat, update, T, onClose }) {
   const change = () => {
     if (till.busy() || !due || coins < due) return;
     setErr(null);
-    till.pay((s) => { changeLook(s, look, purse); }, (now) => !lookDue(now, look), () => { announce(t('{x} est prêt.', { x: cat.name })); onClose(); }, () => setErr(t('Le paiement n’a pas pu se faire : rien n’a changé.')));
+    till.pay((s) => { changeLook(s, look, purse); }, (now) => !lookDue(now, look), () => { const said = t('C’est fait ! {x} a une nouvelle tête.', { x: cat.name }); announce(said); onClose(said); }, () => setErr(t('Le paiement n’a pas pu se faire : rien n’a changé.')));
   };
   const leave = () => { if (!till.busy()) onClose(); };
   const size = Math.max(120, Math.min(200, height * 0.24)); // sur un petit écran, le chat laisse la place aux options

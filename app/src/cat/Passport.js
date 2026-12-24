@@ -1,5 +1,6 @@
 // Le changement de prénom : une petite fenêtre façon passeport. Sa photo, son prénom, la date de son arrivée, et le champ pour
 // le nouveau. On ne paie qu'en confirmant, et seulement si le prénom change vraiment (services.js) ; fermer ne coûte rien.
+// onClose(mot) : après un paiement, ce que la boutique affiche ; rien si on quitte.
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -33,7 +34,7 @@ export default function Passport({ S, update, T, cat, onClose }) {
   const save = () => {
     if (till.busy() || !due || coins < due) return;
     setErr(null);
-    till.pay((s) => { changeName(s, next, purse); }, (now) => !nameDue(now, next), () => { announce(t('C’est noté : ton chat s’appelle {x}.', { x: next })); onClose(); }, () => setErr(t('Le paiement n’a pas pu se faire : rien n’a changé.')));
+    till.pay((s) => { changeName(s, next, purse); }, (now) => !nameDue(now, next), () => { const said = t('C’est noté : ton chat s’appelle {x}.', { x: next }); announce(said); onClose(said); }, () => setErr(t('Le paiement n’a pas pu se faire : rien n’a changé.')));
   };
   return (
     <Modal visible transparent animationType={calm ? 'none' : 'fade'} onRequestClose={leave}>

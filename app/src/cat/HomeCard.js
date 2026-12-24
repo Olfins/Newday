@@ -1,6 +1,6 @@
 // La carte principale de l'onglet : le chat chez lui, ce qu'il dit (une caresse change la phrase), son étape,
-// quatre lignes sur son état, et ses deux services (ServiceUi.js : changer d'apparence, de prénom). Les meubles se
-// prennent directement dans la pièce (Room.js) ; ce qui est rangé est dans l'inventaire, à côté de la boutique (Shop.js).
+// quatre lignes sur son état. Les meubles se prennent directement dans la pièce (Room.js) ;
+// ce qui est rangé est dans l'inventaire, à côté de la boutique (Shop.js).
 import React, { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { C } from '../theme';
@@ -15,7 +15,6 @@ import { catOf } from './catalog';
 import { homeOf, setTint, wearOf } from './home';
 import { layoutOf, saveLayout } from './free';
 import Room from './Room';
-import Services from './ServiceUi';
 import { phraseOf } from './speech';
 import { STAGES } from './stages';
 import { catState, drawState, statusLines } from './state';
@@ -51,7 +50,7 @@ export default function HomeCard({ S, update, T, coins, openCreator, paused, roo
         {!cat ? (
           <View style={{ marginTop: 12 }}>
             <Mu>{t('Crée-le à ton image, ou à celle de ton animal.')}</Mu>
-            <Btn label={t('Crée ton chat')} active onPress={() => openCreator('new')} style={{ marginTop: 10, alignSelf: 'flex-start' }} />
+            <Btn label={t('Crée ton chat')} active onPress={openCreator} style={{ marginTop: 10, alignSelf: 'flex-start' }} />
           </View>
         ) : null}
         <Row style={{ justifyContent: 'space-between', marginTop: 14, gap: 12 }}>
@@ -74,7 +73,6 @@ export default function HomeCard({ S, update, T, coins, openCreator, paused, roo
           </View>
         )) : null}
         {cat && st.settling ? <Mu style={{ marginTop: 12 }}>{t('{x} s’installe : la première semaine, rien ne peut se dégrader.', { x: cat.name })}</Mu> : null}
-        {cat ? <Services openCreator={openCreator} style={{ paddingTop: 14, marginTop: 14, borderTopWidth: 1, borderTopColor: C.line }} /> : null}
       </>
     </Card>
   );

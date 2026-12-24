@@ -1617,6 +1617,7 @@ export default {
   'Son nouveau prénom': 'Как его теперь зовут',
   'Tu ne paies qu’en confirmant.': 'Платишь только при подтверждении.',
   'C’est noté : ton chat s’appelle {x}.': 'Записано: теперь кота зовут {x}.',
+  'C’est fait ! {x} a une nouvelle tête.': 'Готово! {x} теперь в новом облике.',
   'Essayer une tenue': 'Примерить наряд',
   'Compose une tenue complète, tourne ton chat, puis paie le tout à la fin.': 'Собери целый наряд, поверни кота, а заплати за всё в конце.',
   'Touche un article pour l’essayer.': 'Коснись вещи, чтобы примерить.',
