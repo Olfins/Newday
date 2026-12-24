@@ -199,8 +199,9 @@ export default function RoomFlat(P0) {
       if (wk) { wk.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${f.toFixed(4)})`; const ti = order.findIndex((e) => e.key === (c.behind || '') + '#main' || e.key === c.behind); wk.style.zIndex = ti >= 0 ? 21 + 2 * ti : z + 1; }
     }
     if (f < 0.86 || f > 1.16) setS0(s);
-    const key = [c.pose, c.moving, c.left, c.do, !!c.cup, !!c.wave, c.work || '', c.behind || ''].join();
-    if (!X.act || X.actKey !== key) { X.actKey = key; X.act = { do: c.do, pose: c.pose, cup: !!c.cup, wave: !!c.wave, work: c.work, behind: c.behind, desk: c.desk, moving: !!c.moving, left: !!c.left }; setAct(X.act); }
+    const work = Math.abs(Math.sin(c.face || 0)) < 0.5 ? c.work : null; // (à plat, il n'a que sa face : au bout de sa table, il est assis, sans écrire)
+    const key = [c.pose, c.moving, c.left, c.do, !!c.cup, !!c.wave, work || '', c.behind || ''].join();
+    if (!X.act || X.actKey !== key) { X.actKey = key; X.act = { do: c.do, pose: c.pose, cup: !!c.cup, wave: !!c.wave, work, behind: c.behind, desk: c.desk, moving: !!c.moving, left: !!c.left }; setAct(X.act); }
   }
 
   // La boucle : elle tourne tant que quelque chose bouge, puis s'endort (quatre coups par seconde pour le chat).
