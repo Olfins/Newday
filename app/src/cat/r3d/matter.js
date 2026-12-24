@@ -59,7 +59,8 @@ void main() {
   const G = passes(NONE); return { geo, mats, u, glass: shape.glass ? { geo: geoOf(shape.glass), mats: { main: glassMat(U), veil: mat(G.flat.v, G.flat.f, { side: THREE.DoubleSide, colorWrite: false, depthWrite: false }), halo: halo(U, G) }, order: 20 } : null };
 }
 // Le verre : ce qu'on voit au travers, plus le reflet de la fenêtre, des lampes et de la pièce, et un bord plus sombre, comme un trait.
-// Sa couleur est celle du point ; sa première matière (fuzz) dit combien il est teinté (l'eau de l'aquarium).
+// Sa couleur est celle du point ; sa première matière (fuzz) dit combien il est teinté (l'eau de l'aquarium), la deuxième (gloss)
+// combien il renvoie moins les lampes (les verres de ses lunettes : un reflet ne doit pas cacher ses yeux).
 export function glassMat(U, deform = NONE) {
   return new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: VERT(deform), fragmentShader: `${COMMON}${lightGLSL()}${PAINT}
 varying vec3 vP, vN, vO, vNo; varying vec4 vC, vM;
@@ -68,7 +69,7 @@ void main() {
   vec3 L = ambOf(R) * (0.05 + 0.40 * fr);
   float t = R.z < -0.02 ? (WZ - vP.z) / R.z : -1.0; vec2 H = vP.xy + R.xy * t; if (t > 0.0) { float cu = 0.5 * (uWin.x + uWin.y), cv = mix(uWin.z, uWin.w, 0.62); L += uSky * (0.05 + 0.34 * fr) * box1(H.x, uWin.x, uWin.y, 0.15) * box1(H.y, uWin.z, uWin.w, 0.15) * (1.0 - 0.7 * box1(H.x, cu - 0.09, cu + 0.09, 0.08)) * (1.0 - 0.7 * box1(H.y, cv - 0.09, cv + 0.09, 0.08)); }
   L += uSunC * paneAt(vP) * pow(max(dot(n, normalize(uSun + V)), 0.0), 120.0) * 1.2;
-  for (int i = 0; i < uLN; i++) { vec3 d = uLP[i].xyz - vP; float r2 = dot(d, d); L += uLC[i] * pow(max(dot(n, normalize(d / sqrt(r2) + V)), 0.0), 140.0) * 0.6 / (r2 + 0.5); }
+  for (int i = 0; i < uLN; i++) { vec3 d = uLP[i].xyz - vP; float r2 = dot(d, d); L += uLC[i] * pow(max(dot(n, normalize(d / sqrt(r2) + V)), 0.0), 140.0) * 0.6 * (1.0 - vM.y) / (r2 + 0.5); }
   float rim = smoothstep(0.34, 0.10, nv) * 0.55 * k, a = clamp(vM.x + 0.10 * fr, 0.0, 1.0) * k; vec3 E = 0.55 * (ambOf(vec3(0.0, 1.0, 0.0)) + ambOf(vec3(0.0, 0.0, 1.0))) + uSky * 0.05;
   vec3 body = toScreen(lin(vC.rgb) * E * (1.0 + 0.5 * b.r), 1.0).rgb, ink = toScreen(vec3(0.035, 0.03, 0.045) * E * 2.0, 1.0).rgb;
   vec3 add = toScreen(L * k + 0.22, 1.0).rgb - toScreen(vec3(0.22), 1.0).rgb; // ce que le reflet ajoute à ce qu'on voit au travers

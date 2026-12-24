@@ -16,27 +16,27 @@ import Fitting, { Face, priceWords, STAGE_BG, useFrame, useGuard, useTill } from
 import { AISLES, hasItem, homeOf, itemOf, wearOf } from './home';
 import { billOf, changed, giveBack, isOn, keptOf, lockedOf, outfitOf, pay, touch, wornOf } from './outfit';
 import { shotOf } from './shots';
-import { catState, drawState } from './state';
+import { nowOf } from './now';
 
 const CATS = AISLES[1].cats; // le rayon du chat : la tête, le haut, le bas… puis les costumes entiers
 const itemsOf = (c) => Object.keys(c.items).filter((k) => k !== 'none').map((k) => itemOf(c.id + ':' + k));
 
 // Un vêtement porté, vu de près : la même image que dans la boutique (110 points de haut), réduite à la hauteur h.
-const Worn = React.memo(function Worn({ id, look, h }) {
+const Worn = React.memo(function Worn({ id, look, stage, h }) {
   return (
     <View style={{ height: h, width: '100%', borderRadius: 12, backgroundColor: STAGE_BG, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      <View style={{ transform: [{ scale: h / 110 }] }}><Cat look={look} state={{ wear: itemOf(id).wear || {} }} size={110} view={shotOf(id)} /></View>
+      <View style={{ transform: [{ scale: h / 110 }] }}><Cat look={look} state={{ stage, wear: itemOf(id).wear || {} }} size={110} view={shotOf(id)} /></View>
     </View>
   );
 });
 const wonBy = (it) => t('À gagner avec le défi « {x} »', { x: t(challengeOf(it.ch).name) });
-const Card = React.memo(function Card({ id, look, owned, on, w, desc, onTap }) {
+const Card = React.memo(function Card({ id, look, stage, owned, on, w, desc, onTap }) {
   const it = itemOf(id), badge = on ? (owned ? t('Porté') : t('À l’essai')) : null;
   const a11y = [t(it.label), !owned && it.ch ? wonBy(it) : priceWords(it, owned), badge].filter(Boolean).join(', ');
   return (
     <Pressable onPress={() => onTap(id)} accessibilityRole="button" accessibilityLabel={on ? t('Enlever {x}', { x: a11y }) : t('Essayer {x}', { x: a11y })} accessibilityState={{ selected: on }}
       style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
-      <Face it={it} owned={owned} badge={badge} trial={!owned} w={w} desc={desc} pic={<Worn id={id} look={look} h={Math.round(w * 0.76)} />} />
+      <Face it={it} owned={owned} badge={badge} trial={!owned} w={w} desc={desc} pic={<Worn id={id} look={look} stage={stage} h={Math.round(w * 0.76)} />} />
     </Pressable>
   );
 });
@@ -46,7 +46,7 @@ const Card = React.memo(function Card({ id, look, owned, on, w, desc, onTap }) {
 export default function TryOutfit({ S, update, T, start, onClose }) {
   const frame = useFrame(), till = useTill(S, update), calm = useReduceMotion();
   const cat = catOf(S), look = useMemo(() => (cat ? cat.look : lookOf(null)), [cat && JSON.stringify(cat.look)]);
-  const startIt = start && start.id ? itemOf(start.id) : null;
+  const me = nowOf(S, cat && T), startIt = start && start.id ? itemOf(start.id) : null; // me : lui, aujourd'hui
   const first = useMemo(() => outfitOf(homeOf(S)), []); // ce qu'il portait en arrivant
   const [d, setD] = useState(() => (startIt && !isOn(first, startIt.id) ? touch(first, startIt.id) : first));
   const [tab, setTab] = useState(startIt ? startIt.cat.id : CATS[0].id);
@@ -91,7 +91,7 @@ export default function TryOutfit({ S, update, T, start, onClose }) {
     const i = Math.max(0, items.findIndex((it) => isOn(d, it.id))), per = Math.max(1, Math.floor((full - 16 - stageW + GAP) / (cardW + GAP)));
     if (strip.current) strip.current.scrollTo(wide ? { y: Math.floor(i / per) * (cardH + GAP), animated: false } : { x: Math.max(0, i * (cardW + GAP) - 36), animated: false });
   }, [tab]);
-  const cards = items.map((it) => <Card key={it.id} id={it.id} look={look} owned={hasItem(S, it.id)} on={worn.includes(it.id)} w={cardW} desc={withDesc} onTap={tap} />);
+  const cards = items.map((it) => <Card key={it.id} id={it.id} look={look} stage={me.stage} owned={hasItem(S, it.id)} on={worn.includes(it.id)} w={cardW} desc={withDesc} onTap={tap} />);
 
   // Un vêtement de défi à l'essai : on dit comment le gagner.
   const won = locked.length ? itemOf(locked.includes(last) ? last : locked[0]) : null, sides = canTurn(), n = bill.lines.length;
@@ -99,7 +99,7 @@ export default function TryOutfit({ S, update, T, start, onClose }) {
   const stage = (
     <View>
       <View style={{ height: stageH, borderRadius: 16, backgroundColor: STAGE_BG, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 12, overflow: 'hidden' }}>
-        <Cat look={look} state={{ ...(cat ? drawState(catState(S, T)) : null), wear: wearOf(d) }} size={size} view={back ? 'back' : undefined} live turn
+        <Cat look={look} state={{ ...me, wear: wearOf(d) }} size={size} view={back ? 'back' : undefined} live turn
           label={worn.length ? t('Ton chat porte : {x}', { x: names(worn) }) : t('Aperçu de ton chat')} />
         {sides ? (
           <Pressable onPress={() => setBack(!back)} accessibilityRole="button"
@@ -123,7 +123,7 @@ export default function TryOutfit({ S, update, T, start, onClose }) {
         recap: t('Ton chat portera exactement ce que tu vois à l’écran.') + (locked.length ? ' ' + tn(locked.length, 'Sauf {x}, qui se gagne avec un défi.', 'Sauf {x}, qui se gagnent avec un défi.', { x: names(locked) }) : ''),
         leave: n ? tn(n, 'L’article à l’essai sera retiré, et ton chat reprendra sa tenue d’avant.', 'Les {n} articles à l’essai seront retirés, et ton chat reprendra sa tenue d’avant.') : t('Tes changements ne seront pas gardés : ton chat reprendra sa tenue d’avant.'),
       }}
-      pic={(id) => <Worn id={id} look={look} h={42} />}
+      pic={(id) => <Worn id={id} look={look} stage={me.stage} h={42} />}
       sheet={sheet} setSheet={setSheet} onRemove={(id) => { setD((x) => giveBack(x, first, id)); announce(t('{x} est enlevé.', { x: t(itemOf(id).label) })); }}
       onPay={commit} onLeave={leave} onQuit={() => { setSheet(null); onClose(null); }} />
   );

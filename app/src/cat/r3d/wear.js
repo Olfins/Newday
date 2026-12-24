@@ -4,6 +4,7 @@
 //
 // wearOf (home.js) dit ce qu'il porte ; dress et EARS (draw.js) le traduisent, comme pour le dessin. Mesures : catBody.js.
 import { dress, EARS } from '../draw.js';
+import { BASE } from '../grow.js';
 import { ball, rbox, ss, tube } from './geo.js';
 import { headgear, HOODS } from './hats.js';
 import { BUCKLE, builder, bust, carve, cone, curve, dark, GOLD, heart, light, mixH, onSpine, plate, RAINBOW, ribbon, ring, ringTube, UNDER, weave } from './sew.js';
@@ -23,8 +24,9 @@ const vee = (y) => (10.5 * max(0, y - 53)) / 43; // l'ouverture en V d'une veste
 
 // ---------- L'habiller ----------
 // body : buildCat ; o : outfit ; W : le poids. Rend { geo, hide (les points de peau que le tissu couvre), mount (ce qui se
-// balance : { x0, x1, x2 }), fold et twist (comment ses oreilles se couchent sous un chapeau) }.
-export function clothes(body, look, o, W = 0) {
+// balance : { x0, x1, x2 }), fold et twist (comment ses oreilles se couchent sous un chapeau) }. G : ses proportions (grow.js) ;
+// l'habit est cousu sur la même sculpture à tous les âges, seules les lunettes suivent ses yeux.
+export function clothes(body, look, o, W = 0, G = BASE) {
   const { pos, reg, zone, run } = body, n = pos.length / 3, w = weave(body.bones), on = bust(body.shapes), cover = new Float32Array(n), mount = {}, dom = new Uint8Array(n), part = new Float32Array(n * 6);
   for (let i = 0; i < n; i++) { const L = [reg[i * 4], reg[i * 4 + 1], reg[i * 4 + 2], zone[i * 3], zone[i * 3 + 1], zone[i * 3 + 2]], t = L.reduce((a, b) => a + b, 0) || 1; let b = 0; for (let j = 0; j < 6; j++) { if (L[j] > L[b]) b = j; part[i * 6 + j] = L[j] / t; } dom[i] = b; }
   // Un tissu : fn(partie du corps, x, y, z, le long du membre) → la distance à l'ourlet. Là où deux parties se fondent (le cou,
@@ -42,7 +44,7 @@ export function clothes(body, look, o, W = 0) {
   if (o.top) top();
   if (o.legs && !suit) legs();
   neck(); if (o.bag) bags(); if (suit) extras();
-  const { fold, twist } = headgear({ body, look, o, W, w, mount, cover, dom });
+  const { fold, twist } = headgear({ body, look, o, W, w, mount, cover, dom, G });
   const hide = new Uint8Array(n); for (let i = 0; i < n; i++) hide[i] = cover[i] > UNDER ? 1 : 0;
   return { geo: w.out(), hide, mount, fold, twist };
 

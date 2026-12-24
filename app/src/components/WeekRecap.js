@@ -114,7 +114,7 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 4, paddingBottom: 40 + insets.bottom, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
           {/* Le chat de la semaine : tout content si la semaine a été régulière. */}
           <Card hero style={{ alignItems: 'center', paddingTop: 20 }}>
-            <CatArt S={S} T={T} mood={moodOfWeek(r ? r.health : 0.7)} wave={!!r && r.health >= 0.6} size={180} />
+            <CatArt S={S} T={T} stage={r ? r.after : undefined} mood={moodOfWeek(r ? r.health : 0.7)} wave={!!r && r.health >= 0.6} size={180} />
             {sc ? (
               <>
                 <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 44, fontWeight: '500', marginTop: 10, fontVariant: ['tabular-nums'] }}>

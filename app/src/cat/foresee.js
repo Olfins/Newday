@@ -4,9 +4,9 @@ import { catOf } from './catalog';
 import { layoutOf } from './free';
 import { homeOf, wearOf } from './home';
 import { ahead } from './Room';
-import { catState, drawState } from './state';
+import { nowOf } from './now';
 
 export function foresee(S, T) {
   const cat = catOf(S), home = homeOf(S);
-  ahead(home, layoutOf(S), cat ? { look: cat.look, state: { ...drawState(catState(S, T)), wear: wearOf(home) } } : null);
+  ahead(home, layoutOf(S), cat ? { look: cat.look, state: { ...nowOf(S, T), wear: wearOf(home) } } : null);
 }

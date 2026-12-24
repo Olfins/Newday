@@ -1,6 +1,7 @@
 // Ce qui est sous le doigt, en volume : le rayon de l'œil part dans la pièce et s'arrête à la première chose qu'il touche,
 // à sa vraie forme (on attrape la lampe entre les pieds de la table, pas la boîte de la table). Un petit objet frôlé passe
 // avant le grand meuble touché derrière lui, comme avant. Module pur (des nombres), testé dans scripts/r3d.test.mjs.
+import { BASE } from '../grow.js';
 import { CX, D, EYE, F, HY, k } from '../view.js';
 import { silhouette } from '../scene.js';
 
@@ -76,9 +77,9 @@ export function pickIn(things, cat, sx, sy, slop = 6) {
   let best = null; for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * Math.PI, h = cast(sx + Math.cos(a) * slop, sy + Math.sin(a) * slop); if (h && (!best || h.t < best.t)) best = h; }
   return best && { id: best.id };
 }
-// Les boules du chat, d'après ses os (rig.at), sa place et son sens : la tête, le ventre, les pattes.
-const BALLS = [['head', 26, 34], ['chest', 6, 21], ['hips', 4, 24], ['footL', 0, 10], ['footR', 0, 10], ['handL', 0, 8], ['handR', 0, 8]];
-export function catBalls(at, turn, p, U) {
-  if (!at.head) return null; const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
-  return BALLS.map(([b, up, r]) => { const q = at[b], m = turn[b], x = (q[0] + (m ? m[1] * up : 0)) * U, y = (q[1] + (m ? m[4] * up : up)) * U, z = (q[2] + (m ? m[7] * up : 0)) * U; return [p.x + x * c + z * s, p.y + y, -p.z - x * s + z * c, r * U]; });
+// Les boules du chat, d'après ses os (rig.at), sa place et son sens : la tête, le ventre, les pattes. G : ses proportions (grow.js).
+const BALLS = [['head', 26, 34, 'head'], ['chest', 6, 21, 'chest'], ['hips', 4, 24, 'hips'], ['footL', 0, 10, 'foot'], ['footR', 0, 10, 'foot'], ['handL', 0, 8, 'hand'], ['handR', 0, 8, 'hand']];
+export function catBalls(at, turn, p, G = BASE) {
+  if (!at.head) return null; const c = Math.cos(p.yaw), s = Math.sin(p.yaw), U = 0.02 * G.size, big = (k) => (Array.isArray(k) ? [k[1], (k[0] + k[1] + k[2]) / 3] : [k, k]);
+  return BALLS.map(([b, up0, r, part]) => { const [tall, wide] = big(G[part]), up = up0 * tall, q = at[b], m = turn[b], x = (q[0] + (m ? m[1] * up : 0)) * U, y = (q[1] + (m ? m[4] * up : up)) * U, z = (q[2] + (m ? m[7] * up : 0)) * U; return [p.x + x * c + z * s, p.y + y, -p.z - x * s + z * c, r * wide * U]; });
 }

@@ -4,6 +4,8 @@
 // Une pose est une simple liste de nombres (PF dit ce que chacun veut dire) et quatre rotations : on peut donc passer
 // de l'une à l'autre en les mélangeant, sans à-coup. Les pattes atteignent leur point par le calcul (épaule, coude,
 // main) : elles ne glissent pas au sol et se posent vraiment sur le coussin. Mesures : celles de catBody.js.
+// Il grandit (grow.js) : chaque os étire la part de la sculpture qu'il porte ; ses poses s'écrivent dans ses propres unités.
+import { BASE } from '../grow.js';
 import { bonesOf, tailAt, TAIL_N } from './catBody.js';
 
 // ---------- Petits outils : vecteurs [x, y, z], rotations (quaternions [x, y, z, w]) ----------
@@ -71,45 +73,69 @@ export function blendInto(a, b, t) {
   return a;
 }
 
+// ---------- L'étirer ----------
+// en [largeur, hauteur, épaisseur] ; ou le long d'un membre qui va vers d : [longueur, grosseur]
+const apply = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
+const times = (a, b) => { const m = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) m.push(a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]); return m; };
+const box = (k) => (Array.isArray(k) ? [k[0], 0, 0, 0, k[1], 0, 0, 0, k[2]] : box([k, k, k]));
+const rod = (d, [l, w]) => { const u = V.unit(d), m = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) m.push((r === c ? w : 0) + (l - w) * u[r] * u[c]); return m; };
+// De combien chaque os étire (G : grow.js) ; rien du tout pour le chat de toujours. R : les articulations au repos.
+function stretchOf(G, R, tail) {
+  const K = {}; if (G === BASE) return K;
+  for (const k of ['hips', 'spine', 'chest', 'neck', 'head']) K[k] = box(G[k]);
+  for (const s of ['L', 'R']) {
+    K['ear' + s] = times(K.head, rod([s === 'L' ? -14.8 : 14.8, 29.5, -4], G.ear)); K['hand' + s] = box(G.hand); K['foot' + s] = box(G.foot);
+    for (const [a, b, k] of [['arm', 'fore', 'arm'], ['fore', 'hand', 'arm'], ['thigh', 'shin', 'leg'], ['shin', 'foot', 'leg']]) K[a + s] = rod(V.sub(R[b + s], R[a + s]), G[k]);
+  }
+  for (let i = 0; i < TAIL_N; i++) K['tail' + i] = rod(tail, G.tail);
+  return K;
+}
+
 // ---------- Des os aux matrices ----------
-export function createRig(look) {
+export function createRig(look, G = BASE) {
   const bones = bonesOf(look), id = Object.fromEntries(bones.map((b, i) => [b[0], i])), R = Object.fromEntries(bones.map((b) => [b[0], b[2]]));
   const skin = new Float32Array(bones.length * 12), at = {}, turn = {}; let miss = 0;
-  const D = (a, b) => V.sub(R[b], R[a]), len = (a, b) => V.len(D(a, b));
+  const td = V.unit(V.sub(tailAt(look, 1), tailAt(look, 0))), K = stretchOf(G, R, td);
+  // d'une articulation à l'autre : au repos (rest), puis étiré (D)
+  const wide = (bone, v) => (K[bone] ? apply(K[bone], v) : v), rest = (a, b) => V.sub(R[b], R[a]), D = (a, b) => wide(a, rest(a, b)), len = (a, b) => V.len(D(a, b));
   const L = { up: len('armR', 'foreR'), fo: len('foreR', 'handR'), th: len('thighR', 'shinR'), sh: len('shinR', 'footR') };
-  const tl = V.len(V.sub(tailAt(look, 1), tailAt(look, 0))), tseg = tl / TAIL_N, td = V.unit(V.sub(tailAt(look, 1), tailAt(look, 0)));
-  // la matrice d'un os : m (sa rotation), p (où est son articulation), s (gonfler : la respiration)
-  function put(name, m, p, s = 1) {
-    const i = id[name] * 12, r = R[name]; at[name] = p; turn[name] = m;
+  const tl = V.len(V.sub(tailAt(look, 1), tailAt(look, 0))) * G.tail[0], tseg = tl / TAIL_N;
+  // la matrice d'un os : m (sa rotation), p (où est son articulation), s (gonfler : la respiration), long (l'allonger encore)
+  function put(name, m, p, s = 1, long = null) {
+    const i = id[name] * 12, r = R[name]; at[name] = p; turn[name] = m; if (K[name]) m = times(m, long ? times(long, K[name]) : K[name]);
     for (let k = 0; k < 3; k++) {
       const a = m[k * 3] * s, b = m[k * 3 + 1] * (1 + (s - 1) * 0.3), c = m[k * 3 + 2] * s;
       skin[i + k * 4] = a; skin[i + k * 4 + 1] = b; skin[i + k * 4 + 2] = c; skin[i + k * 4 + 3] = p[k] - (a * r[0] + b * r[1] + c * r[2]);
     }
   }
-  // Ce qui se balance (un pan d'écharpe, un sac, un pompon ; wear.js) : m : { x0, x1, x2 : { at (sa place au repos), to (l'os qui le porte) } }.
+  // Ce qui se balance (un pan d'écharpe, un sac, un pompon ; wear.js) : m : { x0, x1, x2 : { at (sa place au repos), to (l'os qui le porte), like
+  // (l'os dont il prend la taille, si ce n'est pas le même) } }.
   // E : { fold, twist } : ses oreilles sous un chapeau, couchées sur le côté et tournées vers le bas.
-  const hung = [], under = { fold: 0, twist: 0 }; function mount(m, E) { hung.length = 0; under.fold = (E && E.fold) || 0; under.twist = (E && E.twist) || 0; for (const k of ['x0', 'x1', 'x2']) if (m && m[k]) { R[k] = m[k].at; hung.push([k, m[k].to]); } }
-  function hang(o) { for (const [k, to] of hung) { const [fwd, side, size, wide = 1] = (o.sway && o.sway[k]) || [0, 0, 1], a = turn[to], b = matQ(Q.mul(Q.axis(0, 0, 1, side), Q.axis(1, 0, 0, fwd))), m = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) m.push((a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]) * (c ? size : size * wide)); put(k, m, child(to, k)); } }
-  const ap = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
-  const child = (parent, name) => V.add(at[parent], ap(turn[parent], D(parent, name)));
+  const hung = [], under = { fold: 0, twist: 0 }; function mount(m, E) { hung.length = 0; under.fold = (E && E.fold) || 0; under.twist = (E && E.twist) || 0; for (const k of ['x0', 'x1', 'x2']) if (m && m[k]) { R[k] = m[k].at; const g = K[m[k].like || m[k].to]; hung.push([k, m[k].to, g ? Math.cbrt(g[0] * g[4] * g[8]) : 1]); } }
+  function hang(o) { for (const [k, to, big] of hung) { const [fwd, side, show, broad = 1] = (o.sway && o.sway[k]) || [0, 0, 1], size = show * big, a = turn[to], b = matQ(Q.mul(Q.axis(0, 0, 1, side), Q.axis(1, 0, 0, fwd))), m = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) m.push((a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]) * (c ? size : size * broad)); put(k, m, child(to, k)); } }
+  const child = (parent, name) => V.add(at[parent], apply(turn[parent], D(parent, name)));
+  // Où est maintenant un point du chat au repos porté par cet os.
+  const on = (bone, v) => V.add(at[bone], apply(turn[bone], wide(bone, V.sub(v, R[bone]))));
   const vec = (n, k) => [n[PF[k]], n[PF[k] + 1], n[PF[k] + 2]];
   // Où se trouve, dans la pose P, un point du chat au repos porté par sa poitrine ('chest') ou sa tête ('head').
   function where(P, name, v) {
-    const [qh, qc, qd] = P.q, sp = V.add(vec(P.n, 'hip'), Q.rot(qh, D('hips', 'spine'))), ch = V.add(sp, Q.rot(Q.mix(qh, qc, 0.45), D('spine', 'chest'))); if (name === 'chest') return V.add(ch, Q.rot(qc, V.sub(v, R.chest)));
-    const nk = V.add(ch, Q.rot(qc, D('chest', 'neck'))), hd = V.add(nk, Q.rot(Q.mix(qc, qd, 0.5), D('neck', 'head'))); return V.add(hd, Q.rot(qd, V.sub(v, R.head)));
+    const [qh, qc, qd] = P.q, sp = V.add(vec(P.n, 'hip'), Q.rot(qh, D('hips', 'spine'))), ch = V.add(sp, Q.rot(Q.mix(qh, qc, 0.45), D('spine', 'chest'))); if (name === 'chest') return V.add(ch, Q.rot(qc, wide('chest', V.sub(v, R.chest))));
+    const nk = V.add(ch, Q.rot(qc, D('chest', 'neck'))), hd = V.add(nk, Q.rot(Q.mix(qc, qd, 0.5), D('neck', 'head'))); return V.add(hd, Q.rot(qd, wide('head', V.sub(v, R.head))));
   }
   // Un membre : de S vers T en deux os, l'articulation du milieu poussée vers pole. sign : le devant de l'os au repos
-  // est du côté du genou (+1) ou à l'opposé du coude (-1).
+  // est du côté du genou (+1) ou à l'opposé du coude (-1). Petit, il a la tête trop grosse pour ses pattes : elles s'étirent un peu
+  // (G.soft) quand elles vont chercher quelque chose, en douceur, sans se tendre tout à fait.
   function limb(a, b, c, S, T, l1, l2, pole, sign) {
-    let d = V.sub(T, S), dist = V.len(d);
+    let d = V.sub(T, S), dist = V.len(d), la = null, lb = null;
+    if (sign < 0 && G.soft > 1) { const s = Math.min(G.soft, 1 + 0.03 * Math.log(1 + Math.exp((dist / (l1 + l2) / 0.97 - 1) / 0.03))); if (s > 1.002) { l1 *= s; l2 *= s; la = rod(rest(a, b), [s, 1]); lb = rod(rest(b, c), [s, 1]); } }
     const max = (l1 + l2) * 0.998, min = Math.abs(l1 - l2) + 0.5;
     if (dist > max) { miss = Math.max(miss, sign < 0 ? dist - max : 0); d = V.mul(d, max / dist); dist = max; } else if (dist < min) { d = V.mul(V.unit(dist < 1e-3 ? [0, -1, 0] : d), min); dist = min; }
     const u = V.unit(d); let p = V.sub(pole, V.mul(u, V.dot(pole, u))); if (V.len(p) < 1e-3) p = [0, 0, 1]; p = V.unit(p);
     const x = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
     const M = V.add(S, V.add(V.mul(u, x), V.mul(p, h))), E = V.add(S, d), front = V.mul(p, sign), f0 = [0, 0, 1];
-    put(a, turnTo(D(a, b), f0, V.sub(M, S), front), S);
+    put(a, turnTo(rest(a, b), f0, V.sub(M, S), front), S, 1, la);
     const d2 = V.sub(E, M), fr2 = V.sub(front, V.mul(V.unit(d2), V.dot(front, V.unit(d2))));
-    put(b, turnTo(D(b, c), f0, d2, V.len(fr2) < 0.05 ? V.mul(u, -sign) : fr2), M);
+    put(b, turnTo(rest(b, c), f0, d2, V.len(fr2) < 0.05 ? V.mul(u, -sign) : fr2), M, 1, lb);
     return E;
   }
   // P : la pose ; o.breath : -1 à 1 ; o.wave : (i) → décalage de la queue ; o.minY : le sol ou le coussin sous la queue.
@@ -135,7 +161,7 @@ export function createRig(look) {
   }
   // La queue suit une courbe lisse par ses points, à longueur constante ; elle se pose sur ce qu'il y a dessous.
   function tail(P, o) {
-    const n = P.n, base = V.add(at.hips, ap(turn.hips, V.sub(tailAt(look, 0), R.hips))), out = ap(turn.hips, td);
+    const n = P.n, base = on('hips', tailAt(look, 0)), out = apply(turn.hips, td);
     const pts = [V.sub(base, V.mul(out, 12)), base, vec(n, 't1'), vec(n, 't2'), vec(n, 't3'), vec(n, 't4')];
     pts.push(V.add(pts[5], V.mul(V.unit(V.sub(pts[5], pts[4])), 14)));
     const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
@@ -164,5 +190,5 @@ export function createRig(look) {
       cur = V.add(cur, V.mul(d, tseg)); dir = d; up = u;
     }
   }
-  return { bones, id, skin, at, turn, solve, mount, where, tailLen: tl, missed: () => miss }; // (missed : de combien une patte est trop courte pour ce qu'on lui demande)
+  return { G, bones, id, skin, at, turn, on, solve, mount, where, tailLen: tl, missed: () => miss }; // (missed : de combien une patte est trop courte pour ce qu'on lui demande)
 }

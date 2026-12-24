@@ -11,9 +11,31 @@
 // - Le contour est plus épais du côté de l'ombre (il est tracé deux fois, avec un petit décalage).
 import { blob, mute, PAPER, taper as taper0 } from '../bonsai/lofi.js';
 import { colorsOf, eyesOf, HAIR } from './catalog.js';
+import { BASE, growOf, riseOf, SEATED } from './grow.js';
 
 export const BOX = '-76 -186 152 196'; // cadre du chat entier
 export const HEAD_BOX = '-52 -180 104 108'; // cadre de la tête
+
+// ---------- Il grandit ----------
+// À plat, il suit ses proportions (grow.js) plus simplement : le corps d'un bloc, autour de ses pieds ; la tête, autour de son cou ; ses yeux,
+// ses oreilles, ses épaules, sa queue et la tenue de ses bras. Le « Bon compagnon » reste le chat de toujours, trait pour trait. Rien n'est
+// ajouté à son visage : ses yeux, ses paupières et son sourire sont ceux que le joueur a choisis.
+// fit : 'real', sa vraie taille (dans sa pièce) ; 'full', seul sur un écran (le cadre le suit à moitié, comme shots.js) ; 'near', un vêtement
+// vu de près ; 'head', son portrait (la tête remplit toujours le cadre) ; 'work', derrière sa table, qui garde sa taille.
+const NECK = -88;
+// Sa hauteur à cette étape, pour 1 au chat de toujours dans la même pose.
+export function tallOf(stage, pose) {
+  const G = growOf(stage), hip = (g) => (pose === 'sit' ? SEATED : g.hip); if (pose === 'sleep') return G.size;
+  return riseOf(G, 165, hip(G)) / riseOf(BASE, 165, hip(BASE));
+}
+// body, head : [largeur, hauteur] ; neck : la hauteur de son cou dans le dessin, at : là où il arrive. Rien au « Bon compagnon ».
+export function sizesOf(stage, pose, fit = 'full') {
+  const G = growOf(stage); if (G === BASE) return null;
+  const sit = pose === 'sit', neck = NECK + (sit ? 21 : 0), hip = (g) => (sit ? SEATED : g.hip), rise = riseOf(G, 93, hip(G)) / riseOf(BASE, 93, hip(BASE)), wide = G.size * G.head[0], high = G.size * G.head[1];
+  if (fit === 'work') { const k = Math.sqrt(high / rise); return { body: [1, 1], head: [k * (wide / high), k], neck, at: neck }; }
+  const z = fit === 'head' ? 1 / high : fit === 'near' ? 1 / tallOf(stage, pose) : fit === 'real' ? 1 : 2 / (1 + G.size), body = [G.size * z, (pose === 'sleep' ? G.size : rise) * z];
+  return { body, head: [wide * z, high * z], neck, at: fit === 'head' ? neck : neck * body[1] };
+}
 
 const r1 = (n) => Math.round(n * 10) / 10;
 export const mix = (a, b, t) => {
@@ -258,7 +280,7 @@ export function catLayers(look, state = {}) {
   const X = {
     K, pattern, eyes, eye, ears, hair, W, care, mood, wear, tint, spots, tail, blink: !!state.blink, flick: state.flick || 0,
     bw: 4.6 * W, T: pattern === 'tigre', fur: hair * 2.4 + (care < 0.5 ? 0.9 : 0), bushy: tail === 'touffue' ? 1 : hair,
-    sock: pattern === 'bicolore' || pattern === 'calico' || spots.includes('chaussettes'),
+    G: growOf(state.stage), busy: !!state.work, sock: pattern === 'bicolore' || pattern === 'calico' || spots.includes('chaussettes'),
   };
   if (state.__head) return headParts(state.pose === 'walk' ? { ...X, turn: 5 } : X); // pour les tests : la tête seule, en calques
   if (pose === 'sleep') return [{ id: 'all', back: '', front: sleep(X) }];
@@ -323,7 +345,8 @@ function scarfOf(X, cx = 0) {
 
 // La queue dit l'humeur : haute et le bout relevé quand il est content, basse quand il est las ;
 // flick (-1 à 1) : un petit coup de queue. La base ne bouge pas, le bout bouge le plus.
-function tailMood(X, tl) {
+function tailMood(X, tl1) {
+  const [lx, ly] = tl1[0], long = X.noBend ? 1 : X.G.tail[0], tl = long === 1 ? tl1 : tl1.map(([x, y]) => [lx + (x - lx) * Math.min(1, long), ly + (y - ly) * long]); // (petit, une petite queue ; grand, elle monte plus haut)
   if (X.noBend || tl.length < 3) return tl;
   const dir = Math.sign(tl.at(-1)[0] - tl[0][0]) || 1;
   const a = dir * ((X.mood === 'low' ? 0.38 : X.mood === 'happy' ? -0.12 : 0) + X.flick * 0.22), [ox, oy] = tl[0], n = tl.length - 1;
@@ -349,9 +372,21 @@ function tailPart(X, tl0) {
   };
 }
 
+// La tenue de ses bras à chaque étape (comme r3d/poses.js), de l'épaule à la patte : [à gauche, à droite] ; null : les bras de toujours.
+const HOLD = (() => {
+  const S0 = [13.4, -80.8], front2 = [S0, [21.5, -73], [22, -62], [10.5, -55]], hip = [S0, [28, -75], [33.5, -63], [22.5, -51]], down = [S0, [21, -75], [23.5, -62], [22, -47]];
+  return {
+    kit: [front2, front2], cur: [[S0, [23, -73], [22.5, -66], [8.5, -69.5]], null], exp: [[S0, [22.6, -76], [28.6, -64], [30, -51.5]], [S0, [22.6, -76], [28.6, -64], [30, -51.5]]],
+    sly: [null, hip], tall: [down, down], boss: [hip, hip],
+    kitSit: [[S0, [19.5, -73], [18, -61], [9, -49]], [S0, [19.5, -73], [18, -61], [9, -49]]], curSit: [[S0, [23, -72], [20, -72], [7.5, -77]], null], tallSit: [down, down], bossSit: [[S0, [23.4, -71.5], [22.4, -62.5], [9, -59.5], [-4, -61.5]], [S0, [24, -72.5], [23.5, -65], [13, -63], [3, -66]]],
+  };
+})();
+
 // De face, debout ou assis.
 function front(X, { pose, wave = false, cup = false }) {
-  const { K, W, bw, T, fur, wear, tint, care } = X, sit = pose === 'sit', parts = [], legs = [];
+  const { K, W, bw, T, fur, wear, tint, care, G } = X, sit = pose === 'sit', parts = [], legs = [];
+  // Ses épaules et ses hanches, à la largeur de son étape.
+  const broad = G === BASE ? (x) => x : (x, y) => x * (G.hips[0] + (G.chest[0] - G.hips[0]) * Math.max(0, Math.min(1, (-50 - y) / 22)));
   const tl = sit ? (X.tail === 'courte' ? [[14, -8], [30, -6], [40, -13]] : [[14, -8], [34 + bw, -5], [50 + bw, -9], [57 + bw * 0.8, -21], [51 + bw * 0.8, -33]])
     : X.tail === 'courte' ? [[12, -38], [27 + bw * 0.6, -39], [36 + bw * 0.8, -48]] : [[10, -34], [29 + bw, -23], [43 + bw, -28], [48 + bw * 0.9, -45], [43 + bw * 0.9, -60], [48 + bw * 0.8, -74]];
   const tails = [tailPart(X, tl)];
@@ -373,15 +408,18 @@ function front(X, { pose, wave = false, cup = false }) {
   const half = sit
     ? [[0, -94], [11 + W * 0.6, -91], [18 + bw * 0.4, -82], [20.5 + bw * 0.75, -69], [23 + bw, -55], [27 + bw * 1.1, -41], [26 + bw, -28], [14 + bw * 0.7, -23], [0, -22.5]]
     : [[0, -94], [11 + W * 0.6, -91], [18 + bw * 0.4, -82], [20 + bw * 0.75, -69], [20.6 + bw * 1.05, -56], [23.4 + bw * 1.15, -44], [22 + bw * 1.05, -34.5 + W * 0.9], [12.5 + bw * 0.7, -29 + W * 1.7], [0, -32 + W * 3]];
+  half.forEach((p) => { p[0] = broad(...p); });
   parts.push({ d: sm(mir(half), { fur: fur * 0.8 }), c: K.base, inner: torsoMarks(X) + waistOf(X, sit ? -36 : -42 + W) + topOf(X, sit ? -36 : -38 + W) + chin(X) });
   const pull = LONG[wear.top]; // une manche longue cache les rayures du bras
 
   // Bras : ils naissent dans l'épaule ; le trait ne commence qu'à l'aisselle.
+  // (hold : ses bras à lui, selon son étape : les pattes devant lui, une patte levée, une main sur la hanche, les deux…)
   const arm = (s, up) => {
-    const sp = (up ? [[13, -82], [23 + bw * 0.6, -77], [33.5 + bw * 0.75, -79], [41.5 + bw * 0.75, -91], [45.5 + bw * 0.7, -104]]
+    const hold = !up && !cup && !X.busy && HOLD[sit ? G.sit : G.stand], own = hold && hold[s < 0 ? 0 : 1];
+    const sp = (own ? own.map(([x, y], i) => [x + bw * [0, 0.62, 0.95, 0.9, 0.9][i] * Math.max(0, Math.min(1, x / 21)), y]) : up ? [[13, -82], [23 + bw * 0.6, -77], [33.5 + bw * 0.75, -79], [41.5 + bw * 0.75, -91], [45.5 + bw * 0.7, -104]]
       : cup ? [[13, -82], [23 + bw * 0.8, -74], [23 + bw * 0.9, -63], [8.4, -60.5]]
-        : [[13.4, -80.8], [21.6 + bw * 0.62, -75.5], [25.6 + bw * 0.95, -63], [25 + bw * 1.1, -49.5]]).map(([x, y]) => [s * x, y]);
-    const [ex, ey] = sp.at(-1), fade = up ? [s * (21 + bw * 0.6), -76, s * (36 + bw * 0.7), -84] : cup ? [s * (22 + bw * 0.7), -76, s * 12, -60] : [s * 17, -73, s * 19, -56];
+        : [[13.4, -80.8], [21.6 + bw * 0.62, -75.5], [25.6 + bw * 0.95, -63], [25 + bw * 1.1, -49.5]]).map(([x, y]) => [s * broad(x, y), y]);
+    const [ex, ey] = sp.at(-1), fade = own ? [s * (22 + bw * 0.7), -76, ex, ey] : up ? [s * (21 + bw * 0.6), -76, s * (36 + bw * 0.7), -84] : cup ? [s * (22 + bw * 0.7), -76, s * 12, -60] : [s * 17, -73, s * 19, -56];
     const st = T && !pull ? (up ? [2, 3] : [1, 2]).map((i) => { const [x, y] = sp[i]; return up ? stripe(x + s * 8, y + 4, x - s * 1, y - 1, 4, K.mark, 0) : stripe(x + s * 9, y + 3, x - s * 2, y + 5, 4, K.mark, 0); }).join('') : '';
     const pads = up ? soft(ex, ey + 1.4, 4.4, 3.6, '#DE8F88', 0.95, 0.78) + [-4.8, 0, 4.8].map((a) => soft(ex + a, ey - 3.6 - (a ? 0 : 1.6), 2, 2.2, '#DE8F88', 0.95, 0.78)).join('') : cup ? '' : toes(ex, ey + 6.6, 1, 2.6);
     return [{ d: sm(taper(sp, (t) => (up ? 11.6 + 5.4 * t * t * t : 12 + 1.2 * t * t)), { fur: fur * 0.35 }), c: K.base, fade, inner: tip(X, ex, ey + (up ? 0 : 2), 10) + st + pads + sleeve(X, sp) + chin(X) }];
@@ -417,12 +455,13 @@ function front(X, { pose, wave = false, cup = false }) {
 
 // turn : la tête tournée vers la droite (les traits et les motifs glissent, la silhouette reste).
 function headParts(X) {
+  const { G } = X, short = G.ear[0]; // ses oreilles poussent avec lui
   const { K, pattern, eyes, eye, ears, hair, W, care, mood, wear, fur, tint, spots, turn = 0 } = X, ck = W * 2.3, T = pattern === 'tigre', parts = [];
   const flat = mood === 'low', big = ears === 'grandes' ? 1 : 0, lynx = ears === 'lynx';
   const ear = (s) => {
     const c = pattern === 'calico' || pattern === 'ecaille' ? (s < 0 ? K.mark : K.mark2) : pattern === 'siamois' ? K.mark : K.base;
     if (ears === 'pliees') return { d: sm([[s * 32, -112], [s * 34, -124], [s * 27, -134], [s * 15, -134], [s * 7, -122], [s * 18, -110]]), c };
-    const t = ears === 'rondes' ? [[s * 35, -104], [s * 37.5, -126], [s * 31, -139], [s * 20, -138], [s * 7, -122]] : [[s * 31, -106], [s * (35.6 + big * 3), -124 - big * 2], [s * (38 + big * 4), -144 - big * 8], [s * (35 + big * 4), -147 - big * 8], [s * (21 + big), -138 - big * 3], [s * 6, -125]];
+    const t = ears === 'rondes' ? [[s * 35, -104], [s * 37.5, -126], [s * 31, -139], [s * 20, -138], [s * 7, -122]] : [[s * 31, -106], [s * (35.6 + big * 3), -124 - big * 2], [s * (38 + big * 4), -144 - big * 8], [s * (35 + big * 4), -147 - big * 8], [s * (21 + big), -138 - big * 3], [s * 6, -125]].map((p) => (short === 1 ? p : [p[0], Math.min(p[1], -118) === p[1] ? r1(-118 + (p[1] + 118) * short) : p[1]]));
     // l'intérieur de l'oreille : la même forme, réduite, plus sombre au fond
     // las, il baisse les oreilles : elles tournent vers l'extérieur autour de leur base
     const droop = flat ? s * 0.3 : 0, rot = ([x, y]) => { const ox = s * 19, oy = -106, c = Math.cos(droop), n = Math.sin(droop); return [r1(ox + (x - ox) * c - (y - oy) * n), r1(oy + (x - ox) * n + (y - oy) * c)]; };
@@ -470,7 +509,9 @@ function headParts(X) {
     return `<clipPath id="${i}"><path d="${D}"/></clipPath>` + P(D, c) + `<g clip-path="url(#${i})">` + soft(x, y + 6.4, 8.4, 6.6, mix(c, '#FFF4C8', 0.62), 0.95, 0.2) + S(D, mix(c, '#201418', 0.6), 3, 0.55) + C(x - s * 0.6, y, pr[0], pr[1], '#170E10') + C(x - 2.8, y - 3.6, 2.5, 2.9, '#FFFDF5') + C(x + 2.5, y + 3.4, 1.3, 1.4, '#FFFDF5', 0.85) + soft(x, y - 10, 11, 6, '#170E10', 0.6, 0.2)
       + (eye === 'endormis' && !flat ? P(`M${x - 11} ${y - 12} H${x + 11} V${y - 1.6} Q${x} ${y - 8.4} ${x - 11} ${y - 1.6} Z`, mix(K.base, SH, 0.1)) + S(`M${x - 8} ${y - 3.3} Q${x} ${y - 7} ${x + 8} ${y - 3.3}`, LINE, 1.3, 0.85) : '') + (flat ? P(`M${x - 11} ${y - 12} H${x + 11} V${y + 3} Q${x} ${y - 4.4} ${x - 11} ${y + 3} Z`, mix(K.base, SH, 0.1)) + S(`M${x - 8} ${y + 0.8} Q${x} ${y - 2.6} ${x + 8} ${y + 0.8}`, LINE, 1.4, 0.9) : '') + '</g>' + S(D, LINE, 1.3, 0.95) + (eye === 'amande' ? '' : S(`M${r1(x - 8.2 * nar)} ${y - 1.6} Q${r1(x - 7 * nar)} ${y - 9.6} ${x} ${y - 9.7} Q${r1(x + 7 * nar)} ${y - 9.6} ${r1(x + 8.2 * nar)} ${y - 1.6}`, LINE, 2.1, 0.95)) + (care < 0.5 ? S(`M${x - 5} ${y + 11} q5 2.4 10 0`, LINE, 0.9, 0.3) : '');
   };
-  out.push(E(-1, eyes[0]), E(1, eyes[1]));
+  // ses yeux, plus grands quand il est petit : la même forme et les mêmes paupières, à une autre taille
+  const eyed = (s, c) => (G === BASE ? E(s, c) : `<g transform="translate(${r1(s * (15.8 + G.eyeAt[0]))} ${r1(-100.5 - G.eyeAt[1])}) scale(${G.eye}) translate(${-s * 15.8} 100.5)">${E(s, c)}</g>`);
+  out.push(eyed(-1, eyes[0]), eyed(1, eyes[1]));
   if (care < 0.5) out.push(soft(-23, -80, 3, 2.8, '#C2564C', 1, 0.6) + soft(-23.5, -80.8, 1.1, 1, '#F3E2C6', 1, 0.6) + S('M14 -75 q4 -3 8 0 t8 0 M16 -69 q4 -3 8 0 t8 0', '#A8B45C', 1.7, 0.8));
   if (wear.glasses) { const g = tint(wear.glasses); out.push([-1, 1].map((s) => `<circle cx="${s * 15.5}" cy="-100.5" r="12.6" fill="#FFF" fill-opacity=".1" stroke="${LINE}" stroke-width="2.8"/><circle cx="${s * 15.5}" cy="-100.5" r="12.6" fill="none" stroke="${g}" stroke-width="1.6"/>`).join('') + S('M-3.2 -101.5 Q0 -103.6 3.2 -101.5 M-28 -102.5 L-37 -105 M28 -102.5 L37 -105', g, 1.8)); }
   const features = out.length; // au-delà : le chapeau, qui suit la tête et non le visage
@@ -587,7 +628,8 @@ function walk(X, step) {
     { id: 'tail', back: outline(tails), front: fill(tails) + (tails[0].after || '') },
     { id: 'far', back: outline(far), front: fill(far) },
     { id: 'body', back: move(0, bob, outline([...main, ...arms])) + outline([thigh]), front: fill([thigh], { under: far }) + move(0, bob, fill([...main, ...arms])) }, // la jambe reste au sol pendant que le buste monte et descend
-    { id: 'head', back: scarf ? '' : move(hx, HEAD_Y + bob, hp.back + outline(hp.parts)), front: move(0, bob, bagOf(X, 6)) + (scarf ? move(0, bob, neckOf(X, hx)) + move(hx, HEAD_Y + bob, hp.back + outline(hp.parts)) : '') + move(hx, HEAD_Y + bob, fill(hp.parts) + hp.face) },
+    { id: 'worn', back: '', front: move(0, bob, bagOf(X, 6)) + (scarf ? move(0, bob, neckOf(X, hx)) : '') },
+    { id: 'head', back: scarf ? '' : move(hx, HEAD_Y + bob, hp.back + outline(hp.parts)), front: (scarf ? move(hx, HEAD_Y + bob, hp.back + outline(hp.parts)) : '') + move(hx, HEAD_Y + bob, fill(hp.parts) + hp.face) },
     ...(care < 0.4 ? [{ id: 'hairballs', back: '', front: hairball(-40 - bw, 3, 4.6, K.base) }] : []),
   ];
 }
@@ -605,16 +647,21 @@ function sleep(X) {
     { d: sm([[-40, -8], [-37, -26], [-18, -38 - up], [12, -40 - up], [36, -28 - up * 0.5], [44 + W, -10], [35, 0], [-30, 0]], { fur: fur * 0.8 }), c: K.base, inner: (pattern === 'uni' || T ? '' : soft(0, -4, 40, 12, K.pale, 0.8)) + marks + cloth },
     { ...tailPart({ ...X, noBend: 1 }, [[44, -15], [35, -5], [14, -3], [-8, -4.5]]), fade: [44, -22, 26, -4] },
   ], { light: [-40, 50] });
+  const { G } = X, hk = r1((0.62 * (G.head[0] + G.head[1]) * 100) / 2) / 100; // (petit, sa grosse tête se pose un peu plus haut)
   const h = headParts({ ...X, mood: 'closed', wear: wear.hat === 'bulle' ? {} : { hat: wear.hat, hatC: wear.hatC, hatC2: wear.hatC2 }, fur: 0 }); // le casque d'astronaute s'ôte pour dormir
-  return b + `<g transform="translate(-24 -19) rotate(-9) scale(.62) translate(0 98)">${h.back}${body(h.parts)}${h.face}</g>`;
+  return b + `<g transform="translate(-24 ${G === BASE ? -19 : r1(-19 - (hk - 0.62) * 26)}) rotate(-9) scale(${G === BASE ? '.62' : hk}) translate(0 98)">${h.back}${body(h.parts)}${h.face}</g>`;
 }
 
 const trim = (x) => x.replace(/-?\d*\.\d{3,}/g, (n) => String(Math.round(n * 100) / 100));
 const wrap = (x, box) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${x}</svg>`;
 const shadowOf = ({ weight = 0, pose }) => soft(2, 1, (pose === 'sit' ? 46 : 36) + weight * 5, 5.4, '#000000', 0.34, 0.35) + soft(0, 1, 27 + weight * 4, 2.8, '#000000', 0.4, 0.4);
 // Le chat entier dans un seul dessin. Tous les contours d'abord, puis les remplissages.
-export function catInner(look, state) {
-  const l = catLayers(look, state);
-  return trim(l.map((x) => x.back).join('') + l.map((x) => x.front).join(''));
+// (son corps et sa tête, chacun à la mesure de son étape : sizesOf)
+const r3 = (n) => Math.round(n * 1000) / 1000;
+export function catInner(look, state = {}, fit = 'full') {
+  const l = catLayers(look, state), z = sizesOf(state.stage, state.pose, fit); if (!z) return trim(l.map((x) => x.back).join('') + l.map((x) => x.front).join(''));
+  const cx = state.pose === 'walk' ? 4 : 0, body = bodyAt(z), head = `<g transform="translate(${r1(cx * z.body[0])} ${r1(z.at)}) scale(${r3(z.head[0])} ${r3(z.head[1])}) translate(${-cx} ${-z.neck})">`, at = (x, k) => (x[k] ? (x.id === 'head' ? head : body) + x[k] + '</g>' : '');
+  return trim(l.map((x) => at(x, 'back')).join('') + l.map((x) => at(x, 'front')).join(''));
 }
-export const catSvg = (look, state = {}, { box = BOX, shadow = true } = {}) => wrap((shadow ? shadowOf(state) : '') + catInner(look, state), box);
+const bodyAt = (z) => `<g transform="translate(0 ${r1(z.at - z.neck * z.body[1])}) scale(${r3(z.body[0])} ${r3(z.body[1])})">`;
+export const catSvg = (look, state = {}, { box = BOX, shadow = true, fit = 'full' } = {}) => { const z = shadow && sizesOf(state.stage, state.pose, fit), under = shadow ? shadowOf(state) : ''; return wrap((z ? bodyAt(z) + under + '</g>' : under) + catInner(look, state, fit), box); };

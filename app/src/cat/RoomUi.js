@@ -101,10 +101,11 @@ const Thumb = React.memo(function Thumb({ id, pic: file, tint, duvet, fns }) {
 
 // La bulle du chat, au-dessus de sa tête (x : le milieu du chat, en pixels ; son calque est posé là).
 export function Bubble({ text, w, x }) {
-  const bw = Math.min(w * 0.62, 260), left = Math.max(8 - x, Math.min(w - 8 - x - bw, -bw / 2)), tail = Math.max(10, Math.min(bw - 20, -left - 5.5));
+  const bw = Math.min(w * 0.62, 260), [own, setOwn] = useState(0), wide = own || bw; // (sa vraie largeur : un petit « Miii ! » reste au-dessus de sa tête)
+  const left = Math.max(8 - x, Math.min(w - 8 - x - wide, -wide / 2)), tail = Math.max(10, Math.min(wide - 20, -left - 5.5));
   return (
-    <View style={{ position: 'absolute', left, bottom: 0, width: bw, alignItems: 'flex-start' }}>
-      <View style={{ maxWidth: bw }}>
+    <View style={{ position: 'absolute', left, bottom: 0, width: bw, alignItems: 'flex-start', opacity: own ? 1 : 0 }}>
+      <View style={{ maxWidth: bw }} onLayout={(e) => setOwn(e.nativeEvent.layout.width)}>
         <View style={{ position: 'absolute', bottom: -4, left: tail, width: 11, height: 11, backgroundColor: '#F6EEDC', transform: [{ rotate: '45deg' }] }} />
         <View style={{ backgroundColor: '#F6EEDC', borderRadius: 14, paddingVertical: 7, paddingHorizontal: 11 }}>
           <Text style={{ color: '#2A2320', fontSize: 14, lineHeight: 19 }}>{text}</Text>

@@ -3,7 +3,7 @@
 // reste jamais coincé : s'il n'avance plus, il cherche un autre chemin, puis il saute. Module pur
 // (testé dans scripts/catSim.test.mjs). Le moteur (engine.js) l'appelle à chaque image : step(dt, engine).
 import { inRoom } from './free.js';
-import { goalAt, stillGoal } from './routine.js';
+import { goalAt, stillGoal, PUSHABLE } from './routine.js';
 export { goalAt };
 import { distPoly, inPoly, prismsAt, shapeOf, topUnder } from './shapes.js';
 
@@ -11,7 +11,6 @@ import { distPoly, inPoly, prismsAt, shapeOf, topUnder } from './shapes.js';
 const G = 0.25, X0 = -6.25, Z0 = 0.6, NX = 51, NZ = 28;
 const R = 0.55; // le chat (0,5) et un peu d'air
 const SPEED = 2.3; // en marchant, unités par seconde
-const PUSHABLE = 2.6; // ce qui pèse moins, il le pousse en passant
 const cellX = (i) => X0 + i * G, cellZ = (j) => Z0 + j * G;
 const clampI = (v, a, b) => Math.max(a, Math.min(b, v));
 const toCell = (x, z) => clampI(Math.round((x - X0) / G), 0, NX - 1) + NX * clampI(Math.round((z - Z0) / G), 0, NZ - 1);
@@ -109,7 +108,7 @@ export function stillPose(L, phase, hour) {
 }
 
 // o : { x, z (sa place au départ), y et on (s'il commence sur un meuble), hour() (l'heure, en décimales), rand(),
-//       goal(hour, ctx) : un autre but que celui de sa journée (ou null) }.
+//       goal(hour, ctx) : un autre but que celui de sa journée (ou null), pace() : son allure (grow.js ; 1 : celle de toujours) }.
 export function createCat(o = {}) {
   const rand = o.rand || Math.random, hourOf = o.hour || (() => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; });
   const goalOf = (h, ctx) => (o.goal && o.goal(h, ctx)) || goalAt(h, ctx);
@@ -322,7 +321,7 @@ export function createCat(o = {}) {
             if (after) { const f = after; after = null; f(); }
           }
         } else {
-          const v = Math.min(SPEED, last ? Math.max(0.6, d * 3) : SPEED);
+          const top = SPEED * (o.pace ? o.pace() : 1), v = Math.min(top, last ? Math.max(0.6, d * 3) : top);
           W.cat.drive((dx / d) * v, (dz / d) * v);
           me.moving = true; me.pose = 'walk';
           if (Math.abs(dx) > 0.15 * d) me.left = dx < 0;

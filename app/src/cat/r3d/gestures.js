@@ -3,6 +3,7 @@
 // buste, d'une force w (0 à 1) : on entre et on sort de chaque geste en douceur. Module pur (testé dans scripts/r3d.test.mjs).
 //
 // Les points s'écrivent sur le chat au repos (catBody.js) : rig.where les suit, où que soient sa poitrine et sa tête.
+import { BASE, riseOf } from '../grow.js';
 import { PF, Q, V } from './rig.js';
 
 const { sin, cos, PI, min, max, floor, abs } = Math, E = Q.euler;
@@ -30,20 +31,22 @@ export const HOLDS = {
   // Il écrit : une ligne après l'autre, du haut de la page vers lui ; puis il relève la tête, cherche ses mots, et tourne la page.
   // o : { y : la hauteur de la table, z : la page, devant lui } (en unités du chat, depuis ce sur quoi il est assis)
   write(X, rig, t, w, o) {
+    const cheek = rig.G.desk.cheek;
     const ROWS = 6, per = 1.7, C = ROWS * per + 3.6, c = t % C, row = min(ROWS - 1, floor(c / per)), u = c >= ROWS * per ? 1 : (c - row * per) / per, run = min(1, u / 0.84), back = row < ROWS - 1 ? ss(0.84, 1, u) : 0, think = hump(ROWS * per, ROWS * per + 0.6, C - 0.9, C - 0.3, c);
     const end = c - ROWS * per, anew = ss(0.7, 2.6, end), x = -8.5 + 17 * (end >= 0 ? 1 - anew : run * (1 - back)), z = o.z + 8.6 - (row + (end >= 0 ? 0 : back)) * (1 - anew) * 2.9, live = run < 1 && c < ROWS * per ? 1 : 0;
     turn(X, 1, E(13 - 9 * think, x * 0.25), w); turn(X, 2, E(17 - 25 * think, x * 0.7 + 10 * think, -7 * think), w);
     // la pointe du crayon ; la patte le tient un peu plus haut
-    // (en cherchant ses mots, il pose le bout de son crayon contre sa joue)
-    const tip = V.mix([x + 1 + live * 0.5 * sin(t * 25), o.y + 0.7 + (back > 0 && c < ROWS * per ? 3.4 * sin(PI * back) : 0), z + live * 0.6 * sin(t * 33)], rig.where(X, 'head', [25, 103, 40]), think), dir = V.unit(V.mix([0.62, 1, -0.34], [-0.72, -0.66, -0.2], think));
-    hands(X, rig, null, (s) => (s > 0 ? V.add(tip, V.add(V.mul(dir, 9), V.mix([3.4, 1.2, -5.5], [2, -9, -4.5], think))) : [-13, o.y + 5.2, o.z - 3]), w, [0.95, -0.1, -0.5]);
+    // (en cherchant ses mots, il pose le bout de son crayon contre sa joue ; petit, il le garde en l'air)
+    const tip = V.mix([x + 1 + live * 0.5 * sin(t * 25), o.y + 0.7 + (back > 0 && c < ROWS * per ? 3.4 * sin(PI * back) : 0), z + live * 0.6 * sin(t * 33)], cheek ? rig.where(X, 'head', [25, 103, 40]) : [15 + sin(t * 2.4), o.y + 9 + 0.8 * sin(t * 3.1), o.z + 3], think), dir = V.unit(V.mix([0.62, 1, -0.34], cheek ? [-0.72, -0.66, -0.2] : [0.45, 1, -0.5], think));
+    hands(X, rig, null, (s) => (s > 0 ? V.add(tip, V.add(V.mul(dir, 9), V.mix([3.4, 1.2, -5.5], cheek ? [2, -9, -4.5] : [3.4, 1.2, -5.5], think))) : [-13, o.y + 5.2, o.z - 3]), w, [0.95, -0.1, -0.5]);
     return { head: 1, lid: 0.6 * (1 - think), mouth: 0, look: think > 0.5 ? [-0.5, 0.65] : [x * 0.03, -0.85], pen: { p: tip, q: Q.mul(Q.frame(dir, [0, 0, 1]), Q.axis(0, 1, 0, 30)), k: w }, page: { z: o.z, k: w }, ink: { n: floor(t / C), rows: c >= ROWS * per ? ROWS : row + run } };
   },
-  // Il gratte son poteau, une patte après l'autre, bien appuyé dessus ; puis il s'arrête et nous regarde, content. o.d : la distance du poteau
+  // Il gratte son poteau, une patte après l'autre, bien appuyé dessus ; puis il s'arrête et nous regarde, content. o : { d : la distance du
+  // poteau, post : son épaisseur }
   scratch(X, rig, t, w, o) {
     const c = t % 7, on = hump(0.1, 0.7, 4.1, 4.7, c), k = w * on, f = (s) => { const u = (t * 2.3 + (s > 0 ? 0 : 0.5)) % 1; return u < 0.55 ? { y: 1 - u / 0.55, off: 0 } : { y: (u - 0.55) / 0.45, off: sin(PI * ((u - 0.55) / 0.45)) }; };
-    const lean = max(0, o.d - 33); X.n[PF.hip + 2] += (lean * 0.45 + 1.4 * sin(t * 14.4)) * k; turn(X, 0, E(lean * 0.55), k); turn(X, 1, E(lean * 0.95 + 1.6 * sin(t * 14.4)), k); turn(X, 2, E(-lean * 1.05 - 5), k);
-    hands(X, rig, null, (s) => { const { y, off } = f(s); return [s * 6.5, 47 + 19 * y, o.d - 13.5 - 7 * off]; }, k, [0.8, -0.6, -0.4]); ears(X, -9, 6, k); tailUp(X, k * 0.85);
+    const lean = max(0, o.d - 33), rise = riseOf(rig.G, 72) / rig.G.size - riseOf(BASE, 72); X.n[PF.hip + 2] += (lean * 0.45 + 1.4 * sin(t * 14.4)) * k; turn(X, 0, E(lean * 0.55), k); turn(X, 1, E(lean * 0.95 + 1.6 * sin(t * 14.4)), k); turn(X, 2, E(-lean * 1.05 - 5), k);
+    hands(X, rig, null, (s) => { const { y, off } = f(s); return [s * 6.5 * rig.G.chest[0], 47 + rise + 19 * y, o.d - o.post - 7 * off]; }, k, [0.8, -0.6, -0.4]); ears(X, -9, 6, k); tailUp(X, k * 0.85);
     return { head: on * 0.9, lid: 0.66 * on, mouth: 0.5 * (1 - on), look: [0, -0.3 * on] };
   },
   // Le nez dans sa gamelle : il croque, relève la tête, se lèche les babines.
@@ -54,7 +57,8 @@ export const HOLDS = {
 };
 
 // ---------- Ceux qui passent ----------
-// { dur (secondes), run(X, rig, u (0 à 1), o) → { lid, mouth, head, dy (il décolle : unités du chat) } } ; o : { sit, side, lie }
+// { dur (secondes), run(X, rig, u (0 à 1), o) → { lid, mouth, head, dy (il décolle : unités du chat), cool (la paupière plate),
+// smirk (le sourire en coin), hush (la bouche fermée) } } ; o : { sit, side, lie }
 export const ACTS = {
   // Un grand étirement : sur la pointe des pieds, les bras au ciel, un bâillement, et tout retombe.
   stretch: { dur: 3.1, run(X, rig, u, o) {
@@ -82,6 +86,18 @@ export const ACTS = {
   // Un coucou de la patte.
   hello: { dur: 1.9, run(X, rig, u) {
     const k = hump(0, 0.2, 0.76, 1, u); const s = sin(u * 24); turn(X, 1, E(-1, 5, 7), k); turn(X, 2, E(-3, -3, 7 + 1.5 * s), k); to(X, 'hR', rig.where(X, 'chest', [46 + 5 * s, 92 + 4 * cos(u * 24), 14]), k); to(X, 'eR', [0.9, -0.5, -0.2], k); return { head: k * 0.6, lid: 0, mouth: 0.9 * k };
+  } },
+  // Le Mini-boss prend la pose : il plisse les yeux et il sourit, le menton levé, puis un petit oui de la tête. C'est une
+  // mine qui passe : au repos, son visage est celui que le joueur a choisi.
+  poise: { dur: 2.9, run(X, rig, u, o) {
+    const k = hump(0.02, 0.2, 0.8, 0.97, u), nod = hump(0.5, 0.58, 0.6, 0.72, u), s = o.side || 1; if (!o.lie) turn(X, 1, E(-2.5, s * 2), k); turn(X, 2, E(-6 * k + 9 * nod, -s * 5 * k, s * 4 * k)); ears(X, 3, -2, k);
+    return { head: 0.55 * k, lid: 0.54 * k, cool: k, smirk: hump(0.12, 0.27, 0.8, 0.95, u), hush: k };
+  } },
+  // Le chaton perd l'équilibre : il penche, bat des pattes, se rattrape, tout étonné.
+  oops: { dur: 2.1, run(X, rig, u, o) {
+    const s = o.side || 1, tip = hump(0.04, 0.3, 0.4, 0.56, u), wob = hump(0.5, 0.6, 0.7, 0.94, u) * sin(u * 34), a = s * (15 * tip + 3.2 * wob), f = hump(0.12, 0.26, 0.5, 0.66, u), t = u * 40; if (o.lie) { turn(X, 2, E(-6 * tip), 1); return { head: tip, open: tip, mouth: 0 }; }
+    turn(X, 0, E(0, 0, -0.45 * a)); turn(X, 1, E(-3 * f, 0, -0.55 * a)); turn(X, 2, E(-5 * f, 0, 0.7 * a)); X.n[PF.hip] += 0.24 * a;
+    hands(X, rig, 'chest', (q) => [q * 41, 84 + 8 * sin(t + (q > 0 ? 0 : 2.2)), 13], f, [0.8, -0.3, -0.4]); ears(X, -12, 9, f); return { head: 0.85 * max(f, tip), lid: 0, mouth: 1.1 * f, dy: 0 };
   } },
   // Sa toilette : il se lèche la patte, puis la passe derrière l'oreille.
   groom: { dur: 5.4, run(X, rig, u, o) {

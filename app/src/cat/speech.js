@@ -1,5 +1,6 @@
 // Ce que dit le chat : phrases écrites à l'avance, sans internet. Plus il y a d'habitudes intellectuelles
 // tenues, mieux il parle (niveau 0 à 3, voir state.js). Ton toujours doux : ni reproche, ni pression.
+// Son âge (stages.js) lui donne en plus ses phrases à lui (AGED), à son niveau de langage : le chaton joue, le boss dirige.
 // Pour en ajouter : une phrase dans la bonne liste, et sa traduction dans src/lang/ru.js et en.js.
 import { liveHabits } from '../pause.js';
 import { careLevel } from './state.js';
@@ -32,6 +33,34 @@ export const PHRASES = {
   },
 };
 
+// Ce qu'il dit à son âge, par niveau de langage. Le boss : un patron tendre et drôle, jamais un chef qui gronde.
+export const AGED = {
+  chaton: {
+    0: ['Miii !', 'Mii ? Mii !', 'Prrt… atchoum !'],
+    1: ['Attrapé ! Ma queue.', 'Encore ! Encore !', 'Grand, moi. Bientôt.'],
+    2: ['J’ai attrapé ma queue. Enfin, presque.', 'Regarde, je saute ! Tu as vu ?', 'Un carton, c’est un château.', 'Je ne suis pas petit. Je prends de l’élan.'],
+    3: ['Aujourd’hui, j’ai vaincu une chaussette. Elle ne recommencera pas.', 'Quand je serai grand, j’aurai un bureau. Et un coussin sur le bureau.', 'J’ai couru très vite jusqu’au tapis. Je ne sais plus pourquoi.', 'Je ne dors pas : je me prépare à jouer.'],
+  },
+  jeune: {
+    2: ['J’ai exploré sous le canapé. C’est immense.', 'On part à l’aventure ? Pas trop loin du goûter.'],
+    3: ['J’ai fait le tour de la pièce. Tout est à sa place, surtout moi.', 'À deux, on va plus loin. Et on trouve plus vite le soleil.'],
+  },
+  adulte: {
+    2: ['Tout est en ordre. J’ai vérifié deux fois.', 'Un pas après l’autre. Ça me va bien.'],
+    3: ['J’ai rangé mes idées par taille. Les petites sont souvent les meilleures.', 'Je n’ai plus besoin de courir partout. Je sais où est le soleil à chaque heure.'],
+  },
+  boss: {
+    0: ['Miaou.', 'Hm. Miaou.', 'Mrrraou.'],
+    1: ['Réunion. Sieste. Parfait.', 'Toi : promotion. Câlin.', 'Dossier approuvé. Miaou.'],
+    2: ['J’ai lu ton dossier. Il est excellent.', 'On signe où ? Avec la patte, ça ira.', 'Le conseil est unanime : encore un câlin.', 'Appelle-moi patron. Ou appelle-moi pour manger.'],
+    3: [
+      'J’ai déplacé la réunion. C’était l’heure de la sieste.', 'Excellent travail. Je te confie le service des gratouilles.', 'J’ai relu nos objectifs. Le premier, c’est que tu ailles bien.',
+      'Un bon patron sait déléguer. À toi les habitudes, à moi le coussin.', 'Les chiffres sont formels : tu comptes beaucoup.', 'Je dirige cette maison d’une patte de velours.',
+      'J’ai commencé tout petit, dans un carton. Regarde-nous maintenant.', 'Notre plan est simple : un jour après l’autre, et une sieste au milieu.', 'Pas de rendez-vous aujourd’hui. Enfin si, un seul : avec toi.',
+    ],
+  },
+};
+
 // Les sujets du moment, du plus important au plus banal. hour : 0 à 23.
 export function topicsOf(S, T, st, hour) {
   const out = [], live = liveHabits(S, T), done = S.d[T] || [], n = live.filter((h) => done.includes(h.id)).length;
@@ -57,9 +86,10 @@ export function topicsOf(S, T, st, hour) {
   return { ids: [...out, 'any'], vars };
 }
 
-// La phrase numéro n du moment (n augmente à chaque caresse) : { text, vars }, à traduire à l'affichage.
-export function phraseOf(S, T, st, hour, n = 0) {
-  const { ids, vars } = topicsOf(S, T, st, hour), P = PHRASES[st.speech];
-  const list = ids.flatMap((id) => (P[id] || []).map((text) => ({ text, vars: vars[id] })));
+// La phrase numéro n du moment (n augmente à chaque caresse) : { text, vars }, à traduire à l'affichage. age : le sien (stages.js) ;
+// ses phrases d'âge viennent après celles du moment, en commençant chaque jour par une autre.
+export function phraseOf(S, T, st, hour, n = 0, age) {
+  const { ids, vars } = topicsOf(S, T, st, hour), own = (AGED[age] || {})[st.speech] || [], day = Math.round(Date.parse(T) / 864e5) % (own.length || 1), P = { ...PHRASES[st.speech], own: [...own.slice(day), ...own.slice(0, day)] };
+  const list = [...ids.slice(0, -1), 'own', 'any'].flatMap((id) => (P[id] || []).map((text) => ({ text, vars: vars[id] })));
   return list[n % list.length];
 }

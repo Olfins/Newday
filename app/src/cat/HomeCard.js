@@ -14,10 +14,11 @@ import { phaseNow } from '../bonsai/Window';
 import { catOf } from './catalog';
 import { homeOf, setTint, wearOf } from './home';
 import { layoutOf, saveLayout } from './free';
+import { nowOf } from './now';
 import Room from './Room';
 import { phraseOf } from './speech';
-import { STAGES } from './stages';
-import { catState, drawState, statusLines } from './state';
+import { ageOf, STAGES } from './stages';
+import { catState, statusLines } from './state';
 
 // Le nombre d'habitudes cochées aujourd'hui, la dernière fois qu'il l'a vu (le temps de la session).
 let seenDone = null;
@@ -26,7 +27,7 @@ let seenDone = null;
 export default function HomeCard({ S, update, T, coins, openCreator, paused, roomApi }) {
   const [n, setN] = useState(0); // caresses depuis l'ouverture de l'écran
   const cat = catOf(S), home = homeOf(S), gr = growthOf(S), st = catState(S, T), hour = new Date().getHours();
-  const say = (i) => { const p = phraseOf(S, T, st, hour, i); return t(p.text, p.vars); };
+  const say = (i) => { const p = phraseOf(S, T, st, hour, i, ageOf(gr.st)); return t(p.text, p.vars); };
   const pet = () => { setN(n + 1); announce(say(n + 1)); };
   // Une habitude cochée depuis la dernière fois : il saute de joie, et il dit autre chose.
   const done = ((S.d || {})[T] || []).length, [cheer, setCheer] = useState(0);
@@ -42,7 +43,7 @@ export default function HomeCard({ S, update, T, coins, openCreator, paused, roo
         <CoinPill n={coins} bg={C.chip} textColor={C.tx} />
       </Row>
       <Room home={home} L={L} phase={phaseNow()} cheer={cheer} style={{ marginHorizontal: -6, width: undefined, alignSelf: 'stretch' }} say={cat ? say(n) : null} onPet={pet} petLabel={cat ? t('Caresser {x}', { x: cat.name }) : ''}
-        cat={cat ? { look: cat.look, state: { ...drawState(st), wear: wearOf(home), wave: n % 2 === 1 } } : null}
+        cat={cat ? { look: cat.look, state: { ...nowOf(S, T, st), wear: wearOf(home), wave: n % 2 === 1 } } : null}
         onSave={(L2, mine) => update((s) => saveLayout(s, L2), !mine)} bare onTint={(id, k) => update((s) => setTint(s, id, k))} onNote={(msg) => announce(msg)}
         paused={paused} api={roomApi} />
 

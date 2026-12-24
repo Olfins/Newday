@@ -6,6 +6,7 @@ import { AppState, PanResponder, Platform } from 'react-native';
 import { specialOf } from '../bonsai/Window';
 import { t } from '../i18n';
 import { createCat, stillPose } from './catSim';
+import { growOf } from './grow';
 import { placeTools, ringOf, slideOn, TOOL } from './edge';
 import { createEngine, picPoly, rugPoly } from './engine';
 import { createFingers } from './fingers';
@@ -41,7 +42,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
   const eng = useRef(null), sim = useRef(null), saved = useRef(null);
   if (live && !eng.current) {
     const start = stillPose(L, phase, hourNow());
-    sim.current = createCat({ x: start.x, z: start.z, y: start.y, on: start.on, pose: start.pose });
+    sim.current = createCat({ x: start.x, z: start.z, y: start.y, on: start.on, pose: start.pose, pace: () => { const c = props.current.cat; return growOf(c && c.state && c.state.stage).walk; } });
     saved.current = JSON.stringify(serialize(L));
     eng.current = createEngine(L, {
       cat: sim.current, pick, square,

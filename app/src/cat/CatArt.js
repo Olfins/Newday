@@ -1,17 +1,16 @@
 // Le chat de l'utilisateur, pour les autres écrans (jour off, bilans, pomodoro) ; sa tête seule (head) est une image fixe.
 // Habillé comme dans sa pièce ; son humeur suit son état, sauf si on en impose une (mood).
-// Sans chat créé, c'est le chat de départ qui apparaît.
+// Sans chat créé, c'est le chat de départ qui apparaît. stage : une autre étape que celle d'aujourd'hui (un bilan passé).
 import React from 'react';
 import Cat from './Cat';
 import { catOf, lookOf } from './catalog';
 import { homeOf, wearOf } from './home';
-import { catState, drawState } from './state';
+import { nowOf } from './now';
 
-export default function CatArt({ S, T, size = 140, pose = 'front', mood, wave, cup, head, label }) {
+export default function CatArt({ S, T, size = 140, pose = 'front', mood, stage, wave, cup, head, label, onReady }) {
   const cat = catOf(S), look = cat ? cat.look : lookOf(null);
-  const st = cat && T ? drawState(catState(S, T)) : {};
-  const state = { ...st, pose, wear: wearOf(homeOf(S)), ...(mood ? { mood } : null), wave: !!wave, cup: !!cup };
-  return <Cat look={look} state={state} size={size} head={head} label={label} live={!head} />;
+  const state = { ...nowOf(S, cat && T), pose, wear: wearOf(homeOf(S)), ...(stage == null ? null : { stage }), ...(mood ? { mood } : null), wave: !!wave, cup: !!cup };
+  return <Cat look={look} state={state} size={size} head={head} label={label} live={!head} onReady={onReady} />;
 }
 
 // L'humeur d'une semaine selon sa régularité (0 à 1) : jamais plus triste que « calme ».

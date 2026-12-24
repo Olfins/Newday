@@ -31,6 +31,10 @@ const NEAR = {
 const ORDER = Object.keys(NEAR);
 const RUG0 = { x: -0.75, z: 2.775 };
 
+// Une place par terre où il ne tient pas : contre un mur, ou contre un autre meuble (self : celui où il s'installe) ; ce qu'il peut
+// pousser ne le gêne pas.
+export const PUSHABLE = 2.6; // ce qui pèse moins, il le pousse en passant
+const taken = (at, x, z, self) => Math.abs(x) > XW - 0.55 || z > 7.5 || z < 0.5 || Object.entries(at || {}).some(([id, P]) => { const sh = id === self || id === 'rug' || (P.y || 0) > 0.5 ? null : shapeOf(id); return !!sh && (sh.mass > PUSHABLE || sh.tall) && prismsAt(sh, P).some((p) => distPoly(p.poly, x, z) < 0.55); });
 // Une place prise : un objet posé à cette hauteur, à moins d'un corps de chat de (x, z). Il ne s'y installe pas : il
 // pousserait l'objet contre le dossier, le meuble avec, puis croirait qu'on bouge le meuble sous lui et s'en irait.
 const ROOMY = 0.5;
@@ -58,7 +62,8 @@ export function anchorsOf(at) {
       const L = (u, t) => worldOf(pose, u - sh.cu, t - sh.ct), h = (SURF[cat] || {})[it.k] || sh.h;
       const at3 = (u, t, y) => { const [x, z] = L(u, t), top = topUnder(P, x, z, y0 + h + 0.3); return [x, y == null ? (top ? top.y : y0 + h) : y0 + y, z]; };
       a.top = at3(it.w / 2, it.d / 2);
-      if (cat === 'table') { a.desk = at3(it.w / 2, it.d / 2, h); a.behind = at3(it.w / 2, -0.62, 0); }
+      // (un meuble l'empêche de s'asseoir derrière elle : à un bout, le plus près du milieu de la pièce d'abord)
+      if (cat === 'table') { const ends = [at3(-0.62, it.d / 2, 0), at3(it.w + 0.62, it.d / 2, 0)].sort((p, q) => Math.abs(p[0]) - Math.abs(q[0])); a.desk = at3(it.w / 2, it.d / 2, h); a.behind = at3(it.w / 2, -0.62, 0); a.place = [a.behind, ...ends].find(([x, , z]) => !taken(at, x, z, id)) || null; }
     } else a.top = [pose.x, y0 + sh.h, pose.z];
     // ses places : au fond du coussin, le dos au dossier ; dans son panier, sur le coussin, en haut de l'arbre…
     const S3 = seatsOf(id, pose), open = (list) => list.find((p) => !crowded(at, p.x, p.z, p.y, id)) || null;
@@ -103,12 +108,13 @@ function napSpot(A, ctx) {
   const s = first(A, 'sofa', 'lie') || first(A, 'bed', 'lie');
   return s ? place(s, s.lie, { pose: 'sleep' }) : { pose: 'sit', on: null, face: 0, ...rugSpot(ctx) };
 }
-// Sa table pour écrire : il faut pouvoir s'asseoir derrière elle, la table entre lui et nous. Sur sa chaise, sinon par terre.
+// Sa table pour écrire : il faut pouvoir s'asseoir derrière elle, la table entre lui et nous. Sur sa chaise, sinon par terre
+// (a.place : derrière elle, ou à un bout) ; jamais à côté, à écrire dans le vide.
 function deskOf(A) {
-  return Object.values(A).filter((a) => a.cat === 'table' && a.behind[2] > a.pose.z + 0.3 && a.behind[2] < 7.5).sort((a, b) => (a.id < b.id ? -1 : 1))[0];
+  return Object.values(A).filter((a) => a.cat === 'table' && (a.sit || a.place) && a.behind[2] > a.pose.z + 0.3 && a.behind[2] < 7.5).sort((a, b) => (a.id < b.id ? -1 : 1))[0];
 }
 function writeSpot(tb) {
-  const p = tb.sit ? place(tb, tb.sit) : spot(tb.behind, { on: null });
+  const p = tb.sit ? place(tb, tb.sit) : spot(tb.place, { on: null });
   return { ...p, do: 'write', pose: 'sit', behind: tb.id, work: 'ecrire', desk: tb.desk, face: Math.atan2(tb.desk[0] - p.x, p.z - tb.desk[2]) };
 }
 // Combien de lui on ne voit pas, assis par terre en (x, z) : 0 (rien ne le cache) à 3 (tout). L'œil est devant la pièce,

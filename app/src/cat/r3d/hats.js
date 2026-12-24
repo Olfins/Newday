@@ -1,6 +1,7 @@
 // Les chapeaux, les capuches et les lunettes du chat, en volume. Ils suivent la forme de son crâne (et ses joues quand il
 // grossit). Ses oreilles comptent : cachées dessous, pliées sur le côté, passées par deux trous, ou libres (EARS, draw.js).
 // Module pur ; mesures : catBody.js (le crâne est un œuf de 73 × 60 × 61 autour de (0, 119,5, -1)).
+import { eyeOf } from './catBody.js';
 import { ball, rbox, ss, tube, turned } from './geo.js';
 import { field, hitZ, slope } from './sdf.js';
 import { builder, carve, cone, curve, dark, GOLD, light, plate, RAINBOW, ribbon, ring, ringTube, skull } from './sew.js';
@@ -10,7 +11,8 @@ export const HOODS = new Set(['grenouille', 'dino', 'licorne', 'heaume']);
 const FOLD = { pointues: 60, lynx: 60, grandes: 56, rondes: 40, pliees: 22 }; // de combien l'oreille se couche sur le côté
 
 // Ce qu'il a sur la tête et le nez. w : weave ; mount : ce qui se balance ; cover : la peau couverte ; dom : la partie du corps.
-export function headgear({ body, look, o, W, w, mount, cover, dom }) {
+// G : ses proportions (grow.js).
+export function headgear({ body, look, o, W, w, mount, cover, dom, G }) {
   const ck = W * 2.3, sh = body.shapes, on = skull(sh), kx = (36.5 + ck * 0.8) / 36.5, kz = 0.845, h = o.hat, C = o.hatC, hid = body.bones.findIndex((b) => b[0] === 'head');
   const B = builder(), E = builder(); // E : ce qui se balance (pompon, plumet, gland, antennes)
   // tout se pose autour du centre du crâne : hat(pencher, fn) ; cap(profil, …) : une pièce tournée, à la forme du crâne
@@ -125,15 +127,17 @@ export function headgear({ body, look, o, W, w, mount, cover, dom }) {
   if (h === 'bulle') {
     const tip = body.pos.reduce((m, v, i) => (i % 3 === 1 && v > m ? v : m), 0), RX = 62 + max(0, tip - 160) * 0.7, up = max(50, (tip - 121) * 1.33), prof = Array.from({ length: 27 }, (_, i) => { const a = -1.13 + ((PI / 2 + 1.13) * i) / 26; return [i === 26 ? 0 : RX * cos(a), 121 + sin(a) * (a < 0 ? 42 : up)]; });
     E.add(turned(prof, 64), { col: '#CFE8F2', m: { fuzz: 0.05 }, glass: true }); E.add(turned([[24, 80.6], [29, 80], [31.2, 82], [30.8, 85], [28, 86.4], [25, 86]], 40), { col: '#F4F6F8', m: { gloss: 0.4 } }); for (const s of [-1, 1]) E.add(rbox(5, 5, 5, 1.6), { at: [s * 30, 83.4, 0], col: '#A8433A', m: { gloss: 0.3 } });
-    mount.x2 = { at: [0, 84, 0], to: 'chest', k: 140, c: 14, gain: 0, stow: 'seat' };
+    mount.x2 = { at: [0, 84, 0], to: 'chest', like: 'head', k: 140, c: 14, gain: 0, stow: 'seat' };
   }
-  if (o.glasses) { const G = builder(); glasses(G); w.piece(G, 'head', 'glasses'); }
+  if (o.glasses) { const S = builder(); glasses(S); w.piece(S, 'head', 'glasses'); }
 
+  // Les verres entourent ses yeux, plus grands quand il est petit.
   function glasses(B) {
-    const g = o.glasses, thick = g === '#3A3A40', m = { gloss: thick ? 0.35 : 0.72 }, r = 12.4, q = (s) => { const z = hitZ(field(sh.filter((x) => x.g === 'head' && !x.lock && !x.cut)), s * 15.8, 114.5, 60, -40); return [s * 15.9, 114.3, (z ?? 27) + 4.6]; }, L = q(-1), R = q(1), t = thick ? 1.5 : 1.1;
-    for (const [p, s] of [[L, -1], [R, 1]]) B.group({ at: p, rot: [-5, s * 15, 0] }, () => { B.add(ringTube(ring(34, (a) => [r * cos(a), r * sin(a), 0]), t, 7), { col: g, m }); B.add(ball(1, 16), { scale: [r - 0.4, r - 0.4, 0.5], col: '#EAF2F4', m: { fuzz: 0.03 }, glass: true }); });
-    const z = L[2]; B.add(tube([[-4.4, 116.4, z + 1.6], [-2.2, 118, z + 2.6], [2.2, 118, z + 2.6], [4.4, 116.4, z + 1.6]], t, 7), { col: g, m });
-    for (const s of [-1, 1]) B.add(tube([[s * 27.4, 116.4, z - 3.4], ...[0.98, 1.16, 1.36, 1.58, 1.8].map((a) => on(s * a, 116.6 + 1.4 * a, 1.1).p)], t * 0.92, 6), { col: g, m });
+    const e = eyeOf(look, G), r = max(12.4, max(e.rx, e.ry) + 1.7), cx = max(e.x + 0.1, r + 3.5), dy = e.y - 114.5;
+    const g = o.glasses, thick = g === '#3A3A40', m = { gloss: thick ? 0.35 : 0.72 }, q = (s) => { const z = hitZ(field(sh.filter((x) => x.g === 'head' && !x.lock && !x.cut)), s * e.x, e.y, 60, -40); return [s * cx, 114.3 + dy, (z ?? 27) + 4.6]; }, L = q(-1), R = q(1), t = thick ? 1.5 : 1.1;
+    for (const [p, s] of [[L, -1], [R, 1]]) B.group({ at: p, rot: [-5, s * 15, 0] }, () => { B.add(ringTube(ring(34, (a) => [r * cos(a), r * sin(a), 0]), t, 7), { col: g, m }); B.add(ball(1, 16), { scale: [r - 0.4, r - 0.4, 0.5], col: '#EAF2F4', m: { fuzz: 0.03, gloss: 0.8 }, glass: true }); });
+    const z = L[2]; B.add(tube([[-4.4, 116.4 + dy, z + 1.6], [-2.2, 118 + dy, z + 2.6], [2.2, 118 + dy, z + 2.6], [4.4, 116.4 + dy, z + 1.6]], t, 7), { col: g, m });
+    for (const s of [-1, 1]) B.add(tube([[s * (cx + r - 0.9), 116.4 + dy, z - 3.4], ...[0.98, 1.16, 1.36, 1.58, 1.8].map((a) => on(s * a, 116.6 + dy + 1.4 * a, 1.1).p)], t * 0.92, 6), { col: g, m });
   }
   w.piece(B, 'head'); w.piece(E, mount.x2 ? 'x2' : 'head');
   const f = o.ears === 'fold' ? FOLD[look.ears] || 50 : 0; return h === 'bob' && look.ears !== 'pliees' ? { fold: 118, twist: 74 } : { fold: f, twist: 0 }; // sous le bord d'un bob, elles tombent, à plat

@@ -19,7 +19,7 @@ import { billOf, buyable, cartOf, changed, DECOR, draftOf, pay } from './cart';
 import Fitting, { Face, priceWords, STAGE_BG, useFrame, useGuard, useTill } from './Fitting';
 import ItemPic from './ItemPic';
 import { catOf } from './catalog';
-import { catState, drawState } from './state';
+import { nowOf } from './now';
 import Room from './Room';
 
 const web = Platform.OS === 'web';
@@ -95,7 +95,7 @@ export default function TryRoom({ S, update, T, start, onClose }) {
   const owned = useMemo(() => ownedPieces(S), [S.lib]);
   const home = useMemo(() => ({ ...first.home, ...set, tint }), [set, tint]);
   const cat = catOf(S);
-  const catLook = useMemo(() => (cat ? { look: cat.look, state: { ...drawState(catState(S, T)), wear: wearOf(first.home) } } : null), [cat && JSON.stringify(cat.look)]);
+  const catLook = useMemo(() => (cat ? { look: cat.look, state: { ...nowOf(S, T), wear: wearOf(first.home) } } : null), [cat && JSON.stringify(cat.look)]);
   // le prix d'un meuble à l'essai (0 : il est à toi) ; la pièce en fait de petites étiquettes
   const trial = useCallback((id) => { if (hasItem(S, id)) return 0; const it = itemOf(id); return buyable(it) ? it.price : 0; }, [S.lib]);
 

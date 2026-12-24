@@ -19,6 +19,7 @@ import { phaseNow } from '../bonsai/Window';
 import './lands';
 import { viewSvg } from './views';
 import Cat from './Cat';
+import { stageOf } from './now';
 import { shotOf } from './shots';
 import { catOf, lookOf } from './catalog';
 import { AISLES, catById, hasItem, homeOf, install, itemOf, setTint, TINTS, tryHome, wearOf } from './home';
@@ -28,13 +29,13 @@ import { OUTFIT_LOGO, ROOM_LOGO } from './logos';
 import Services from './ServiceUi';
 
 const CLOTHES = AISLES[1].cats.map((c) => c.id);
-const Thumb = React.memo(function Thumb({ id, look, phase, tint, duvet }) {
+const Thumb = React.memo(function Thumb({ id, look, stage, phase, tint, duvet }) {
   const [c, k] = id.split(':'), clothes = CLOTHES.includes(c);
   const xml = useMemo(() => (c === 'land' ? viewSvg(k, phase) : null), [id, phase]);
   if (c === 'land') return <View style={{ width: 64, height: 99, borderRadius: 6, overflow: 'hidden', borderWidth: 3, borderColor: '#F1E9DA' }}><SvgXml xml={xml} width="100%" height="100%" /></View>;
-  if (clothes) return <Cat look={look} state={{ wear: itemOf(id).wear || {} }} size={110} view={shotOf(id)} />; // chaque vêtement, porté et vu de près
+  if (clothes) return <Cat look={look} state={{ stage, wear: itemOf(id).wear || {} }} size={110} view={shotOf(id)} />; // chaque vêtement, porté et vu de près
   return <View style={{ width: '100%', height: c === 'wall' ? 110 : 104 }}><ItemPic id={id} tint={tint} duvet={duvet} /></View>;
-}, (a, b) => a.id === b.id && a.phase === b.phase && a.tint === b.tint && a.duvet === b.duvet && JSON.stringify(a.look) === JSON.stringify(b.look));
+}, (a, b) => a.id === b.id && a.stage === b.stage && a.phase === b.phase && a.tint === b.tint && a.duvet === b.duvet && JSON.stringify(a.look) === JSON.stringify(b.look));
 
 // Les cadres des murs (offerts) : seulement dans l'inventaire.
 const FRAMES = { id: 'pic', label: 'Cadres', place: true };
@@ -48,7 +49,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
   const [aisle, setAisle] = useState('home');
   const [tab0, setTab] = useState('bed');
   const [trying, setTrying] = useState(null); // { id, tint } : ce qu'on essaie dans l'inventaire
-  const coins = wallet(S, T), phase = phaseNow(), home = homeOf(S), cat = catOf(S), look = cat ? cat.look : lookOf(null);
+  const coins = wallet(S, T), phase = phaseNow(), home = homeOf(S), cat = catOf(S), look = cat ? cat.look : lookOf(null), stage = stageOf(S);
   const L = useMemo(() => layoutOf(S), [S.lib]);
   const group = AISLES.find((a) => a.id === aisle), shown = trying ? tryHome(home, trying.id, null, trying.tint) : home;
   const tried = trying ? itemOf(trying.id) : null, clothes = aisle === 'cat';
@@ -113,7 +114,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
         {/* L'inventaire du chat : il porte ici ce qu'on touche. La boutique, elle, essaie en grand (onTry). */}
         {clothes && mine ? (
           <View style={{ marginTop: 12 }}>
-            <View style={{ borderRadius: 16, backgroundColor: '#24483B', alignItems: 'center', paddingTop: 6 }}><Cat look={look} state={{ wear: wearOf(shown), wave: true }} size={230} live turn /></View>
+            <View style={{ borderRadius: 16, backgroundColor: '#24483B', alignItems: 'center', paddingTop: 6 }}><Cat look={look} state={{ stage, wear: wearOf(shown), wave: true }} size={230} live turn /></View>
             <Row style={{ justifyContent: 'space-between', marginTop: 8, minHeight: 38, gap: 8 }}>
               {tried ? <>
                 <View style={{ flex: 1 }}>
@@ -178,7 +179,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
                   accessibilityLabel={cardLabel({ action: still ? t(it.label) : mine && !clothes ? t('Placer {x}', { x: t(it.label) }) : t('Essayer {x}', { x: t(it.label) }), desc: it.desc ? t(it.desc) : null, notes: [on ? onLabel : null, free ? t('Offert') : null, won] })}
                   style={({ pressed }) => ({ flexGrow: 1, alignItems: 'center', opacity: pressed ? 0.8 : 1 })}>
                   <View style={{ height: 110, width: '100%', borderRadius: 12, backgroundColor: '#24483B', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                    <Thumb id={it.id} look={look} phase={phase} tint={isTried && trying.tint ? trying.tint : home.tint[it.id]} duvet={home.duvet} />
+                    <Thumb id={it.id} look={look} stage={stage} phase={phase} tint={isTried && trying.tint ? trying.tint : home.tint[it.id]} duvet={home.duvet} />
                     {it.rare ? (
                       <View style={{ position: 'absolute', top: 6, left: 6, paddingVertical: 2, paddingHorizontal: 8, borderRadius: 6, backgroundColor: '#E0B23E' }}>
                         <Text style={{ color: '#2A2230', fontSize: 11, fontWeight: '700' }}>{t('Rare')}</Text>
