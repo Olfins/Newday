@@ -10,6 +10,7 @@ import { placeOf, SHOTS } from './shots';
 const LATE = 2500; // (ms) si le morceau 3D n'est pas là d'ici là, on montre le dessin à plat en attendant
 const same = (a, b) => a.size === b.size && a.head === b.head && a.view === b.view && a.label === b.label && a.live === b.live && a.turn === b.turn && a.flat === b.flat && JSON.stringify([a.look, a.state]) === JSON.stringify([b.look, b.state]);
 
+export const canTurn = () => has3D(); // en volume, il a un dos
 export default React.memo(function Cat(P) {
   const [lost, setLost] = useState(() => !has3D()), Flat = P.flat || CatFlat;
   return lost ? <Flat {...P} /> : <Volume {...P} onLost={() => setLost(true)} />;

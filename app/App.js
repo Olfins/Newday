@@ -26,6 +26,7 @@ import Bonsai from './src/screens/Bonsai';
 import QuickAdd from './src/components/QuickAdd';
 import GymModule from './src/gym/GymModule';
 import Creator from './src/cat/Creator';
+import Passport from './src/cat/Passport';
 import Guide from './src/cat/Guide';
 import { catOf } from './src/cat/catalog';
 import { foresee } from './src/cat/foresee';
@@ -71,7 +72,7 @@ function Main() {
   // Au lancement, l'une après l'autre : la visite, la création du chat, puis le tri des habitudes.
   const [toured, setToured] = useState(false);
   const [later, setLater] = useState({}); // « Plus tard », jusqu'au prochain lancement
-  const [creator, setCreator] = useState(false); // modification du chat ouverte
+  const [creator, setCreator] = useState(null); // ce qu'on fait du chat : « new » (le créer), « look » (son apparence), « name » (son prénom)
   const [guide, setGuide] = useState(false); // l'explication du suivi, rouverte à la main
   // Design choisi (Prestige, Chrome, Cognac ou Noël), mémorisé sur l'appareil.
   const [theme, setThemeName] = useState(null);
@@ -201,7 +202,7 @@ function Main() {
         </View>
         {/* Conflit de synchro : visible sur tous les onglets jusqu'au choix. */}
         <Conflict sync={sync} />
-        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openGym={() => setGym(true)} openSettings={() => setSettings('day')} openCreator={() => setCreator(true)} openGuide={() => setGuide(true)} rem={rem} />
+        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openGym={() => setGym(true)} openSettings={() => setSettings('day')} openCreator={setCreator} openGuide={() => setGuide(true)} rem={rem} />
       </ScrollView>
 
       {/* « Noël » : les gros flocons et les cristaux tombent devant les cartes, mais derrière la barre d'onglets. */}
@@ -240,7 +241,9 @@ function Main() {
       <GymModule visible={gym} onClose={() => setGym(false)} S={S} update={update} T={T} />
       {rain ? <CoinRain key={rain.id} amount={rain.n} label={rain.label} onDone={() => setRain(null)} /> : null}
       <Intro S={S} onReady={() => setToured(true)} />
-      <Creator visible={firstCat || creator} first={!cat} cat={cat} update={update} T={T} onClose={() => { setCreator(false); setLater((l) => ({ ...l, cat: true })); }} />
+      {firstCat || (creator === 'new' && !cat) ? <Creator S={S} update={update} T={T} onClose={() => { setCreator(null); setLater((l) => ({ ...l, cat: true })); }} /> : null}
+      {creator === 'look' && cat ? <Creator S={S} cat={cat} update={update} T={T} onClose={() => setCreator(null)} /> : null}
+      {creator === 'name' && cat ? <Passport S={S} cat={cat} update={update} T={T} onClose={() => setCreator(null)} /> : null}
       <Guide visible={guideOn} S={S} cat={cat} onDone={() => { setGuide(false); if (!S.cat.guided) update((s) => { s.cat.guided = 1; }); }} />
       <SortHabits S={S} update={update} visible={toured && !firstCat && !creator && !guideOn && !!S.sortHabits && !later.sort} onLater={() => setLater((l) => ({ ...l, sort: true }))} />
       <Settings visible={!!settings} focus={settings} onClose={() => setSettings(false)} S={S} update={update} replace={replace} T={T} sync={sync} rem={rem} agenda={agenda}

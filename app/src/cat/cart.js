@@ -12,7 +12,7 @@ import { isGift, isPic, placeable, serialize } from './free.js';
 // Le décor : il ne se pose pas, il change l'aspect de la pièce (un seul de chaque à la fois).
 export const DECOR = ['wall', 'rug', 'duvet', 'land'];
 // Ce qui s'achète : un prix, et pas un défi à gagner.
-const buyable = (it) => !!it && it.price > 0 && !it.ch;
+export const buyable = (it) => !!it && it.price > 0 && !it.ch;
 
 // Les articles à payer, dans l'ordre de la pièce puis du décor : [{ id, price }].
 export function cartOf(S, d) {
@@ -31,9 +31,17 @@ export function cartOf(S, d) {
 export const totalOf = (lines) => lines.reduce((n, l) => n + l.price, 0);
 
 // L'addition : { lines, total, coins (le solde), left (ce qui restera ; négatif : ce qui manque) }.
-export function billOf(S, d, purse) {
-  const lines = cartOf(S, d), total = totalOf(lines), coins = purse(S);
+export function sumUp(lines, coins) {
+  const total = totalOf(lines);
   return { lines, total, coins, left: coins - total };
+}
+export const billOf = (S, d, purse) => sumUp(cartOf(S, d), purse(S));
+// Les articles deviennent à toi, et les pièces sont dépensées (dans update, une fois le solde vérifié).
+export function buyAll(s, T, lines) {
+  const total = totalOf(lines);
+  s.lib = s.lib || {}; s.lib.own = s.lib.own || {};
+  lines.forEach((l) => { s.lib.own[l.id] = T; });
+  if (total) { s.coins = s.coins || { past: 0, spent: 0, thru: null }; s.coins.spent = (s.coins.spent || 0) + total; }
 }
 
 // Le brouillon de départ : la pièce enregistrée, son décor et ses couleurs (home : homeOf(S)).
@@ -63,11 +71,8 @@ export function pay(s, T, d, purse) {
   if (!s || !d || !d.L || !d.L.at) return -1;
   const lines = cartOf(s, d), total = totalOf(lines);
   if (!(purse(s) >= total)) return -1;
-  s.lib = s.lib || {};
-  for (const k of ['own', 'set', 'tint']) s.lib[k] = s.lib[k] || {};
-  if (total) s.coins = s.coins || { past: 0, spent: 0, thru: null };
-  lines.forEach((l) => { s.lib.own[l.id] = T; });
-  if (total) s.coins.spent = (s.coins.spent || 0) + total;
+  buyAll(s, T, lines);
+  for (const k of ['set', 'tint']) s.lib[k] = s.lib[k] || {};
   // le décor choisi (s'il est à toi maintenant) ; le décor de base ne s'enregistre pas
   DECOR.forEach((c) => {
     const k = d.set && d.set[c], cat = catById(c);

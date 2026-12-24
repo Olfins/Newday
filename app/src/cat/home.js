@@ -233,7 +233,7 @@ export const AISLES = [
     { id: 'top', label: 'Haut', items: TOPS, base: 'none' },
     { id: 'legs', label: 'Bas', items: LEGS, base: 'none' },
     { id: 'feet', label: 'Pieds', items: FEET, base: 'none' },
-    { id: 'neck', label: 'Autour du cou', items: NECKS, base: 'none' },
+    { id: 'neck', label: 'Cou', items: NECKS, base: 'none' },
     { id: 'glasses', label: 'Lunettes', items: GLASSES, base: 'none' },
     { id: 'bag', label: 'Sacs', items: BAGS, base: 'none' },
     { id: 'suit', label: 'Costumes', items: SUITS, base: 'none' },

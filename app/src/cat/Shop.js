@@ -1,8 +1,8 @@
 // Deux onglets : la boutique (ce qu'on n'a pas encore) et l'inventaire (ce qu'on a : placer, retirer, changer de couleur).
 // Fermés au départ ; toucher l'onglet ouvert le referme.
-// La boutique, en deux rayons : l'appartement et le chat. Toucher une carte essaie l'article, sans l'acheter.
-// L'appartement s'essaie dans ta vraie pièce (TryRoom.js, ouvert par onTry) : on y pose plusieurs articles, on les
-// déplace comme dans l'aménagement, puis on paie le tout à la fin. Les vêtements s'essaient sur le chat, ici même.
+// La boutique, en deux rayons : l'appartement et le chat. Toucher une carte essaie l'article, sans l'acheter, dans un grand
+// écran ouvert par onTry : les meubles dans ta vraie pièce (TryRoom.js), les vêtements sur ton chat (TryOutfit.js). On y
+// essaie plusieurs articles ensemble, puis on paie le tout à la fin. Le rayon du chat a aussi ses deux services (ServiceUi.js).
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -13,7 +13,7 @@ import { announce } from '../motion';
 import { CheckIcon, ChevronIcon } from '../components/icons';
 import { Coin, CoinPill } from '../components/Coin';
 import { challengeOf } from '../challenges';
-import { buy, GAIN, wallet } from '../bonsai/coins';
+import { GAIN, wallet } from '../bonsai/coins';
 import { cardLabel, cardState } from '../bonsai/shopState';
 import { phaseNow } from '../bonsai/Window';
 import './lands';
@@ -24,10 +24,10 @@ import { catOf, lookOf } from './catalog';
 import { AISLES, catById, hasItem, homeOf, install, itemOf, setTint, TINTS, tryHome, wearOf } from './home';
 import { bringIn, isGift, layoutOf, layRug, PICS, putAwayPiece } from './free';
 import ItemPic from './ItemPic';
+import { OUTFIT_LOGO, ROOM_LOGO } from './logos';
+import Services from './ServiceUi';
 
 const CLOTHES = AISLES[1].cats.map((c) => c.id);
-// la petite pièce du bandeau « Essayer dans ma pièce » : un mur, le sol, une fenêtre, un canapé
-const ROOM_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 58 44"><rect x="1" y="1" width="56" height="42" rx="7" fill="#5F8A76"/><path d="M1 30 L57 30 L57 36 Q57 43 50 43 L8 43 Q1 43 1 36 Z" fill="#B98A58"/><rect x="21" y="6" width="16" height="15" rx="1.5" fill="#DCEDF2" stroke="#2A1F1A" stroke-width="1.3"/><path d="M29 6 V21 M21 13.5 H37" stroke="#2A1F1A" stroke-width="1"/><path d="M9 27 Q9 22 14 22 L26 22 Q31 22 31 27 L31 33 L9 33 Z" fill="#8E3F36" stroke="#2A1F1A" stroke-width="1.3"/><path d="M7 29 Q7 26 10 26 L10 34 L7 34 Z M30 26 Q33 26 33 29 L33 34 L30 34 Z" fill="#7A352D" stroke="#2A1F1A" stroke-width="1.1"/><rect x="38" y="25" width="12" height="2.2" rx="1" fill="#7A5236" stroke="#2A1F1A" stroke-width="1"/><path d="M40 27 V33 M48 27 V33" stroke="#2A1F1A" stroke-width="1.3"/><circle cx="44" cy="22.5" r="2.3" fill="#E0B23E" stroke="#2A1F1A" stroke-width="0.9"/></svg>';
 const Thumb = React.memo(function Thumb({ id, look, phase, tint, duvet }) {
   const [c, k] = id.split(':'), clothes = CLOTHES.includes(c);
   const xml = useMemo(() => (c === 'land' ? viewSvg(k, phase) : null), [id, phase]);
@@ -40,14 +40,14 @@ const Thumb = React.memo(function Thumb({ id, look, phase, tint, duvet }) {
 const FRAMES = { id: 'pic', label: 'Cadres', place: true };
 const frames = Object.keys(PICS).filter(isGift).map((id) => ({ id, k: id.slice(4), cat: FRAMES, label: 'Un cadre' }));
 // flush() : la pièce vivante s'enregistre d'abord, pour ne rien perdre de ce qu'on vient d'y déplacer.
-// onTry({ id, tint }) : ouvre l'essayage dans la pièce, avec cet article (ou rien) ; notice : un mot après un paiement.
-export default function Shop({ S, update, T, onTry, notice, flush }) {
+// onTry({ aisle, id, tint }) : ouvre l'essayage de ce rayon, avec cet article (ou rien) ; notice : { aisle, text }, un mot après
+// un paiement ; openCreator(quoi) : ouvre un service (« look », « name »).
+export default function Shop({ S, update, T, onTry, notice, flush, openCreator }) {
   const [mode, setMode] = useState(null); // 'shop', 'mine' (l'inventaire), ou fermé
   const [msg, setMsg] = useState(null);
   const [aisle, setAisle] = useState('home');
   const [tab0, setTab] = useState('bed');
-  const [ask, setAsk] = useState(null); // l'article dont on demande la confirmation d'achat
-  const [trying, setTrying] = useState(null); // { id, tint }
+  const [trying, setTrying] = useState(null); // { id, tint } : ce qu'on essaie dans l'inventaire
   const coins = wallet(S, T), phase = phaseNow(), home = homeOf(S), cat = catOf(S), look = cat ? cat.look : lookOf(null);
   const L = useMemo(() => layoutOf(S), [S.lib]);
   const group = AISLES.find((a) => a.id === aisle), shown = trying ? tryHome(home, trying.id, null, trying.tint) : home;
@@ -58,26 +58,22 @@ export default function Shop({ S, update, T, onTry, notice, flush }) {
   const cats = mine ? [...group.cats, ...(clothes ? [] : [FRAMES])].filter((c) => listOf(c.id).length) : group.cats;
   const tab = cats.some((c) => c.id === tab0) ? tab0 : cats.length ? cats[0].id : null, items = tab ? listOf(tab) : [];
 
-  const reset = () => { setAsk(null); setTrying(null); setMsg(null); };
+  const reset = () => { setTrying(null); setMsg(null); };
   const pick = (a, id) => { setAisle(a); setTab(id); reset(); };
   const placed = (it) => it.cat.place || it.cat.top;
   const isOn = (it) => (tab === 'rug' ? home.rug === it.k && !!L.at.rug : placed(it) ? !!(L.at[it.id] || L.wall[it.id]) : home[tab] === it.k);
-  const tryOn = (it) => { setAsk(null); setMsg(null); if (!clothes) { if (mine) { if (!isOn(it)) act(it, 'install'); return; } if (onTry) onTry({ id: it.id }); return; } setTrying(trying && trying.id === it.id ? null : { id: it.id }); };
+  const tryOn = (it) => { setMsg(null); if (!mine) { if (onTry) onTry({ aisle, id: it.id }); return; } if (!clothes) { if (!isOn(it)) act(it, 'install'); return; } setTrying(trying && trying.id === it.id ? null : { id: it.id }); };
   // Une couleur : retenue si le meuble est déjà à toi ; sinon, il s'essaie dans la pièce dans cette couleur.
   const pickTint = (it, k) => {
-    setAsk(null);
-    if (!clothes && !hasItem(S, it.id)) { if (onTry) onTry({ id: it.id, tint: k }); return; }
-    setTrying({ id: it.id, tint: k }); if (hasItem(S, it.id)) update((s) => setTint(s, it.id, k));
+    if (!hasItem(S, it.id)) { if (onTry) onTry({ aisle, id: it.id, tint: k }); return; }
+    setTrying({ id: it.id, tint: k }); update((s) => setTint(s, it.id, k));
   };
   // Poser (un meuble, un objet) : il arrive dans la pièce sur une place libre ; le reste s'installe.
   const put = (s, it) => { if (placed(it)) return bringIn(s, it.id); if (it.cat.id === 'rug') layRug(s); return install(s, it.id); };
   const act = (it, kind) => {
     if (kind === 'try') { tryOn(it); return; }
-    if (kind === 'buy') { setAsk(it.id); setTrying({ id: it.id }); return; }
     reset();
     if (flush) flush();
-    if (kind === 'confirm') setMsg(t('{x} est dans ton inventaire.', { x: t(it.label) }));
-    if (kind === 'confirm') update((s) => { if (buy(s, T, it.id, it.price)) { if (trying && trying.tint) setTint(s, it.id, trying.tint); put(s, it); } });
     if (kind === 'install') {
       // pas de place libre : on le dit
       if (placed(it) && !bringIn(JSON.parse(JSON.stringify(S)), it.id)) { const m = t('Pas de place libre pour {x}.', { x: t(it.label) }); setMsg(m); announce(m); return; }
@@ -114,8 +110,8 @@ export default function Shop({ S, update, T, onTry, notice, flush }) {
             );
           })}
         </View>
-        {/* L'essai : le chat habillé ici ; les meubles, dans ta pièce (l'essayage) */}
-        {clothes ? (
+        {/* L'inventaire du chat : il porte ici ce qu'on touche. La boutique, elle, essaie en grand (onTry). */}
+        {clothes && mine ? (
           <View style={{ marginTop: 12 }}>
             <View style={{ borderRadius: 16, backgroundColor: '#24483B', alignItems: 'center', paddingTop: 6 }}><Cat look={look} state={{ wear: wearOf(shown), wave: true }} size={230} live turn /></View>
             <Row style={{ justifyContent: 'space-between', marginTop: 8, minHeight: 38, gap: 8 }}>
@@ -131,21 +127,22 @@ export default function Shop({ S, update, T, onTry, notice, flush }) {
             </Row>
           </View>
         ) : <>
-          {notice ? (
+          {notice && notice.aisle === aisle ? (
             <View accessibilityLiveRegion="polite" style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: C.accSoft, borderWidth: 1, borderColor: C.pri }}>
               <CheckIcon size={18} color={C.pri} />
-              <Text style={{ flex: 1, color: C.tx, fontSize: 14, fontWeight: '600' }}>{notice}</Text>
+              <Text style={{ flex: 1, color: C.tx, fontSize: 14, fontWeight: '600' }}>{notice.text}</Text>
             </View>
           ) : null}
-          {mine ? null : <Pressable onPress={() => onTry && onTry(null)} accessibilityRole="button" accessibilityLabel={t('Essayer dans ma pièce')}
+          {mine ? null : <Pressable onPress={() => onTry && onTry({ aisle })} accessibilityRole="button" accessibilityLabel={clothes ? t('Essayer une tenue') : t('Essayer dans ma pièce')}
             style={({ pressed }) => ({ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: '#24483B', opacity: pressed ? 0.85 : 1 })}>
-            <View style={{ width: 58, height: 44 }}><SvgXml xml={ROOM_ICON} width={58} height={44} /></View>
+            <View style={{ width: 58, height: 44 }}><SvgXml xml={clothes ? OUTFIT_LOGO : ROOM_LOGO} width={58} height={44} /></View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: '#F6EEDC', fontWeight: '700', fontSize: 15 }}>{t('Essayer dans ma pièce')}</Text>
-              <Text style={{ color: 'rgba(246,238,220,0.75)', fontSize: 12, lineHeight: 17, marginTop: 2 }}>{t('Pose des meubles chez toi, déplace-les, puis paie le tout à la fin.')}</Text>
+              <Text style={{ color: '#F6EEDC', fontWeight: '700', fontSize: 15 }}>{clothes ? t('Essayer une tenue') : t('Essayer dans ma pièce')}</Text>
+              <Text style={{ color: 'rgba(246,238,220,0.75)', fontSize: 12, lineHeight: 17, marginTop: 2 }}>{clothes ? t('Compose une tenue complète, tourne ton chat, puis paie le tout à la fin.') : t('Pose des meubles chez toi, déplace-les, puis paie le tout à la fin.')}</Text>
             </View>
             <View style={{ transform: [{ rotate: '-90deg' }] }}><ChevronIcon size={20} color="#F6EEDC" /></View>
           </Pressable>}
+          {clothes && cat && openCreator ? <Services tall openCreator={openCreator} style={{ marginTop: 8 }} /> : null}
         </>}
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6, flexGrow: 0 }}
@@ -163,18 +160,18 @@ export default function Shop({ S, update, T, onTry, notice, flush }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
           {items.map((it) => {
             const free = !it.price && !it.ch, has = has0(it), on = isOn(it), isTried = !!trying && trying.id === it.id;
-            const st0 = cardState({ item: it, has, on, coins, asking: ask === it.id });
-            // l'appartement : ce qui n'est pas à toi s'essaie dans la pièce, et se paie là-bas
-            const st = !clothes && (st0.kind === 'buy' || st0.kind === 'short' || st0.kind === 'confirm') ? { ...st0, kind: 'try' } : st0;
+            const st0 = cardState({ item: it, has, on, coins });
+            // ce qui n'est pas à toi s'essaie en grand, et se paie là-bas (un vêtement de défi s'essaie, mais se gagne)
+            const st = st0.kind === 'buy' || st0.kind === 'short' || (clothes && st0.kind === 'locked') ? { ...st0, kind: 'try' } : st0;
             const chName = it.ch ? t(challengeOf(it.ch).name) : null;
             const won = chName ? (has ? t('Gagné avec « {x} »', { x: chName }) : t('À gagner avec le défi « {x} »', { x: chName })) : null;
             const onLabel = clothes ? t('Porté') : t('Installé'), still = mine && !clothes ? on : on && !placed(it);
             const removable = st.kind === 'installed' && (placed(it) || it.cat.id === 'rug' || (clothes && it.k !== 'none'));
             const label = removable ? (!clothes ? t('Retirer') : t('Enlever')) : {
               installed: onLabel, install: it.k === 'none' ? t('Enlever') : clothes ? t('Porter') : placed(it) ? t('Placer') : t('Installer'), locked: t('Défi'),
-              confirm: clothes ? t('Acheter et porter ?') : t('Acheter et installer ?'), buy: String(it.price), short: String(it.price), try: t('Essayer'),
+              try: t('Essayer'),
             }[st.kind];
-            const strong = st.kind === 'install' || st.kind === 'confirm' || st.kind === 'try', dim = st.kind === 'short' || st.kind === 'locked';
+            const strong = st.kind === 'install' || st.kind === 'try', dim = st.kind === 'locked';
             return (
               <View key={it.id} style={{ flexGrow: 1, flexBasis: 140, maxWidth: '48.5%', borderRadius: 18, backgroundColor: C.card2, padding: 10, borderWidth: isTried ? 1.5 : 1, borderStyle: isTried ? 'dashed' : 'solid', borderColor: on || isTried ? C.pri : C.line }}>
                 <Pressable onPress={() => tryOn(it)} disabled={still} accessibilityRole="button" accessibilityState={{ selected: isTried, disabled: still }}
@@ -196,7 +193,7 @@ export default function Shop({ S, update, T, onTry, notice, flush }) {
                   <Text style={{ color: C.tx, fontWeight: '600', fontSize: 13, marginTop: 8, textAlign: 'center' }} numberOfLines={2}>{t(it.label)}</Text>
                   {it.desc ? <Mu style={{ fontSize: 12, lineHeight: 16, textAlign: 'center', marginTop: 2, minHeight: 32 }}>{t(it.desc)}</Mu> : null}
                   {free && !mine ? <Mu style={{ fontSize: 12 }}>{t('Offert')}</Mu> : null}
-                  {!clothes && !mine && it.price && !it.ch ? (
+                  {!mine && it.price && !it.ch ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
                       <Coin size={14} />
                       <Text style={{ color: C.tx, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{it.price}</Text>
@@ -205,9 +202,8 @@ export default function Shop({ S, update, T, onTry, notice, flush }) {
                   {won ? <Mu style={{ fontSize: 12, lineHeight: 16, textAlign: 'center', marginTop: 2 }}>{won}</Mu> : null}
                 </Pressable>
                 <Pressable onPress={() => act(it, removable ? 'remove' : st.kind)} disabled={dim || (st.kind === 'installed' && !removable)} accessibilityRole="button"
-                  accessibilityLabel={st.kind === 'locked' ? won : st.kind === 'try' ? t('Essayer {x} dans ma pièce ({n} pièces)', { x: t(it.label), n: it.price }) : st.kind === 'buy' || st.kind === 'short' ? t('Acheter {x} pour {n} pièces', { x: t(it.label), n: it.price }) : label + ' ' + t(it.label)}
+                  accessibilityLabel={st.kind === 'locked' ? won : st.kind === 'try' && !clothes ? t('Essayer {x} dans ma pièce ({n} pièces)', { x: t(it.label), n: it.price }) : st.kind === 'try' ? t('Essayer {x}', { x: t(it.label) + ', ' + (won || t('{n} pièces', { n: it.price })) }) : label + ' ' + t(it.label)}
                   style={({ pressed }) => ({ marginTop: 8, alignSelf: 'stretch', minHeight: 40, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, backgroundColor: strong ? C.pri : 'transparent', borderColor: strong ? C.pri : C.line, opacity: dim ? 0.45 : pressed ? 0.7 : 1 })}>
-                  {st.kind === 'buy' || st.kind === 'short' ? <Coin size={15} /> : null}
                   <Text style={{ color: strong ? C.onPri : C.tx, fontWeight: '600', fontSize: 13, textAlign: 'center' }}>{label}</Text>
                 </Pressable>
                 {it.tints ? (

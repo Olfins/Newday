@@ -9,6 +9,7 @@ import { GAIN, wallet } from '../bonsai/coins';
 import CatArt from '../cat/CatArt';
 import HomeCard from '../cat/HomeCard';
 import Shop from '../cat/Shop';
+import TryOutfit from '../cat/TryOutfit';
 import TryRoom from '../cat/TryRoom';
 import { STAGES } from '../cat/stages';
 import { t } from '../i18n';
@@ -17,12 +18,15 @@ import { WORKS, workOf } from '../cat/work';
 
 export default function Bonsai({ S, update, T, wide, openCreator, openGuide }) {
   const timer = usePomodoro(S, update, T), pp = timer.p;
-  // L'essayage de la boutique (TryRoom) : la pièce de la carte dort pendant ce temps (elle enregistre d'abord ce qui ne
-  // l'est pas encore : l'essayage part de la pièce telle qu'elle est vraiment).
-  const [trying, setTrying] = useState(null), roomApi = useRef(null);
-  const openTry = (start) => { if (roomApi.current) roomApi.current.flush(); setPaid(null); setTrying(start || {}); };
+  // L'essayage de la boutique, des meubles (TryRoom) ou d'une tenue (TryOutfit) : la pièce de la carte dort pendant ce temps
+  // (elle enregistre d'abord ce qui ne l'est pas encore : l'essayage part de la pièce telle qu'elle est vraiment).
+  const [trying, setTrying] = useState(null), roomApi = useRef(null); // { aisle, id, tint } : le rayon, et l'article touché
+  const openTry = (start) => { if (roomApi.current) roomApi.current.flush(); setPaid(null); setTrying(start); };
   // après le paiement : un mot dans la boutique, quelques secondes
   const [paid, setPaid] = useState(null);
+  const closeTry = (r) => { setTrying(null); if (r && r.ok) setPaid({ ...r, aisle: trying.aisle }); };
+  const Try = trying && trying.aisle === 'cat' ? TryOutfit : TryRoom;
+  const thanks = paid && (paid.aisle === 'cat' ? (paid.total ? t('C’est à toi ! Ton chat porte sa nouvelle tenue.') : t('Sa tenue est enregistrée.')) : paid.total ? t('C’est à toi ! Ta nouvelle pièce est en place.') : t('Ta pièce est enregistrée.'));
   useEffect(() => { if (!paid) return undefined; const id = setTimeout(() => setPaid(null), 9000); return () => clearTimeout(id); }, [paid]);
   const pomo = pp.ph === 'idle' ? null : pp.ph;
   // Pièces rendues : achats du bonsaï (cat/home.js), ou ceux d'un compagnon plus ancien (store.js).
@@ -44,8 +48,8 @@ export default function Bonsai({ S, update, T, wide, openCreator, openGuide }) {
       {back2 ? note(t('Ta pièce se libère'), t('Tu peux maintenant tout déplacer, et même la fenêtre. Ton canapé, ta table et ta commode te sont offerts. Les couleurs de canapé sont devenues gratuites, et trois objets quittent la boutique : les {n} pièces dépensées te sont rendues.', { n: back2 }), (s) => { s.lib.back2.seen = 1; }) : null}
       {refund ? note(t('Le compagnon laisse sa place'), t('Les {n} pièces dépensées pour l’ancien compagnon te sont rendues. Elles t’attendent dans la boutique.', { n: refund }), (s) => { s.tree.refundSeen = 1; }) : null}
       <HomeCard S={S} update={update} T={T} coins={wallet(S, T)} openCreator={openCreator} paused={!!trying} roomApi={roomApi} />
-      <Shop flush={() => roomApi.current && roomApi.current.flush()} S={S} update={update} T={T} onTry={openTry} notice={paid ? (paid.total ? t('C’est à toi ! Ta nouvelle pièce est en place.') : t('Ta pièce est enregistrée.')) : null} />
-      {trying ? <TryRoom S={S} update={update} T={T} start={trying} onClose={(r) => { setTrying(null); if (r && r.ok) setPaid(r); }} /> : null}
+      <Shop flush={() => roomApi.current && roomApi.current.flush()} S={S} update={update} T={T} onTry={openTry} notice={paid ? { aisle: paid.aisle, text: thanks } : null} openCreator={openCreator} />
+      {trying ? <Try S={S} update={update} T={T} start={trying} onClose={closeTry} /> : null}
       <PomodoroCard S={S} update={update} T={T} timer={timer}
         art={<View style={{ alignItems: 'center', marginTop: pomo === 'break' ? 18 : 4 }}>
           {pomo === 'work'

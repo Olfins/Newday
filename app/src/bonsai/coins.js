@@ -97,16 +97,7 @@ export function wallet(S, T) {
 
 // ---- Boutique ----
 // s.lib = { own: { 'pot:celadon': '2026-11-28', ... }, set: { pot, stand, wood, wall, obj } }
-export const owns = (S, id) => !!(S.lib && S.lib.own && S.lib.own[id]);
 const libOf = (s) => { s.lib = s.lib || {}; s.lib.own = s.lib.own || {}; s.lib.set = s.lib.set || {}; return s.lib; };
-
-// Achète un objet (id comme « pot:celadon » ou « obj:globe »).
-export function buy(s, T, id, price) {
-  if (owns(s, id) || wallet(s, T) < price) return false;
-  libOf(s).own[id] = T;
-  s.coins.spent = (s.coins.spent || 0) + price;
-  return true;
-}
 
 // Utilise un objet dans sa catégorie (une seule à la fois). key = null : retour au choix de base.
 export function equip(s, cat, key) {
