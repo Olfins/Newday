@@ -17,6 +17,7 @@ import { STAGES } from './stages';
 const WAIT = 900; // (ms) le temps de voir l'habitude se cocher
 const LATE = 4000; // (ms) la scène commence dès qu'il est dessiné, au plus tard après ce temps
 const GOLD = '#D9B05A';
+const HALF = { flex: 1, maxWidth: 136, minWidth: 0, alignItems: 'center' }, ARROW = 26; // avant, la flèche, maintenant
 // La lumière sur le boss : un halo chaud derrière lui, un rond de lumière à ses pieds.
 const LIGHT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><radialGradient id="ndp1" cx=".57" cy=".46" r=".62"><stop offset="0" stop-color="#F0CF86" stop-opacity=".62"/><stop offset=".45" stop-color="#B9853A" stop-opacity=".3"/><stop offset="1" stop-color="#17110C" stop-opacity="0"/></radialGradient><radialGradient id="ndp2" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFE3A6" stop-opacity=".5"/><stop offset="1" stop-color="#FFE3A6" stop-opacity="0"/></radialGradient></defs><rect width="100" height="100" fill="#1B140E"/><rect width="100" height="100" fill="url(#ndp1)"/><ellipse cx="57" cy="93" rx="40" ry="7" fill="url(#ndp2)"/></svg>`;
 const STAR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 20 20"><path d="M0 -9 Q1.4 -1.4 9 0 Q1.4 1.4 0 9 Q-1.4 1.4 -9 0 Q-1.4 -1.4 0 -9Z" fill="#F0D69A"/></svg>`;
@@ -48,8 +49,8 @@ export default function Party({ S, T, a, onDone }) {
   const boss = a === 3, from = beforeOf(a), H = boss ? 262 : 226;
   // (à leur vraie taille l'un à côté de l'autre : un petit remplit un peu mieux son cadre, shots.js)
   const big = (st, size) => Math.round((size * frameOf('full', st).box[1]) / SHOTS.full.box[1]), ease = (x0, x1) => k.interpolate({ inputRange: [0, x0, x1, 1], outputRange: [0, 0, 1, 1] });
-  const pop = k.interpolate({ inputRange: [0, 0.3, 0.52, 0.66, 1], outputRange: [0.6, 0.6, 1.07, 1, 1] }), name = (st, more) => <Text numberOfLines={1} style={{ color: '#F3E6C8', fontSize: 12, fontWeight: '600', textAlign: 'center', ...more }}>{t(STAGES[st])}</Text>;
-  const stars = STARS.map(([x, y0, s], i) => [x, boss && !i ? 78 : y0, s]).map(([x, y, s], i) => ( // (le boss : la première, sous le portrait)
+  const pop = k.interpolate({ inputRange: [0, 0.3, 0.52, 0.66, 1], outputRange: [0.6, 0.6, 1.07, 1, 1] }), name = (st, more) => <Text numberOfLines={2} style={{ color: '#F3E6C8', fontSize: 12, lineHeight: 15, fontWeight: '600', textAlign: 'center', ...more }}>{t(STAGES[st])}</Text>;
+  const stars = STARS.map((q, i) => (boss && !i ? [q[0], 78, q[2]] : !boss && i === 5 ? [54, 24, q[2]] : q)).map(([x, y, s], i) => ( // (derrière eux ; le boss : la première, sous le portrait ; les deux chats : la dernière, entre eux)
     <Animated.View key={i} pointerEvents="none" style={{ position: 'absolute', left: x + '%', top: y + '%', width: s, height: s, opacity: k.interpolate({ inputRange: [0, 0.42 + i * 0.05, 0.56 + i * 0.05, 1], outputRange: [0, 0, 1, 0.75] }), transform: [{ scale: ease(0.42 + i * 0.05, 0.6 + i * 0.05) }] }}><SvgXml xml={STAR} width={s} height={s} /></Animated.View>
   ));
   return (
@@ -62,6 +63,7 @@ export default function Party({ S, T, a, onDone }) {
               {boss ? (
                 <>
                   <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: ease(0, 0.22) }}><SvgXml xml={LIGHT} width="100%" height="100%" preserveAspectRatio="none" /></Animated.View>
+                  {stars}
                   <Animated.View style={{ position: 'absolute', left: 14, top: 16, opacity: ease(0.62, 0.8), alignItems: 'center' }}>
                     <View style={{ padding: 4, borderRadius: 4, backgroundColor: GOLD, borderWidth: 1, borderColor: '#7C5A1E' }}>
                       <View style={{ width: 62, height: 66, borderRadius: 2, backgroundColor: '#24483B', alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' }}><CatArt S={S} stage={from} head size={60} /></View>
@@ -71,13 +73,21 @@ export default function Party({ S, T, a, onDone }) {
                   <Animated.View style={{ position: 'absolute', left: 44, right: 0, bottom: 8, alignItems: 'center', opacity: ease(0.28, 0.5), transform: [{ scale: pop }] }}><CatArt S={S} T={T} size={big(gr.st, 232)} onReady={ready} /></Animated.View>
                 </>
               ) : (
-                <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 2, paddingBottom: 12 }}>
-                  <Animated.View style={{ opacity: ease(0, 0.22), alignItems: 'center' }}><CatArt S={S} stage={from} size={big(from, 176)} />{name(from)}</Animated.View>
-                  <Animated.Text style={{ color: '#F0D69A', fontSize: 24, marginBottom: 80, opacity: ease(0.2, 0.36) }}>→</Animated.Text>
-                  <Animated.View style={{ opacity: ease(0.28, 0.5), transform: [{ scale: pop }], alignItems: 'center' }}><CatArt S={S} T={T} size={big(gr.st, 176)} wave onReady={ready} />{name(gr.st)}</Animated.View>
+                // (deux colonnes : les pieds sur la même ligne, chaque nom sous son chat, sur deux lignes s'il est long)
+                <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 10, paddingHorizontal: 4 }}>
+                  {stars}
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' }}>
+                    <Animated.View style={{ ...HALF, opacity: ease(0, 0.22) }}><CatArt S={S} stage={from} size={big(from, 172)} /></Animated.View>
+                    <Animated.Text style={{ width: ARROW, textAlign: 'center', color: '#F0D69A', fontSize: 24, marginBottom: 64, opacity: ease(0.2, 0.36) }}>→</Animated.Text>
+                    <Animated.View style={{ ...HALF, opacity: ease(0.28, 0.5), transform: [{ scale: pop }] }}><CatArt S={S} T={T} size={big(gr.st, 172)} wave onReady={ready} /></Animated.View>
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
+                    <Animated.View style={{ ...HALF, opacity: ease(0, 0.22) }}>{name(from)}</Animated.View>
+                    <View style={{ width: ARROW }} />
+                    <Animated.View style={{ ...HALF, opacity: ease(0.28, 0.5) }}>{name(gr.st)}</Animated.View>
+                  </View>
                 </View>
               )}
-              {stars}
             </View>
             {boss ? (
               <View accessible accessibilityRole="header" accessibilityLabel={said.title} style={{ marginTop: 16 }}>

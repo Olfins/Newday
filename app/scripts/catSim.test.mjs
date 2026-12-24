@@ -147,6 +147,7 @@ test('la place derrière sa table est prise : il s’assoit au bout, tourné ver
   const free = goalAt(14.5, room({})); assert.ok(free.z > 3.3 && Math.abs(free.x - 1.2) < 0.01, 'derrière elle, quand la place est libre');
   const side = goalAt(14.5, room(sofa)); assert.equal(side.do, 'write'); assert.ok(Math.abs(side.z - 2.2) < 0.01 && Math.abs(Math.abs(side.x - 1.2) - 1.62) < 0.01, `à un bout de la table (${side.x.toFixed(2)}, ${side.z.toFixed(2)})`); assert.ok(onTable(side, table, 2, 1.45), 'sa feuille est sur la table');
   const other = goalAt(14.5, room({ ...sofa, ...store })); assert.ok(other.do === 'write' && other.x < 0, 'l’autre bout, si celui-ci est pris aussi');
+  const full = goalAt(14.5, room({ ...sofa, ...store, 'store:buffet': { x: -0.9, z: 2.4, a: Math.PI / 2, y: 0 } })); assert.notEqual(full.do, 'write', 'plus aucune place : il fait autre chose, il n’écrit pas dans le vide');
   const { E, cat } = make({ 'table:basse': table, ...sofa }, 14.5, { x: -3, z: 2.5 }); run(E, 40); const c = cat.state(); assert.equal(c.work, 'ecrire'); assert.ok(Math.hypot(c.x - side.x, c.z - side.z) < 0.4 && onTable(c, table, 2, 1.45), 'il y va, et il écrit sur elle');
 });
 

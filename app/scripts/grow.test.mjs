@@ -90,7 +90,7 @@ test('ses phrases d’âge passent avant les phrases de tous les jours, après c
 });
 
 // ---------- La fête de son âge ----------
-import { celebrated, partyOf } from '../src/cat/parties.js';
+import { beforeOf, celebrated, partyOf } from '../src/cat/parties.js';
 import { saveCat } from '../src/cat/catalog.js';
 import { changeLook, changeName } from '../src/cat/services.js';
 const withCat = (more) => ({ cat: { name: 'Mochi', look: BASE_LOOK, since: '2026-01-01', ...more } });
@@ -99,6 +99,7 @@ test('chaque âge se fête une seule fois ; un petit chaton n’a rien à fêter
   for (const st of [0, 1, 1, 2, 2, 3, 4, 3, 4, 5, 6, 6]) { const a = partyOf(s, st); if (a) { seen.push(AGES[a]); celebrated(s, a); } assert.equal(partyOf(s, st), 0); }
   assert.deepEqual(seen, ['jeune', 'adulte', 'boss']); assert.equal(partyOf({}, 6), 0); assert.equal(partyOf({ cat: { name: 'x' } }, 6), 0, 'sans chat, pas de fête');
 });
+test('la fête montre celui qu’il était : au début de l’âge qu’il quitte, et le tout petit chaton pour le boss', () => { assert.deepEqual([1, 2, 3].map(beforeOf), [0, 2, 0]); });
 test('un joueur déjà avancé ne voit que la fête de son âge du moment', () => { for (const [st, age] of [[3, 'jeune'], [5, 'adulte'], [6, 'boss']]) { const s = withCat({ guided: 1 }); assert.equal(AGES[partyOf(s, st)], age); celebrated(s, partyOf(s, st)); for (let k = 0; k <= st; k++) assert.equal(partyOf(s, k), 0); } });
 test('on garde seulement la dernière fête vue : ni l’étape, ni rien d’autre ; et elle survit aux services et à une vieille version', () => {
   const s = withCat({ guided: 1 }), before = JSON.parse(JSON.stringify(s)); celebrated(s, 2); const { feted, ...rest } = s.cat; assert.equal(feted, 2); assert.deepEqual(rest, before.cat); celebrated(s, 1); assert.equal(s.cat.feted, 2, 'elle ne recule pas');
