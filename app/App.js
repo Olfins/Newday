@@ -28,10 +28,13 @@ import GymModule from './src/gym/GymModule';
 import Creator from './src/cat/Creator';
 import Guide from './src/cat/Guide';
 import { catOf } from './src/cat/catalog';
+import Party from './src/cat/Party';
+import { celebrated, partyOf } from './src/cat/parties';
 import { foresee } from './src/cat/foresee';
 import { SortHabits } from './src/components/CategoryPicker';
 import { CoinRain } from './src/components/Coin';
 import Snow, { TabSnow } from './src/components/Snow';
+import { growthOf } from './src/bonsai/growth';
 import { bank, earnedCoins, needsBank, takePastWhy, GAIN_LABEL } from './src/bonsai/coins';
 import { CalIcon, CatIcon, GearIcon, HomeIcon, PlusIcon, WeekIcon } from './src/components/icons';
 
@@ -149,8 +152,10 @@ function Main() {
   const cat = catOf(S);
   // Pas encore de chat : l'écran « Crée ton chat ». (le changer ensuite se paie dans la boutique : screens/Bonsai.js)
   const firstCat = !cat && (creator || (toured && !later.cat && !DEMO));
+  // Il vient de changer d'âge : ça se fête, une seule fois, et jamais par-dessus une autre fenêtre (cat/parties.js).
+  const party = toured && !DEMO && !firstCat && !guide && !add && !gym && !settings ? partyOf(S, growthOf(S).st) : 0;
   // Juste après l'adoption : l'explication du suivi, une fois.
-  const guideOn = !!cat && (guide || (toured && !DEMO && !S.cat.guided));
+  const guideOn = !!cat && (guide || (toured && !DEMO && !S.cat.guided && !party));
   const current = TABS.find((x) => x.id === tab);
   const Screen = current.screen;
   const pick = (id) => setTab(id);
@@ -243,7 +248,8 @@ function Main() {
       <Intro S={S} onReady={() => setToured(true)} />
       {firstCat ? <Creator S={S} update={update} T={T} onClose={() => { setCreator(false); setLater((l) => ({ ...l, cat: true })); }} /> : null}
       <Guide visible={guideOn} S={S} cat={cat} onDone={() => { setGuide(false); if (!S.cat.guided) update((s) => { s.cat.guided = 1; }); }} />
-      <SortHabits S={S} update={update} visible={toured && !firstCat && !guideOn && !!S.sortHabits && !later.sort} onLater={() => setLater((l) => ({ ...l, sort: true }))} />
+      <Party S={S} T={T} a={party} onDone={(a) => update((s) => celebrated(s, a))} />
+      <SortHabits S={S} update={update} visible={toured && !firstCat && !party && !guideOn && !!S.sortHabits && !later.sort} onLater={() => setLater((l) => ({ ...l, sort: true }))} />
       <Settings visible={!!settings} focus={settings} onClose={() => setSettings(false)} S={S} update={update} replace={replace} T={T} sync={sync} rem={rem} agenda={agenda}
         theme={C.name} lang={lang} onPalette={choosePalette} onLang={chooseLang} />
       <QuickAdd visible={!!add} initial={add || 'todo'} onClose={() => setAdd(null)} update={update} k={addDay} T={T} />
