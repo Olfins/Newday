@@ -13,13 +13,14 @@ export const WORKS = {
   ranger: { label: 'Il range ses jouets dans le coffre.' },
   cubes: { label: 'Il empile ses cubes.' },
   plier: { label: 'Il plie sa petite couverture.' },
+  maquette: { label: 'Il construit une maquette de bateau.' },
 };
 export const WORK_IDS = Object.keys(WORKS);
 export const FRAMES = 4;
 // Ce qu'il fait à chaque âge (stages.js) : un chaton range ses jouets, un grand chat travaille à l'ordinateur.
 export const WORKS_AT = {
   chaton: ['ranger', 'cubes', 'plier', 'peindre'],
-  jeune: ['ecrire', 'lire', 'peindre', 'jardiner', 'coudre'],
+  jeune: ['ecrire', 'lire', 'peindre', 'jardiner', 'coudre', 'maquette'],
   adulte: ['pc', 'lire'],
   boss: ['pc', 'lire'],
 };
@@ -124,6 +125,14 @@ export function workParts(id, frame = 0, fur = '#D9874A', { desk = true, dy = 0 
     if (f < 3) { o.push(sheet(a, b, '#8FC2C2')); let g = ''; for (let x = a + 9; x < b - 5; x += 9) g += `M${x} -29.4V-37.6`; o.push(S(g, '#2C7C86', 3.4, 0.55), S(`M${a + 5} -33.4H${b - 5}`, '#2C7C86', 3, 0.5)); if (f > 0) o.push(sheet(-24, 1, cream)); if (f > 1) o.push(sheet(-1, 24, cream)); }
     else o.push(sheet(-24, 24, cream), at(0, -6, 0, sheet(-24, 24, cream)), at(0, -39.4, 0, P(FISH, edge)));
     o.push(paw([-48, 4, -16, -33][f], [-36, -39, -40, -36][f], fur, [-10, 14, 10, -6][f]), paw([48, 48, 16, 33][f], [-36, -36, -40, -36][f], fur, [10, 10, -10, 6][f]));
+  }
+  if (k === 'maquette') { // le mât, les voiles, le fanion… et il la fait voguer
+    const wood = '#D8B27C', boat = [S('M0 -8V-48', LINE, 4) + S('M0 -8V-48', wood, 2.2), thing('M-2.4 -45Q-13 -30 -19 -13H-2.4Z', '#FFF6E4', 2) + P('M-4 -41.6L-7.8 -36H-3.2V-41.6ZM-10.6 -31.6L-14 -25.6H-3.2V-31.6ZM-16.4 -21L-18.4 -15H-3.2V-21Z', '#DB5B4B') + thing('M2.6 -43Q15 -28 20 -12H2.6Z', '#F6CD6A', 2), thing('M0 -48L-11 -52L0 -56Z', '#D2503E', 1.8)];
+    const ship = (x, y, rot, n) => at(x, y, rot, boat.slice(0, n).join('') + thing(rect(-18, -15, 11, 8), '#FFF6E4', 2) + dot(-12.5, -11, 1.9, '#6FB4C6') + thing('M-26 -9Q-25 4 -15 5H14Q24 4 29 -12Q2 -5 -26 -9Z', '#C2503E') + S('M-24.4 -5.6Q2 -1.6 27 -8.2', '#FFF6E4', 2.6));
+    o.push(thing('M-64 -50L-70 -57L-52 -59L-46 -51L-40 -58L-26 -53L-33 -48Z', '#E9C67E', 2), S('M-56 -50L-46 -66M-44 -50L-52 -64', LINE, 4) + S('M-56 -50L-46 -66M-44 -50L-52 -64', wood, 2.2), thing(rect(-64, -52, 31, 23), '#E2B566'), P(rect(-59, -47, 21, 14), '#4C97A0'), P('M-56 -39H-41L-44 -35.4H-53Z', '#D2503E'), P('M-49 -46V-40.4H-55Z', '#FFF6E4'));
+    o.push(thing('M-26 -29L-22 -38H8L10 -29Z', '#3F6E9E', 2), S('M-15 -31.6H-1M-8 -32V-36.6L-14 -33', '#DCEBF5', 1.2, 0.9)); if (f < 3) o.push(S('M31 -28V-35M53 -28V-35M27 -28H57', LINE, 4.4), S('M31 -28V-35M53 -28V-35M27 -28H57', '#B98550', 2.6));
+    if (f === 3) o.push(S('M8 -33Q14 -38 20 -33T32 -33T44 -33T56 -33T68 -33', '#8FC4DE', 2.6, 0.9), ship(42, -48, -9, 3)); else o.push(ship(42, -40, 0, f + 1));
+    o.push(paw([-20, -50, -20, -20][f], [-36, -50, -36, -37][f], fur, -8), f === 0 ? paw(49, -72, fur, 20) : f === 1 ? paw(65, -50, fur, 20) : f === 2 ? paw(52, -94, fur, 20) : paw(17, -52, fur, -16));
   }
   return dy ? `<g transform="translate(0 ${r1(dy)})">${o.join('')}</g>` : o.join('');
 }

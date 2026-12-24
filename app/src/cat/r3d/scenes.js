@@ -25,7 +25,8 @@ function felt(g, w, h, { n = 0, stitches = 0 } = {}) {
 }
 const PICS = { canvas: [picture, 196, 168], heart: [felt, 132, 122] };
 const NEEDS = { ecrire: [], pc: ['laptop'], lire: ['book', 'sheet'], peindre: ['canvas', 'palette', 'brush'], jardiner: ['can', 'leafL', 'leafR', 'stem', 'flower'], coudre: ['heart', 'needle', 'th0', 'th1', 'th2', 'th3'],
-  ranger: ['balle', 'toupie', 'cubeJ', 'doudou', 'couvercle'], cubes: ['cube0', 'cube1', 'cube2', 'cube3'], plier: ['couverture'] };
+  ranger: ['balle', 'toupie', 'cubeJ', 'doudou', 'couvercle'], cubes: ['cube0', 'cube1', 'cube2', 'cube3'], plier: ['couverture'],
+  maquette: ['coque', 'mat', 'voiles', 'fanion'] };
 // La lueur de l'écran sur son museau, celle de la bougie sur son livre. (sans ombre : elles sont toutes proches ; plus près
 // d'un petit chat, elles éclairent moins fort)
 const near = (x, y, dz, lin, k) => (e, size, small) => ({ p: [x * small, (TOP + y) * small, e + dz * small].map((v) => v * U * size), lin, k: k * size * size, up: 1.5, down: -1.5, side: 1, range: 6, on: true });

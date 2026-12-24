@@ -1584,6 +1584,7 @@ export default {
   'Il range ses jouets dans le coffre.': 'Putting toys away in the chest.',
   'Il empile ses cubes.': 'Stacking building blocks.',
   'Il plie sa petite couverture.': 'Folding a little blanket.',
+  'Il construit une maquette de bateau.': 'Building a model boat.',
   'Retirer': 'Remove',
   'Touche un meuble pour le déplacer, ou retire-le d’un geste avec ✕. La place reste vide.': 'Tap a piece to move it, or remove it in one tap with ✕. The spot stays empty.',
   'Dans la pièce :': 'In the room:',

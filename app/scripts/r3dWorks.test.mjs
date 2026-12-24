@@ -3,6 +3,7 @@
 // lui, et tout tient dans l'image. À chaque étape (grow.js) : un chaton a les pattes courtes, sa table est à leur mesure.
 // Elles sont nombreuses : ici, celles du jeune chat ; chaque autre âge a son petit fichier (r3dWorksChaton.test.mjs…), qui relance celui-ci avec les
 // siennes. Tous ces fichiers tournent en même temps.
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BASE_LOOK, lookOf } from '../src/cat/catalog.js';
@@ -39,8 +40,13 @@ const NECK = createActor(LOOK).rig.bones[HID][2]; // (son articulation, au repos
 const inHead = (A, p) => { const m = A.rig.turn.head, K = A.rig.G.head, d = V.sub(p, A.rig.at.head), q = [0, 1, 2].map((c) => (m[c] * d[0] + m[3 + c] * d[1] + m[6 + c] * d[2]) / K[c] + NECK[c]); return q[1] < 90 ? q[1] - 90 : Math.min(q[1] - 89, (HEAD.get(bin(q[1], q[0], q[2])) || 0) - Math.hypot(q[0], q[2])); };
 // Ce que chaque patte tient, ou touche, la plupart du temps.
 const HANDS = { ecrire: [['handR', 'pen']], pc: [['handL', 'laptop'], ['handR', 'laptop']], lire: [['handL', 'book'], ['handR', 'book']], peindre: [['handR', 'brush'], ['handL', 'palette']], jardiner: [['handR', 'can']], coudre: [['handR', 'needle'], ['handL', 'heart']],
-  ranger: [['handL', 'doudou']], cubes: [['handL', 'cube3']], plier: [['handL', 'couverture'], ['handR', 'couverture']] };
+  ranger: [['handL', 'doudou']], cubes: [['handL', 'cube3']], plier: [['handL', 'couverture'], ['handR', 'couverture']],
+  maquette: [['handR', 'coque']] };
 
+once('chaque activité est vérifiée par un de ces fichiers : aucun âge n’est oublié', () => {
+  for (const age of AGES) { const own = WORK_IDS.filter((id) => AGES.find((a) => WORKS_AT[a].includes(id)) === age), name = `r3dWorks${age[0].toUpperCase()}${age.slice(1)}.test.mjs`, file = new URL(name, import.meta.url); if (age === AGE || !own.length) continue; assert.ok(fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes(`WORKS_OF = '${age}'`), `${name} manque : personne ne vérifie ${own.join(', ')}`); }
+  for (const id of WORK_IDS) assert.ok(AGES.some((a) => WORKS_AT[a].includes(id)), id + ' : aucun âge ne la fait');
+});
 once('chaque activité du pomodoro a sa scène en volume, son décor et son cadrage', () => {
   for (const id of WORK_IDS) { assert.ok(SHOTS[id] && SHOTS[id].pose === 'sit', id + ' : son cadrage'); assert.ok(benchOf(id).pos.length > 300, id + ' : son décor'); assert.ok(HANDS[id]); const { w, h } = placeOf(id, 170); assert.ok(w > h && w <= 250, id + ' : elle tient sur un petit téléphone'); }
 });
@@ -136,8 +142,13 @@ once('sa toile avance coup de pinceau après coup de pinceau, sous la pointe, pu
 once('sa couverture : à plat, puis pliée en petit paquet ; l’étoffe ne se déchire pas, ne s’étire pas, ne passe pas sous la table', () => {
   const n0 = [0, 1, 0], at = (x, z, f) => cover([x, 0, z], n0, f), W = COVER.w / 2; assert.deepEqual(at(20, 5, [0, 0, 0]), [[20, 0, 5], n0]);
   for (let x = -W; x <= W; x += 4) for (let z = 0; z <= COVER.d; z += 2) { const [p] = at(x, z, [1, 1, 1]); assert.ok(Math.abs(p[0]) < W - COVER.side + 2.5 && p[2] > COVER.mid - 2.5, 'pliée : ' + p.map((v) => v.toFixed(1))); }
-  for (const f of [[0.3, 0, 0], [0.5, 0.2, 0], [1, 0.7, 0], [1, 1, 0.25], [1, 1, 0.6], [1, 1, 0.95], [1, 1, 1]]) for (let x = -W; x <= W; x += 1) for (let z = 0; z <= COVER.d; z += 1) {
-    const [p, n] = at(x, z, f); assert.ok(p[1] > -0.6, `sous la table : ${p[1].toFixed(2)} (${f})`); assert.ok(Math.abs(V.len(n) - 1) < 1e-6);
-    if (x < W) { const d = gap(p, at(x + 1, z, f)[0]); assert.ok(d > 0.3 && d < 1.4, `${f} en ${x}, ${z} : ${d.toFixed(2)}`); } if (z < COVER.d) { const d = gap(p, at(x, z + 1, f)[0]); assert.ok(d > 0.3 && d < 1.4, `${f} en ${x}, ${z} : ${d.toFixed(2)}`); }
+  // d'un point à son voisin : à plat, 1. Un côté qui se rabat : le coin qu'il tient part le premier, l'étoffe se tend à peine. Le dernier pli : rien ne
+  // s'étire ; seules les épaisseurs du dedans se serrent, dans son creux, d'autant qu'elles sont hautes (h) pour son rayon (R) ; ailleurs, rien ne bouge.
+  const flat = (x, z) => at(x, z, [1, 1, 0])[0][1], check = (f, x, z, i, j) => {
+    const d = gap(at(x, z, f)[0], at(x + i, z + j, f)[0]), where = `${f} en ${x}, ${z} : ${d.toFixed(2)}`; if (i || !f[2]) { assert.ok(d > 0.85 && d < 1.15, where); return; }
+    const r = 5.6 + (COVER.mid - 5.6) * Math.sin(Math.PI * f[2]), R = r / (Math.PI * f[2]), inside = z < COVER.mid && z + 1 > COVER.mid - r; assert.ok(d < 1.02, where); assert.ok(d > (inside ? 1 - Math.max(flat(x, z), flat(x, z + 1)) / R : 1) - 0.03, where);
+  };
+  for (const f of [[0.3, 0, 0], [0.5, 0.2, 0], [0.8, 0, 0], [0.92, 0, 0], [1, 0.7, 0], [1, 0.92, 0], [1, 1, 0], [1, 1, 0.25], [1, 1, 0.6], [1, 1, 0.8], [1, 1, 0.95], [1, 1, 1]]) for (let x = -W; x <= W; x += 1) for (let z = 0; z <= COVER.d; z += 1) {
+    const [p, n] = at(x, z, f); assert.ok(p[1] > -0.6, `sous la table : ${p[1].toFixed(2)} (${f})`); assert.ok(Math.abs(V.len(n) - 1) < 1e-6); if (x < W) check(f, x, z, 1, 0); if (z < COVER.d) check(f, x, z, 0, 1);
   }
 });

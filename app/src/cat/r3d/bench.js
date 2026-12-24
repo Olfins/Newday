@@ -1,7 +1,7 @@
 // Sa table basse et ce qu'il y a dessus, pour chaque activité du pomodoro : ce qui reste posé (benchOf), et ce qu'il tient ou
 // fait bouger (TOOLS ; crafts.js dit où). Mesures : celles du chat (165 de haut debout) ; la table part de son bord, z = 0, du côté
 // du chat ; le reste a son zéro là où il pose, ou là où on le tient. Module pur (testé dans scripts/r3dWorks.test.mjs).
-import { CANVAS, CHEST, CUBE, HEART, heartAt, PALETTE, TOP } from './crafts.js';
+import { CANVAS, CHEST, CUBE, DOCK, HEART, heartAt, KIT, PALETTE, TOP } from './crafts.js';
 import { arc, ball, beam, BRASS, builder, drum, grid, lathe, rbox, slab, star, tube } from './geo.js';
 import { mugIn } from './props.js';
 import { COVER } from './soft.js';
@@ -89,6 +89,18 @@ const STILL = {
     B.group({ at: [-46, 0, 15] }, () => { B.add(lathe([[0, 0], [6.6, 0], [7, 0.6], [6.6, 1.8], [2.4, 2.6], [0, 2.8]], 26), { col: '#C39A66', pat: 'bois', m: WAX }); B.add(grid(14, 26, (u, v) => { const a = (52 + 256 * v) / 57.3, r = 0.35 + 3.5 * Math.sin(Math.PI * v) ** 0.85, b = u * 6.2832, k = 6.6 + r * Math.cos(b); return [k * Math.cos(a), k * Math.sin(a), 0.86 * r * Math.sin(b)]; }, { closeU: true, flip: true }), { at: [1.2, 12.4, 0], rot: [0, 12, 22], col: '#F6C54E', m: { gloss: 0.25, glow: 0.42 } }); B.add(slab(star(2.4, 0.5), 1.4, 0.5, 2), { at: [6.6, 15.8, 1], rot: [0, 8, 10], col: '#FFF0B8', m: { glow: 0.8 } }); B.add(tube([[4.4, 2, 0], [6.2, 8, 0.4], [6.6, 14, 0.8]], 0.35, 5), { col: BRASS, m: METAL }); });
     B.group({ at: [46, 0, 15] }, () => { B.add(lathe([[0, 0], [5.1, 0], [5.5, 0.8], [6.1, 12.6], [6, 13.2], [5.7, 13.2], [5.6, 12.6]], 28), { glass: true, col: '#DCE9EE', m: { fuzz: 0.12 } }); B.add(lathe([[0, 0.7], [5, 0.7], [5.6, 9.8], [5.2, 10.2], [0, 10.2]], 26), { col: '#FBF6EA', m: { gloss: 0.3 } }); B.add(tube([[-1.6, 1.6, 0], [1.6, 14.4, 0], [2.2, 16, 0], [6.4, 18.4, 0]], 0.8, 8), { col: '#D9584A', c2: '#FBF3E4', pat: 'rayures', uv: (p) => [p[1] * 0.45, 0], m: ENAMEL }); paw(B, [0, 6, 5.75], 1.9, { col: '#E9A7A0', m: ENAMEL }); });
   },
+  // le ber de son voilier, la boîte de ses pièces, son plan, sa colle, ses pots de peinture
+  maquette(B) {
+    const o = { col: '#B98550', m: WAX }, U1 = [[-6, 0], [6, 0], [6, 4.4], [4.6, 4.4], [3.4, 2.1], [0, 1.2], [-3.4, 2.1], [-4.6, 4.4], [-6, 4.4]];
+    B.group({ at: [DOCK.x, 0, DOCK.z], rot: [0, DOCK.yaw, 0] }, () => { B.add(rbox(15, 1, 4, 0.3, [2, 1, 1], 1), { at: [0, 0.5, 0], ...o, pat: 'bois' }); for (const s of [-1, 1]) B.add(slab(U1, 1.5, 0.3, 1), { at: [s * 5.4, 0, 0], rot: [0, 90, 0], ...o }); });
+    B.group({ at: [KIT[0], 0, KIT[1]], rot: [0, 8, 0] }, () => { const c = { col: '#E2B566', m: { fuzz: 0.35 } }, h = 8.4; for (const s of [-1, 1]) { B.add(rbox(20, h, 0.9, 0.3, [3, 2, 1], 1), { at: [0, h / 2, s * 7.2], ...c }); B.add(rbox(0.9, h, 14.4, 0.3, [1, 2, 2], 1), { at: [s * 9.6, h / 2, 0], ...c, shade: 0.93 }); B.add(rbox(4.6, 0.5, 14, 0.2, [1, 1, 1], 1), { at: [s * 11.4, h - 0.9, 0], rot: [0, 0, s * -28], ...c, shade: 1.04 }); } B.add(rbox(19, 0.9, 14, 0.3, [1, 1, 1], 1), { at: [0, 0.6, 0], ...c, shade: 0.7 });
+      B.group({ at: [0, 4.2, 7.75] }, () => { B.add(rbox(15, 6.4, 0.3, 0.1, [1, 1, 1], 1), { col: '#4C97A0', m: { gloss: 0.3 } }); B.add(slab([[-4.6, -1.2], [-3.2, -2.6], [3, -2.6], [5, -1.2]], 0.4, 0.1, 1), { at: [0, 0, 0.2], col: '#D2503E', m: ENAMEL }); B.add(slab([[-0.4, -0.8], [-0.4, 2.6], [-3.8, -0.8]], 0.4, 0.1, 1), { at: [0, 0, 0.2], col: '#FFF6E4', m: ENAMEL }); B.add(slab([[0.3, 1.9], [0.3, -0.8], [3.3, -0.8]].reverse(), 0.4, 0.1, 1), { at: [0, 0, 0.2], col: '#F3C65F', m: ENAMEL }); });
+      B.add(tube([[-6, 2, -3], [5, 10.4, -5]], 0.5, 6), { col: '#D8B27C', m: WAX }); B.add(tube([[4, 2, 1], [-2, 10, -2]], 0.4, 6), { col: '#D8B27C', m: WAX }); B.add(rbox(5, 1, 3, 0.3, [1, 1, 1], 1), { at: [3.4, 8, 2], rot: [18, 24, 30], col: '#C98F54', m: WAX }); });
+    B.group({ at: [-6, 0.2, 13], rot: [0, 5, 0] }, () => { B.add(rbox(29, 0.3, 19, 0.14, [2, 1, 2], 1), { col: '#3F6E9E', m: { fuzz: 0.2 } }); const w = (p, r = 0.22) => B.add(tube(p.map(([x, z]) => [x, 0.16, z]), r, 4), { col: '#DCEBF5', m: { fuzz: 0.1 } });
+      w([[-9, 4], [-7, 7], [6, 7], [9.5, 3.6], [-9, 4]], 0.26); w([[0, 4], [0, -7.4]]); w([[-0.8, 2.6], [-0.8, -6.6], [-7.4, 2.6], [-0.8, 2.6]]); w([[0.8, -5], [0.8, 2.4], [7.6, 2.4], [0.8, -5]]); w([[11.8, -7], [11.8, 7]]); w([[11, -7], [12.6, -7]]); w([[11, 7], [12.6, 7]]); w([[-12.6, -7.4], [-7.6, -7.4]]); w([[-12.6, -5.6], [-9, -5.6]]); });
+    B.group({ at: [12, 1.5, 24], rot: [0, -24, 0] }, () => { B.add(lathe([[0, -4], [1.5, -4], [1.6, 2.6], [0.6, 3.6]], 14), { rot: [0, 0, -90], col: '#F3C65F', m: ENAMEL }); B.add(lathe([[0.6, 3.4], [0.7, 4.4], [0.35, 6.4], [0, 6.5]], 12), { rot: [0, 0, -90], col: '#C24F3A', m: ENAMEL }); });
+    for (const [x, z, col] of [[51, 7, '#C24F3A'], [54, 14, '#4C97A0']]) B.group({ at: [x, 0, z] }, () => { B.add(lathe(drum(3.1, 5, 0.4), 22), { col: '#E9E2D2', m: METAL }); B.add(lathe([[0, 5.1], [2.6, 5.1]].reverse(), 20), { col, m: { gloss: 0.6 } }); B.add(lathe([[3.14, 1.2], [3.2, 1.3], [3.2, 3.6], [3.14, 3.7]], 22), { col, m: ENAMEL }); });
+  },
 };
 // Un cœur rembourré : une face (f : 1 devant, -1 derrière), k fois la taille du grand ; uv : à plat, de 0 à 1.
 function plush(k = 1, f = 1) {
@@ -173,6 +185,28 @@ export const TOOLS = {
     B.add(slab(FISH, 0.5, 0.2, 1), { at: [-0.8, -0.65, mid / 2], rot: [90, 0, 0], scale: [0.95, 0.95, 1], col: '#D9705E', m: FELT });
   }),
 };
+// Sa maquette. La coque : zéro sous la quille, l'avant vers la droite ; à la distance x du milieu : sa largeur, sa quille, son bord.
+const hullAt = (x) => ({ b: 4.7 * Math.max(0, 1 - Math.abs((x + 1.5) / 15.5) ** 2.7) ** 0.75, lo: 0.1 + 2.8 * Math.max(0, (x - 3) / 11) ** 2 + 0.8 * Math.max(0, (-4 - x) / 10) ** 2, hi: 5.8 + 2.6 * Math.max(0, x / 14) ** 2 + 1.4 * Math.max(0, -x / 14) ** 2 });
+const rib = (x, v) => { const { b, lo, hi } = hullAt(x), a = Math.PI * v; return [x, hi - (hi - lo) * Math.max(0, Math.sin(a)) ** 0.7, -b * Math.cos(a)]; };
+Object.assign(TOOLS, {
+  coque: made((B) => {
+    const X = (u) => -14 + 28 * u, side = (a, b, n, o) => B.add(grid(28, n, (u, v) => rib(X(u), a + (b - a) * v)), o), wood = { col: '#D8B27C', pat: 'bois', m: WAX }, tint = { col: 'tint', m: ENAMEL }, cream = { col: '#FFF6E4', m: ENAMEL };
+    side(0.13, 0.87, 14, tint); side(0, 0.13, 3, cream); side(0.87, 1, 3, cream); B.add(grid(12, 1, (u, v) => { const p = rib(-14, u); return [-14, 4 + (p[1] - 4) * v, p[2] * v]; }), { ...tint, shade: 0.9 });
+    B.add(grid(28, 1, (u, v) => { const x = X(u), { b, hi } = hullAt(x); return [x, hi - 0.9, b * 0.95 * (1 - 2 * v)]; }), { ...wood, uv: (p) => [p[0], p[2]] }); const rail = Array.from({ length: 25 }, (_, i) => X(i / 24)); B.add(tube([...rail.map((x) => rib(x, 0)), ...rail.slice(0, -1).reverse().map((x) => rib(x, 1))], 0.46, 7, true), { col: '#A56A3E', m: WAX });
+    B.add(rbox(6.6, 3.4, 4.6, 0.6, [2, 1, 1], 2), { at: [-6.4, 7.4, 0], ...cream }); B.add(rbox(7.6, 0.9, 5.6, 0.4, [2, 1, 1], 2), { at: [-6.4, 9.4, 0], ...tint }); for (const s of [-1, 1]) for (const x of [-8, -4.9]) B.add(ball(0.85, 10, 0.4), { at: [x, 7.6, s * 2.3], rot: [s * 90, 0, 0], col: '#6FB4C6', m: { gloss: 0.7 } });
+    B.add(tube([[12.6, 7.4, 0], [17, 9, 0]], (u) => 0.5 - 0.25 * u, 7), { col: '#D8B27C', m: WAX }); B.add(lathe(drum(1.1, 0.9, 0.2), 14), { at: [1.5, 4.7, 0], col: BRASS, m: METAL });
+  }),
+  // son mât et sa bôme : zéro à son pied
+  mat: made((B) => { const o = { col: '#D8B27C', m: WAX }; B.add(lathe([[0, 0], [0.62, 0], [0.55, 12], [0.42, 23], [0, 23.3]], 12), o); B.add(tube([[0, 3.6, 0], [-11.8, 4.3, 0]], 0.4, 7), o); B.add(lathe(drum(0.95, 1.1, 0.2), 12), { at: [0, 3, 0], col: BRASS, m: METAL }); }),
+  // la grand-voile et le foc : zéro au pied du mât ; ils se déplient de part et d'autre
+  voiles: made((B) => {
+    const cloth = (f, o) => { for (const s of [-1, 1]) B.add(grid(8, 10, (u, v) => { const p = f(u, v); return [p[0], p[1], p[2] + 0.14 * s]; }, { flip: s < 0 }), o); }, belly = (u, v, k) => k * Math.sin(Math.PI * (0.12 + 0.8 * u)) * Math.sin(Math.PI * Math.min(1, 0.14 + 0.86 * v)) ** 0.8;
+    cloth((u, v) => { const w = 0.5 + 10.2 * (1 - v) ** 0.82; return [-0.8 - w * (1 - u), 4.8 + 17 * v + 0.5 * (1 - u) * (1 - v), belly(1 - u, v, 2.3)]; }, { col: '#FFF6E4', c2: '#DB5B4B', pat: 'rayures', uv: (p) => [p[1] * 0.176 + 0.1, 0], m: { fuzz: 0.35 } });
+    cloth((u, v) => [2.1 - 1.2 * v + (9.4 - 9.2 * v) * u, 4.4 + 14.4 * v - 0.5 * u * (1 - v), belly(u, v, 1.6)], { col: '#F6CD6A', m: { fuzz: 0.35 } }); B.add(tube([[0.2, 21.4, 0], [14.6, 3.6, 0]], 0.13, 4), { col: '#8A6A4C', m: CLOTH });
+  }),
+  // le fanion, tout en haut : zéro au bas de sa hampe
+  fanion: made((B) => { B.add(lathe([[0, 0], [0.3, 0], [0.24, 4.8], [0.55, 5], [0.5, 5.7], [0, 5.9]], 10), { col: BRASS, m: METAL }); for (const s of [-1, 1]) B.add(grid(8, 3, (u, v) => { const h = 1.5 * (1 - u) + 0.08; return [-0.2 - 6.4 * u, 3.2 + h * (2 * v - 1), 0.55 * u * Math.sin(u * 5.2) + 0.08 * s]; }, { flip: s > 0 }), { col: '#D2503E', m: CLOTH }); }),
+});
 // Un cube de bois peint, une image sur chaque face : zéro au milieu.
 const SIGNS = [['#4C97A0', (B, o) => paw(B, [0, -0.2, 0], 1.75, o)], ['#E3AE38', (B, o) => B.add(slab(star(3.1, 0.52), 0.5, 0.2, 1), o)], ['#C9503D', (B, o) => B.add(slab(heart(1), 0.5, 0.2, 1), { ...o, scale: [0.22, 0.22, 1] })], ['#6E9A5C', (B, o) => B.add(slab(FISH, 0.5, 0.2, 1), { ...o, at: [-0.7, 0, 0], scale: [0.55, 0.62, 1] })]];
 function block(B, i) { const h = CUBE / 2, [col, sign] = SIGNS[i], o = { col: '#FFF3DC', m: ENAMEL }; B.add(rbox(CUBE, CUBE, CUBE, 1.15, [1, 1, 1], 3), { col, m: { gloss: 0.36 } }); for (const [at, rot] of [[[0, 0, h], [0, 0, 0]], [[h, 0, 0], [0, 90, 0]], [[-h, 0, 0], [0, -90, 0]], [[0, h, 0], [-90, 0, 0]], [[0, -h, 0], [90, 0, 0]]]) B.group({ at, rot }, () => sign(B, o)); }

@@ -1584,6 +1584,7 @@ export default {
   'Il range ses jouets dans le coffre.': 'Он складывает игрушки в сундук.',
   'Il empile ses cubes.': 'Он строит башню из кубиков.',
   'Il plie sa petite couverture.': 'Он складывает своё одеяльце.',
+  'Il construit une maquette de bateau.': 'Он собирает модель кораблика.',
   'Retirer': 'Убрать',
   'Touche un meuble pour le déplacer, ou retire-le d’un geste avec ✕. La place reste vide.': 'Нажми на мебель, чтобы переставить её, или убери одним касанием ✕. Место останется пустым.',
   'Dans la pièce :': 'В комнате:',

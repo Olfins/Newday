@@ -1,5 +1,5 @@
 // Ses activités à sa table basse, pendant le pomodoro : il tape, lit, peint, jardine, coud (écrire est dans gestures.js) ; petit, il range
-// ses jouets, empile des cubes, plie sa couverture.
+// ses jouets, empile des cubes, plie sa couverture ; jeune chat, il construit un voilier.
 // Chacune est une petite scène qui recommence et ne dépend que de t, depuis quand elle dure : où vont ses pattes, sa tête et son
 // regard, où est chaque chose qu'il tient (bench.js). Mesures : celles du chat. Module pur (testé dans scripts/r3dWorks.test.mjs).
 import { BASE, riseOf, SEATED } from '../grow.js';
@@ -89,6 +89,11 @@ export const CUBE = 9.6, TOWER = [33, 10]; // le côté d'un cube ; où monte sa
 // (petit, sa grosse tête prend de la place : il monte sa tour un peu plus loin)
 // Où chaque cube attend, tombé de la tour : [x, z, de combien il est de travers, combien de quarts de tour il a faits en roulant].
 const LIES = [null, [17.5, 12, 14, 1], [3, 13.5, -11, 2], [-13, 11, 15, 3]];
+
+// ---------- Sa maquette ----------
+export const DOCK = { x: 30, z: 13, yaw: -28 }; // le ber où il monte son voilier, et comment il est tourné
+export const KIT = [-34, 11.5]; // la boîte de ses pièces
+const HULLS = ['#C2503E', '#3F8C92', '#E0A63A'], MAST = 9, RIG = 12; // les couleurs de ses coques ; à quelle hauteur il tient le mât, les voiles
 
 // f(X, rig, t, w, o) → comme dans gestures.js, plus : held (ce qu'il tient ou touche : { p, q, k, s : étiré, pic : son image }), emit
 // (ce qui s'en échappe), eye (il nous regarde) ; form : comment est pliée une chose souple (soft.js). o : { y : le dessus de la table, z : son bord, lean : tout rond, il se penche, big : petit, sa
@@ -203,5 +208,27 @@ export const CRAFTS = {
     hands(X, rig, null, (s) => (s > 0 ? right : left), w, [0.95, -0.3, -0.35]);
     return { head: 1, lid: ss(0.55, 0.95, nap), glad: glee > 0.4 ? 1 : 0, mouth: 0.9 * start + 0.7 * glee, look: [clamp(yaw / 40, -0.7, 0.7), clamp(-pitch / 44, -0.8, 0.3) * (1 - start)], emit: nap > 0.97 ? { k: 'z', p: rig.where(X, 'head', [16, 146, 14]), every: 1.25 } : null,
       held: { couverture: { p: base, q: [0, 0, 0, 1], k: w, form: { key: f.map((v) => v.toFixed(3)).join(), f } } } };
+  },
+  // Il construit un voilier, pièce par pièce, d'après son plan. Le mât penche : il le rattrape, et retient son souffle. Les voiles se déplient, le
+  // fanion se pose tout en haut ; il souffle dessus, prend le bateau, le fait voguer sur ses vagues, nous le montre… et en commence un autre.
+  maquette(X, rig, t, w, o) {
+    const C = 27, n = floor(t / C), c = t - n * C, T = (x, y, z) => [x, o.y + y, o.z + z], b0 = o.big, dock = T(DOCK.x + 2 * b0, 1.6, DOCK.z + 2 * b0), sail = hump(16.7, 17.5, 21, 21.8, c), show = hump(21.2, 21.9, 22.9, 23.4, c), u = c - 17;
+    const draw = hump(13.9, 14.35, 14.45, 14.75, c), blow = hump(14.5, 14.75, 15.7, 16.1, c), rock = 3.5 * sin(t * 6) * hump(14.7, 15.1, 15.9, 16.6, c), here = c < 24.05 ? 1 - ss(23.15, 23.7, c) : ss(24.15, 24.5, c), S = max(0.02, (1 - 0.14 * b0) * here);
+    const top = V.add(dock, V.add(V.mul([3 + 4 * sin(u * 1.55), 5 + 3 * sin(u * 3.1), 2 + 2 * b0], sail), V.mul([-5 + 5 * b0, 9 - 3 * b0, 3], show))), lap = T(6, -10, -6);
+    const B = c < 23.1 ? top : route([[23.1, top], [23.5, T(12, 10, 0)], [24, lap], [24.1, lap], [24.5, T(10, 9, 0)], [25.4, dock, 3], [C, dock]], c), qB = Q.mul(Q.axis(0, 1, 0, DOCK.yaw + 10 * sail * sin(u * 1.55) - 14 * show), Q.mul(Q.axis(1, 0, 0, rock), Q.axis(0, 0, 1, (11 - 3 * b0) * sail * cos(u * 3.1) + 0.5 * rock))), on = (v) => V.add(B, Q.rot(qB, V.mul(v, S)));
+    // chaque pièce : [il la prend dans la boîte, elle passe d'une patte à l'autre, elle est en place], par où il la tient, où elle va
+    const tilt = -12 * hump(4.2, 4.95, 5.25, 5.75, c), open = ss(9.15, 9.8, c), lying = Q.mul(Q.axis(0, 1, 0, 8), Q.axis(0, 0, 1, -84)), part = (a, b, d, grip, foot, long, qe = qB, over = 6) => {
+      const on1 = on(foot), end = V.add(on1, Q.rot(qe, [0, grip, 0])), k = w * S * (c < 24 ? ss(a - 0.05, a + 0.35, c) : 0), low = long ? 7.5 : 5; if (c >= d) return { p: on1, q: qe, k, g: end };
+      const g = route([[0, T(KIT[0], low, KIT[1])], [a, T(KIT[0], low, KIT[1])], [a + 0.45, T(KIT[0] + 4, 13.5, KIT[1] - 1)], [b - 0.1, T(3, 11.5, 11)], [b + 0.15, T(3, 11.5, 11)], [mix(b + 0.15, d - 0.45, 0.5), T(20, 14, 15)], [d - 0.45, V.add(end, [0, over, 1])], [d, end]], c), q0 = Q.axis(0, 0, 1, -14), q = c < b ? Q.mix(q0, long ? lying : q0, ss(a + 0.05, a + 0.6, c)) : Q.mix(long ? lying : q0, qe, ss(b + 0.15, d - 0.5, c)); return { p: V.sub(g, Q.rot(q, [0, grip, 0])), q, k, g };
+    };
+    const FOOT = [1.5, 4.9, 0], mast = part(0.9, 2.2, 3.7, MAST * S, FOOT, 1, Q.mul(qB, Q.axis(0, 0, 1, tilt))), sails = part(6.9, 8, 9.2, RIG * S, FOOT, 1), flag = part(10.1, 11.1, 12.3, 1.4 * S, [1.5, 27.6, 0], 0, qB, 3), held = {};
+    const stern = (c) => wrist(on([-13.5, 4.6, 0]), 1, 5.5), hold = (g) => (c) => wrist(g, 1, 5.5), give = (g) => () => wrist(g, -1, 5.5), rest = () => T(-13.5, 5.5 + 1.2 * sail * abs(sin(t * 3.1)), 1.2), M = V.add(mast.p, Q.rot(mast.q, [0, (MAST - 2.5) * S, 0]));
+    const right = paws([[0, 1.75, stern], [2.15, 4, hold(mast.g)], [4.45, 4.7, stern], [5.15, 6.05, () => wrist(M, 1, 7)], [6.75, 7.6, stern], [7.95, 9.6, () => wrist(V.add(sails.g, Q.rot(qB, [-7 * open, -4 * open, 0])), 1, 5.5)], [10.05, 10.7, stern], [11.05, 12.5, () => V.add(flag.g, V.mix([1, 5, -2.5], [-4.5, -1.5, -3.5], ss(11.4, 11.85, c)))], [13.6, C, stern]], c, C), left = paws([[0.85, 2.25, give(mast.g)], [2.9, 6.1, rest], [6.85, 8.05, give(sails.g)], [8.7, 9.4, rest], [10.05, 11.1, give(flag.g)], [11.55, C, rest]], c, C);
+    const oh = hump(4.6, 4.9, 5.5, 6, c), breath = max(hump(5.3, 5.8, 6.5, 6.9, c), hump(11.6, 12, 12.6, 13, c)), glad = max(hump(13, 13.4, 13.9, 14.3, c), show), focus = c < 2.2 ? mast.g : c > 6.7 && c < 9 ? sails.g : c > 9.9 && c < 13 ? flag.g : on([0, 12, 0]), was = c > 6.7 && c < 9 ? ss(6.7, 7.2, c) : c > 9.9 && c < 13 ? ss(9.9, 10.4, c) : c >= 13 ? ss(13, 13.5, c) : c < 2.2 ? ss(0, 0.8, c) : 1, F = V.mix(on([0, 10, 0]), focus, was), [yaw, pitch] = toward([F[0], max(F[1], o.y + 8), max(F[2], o.z + 6)], o.eye), a = far(right, 1, o), b = far(left, -1, o), side = clamp((right[0] - 8) / 16, 0, 1);
+    turn(X, 1, E(o.lean + 7 - 4 * show - 5 * oh - (5 - 2 * b0) * draw + 3 * blow + 7 * max(a, b), 25 * (b - a) - 3 * blow, (4 + 8 * side + 3 * sail) * b0 + 4 * sail + 3 * sail * sin(u * 1.55)), w); turn(X, 2, E((pitch * 0.36 * (1 - 0.7 * hump(22.9, 23.5, 24.3, 25, c)) - 3 - 6 * b0) * (1 - glad) - 3 * glad - 4 * oh - (7 - 3 * b0) * draw + 4 * blow, yaw * 0.44 * (1 - glad) + 6 * blow, 5 * breath - 5 * oh + 5 * glad + 4 * sail * sin(u * 1.55 + 0.6) + 5 * side * b0), w); ears(X, 5 * glad - 9 * oh, 6 * oh - 3 * glad, w * max(glad, oh));
+    hands(X, rig, null, (s) => (s > 0 ? right : left), w, [0.95, -0.3, -0.35]);
+    held.coque = { p: B, q: qB, k: w * S, tint: HULLS[(n + (c > 24.05 ? 1 : 0)) % 3] }; held.mat = { p: mast.p, q: mast.q, k: mast.k }; held.voiles = { p: sails.p, q: sails.q, k: sails.k, s: [mix(0.14, 1, open), 1, mix(0.5, 1, open) + 0.8 * blow * (1 + 0.15 * sin(t * 13))] };
+    held.fanion = { p: flag.p, q: Q.mul(flag.q, Q.axis(0, 1, 0, (10 + 14 * max(blow, sail)) * sin(t * (6 + 5 * max(blow, sail))))), k: flag.k };
+    return { head: 1 - 0.95 * glad, eye: glad > 0.4, lid: (0.22 * breath + 0.35 * blow) * (1 - glad), glad: 0, mouth: 0.45 * oh + 0.42 * blow + 0.9 * glad + 0.6 * sail, look: [clamp(yaw / 40, -0.8, 0.8), clamp(-pitch / 44, -0.75, 0.4)], held, emit: blow > 0.6 ? { k: 'steam', p: rig.where(X, 'head', [8, 88, 42]), v: [0.75, -0.5, 0.1], every: 0.16 } : show > 0.9 && c < 22.4 ? { k: 'spark', p: on([10, 25, 4]), v: [0.5 * sin(t * 40), 0.4, 0], every: 0.14 } : null };
   },
 };

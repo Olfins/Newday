@@ -15,8 +15,8 @@ export const COVER = { w: 64, d: 26, side: 16, mid: 13 };
 // v : un point du patron (x, y : au-dessus de l'étoffe, z), n : son sens ; f : [le côté gauche, le côté droit, la moitié] → [où il est, son sens].
 export function cover(v, n, f) {
   let [x, y, z] = v, [nx, ny, nz] = n; const s = x < 0 ? -1 : 1, e = s * x - (COVER.w / 2 - COVER.side), g = f[s < 0 ? 0 : 1];
-  if (e > 0 && g > 0) { // (le coin qu'il tient part le premier)
-    const [a, h, b] = fold(e, min(1, max(0, g * 1.3 - (0.3 * z) / COVER.d)), COVER.side, 1.9), c = cos(b), k = sin(b); x = s * (COVER.w / 2 - COVER.side + a - y * k); [nx, ny] = [nx * c - s * ny * k, s * nx * k + ny * c]; y = h + y * c;
+  if (e > 0 && g > 0) { // (le coin qu'il tient part le premier, d'un rien : plus, l'étoffe s'étirerait)
+    const [a, h, b] = fold(e, min(1, max(0, g * 1.16 - (0.16 * z) / COVER.d)), COVER.side, 1.9), c = cos(b), k = sin(b); x = s * (COVER.w / 2 - COVER.side + a - y * k); [nx, ny] = [nx * c - s * ny * k, s * nx * k + ny * c]; y = h + y * c;
   }
   if (z < COVER.mid && f[2] > 0) { const [a, h, b] = fold(COVER.mid - z, f[2], COVER.mid, 5.6), c = cos(b), k = sin(b); z = COVER.mid - a + y * k; [ny, nz] = [ny * c - nz * k, nz * c + ny * k]; y = h + y * c; }
   return [[x, y, z], [nx, ny, nz]];
