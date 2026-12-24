@@ -14,6 +14,7 @@ import { wallet } from '../bonsai/coins';
 import Cat from './Cat';
 import { cleanName, FURS, GROUPS, lookOf, NAME_MAX, NOSES, randomLook, saveCat } from './catalog';
 import { useTill } from './Fitting';
+import { stageOf } from './now';
 import { ServiceBar } from './ServiceUi';
 import { changeLook, LOOK_PRICE, lookDue } from './services';
 
@@ -26,7 +27,7 @@ export default function Creator({ S, cat, update, T, onClose }) {
   const [tab, setTab] = useState(GROUPS[0].id);
   const [err, setErr] = useState(null);
   const { height } = useWindowDimensions(), insets = useSafeAreaInsets(), calm = useReduceMotion();
-  const till = useTill(S, update);
+  const till = useTill(S, update), stage = first ? 0 : stageOf(S); // (on adopte toujours un chaton)
 
   const group = GROUPS.find((g) => g.id === tab);
   const ok = !!cleanName(name);
@@ -63,7 +64,7 @@ export default function Creator({ S, cat, update, T, onClose }) {
           </Row>
 
           <View style={{ marginHorizontal: 16, marginTop: 12, borderRadius: C.radius, backgroundColor: '#24483B', borderWidth: 1, borderColor: C.line, alignItems: 'center', paddingVertical: 4, overflow: 'hidden' }}>
-            <Cat look={look} state={{ wave: true }} size={size} label={t('Aperçu de ton chat')} live turn />
+            <Cat look={look} state={{ stage, wave: true }} size={size} label={t('Aperçu de ton chat')} live turn />
             <Btn label={t('Au hasard')} onPress={() => setLook(randomLook())} style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: 'rgba(4,7,6,0.55)' }} textStyle={{ color: '#F6EEDC' }} />
             {due ? <Btn label={t('Comme avant')} onPress={() => setLook(cat.look)} style={{ position: 'absolute', left: 10, bottom: 10, backgroundColor: 'rgba(4,7,6,0.55)' }} textStyle={{ color: '#F6EEDC' }} /> : null}
           </View>
@@ -83,7 +84,7 @@ export default function Creator({ S, cat, update, T, onClose }) {
           </View>
 
           <ScrollView key={tab} style={{ flex: 1, marginTop: 4 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }} keyboardShouldPersistTaps="handled">
-            {group.fields.map((f) => <Options key={f.key} f={f} look={look} setLook={setLook} />)}
+            {group.fields.map((f) => <Options key={f.key} f={f} look={look} stage={stage} setLook={setLook} />)}
           </ScrollView>
 
           <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 14, borderTopWidth: 1, borderTopColor: C.line }}>
@@ -103,7 +104,7 @@ export default function Creator({ S, cat, update, T, onClose }) {
 
 // Ce qu'on choisit se voit de près (shots.js) ; le reste, sur le chat entier.
 const CLOSE = { eye: 'eyes', ears: 'ears', tail: 'tail' };
-function Options({ f, look, setLook }) {
+function Options({ f, look, stage, setLook }) {
   const cur = look[f.key];
   const entries = Object.entries(f.items);
   const set = (v) => setLook((l) => lookOf({ ...l, [f.key]: v }));
@@ -121,7 +122,7 @@ function Options({ f, look, setLook }) {
           return (
             <Pressable key={k} onPress={press} accessibilityRole={f.many ? 'checkbox' : 'radio'} accessibilityState={{ checked: on }} accessibilityLabel={t(it.label)}
               style={({ pressed }) => ({ width: '31.5%', paddingVertical: 8, borderRadius: 14, alignItems: 'center', backgroundColor: C.card, borderWidth: 2, borderColor: on ? C.pri : C.line, opacity: pressed ? 0.7 : 1 })}>
-              <Cat look={shown} size={92} head={f.view === 'head'} view={CLOSE[f.key]} />
+              <Cat look={shown} state={{ stage }} size={92} head={f.view === 'head'} view={CLOSE[f.key]} />
               <Text numberOfLines={2} style={{ color: on ? C.tx : C.mu, fontSize: 12, textAlign: 'center', marginTop: 2, paddingHorizontal: 4 }}>{t(it.label)}</Text>
               {on ? <Check /> : null}
             </Pressable>

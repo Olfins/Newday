@@ -50,7 +50,7 @@ const f1 = (n) => Math.round(n * 10) / 10, clamp = (v, a, b) => Math.max(a, Math
 const FULL = { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', pointerEvents: 'none' };
 const HOURS = { day: 13, dusk: 19.4, night: 22.5 };
 const dressOf = (home) => ({ wall: home.wall, rug: home.rug, duvet: home.duvet, land: home.land, tint: home.tint || {} });
-const catOf = (cat) => ({ look: cat.look, weight: (cat.state || {}).weight || 0, wear: (cat.state || {}).wear || null });
+const catOf = (cat) => ({ look: cat.look, weight: (cat.state || {}).weight || 0, wear: (cat.state || {}).wear || null, stage: (cat.state || {}).stage });
 
 export default function Room(P) {
   const [flat, setFlat] = useState(() => !has3D());

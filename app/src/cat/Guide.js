@@ -13,6 +13,7 @@ import Cat from './Cat';
 import { homeOf, wearOf } from './home';
 import Room from './Room';
 import { layoutOf } from './free';
+import { stageOf } from './now';
 import { STAGES } from './stages';
 
 const BG = '#24483B';
@@ -60,10 +61,10 @@ export default function Guide({ visible, S, cat, onDone }) {
   if (!visible || !cat) return null;
   const sl = SLIDES[i], last = i === SLIDES.length - 1, name = cat.name || t('Ton chat');
   const vars = { x: name, n: sl.id === 'notice' ? CONFIG.grace : CONFIG.window };
-  const wear = wearOf(homeOf(S));
+  const wear = wearOf(homeOf(S)), stage = stageOf(S);
   const close = () => { setI(0); dx.setValue(0); onDone(); };
   const art = {
-    hello: <Frame><Cat look={cat.look} state={{ wear, wave: true }} size={196} live /></Frame>,
+    hello: <Frame><Cat look={cat.look} state={{ stage, wear, wave: true }} size={196} live /></Frame>,
     needs: (
       <Frame h={226}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, padding: 10 }}>
@@ -80,15 +81,15 @@ export default function Guide({ visible, S, cat, onDone }) {
     notice: (
       <Frame>
         <Row style={{ gap: 6, alignItems: 'flex-end' }}>
-          <View style={{ alignItems: 'center' }}><Cat look={cat.look} state={{ wear, mood: 'happy' }} size={150} live /><Label>{t('En forme')}</Label></View>
+          <View style={{ alignItems: 'center' }}><Cat look={cat.look} state={{ stage, wear, mood: 'happy' }} size={150} live /><Label>{t('En forme')}</Label></View>
           <Text style={{ color: '#F0D69A', fontSize: 22, marginBottom: 70 }}>→</Text>
-          <View style={{ alignItems: 'center' }}><Cat look={cat.look} state={{ wear, mood: 'calm', care: 0.35, weight: 1 }} size={150} live /><Label>{t('Un peu délaissé')}</Label></View>
+          <View style={{ alignItems: 'center' }}><Cat look={cat.look} state={{ stage, wear, mood: 'calm', care: 0.35, weight: 1 }} size={150} live /><Label>{t('Un peu délaissé')}</Label></View>
         </Row>
       </Frame>
     ),
     back: (
       <Frame>
-        <Cat look={cat.look} state={{ wear, mood: 'happy', wave: true }} size={150} live />
+        <Cat look={cat.look} state={{ stage, wear, mood: 'happy', wave: true }} size={150} live />
         <Row style={{ gap: 6, marginTop: 4 }}>
           {Array.from({ length: 7 }, (_, k) => <View key={k} style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: '#F0D69A', backgroundColor: k >= 3 ? '#F0D69A' : 'transparent' }} />)}
         </Row>
@@ -110,8 +111,8 @@ export default function Guide({ visible, S, cat, onDone }) {
         </View>
       </Frame>
     ),
-    home: <Room home={homeOf(S)} L={layoutOf(S)} phase="day" cat={{ look: cat.look, state: { wear } }} still />,
-    go: <Frame><Cat look={cat.look} state={{ wear, wave: true }} size={196} live /></Frame>,
+    home: <Room home={homeOf(S)} L={layoutOf(S)} phase="day" cat={{ look: cat.look, state: { stage, wear } }} still />,
+    go: <Frame><Cat look={cat.look} state={{ stage, wear, wave: true }} size={196} live /></Frame>,
   }[sl.id];
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>

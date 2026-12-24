@@ -5,6 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native';
 import Cat from './CatFlat';
+import { tallOf } from './draw';
 import { useReduceMotion } from '../motion';
 
 const native = Platform.OS !== 'web';
@@ -38,7 +39,7 @@ export default function Life({ look, state, act, at, s, px, still, say, room, pe
   const steam = useLoop(2600, live && act.cup);
   const zz = useLoop(3600, live && act.pose === 'sleep');
   const stretch = useRef(new Animated.Value(0)).current;
-  const W = BW * s, H = BH * s, top = (FEET - HIGH[act.pose]) * s;
+  const W = BW * s, H = BH * s, top = (FEET - HIGH[act.pose] * tallOf(state.stage, act.pose)) * s;
   const walking = act.do === 'walk' && live && !walkProp;
   useEffect(() => {
     if (!walkProp || !walkProp.moving || !live) return undefined;
@@ -110,7 +111,7 @@ export default function Life({ look, state, act, at, s, px, still, say, room, pe
   const pose = walk.moving ? 'walk' : act.pose === 'walk' ? 'front' : act.pose;
   const base = { ...state, pose: act.pose === 'walk' ? 'front' : act.pose, cup: !!act.cup, wave: !!(act.wave || state.wave) && act.pose !== 'sleep' };
   const layer = (st, on, key) => (
-    <View key={key} style={{ position: 'absolute', left: 0, top: 0, opacity: on ? 1 : 0 }}><Cat look={look} state={st} size={H} view="full" /></View>
+    <View key={key} style={{ position: 'absolute', left: 0, top: 0, opacity: on ? 1 : 0 }}><Cat look={look} state={st} size={H} view="full" real /></View>
   );
   const sx = stretch.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] });
   const slump = state.mood === 'low' ? 0.975 : 1; // las, il se tasse un peu

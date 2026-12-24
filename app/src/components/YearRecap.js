@@ -64,9 +64,9 @@ const PROFILES = {
   seed: ['Le nouveau venu', 'Ton chat vient d’arriver. Le meilleur reste à venir.'],
 };
 
-// Le chat du récap (S : les données, pour son apparence et ses vêtements).
-function Art({ S, size, wave }) {
-  return <CatArt S={S} size={size * 1.1} mood="happy" wave={wave} />;
+// Le chat du récap (S : les données, pour son apparence et ses vêtements), à l'étape où il était (stage).
+function Art({ S, stage, size, wave }) {
+  return <CatArt S={S} stage={stage} size={size * 1.1} mood="happy" wave={wave} />;
 }
 
 // Une étagère : un livre par tranche de fois où l'habitude a été faite.
@@ -114,7 +114,7 @@ function pagesOf(r, S, setup, still, onClose, tree) {
         <Caps>{t('Ton année')}</Caps>
         <Big size={120} style={{ marginTop: 8 }}>{String(y)}</Big>
         <View style={{ marginVertical: 18 }}>
-          <Art S={S} size={tree * 0.85} />
+          <Art S={S} stage={r.from} size={tree * 0.85} />
         </View>
         <Legend>{t('Une année avec ton chat.')}</Legend>
         <Mu style={{ marginTop: 28, fontSize: 13 }}>{t('Touche à droite pour continuer')}</Mu>
@@ -131,7 +131,7 @@ function pagesOf(r, S, setup, still, onClose, tree) {
           {r.to > r.from ? t('Ton chat a grandi.') : t('Ton chat a gagné en sagesse.')}
         </Text>
         <View style={{ marginVertical: 10 }}>
-          <Art S={S} size={tree} wave />
+          <Art S={S} stage={r.to} size={tree} wave />
         </View>
         <Legend>
           {r.to > r.from
@@ -271,7 +271,7 @@ function pagesOf(r, S, setup, still, onClose, tree) {
       <>
         <Caps>{t('Ton profil de l’année')}</Caps>
         <View style={{ marginVertical: 16 }}>
-          <Art S={S} size={tree * 0.85} wave />
+          <Art S={S} stage={r.to} size={tree * 0.85} wave />
         </View>
         <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 36, fontWeight: '500', textAlign: 'center' }}>{t(name)}</Text>
         <Legend style={{ marginTop: 12 }}>{t(line)}</Legend>

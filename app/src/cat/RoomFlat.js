@@ -13,6 +13,7 @@ import { t } from '../i18n';
 import { useReduceMotion } from '../motion';
 import { stillPose } from './catSim';
 import { colorsOf } from './catalog';
+import { tallOf } from './draw';
 import { isPic, PICS } from './free';
 import Life from './Life';
 import { ambient, catScale, glassBox, picArt, pieceArt, rugArt, shellSvg, windowArt } from './roomArt';
@@ -56,7 +57,7 @@ const rn = (m) => [{ translateX: m.tx }, { translateY: m.ty }, { rotate: m.th + 
 export default function RoomFlat(P0) {
   const { home, L, phase, cat, say, petLabel, onPet, still, stored = [], owned, style, paused = false, bare = false } = P0;
   const [w, setW] = useState(0);
-  const calm = useReduceMotion();
+  const calm = useReduceMotion(), highOf = (pose) => (HIGH[pose] || 160) * tallOf(cat && cat.state && cat.state.stage, pose); // (la bulle suit sa taille)
   const [pets, setPets] = useState(0);
   const [keys, setKeys] = useState([]); // les calques des meubles, dans l'ordre de la scène
   const [act, setAct] = useState(null); // ce que fait le chat (pour Life), changé seulement quand ça change
@@ -187,7 +188,7 @@ export default function RoomFlat(P0) {
     const i = order.findIndex((e) => e.key === 'cat'), z = 20 + 2 * Math.max(0, i), cz = i >= 0 ? order[i].pose.z : c.z, s = catScale(cz), [cx, cy] = pr(c.x, c.y, cz);
     const f = s / s0, tx = (cx - 76 * s) * u, ty = (cy - 186 * s) * u;
     const X = extra.current;
-    const hy = ty + (FEET - (HIGH[c.pose] || 160)) * s * u; // (le haut de sa tête)
+    const hy = ty + (FEET - highOf(c.pose)) * s * u; // (le haut de sa tête)
     X.cat = { tx, ty, f, z, s, c, head: { x: cx * u, y: hy + 44 * s * u, r: 40 * s * u } };
     if (web) {
       const n = nodes.current.get('cat');
@@ -284,7 +285,7 @@ export default function RoomFlat(P0) {
             </View>
           )) : null}
           {say && c && a && !a.moving ? (
-            <View ref={reg('bubble')} pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, zIndex: 980, ...(web ? {} : { transform: [{ translateX: c.tx + 76 * c.s * u }, { translateY: c.ty + (FEET - (HIGH[a.pose] || 160)) * c.s * u - 9 }] }) }}>
+            <View ref={reg('bubble')} pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, zIndex: 980, ...(web ? {} : { transform: [{ translateX: c.tx + 76 * c.s * u }, { translateY: c.ty + (FEET - highOf(a.pose)) * c.s * u - 9 }] }) }}>
               <Bubble text={say} w={w} x={c.tx + 76 * c.s * u} />
             </View>
           ) : null}
