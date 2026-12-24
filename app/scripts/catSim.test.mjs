@@ -37,6 +37,14 @@ test('la nuit, il va dormir sur son lit, en le contournant ; jamais dans un meub
   assert.ok(inPoly(E.world.prisms('bed:bois').flatMap((p) => p.poly).length ? E.world.prisms('bed:bois')[0].poly : [], c.x, c.z) || E.world.prisms('bed:bois').some((p) => inPoly(p.poly, c.x, c.z)));
 });
 
+test('il marche à l’allure de son étape (pace), et arrive quand même', () => {
+  const at = { 'bed:bois': { x: -4.4, z: 5, a: -Math.PI / 2, y: 0 } }, go = (pace) => {
+    let seed = 3; const cat = createCat({ x: 3, z: 1.5, hour: () => 2, rand: () => ((seed = (seed * 16807) % 2147483647) / 2147483647), pace }), E = createEngine(room(at), { cat }); let was = null, top = 0;
+    for (let i = 0; i < 60 * 14; i++) { E.step(1 / 60); const c = cat.state(); if (was && was.moving && c.moving && !c.air && !was.air) top = Math.max(top, Math.hypot(c.x - was.x, c.z - was.z) * 60); was = c; } assert.equal(cat.state().pose, 'sleep'); return top;
+  }, now = go(undefined), slow = go(() => 0.82);
+  assert.ok(Math.abs(slow / now - 0.82) < 0.05, `${slow.toFixed(2)} contre ${now.toFixed(2)}`);
+});
+
 test('dans son panier, sur le coussin, en haut de l’arbre : il s’y installe à la bonne hauteur et n’en bouge plus', () => {
   for (const [id, hour, seat, pose] of [['floor:panier', 2, 0.3, 'sleep'], ['floor:coussin', 14.5, 0.6, 'sit'], ['floor:arbre', 14.5, 3.2, 'sit']]) {
     const { E, cat } = make({ [id]: { x: 2.5, z: 4.5, a: 0, y: 0 } }, hour, { x: -2, z: 1.5 });
@@ -130,6 +138,16 @@ test('il pousse les petits objets en passant', () => {
   for (let i = 0; i < 120; i++) { E.world.cat.drive(2.2, 0); E.world.step(1 / 60); }
   const l1 = E.world.pose('floor:laine');
   assert.ok(Math.hypot(l1.x - l0.x, l1.z - l0.z) > 0.3, 'la pelote a roulé');
+});
+
+// Le milieu de sa feuille (r3d/actor.js : à 0,48 à 0,76 devant lui), dans le repère de la table : il doit être posé sur elle.
+const onTable = (w, pose, W, D) => { const d = Math.max(0.48, Math.min(0.76, Math.hypot(w.desk[0] - w.x, w.desk[2] - w.z))), x = w.x + d * Math.sin(w.face) - pose.x, z = w.z - d * Math.cos(w.face) - pose.z, c = Math.cos(pose.a || 0), s = Math.sin(pose.a || 0); return Math.min(...[1, -1].map((k) => Math.max(Math.abs(x * c + k * z * s) - W / 2, Math.abs(z * c - k * x * s) - D / 2))) < 0; };
+test('la place derrière sa table est prise : il s’assoit au bout, tourné vers elle, et sa feuille reste sur la table', () => {
+  const table = { x: 1.2, z: 2.2, a: 0, y: 0 }, room = (more) => ({ at: { 'table:basse': table, ...more }, rug: null, win: { u: 0, v: 2.75 } }), sofa = { 'sofa:velours': { x: 1.3, z: 4.7, a: 0, y: 0 } }, store = { 'store:classique': { x: 3.1, z: 2.4, a: -Math.PI / 2, y: 0 } };
+  const free = goalAt(14.5, room({})); assert.ok(free.z > 3.3 && Math.abs(free.x - 1.2) < 0.01, 'derrière elle, quand la place est libre');
+  const side = goalAt(14.5, room(sofa)); assert.equal(side.do, 'write'); assert.ok(Math.abs(side.z - 2.2) < 0.01 && Math.abs(Math.abs(side.x - 1.2) - 1.62) < 0.01, `à un bout de la table (${side.x.toFixed(2)}, ${side.z.toFixed(2)})`); assert.ok(onTable(side, table, 2, 1.45), 'sa feuille est sur la table');
+  const other = goalAt(14.5, room({ ...sofa, ...store })); assert.ok(other.do === 'write' && other.x < 0, 'l’autre bout, si celui-ci est pris aussi');
+  const { E, cat } = make({ 'table:basse': table, ...sofa }, 14.5, { x: -3, z: 2.5 }); run(E, 40); const c = cat.state(); assert.equal(c.work, 'ecrire'); assert.ok(Math.hypot(c.x - side.x, c.z - side.z) < 0.4 && onTable(c, table, 2, 1.45), 'il y va, et il écrit sur elle');
 });
 
 test('sa journée suit les meubles, où qu’ils soient et quel que soit leur sens', () => {

@@ -104,6 +104,14 @@ test('dans sa pièce, à chaque table, le petit écrit pour de vrai : ses pattes
     const at = `étape ${stage}, ${k}, poids ${weight}`; if (miss > 2) bad.push(`${at} : il manque ${miss.toFixed(1)}`); if (low < -0.06) bad.push(`${at} : sa tête passe ${(-low).toFixed(2)} sous le dessus de la table`); if (far > 0.12) bad.push(`${at} : la feuille est à ${far.toFixed(2)} de sa place sur la table`);
   } } assert.deepEqual(bad, []);
 });
+// Ce que la caméra de la pièce voit de sa feuille : la part que sa tête ne cache pas (low : le bas de sa tête dans l'image, colonne par colonne).
+import { pr } from '../src/cat/view.js';
+test('dans sa pièce, le petit ne cache pas sa feuille sous son menton : on voit ce qu’il fait', () => {
+  const bad = []; for (const stage of [0, 1, 2]) { const S = forgeCat(LOOK, 0, null, {}, stage).skin; for (const k of Object.keys(TABLES)) { let shown = 0, m = 0, n = 0; writes(k, stage, 0, (o, A, c, T) => {
+    if (n++ % 25) return; const low = {}, at = ([x, y, z]) => pr(o.x + x * T.u1, o.y + y * T.u1, o.z - z * T.u1), H = skinned(S, A.rig.skin); for (let i = 0; i < H.length; i++) if (S.skI[i * 9 * 4] === HID) { const [x, y] = at(H[i]), b = Math.floor(x / 2); low[b] = Math.max(low[b] ?? -1e9, y); }
+    const P = o.held.page, y = (T.y - o.y) / T.u1; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const [sx, sy] = at([i * 4.5 * P.s, y, P.z + j * 4 * P.s]); m++; if (!((low[Math.floor(sx / 2)] ?? -1e9) > sy)) shown++; } }); if (shown / m < 0.96) bad.push(`étape ${stage}, ${k} : on voit ${Math.round((100 * shown) / m)} % de sa feuille`); } }
+  assert.deepEqual(bad, []);
+});
 test('ses coussins : juste sous lui, empilés, et seulement s’il en a besoin', () => {
   for (const stage of STAGES) for (const k of Object.keys(TABLES)) { let last = null, role = null, u1 = 0; writes(k, stage, 0, (o, A, c, T) => { last = o; role = c; u1 = T.u1; }); const L = Object.entries(last.held).filter(([n]) => /^cushion/.test(n)).map(([, h]) => h).sort((a, b) => a.p[1] - b.p[1]);
     if (stage > 2) { assert.equal(L.length, 0, `étape ${stage}, ${k}`); continue; } let y = role.y; for (const h of L) { const lo = last.y + h.p[1] * u1; assert.ok(Math.abs(lo - y) < 0.05, `étape ${stage}, ${k} : un coussin flotte (${lo.toFixed(2)} au lieu de ${y.toFixed(2)})`); y = lo + points(cushion(0)).reduce((m, p) => Math.max(m, p[1]), 0) * h.s[1] * h.k * u1; } if (L.length) assert.ok(Math.abs(y - last.y) < 0.05, `étape ${stage}, ${k} : il est assis à ${last.y.toFixed(2)}, le haut de la pile est à ${y.toFixed(2)}`); }

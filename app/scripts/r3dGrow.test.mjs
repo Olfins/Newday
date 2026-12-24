@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BASE_LOOK, lookOf } from '../src/cat/catalog.js';
-import { growOf } from '../src/cat/grow.js';
+import { growOf, riseOf } from '../src/cat/grow.js';
 import { clonePose, createRig, PF, V } from '../src/cat/r3d/rig.js';
 import { POSES } from '../src/cat/r3d/poses.js';
 
@@ -172,4 +172,26 @@ test('dans sa vignette, chaque vêtement porté se voit en entier et de près, �
   const bad = []; for (const c of AISLES[1].cats) for (const k of Object.keys(c.items)) { if (k === 'none' || !c.items[k].wear) continue; const id = c.id + ':' + k, name = shotOf(id);
     for (const st of ST) { if (st === 3) continue; const F = forge(st, LOOK, itemOf(id).wear), g = F.worn.geo; let p = posed(poseIn(st, growOf(st).stand, F), g); const r = span(frameOf(name, st), p, c.id === 'suit' ? 0.8 : 0.6, growOf(st).size), back = backOf(frameOf(name, st), 0); if (c.id === 'suit') continue; if (!(r.lo > -1 && r.hi < 1 && r.side < 1)) bad.push(`${id} ${st} coupé : ${r.lo.toFixed(2)} à ${r.hi.toFixed(2)}, côté ${r.side.toFixed(2)}`); if (Math.max((r.hi - r.lo) / 2, r.side) < 0.3 || back !== 1) bad.push(`${id} ${st} trop loin`); } }
   assert.deepEqual(bad, []);
+});
+
+// ---------- Dans sa pièce ----------
+import { goalAt } from '../src/cat/routine.js';
+import { catBalls } from '../src/cat/r3d/pick.js';
+// Il est près de ce meuble, comme sa journée l'y met : ce que rend le comédien, une fois installé puis pendant un moment.
+const beside = (id, st, each, W = 0, pose = { x: 1, z: 4, a: 0, y: 0 }) => { const g = goalAt(15.5, { at: { [id]: pose }, rug: null, win: null }), c = { ...g, moving: false, air: false, seat: null, face: g.act ? Math.atan2(g.watch[0] - g.x, g.z - g.watch[2]) : g.face }, A = createActor(LOOK, { rand: () => 0.4, grow: growOf(st) }), u1 = 0.02 * growOf(st).size; A.dress({ weight: W }); for (let i = 0; i < 90; i++) A.update(1 / 30, c, {}); for (let i = 0; i < 200; i++) { const o = A.update(1 / 30, c, {}); each(o, A, (p) => { const cy = Math.cos(o.yaw), sy = Math.sin(o.yaw); return [o.x + (p[0] * cy + p[2] * sy) * u1, o.y + p[1] * u1, o.z + (p[0] * sy - p[2] * cy) * u1]; }, g); } return g; };
+test('petit, il s’approche de son poteau : ses pattes le touchent, comme le chat de toujours', () => {
+  const near = (st, pose) => { let least = 9, miss = 0; beside('floor:griffoir', st, (o, A, at, g) => { miss = Math.max(miss, A.rig.missed()); for (const k of ['handL', 'handR']) { const p = at(A.rig.at[k]); least = Math.min(least, Math.hypot(p[0] - g.watch[0], p[2] - g.watch[2])); } }, 0, pose); return { least, miss }; };
+  for (const pose of [undefined, { x: 1, z: 4, a: Math.PI / 2, y: 0 }]) { const now = near(3, pose); for (const st of ST) { const r = near(st, pose); assert.ok(Math.abs(r.least - now.least) < 0.04, `étape ${st} : ses pattes sont à ${r.least.toFixed(2)} du milieu du poteau, au lieu de ${now.least.toFixed(2)}`); assert.ok(r.miss < now.miss + 1.5, `étape ${st} : il manque ${r.miss.toFixed(1)} (${now.miss.toFixed(1)})`); } }
+});
+test('petit, il met le nez dans sa gamelle, pas à côté', () => {
+  const nose = (st) => { let low = 9, d = 9; beside('floor:gamelle', st, (o, A, at, g) => { const p = at(A.rig.on('head', [0, 97, 42])); if (p[1] < low) { low = p[1]; d = Math.hypot(p[0] - g.watch[0], p[2] - g.watch[2]); } }); return { low, d }; }, now = nose(3);
+  for (const st of ST) { const r = nose(st); assert.ok(r.d < now.d + 0.08 && Math.abs(r.low - now.low) < 0.12, `étape ${st} : le nez à ${r.d.toFixed(2)} du milieu, ${r.low.toFixed(2)} du sol (${now.d.toFixed(2)}, ${now.low.toFixed(2)})`); }
+});
+test('quand il s’approche, il fait de petits pas : ses pieds ne glissent pas', () => {
+  const G = growOf(0), g = goalAt(15.5, { at: { 'floor:griffoir': { x: 1, z: 4, a: 0, y: 0 } }, rug: null, win: null }), c = { ...g, moving: false, air: false, seat: null, face: Math.atan2(g.watch[0] - g.x, g.z - g.watch[2]) }, A = createActor(LOOK, { rand: () => 0.4, grow: G }); A.dress({}); for (let i = 0; i < 30; i++) A.update(1 / 30, { ...c, act: null, watch: null }, {});
+  let was = null, most = 0, moved = 0, walked = 0; for (let i = 0; i < 60; i++) { const o = A.update(1 / 30, c, {}); if (was) { const v = Math.hypot(o.x - was.x, o.z - was.z) * 30; most = Math.max(most, v); moved += v / 30; if (v > 0.35) walked = Math.max(walked, A.state.walk); } was = o; }
+  assert.ok(moved > 0.15, 'il s’est approché de ' + moved.toFixed(2)); assert.ok(most < 1.6, 'trop vite : ' + most.toFixed(2)); assert.ok(walked > 0.3, 'il ne marche pas : ' + walked.toFixed(2));
+});
+test('on le touche là où il est, à sa taille', () => {
+  for (const st of ST) { const G = growOf(st), rig = createRig(LOOK, G), B = bodyOf(0), u1 = 0.02 * G.size; rig.solve(POSES[G.stand], { minY: 0 }); const balls = catBalls(rig.at, rig.turn, { x: 0, y: 0, z: 0, yaw: 0 }, G), p = posed(rig, B); let out = 0, n = 0; for (let i = 0; i < p.length; i += 30) { if (/^tail|^ear/.test(boneOf(B, i / 3))) continue; n++; if (!balls.some(([x, y, z, r]) => Math.hypot(p[i] * u1 - x, p[i + 1] * u1 - y, p[i + 2] * u1 - z) < r * 1.35)) out++; } assert.ok(out / n < 0.05, `étape ${st} : ${Math.round((100 * out) / n)} % de lui hors de portée du doigt`); const top = Math.max(...balls.map((b) => b[1] + b[3])); assert.ok(top < (riseOf(G, 165) * 0.02) * 1.03, `étape ${st} : on le touche au-dessus de sa tête (${top.toFixed(2)})`); }
 });

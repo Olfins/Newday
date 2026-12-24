@@ -128,7 +128,7 @@ export function createRoom3D(canvas, opt = {}) {
   // ---- Le chat (cat3d.js), et où on voit sa tête sur le dessin ----
   const cat = createCat3D(st, { rand: opt.rand }), { signs } = cat;
   function setCat(who) { const F = mill && mill.take(mill.catName(who)); if (!cat.set(who, F)) return false; for (const t of tufts) t.m.u.uTint.value.set(...linOf(cat.fur())); return true; }
-  const faceAt = () => { if (!cat.seen()) return null; const [x, y, z] = cat.atHead([0, 122, 6]), k = F / (z + D), [sx, sy] = pr(x, y, z); return { x: sx, y: sy, r: 40 * U * k }; };
+  const faceAt = () => { if (!cat.seen()) return null; const [x, y, z] = cat.atHead([0, 122, 6]), k = F / (z + D), [sx, sy] = pr(x, y, z); return { x: sx, y: sy, r: 40 * U * cat.grow().size * cat.grow().head[0] * k }; };
   const headAt = () => (cat.seen() ? pr(...cat.atHead([0, cat.crown(), 0])) : null);
 
   const tufts = []; let tuftT = 0;
@@ -189,7 +189,7 @@ export function createRoom3D(canvas, opt = {}) {
   // Ce qui est sous le point (sx, sy) du dessin : { id } ('cat' : le chat), ou null. (engine.js : opt.pick)
   function pick(E, sx, sy, slop) {
     const list = []; for (const t of things.values()) { const v = E.viewOf(t.id), sh = shapeOf(t.id); if (!v || !sh) continue; if (!t.touch) t.touch = [t.shape, t.shape.glass].filter(Boolean).map((g) => touchable(g.pos, g.idx)); list.push({ id: t.id, pose: v.pose, shapes: t.touch, small: !!sh.carry && sh.h < 1.2, prisms: E.world.prisms(t.id) }); }
-    const a = cat.actor(); return pickIn(list, cat.seen() ? catBalls(a.rig.at, a.rig.turn, cat.last(), U) : null, sx, sy, slop);
+    const a = cat.actor(); return pickIn(list, cat.seen() ? catBalls(a.rig.at, a.rig.turn, cat.last(), cat.grow()) : null, sx, sy, slop);
   }
   // Une autre pièce prend la toile (l'essayage, puis l'accueil) : ce qui n'y est pas sort d'un coup, rien ne tourne ni ne
   // glisse depuis la pièce d'avant, et le chat est déjà installé.
