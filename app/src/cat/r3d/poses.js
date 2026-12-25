@@ -70,6 +70,9 @@ export function fatten(p, name, W) {
 }
 export const POSES = { ...AGED, stand: STAND, sit: SIT, desk: DESK, seat: SEAT, sleep: SLEEP, loaf: LOAF, rest: REST, curl: CURL, peek: PEEK, nest: NEST, doze: DOZE, perch: PERCH, crouch: CROUCH, leap: LEAP, tuck: TUCK, alert: ALERT, eat: EAT };
 
+// Assis à sa table, encore petit (k : 0 à 1, desk.big de grow.js) : elle est basse, la pointe de ses pieds part sur les côtés pour tenir dessous.
+export const splayed = (p, k) => { if (!k) return p; const q = clonePose(p); for (const [f, i, s] of [['fL', 3, 1], ['fR', 4, -1]]) { q.n[PF[f]] += 5 * s * k; q.q[i] = Q.mul(Q.axis(0, 0, 1, 58 * s * k), q.q[i]); } return q; };
+
 // La même pose, le bassin plus haut de dy (de plus longues jambes, ou de plus courtes).
 export const raised = (p, dy) => { if (!dy) return p; const q = clonePose(p); q.n[PF.hip + 1] += dy; return q; };
 // La marche : ph, l'avancée dans le pas (0 à 1 : deux pas) ; w : la force (0 à 1) ; stride : la longueur d'un appui ; tall : de

@@ -2,12 +2,13 @@
 // programme par famille.
 import * as THREE from 'three';
 import { fabricGLSL, FAMILIES, splitFabrics } from './fabrics.js';
-import { COMMON, lightGLSL, PAINT, passes } from './glsl.js';
+import { COMMON, lightGLSL, PAINT, passes, REST } from './glsl.js';
 import { glassMat } from './matter.js';
 
 const VELVET = `if (k == 51 || k == 64 || k == 71 || k == 84) { float r = 1.0 - max(dot(n0, normalize(uEye - vP)), 0.0); alb *= 0.70 + 1.5 * r * r; } // le velours : sombre de face, clair sur ses bords
   `;
-const deformed = (skinning) => `attribute vec4 aC, aM; float lineK() { return aM.z > 0.25 && aM.z < 0.4 ? 0.0 : 1.0; }${skinning}`;
+const deformed = (skinning) => `attribute vec4 aC, aM; uniform vec3 uRest; float lineK() { return aM.z > 0.25 && aM.z < 0.4 ? 0.0 : 1.0; }${skinning.replace('void deform(', 'void skinOf(')}
+void deform(inout vec3 p, inout vec3 n) { skinOf(p, n); ${REST} }`;
 // La matière d'une famille de tissus. U : les réglages du chat (ses os, la lumière) ; skinning : comment sa peau suit ses os (catMesh.js).
 export const fabricMat = (f, U, skinning) => new THREE.ShaderMaterial({ uniforms: U, vertexShader: `${COMMON}${deformed(skinning)}
 attribute vec2 aUv; attribute vec4 aP, aZ; varying vec3 vP, vN, vO, vNo; varying vec4 vC, vM, vK, vZ; varying vec2 vU;

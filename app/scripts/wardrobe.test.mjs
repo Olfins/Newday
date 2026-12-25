@@ -51,15 +51,22 @@ test('chaque paysage se dessine, de jour, au crépuscule et de nuit', () => {
   for (const id of lands) for (const ph of ['day', 'dusk', 'night']) { const s = viewSvg(id, ph); assert.ok(!/NaN|undefined/.test(s) && s.includes('<image href=') && s.includes('land-' + id + '.webp'), id + ph); }
 });
 
-test('au travail : une activité nouvelle à chaque séance, et chacune se dessine', async () => {
-  const { WORK_IDS, nextWork, workSvg, workOf, FRAMES } = await import('../src/cat/work.js');
-  assert.ok(WORK_IDS.length >= 6);
-  let prev = null;
-  for (let i = 0; i < 60; i++) { const w = nextWork(prev); assert.ok(WORK_IDS.includes(w)); assert.notEqual(w, prev); prev = w; }
+test('au travail : une activité de son âge, nouvelle à chaque séance', async () => {
+  const { WORK_IDS, WORKS_AT, nextWork, workOf } = await import('../src/cat/work.js'), { AGES, ageOf } = await import('../src/cat/stages.js');
+  assert.deepEqual(WORKS_AT.chaton, ['ranger', 'cubes', 'plier', 'peindre']); assert.deepEqual(WORKS_AT.jeune, ['ecrire', 'lire', 'peindre', 'jardiner', 'coudre', 'maquette']);
+  assert.deepEqual(WORKS_AT.adulte, ['pc', 'lire', 'agenda', 'appel', 'comptes']); assert.deepEqual(WORKS_AT.boss, ['signer', 'visio', 'echecs', 'appel', 'pc']);
+  assert.deepEqual(Object.keys(WORKS_AT), AGES); assert.deepEqual([...new Set(Object.values(WORKS_AT).flat())].sort(), [...WORK_IDS].sort(), 'chaque activité a son âge');
+  for (const age of AGES) { let prev = null; const seen = new Set(); for (let i = 0; i < 300; i++) { const w = nextWork(prev, age); assert.ok(WORKS_AT[age].includes(w), age + ' : ' + w); assert.notEqual(w, prev); prev = w; seen.add(w); } assert.equal(seen.size, WORKS_AT[age].length, age + ' : toutes reviennent'); }
+  // il vient de grandir : la séance d'avant n'est plus de son âge, la prochaine l'est ; et le hasard est juste (chacune a sa part)
+  for (const age of AGES) for (const was of WORK_IDS) for (const r of [0, 0.5, 0.999999]) assert.ok(WORKS_AT[age].includes(nextWork(was, age, () => r)));
+  assert.equal(nextWork('peindre', 'chaton', () => 0), 'ranger'); assert.equal(nextWork('ranger', 'chaton', () => 0), 'cubes'); assert.equal(nextWork(null, ageOf(0), () => 0.999), 'peindre');
   assert.equal(workOf('inconnu'), 'ecrire');
+});
+test('au travail : chaque activité se dessine à plat, en quatre images', async () => {
+  const { WORK_IDS, nextWork, workSvg, FRAMES } = await import('../src/cat/work.js');
   for (const id of WORK_IDS) {
-    const all = [];
-    for (let f = 0; f < FRAMES; f++) { const s = workSvg(id, f, '#D9874A'); assert.ok(!/NaN|undefined/.test(s), id + f); all.push(s); }
+    const all = []; // (sans les noms des dégradés, qui changent à chaque fois)
+    for (let f = 0; f < FRAMES; f++) { const s = workSvg(id, f, '#D9874A'); assert.ok(!/NaN|undefined/.test(s), id + f); all.push(s.replace(/id="[^"]+"|url\(#[^)]+\)/g, '')); }
     assert.ok(new Set(all).size >= 2, id + ' : l’activité doit bouger');
     assert.ok(!/NaN/.test(workSvg(id, 0, '#1E1A18', { desk: false, dy: 12.5 })));
   }

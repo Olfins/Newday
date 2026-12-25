@@ -178,7 +178,7 @@ export function bossWear(kit) {
     for (const s of [-1, 1]) { E.add(tube(Array.from({ length: 15 }, (_, i) => { const t = i / 14, a = PI + 0.05 - (PI - 0.93) * t; return on(s * a, 88.4 - 1.4 * cos(a) - 4.4 * ss(0.5, 0, t) - 6.4 * ss(0.55, 1, t), T + 3.4 + 0.5 * sin(t * 13)).p; }), (t) => 5.2 * sqrt(max(0.05, 1 - max(0, (t - 0.8) / 0.2) ** 2)) + 0.4 * sin(t * 31 + s), 12), wool); E.add(tube(Array.from({ length: 12 }, (_, i) => M.edge(s, 0.09 + 0.9 * (i / 11), 0.2).p), 0.7, 6), goldy); }
     M.braid(4.4, { col: GOLD, pat: 'satin2', c2: '#F4DE9E', m: { fuzz: 0.2 } }); M.done(); const X = builder(), a = at(-1, 14.4, 79, T + 5).p, b = at(1, 14.4, 79, T + 5).p, mid = on(0, 65.4, T + 3.4).p; X.add(ringOpen(Array.from({ length: 21 }, (_, i) => { const t = i / 20, k = 4 * t * (1 - t); return [a[0] + (b[0] - a[0]) * t, a[1] - (a[1] - mid[1]) * k, a[2] + (mid[2] - a[2]) * k ** 0.6]; }), 0.8), goldy);
     X.add(ball(3.1, 14), { at: [mid[0], mid[1] - 3.4, mid[2] + 0.8], col: GOLD, m: { gloss: 0.75 } }); X.add(ringTube(ring(16, (q) => [mid[0] + 3.15 * sin(q), mid[1] - 3.6, mid[2] + 0.8 + 3.15 * cos(q)]), 0.36, 5), { col: '#B98A38', m: { gloss: 0.7, glow: 0.3 } }); X.add(rbox(0.8, 2.2, 1.4, 0.35), { at: [mid[0], mid[1] - 5.2, mid[2] + 3.1], col: '#2B1C18', m: { glow: 0.3 } });
-    w.piece(X, 'x0'); mount.x0 = { at: [0, 80, 12], to: 'chest', k: 90, c: 5, gain: 0.7, stow: 'lie' };
+    w.piece(X, 'x0'); mount.x0 = { at: [0, 80, 12], to: 'chest', k: 90, c: 5, gain: 0.7, stow: 'lie', tip: [mid[1] - 6.5 - 80, mid[2] + 0.8 - 12] }; // (tip : le bas du grelot, depuis son attache ; à sa table, il s'y pose)
   }
   // La cape de l'opéra : noire, doublée de rubis, un col droit, une agrafe d'or.
   function cape() {
