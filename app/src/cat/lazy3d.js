@@ -3,6 +3,13 @@
 let mod = null, coming = null, broken = false, gpu = null, touched = 0;
 export const load = () => (mod ? Promise.resolve(mod) : coming || (coming = import('./r3d/host').then((m) => { mod = m; return m; }, (e) => { coming = null; throw e; })));
 export const here = () => mod; // le morceau, s'il est déjà là
+// Faire venir un morceau (get), même sans internet : on le redemande toutes les cinq secondes, et dès que la connexion revient.
+// got(m) : le voilà ; lost(oui) : il manque, ou il ne manque plus. Rend de quoi ne plus l'attendre.
+export function insist(get, got, lost = () => {}) {
+  let done = false, wait = 0; const stop = () => { done = true; clearTimeout(wait); window.removeEventListener('online', ask); };
+  function ask() { clearTimeout(wait); get().then((m) => { if (done) return; stop(); lost(false); got(m); }, () => { if (done) return; lost(true); clearTimeout(wait); wait = setTimeout(ask, 5000); }); }
+  window.addEventListener('online', ask); ask(); return stop;
+}
 // Une vraie carte graphique ? (une 3D calculée par le processeur serait trop lente : les images font mieux)
 export const has3D = () => { if (gpu == null) { try { const g = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }), x = g && g.getExtension('WEBGL_lose_context'); gpu = !!g; if (x) x.loseContext(); } catch (e) { gpu = false; } } return gpu && !broken; };
 export const giveUp = () => { broken = true; };
