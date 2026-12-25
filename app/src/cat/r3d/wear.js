@@ -7,7 +7,7 @@ import { dress, dressed, EARS } from '../draw.js';
 import { BASE } from '../grow.js';
 import { CHIN } from './catBody.js';
 import { isCoat } from './bossBits.js';
-import { BOSS_THICK, BOSS_WAIST, bossWear, GOWNS } from './bossWear.js';
+import { BOSS_THICK, BOSS_WAIST, bossWear, GOWNS, TAILS } from './bossWear.js';
 import { ball, rbox, ss, tube } from './geo.js';
 import { headgear, HOODS } from './hats.js';
 import { LOOSE, SKATER_THICK, skaterWear } from './skaterWear.js';
@@ -42,12 +42,28 @@ export function clothes(body, look, o, W = 0, G = BASE) {
   }), { n, dom, cover } = skins[skins.length - 1];
   // Un tissu : fn(partie du corps, x, y, z, le long du membre) → la distance à l'ourlet. Là où deux parties se fondent (le cou,
   // l'aisselle, la naissance de la queue), on mêle leurs distances : la coupe y reste une courbe nette. On habille de
-  // l'extérieur vers la peau : ce qu'un tissu couvre déjà n'est pas dessiné dessous. web : le tissu du buste va jusqu'au bras qui le touche
-  // (un chat rond a l'avant-bras contre le ventre : quand il l'écarte, la peau s'étire entre les deux, et se verrait).
-  const cloth = (fn, T, s, { web = 1, ...more } = {}) => skins.forEach(({ S, pos, run, n, part, cover }, k) => {
-    const D = new Float32Array(n); for (let i = 0; i < n; i++) { if (k && pos[i * 3 + 1] > CHIN) continue; let d = 0, t = 1; const pull = web > 1 && part[i * 6 + ARM] > 0.004 ? web : 1; for (let g = 0; g < 6; g++) { let p = part[i * 6 + g]; if (g === BUST && pull > 1) { t += p * (pull - 1); p *= pull; } if (p > 0.004) d += p * max(-8, min(12, fn(g, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], run[i]))); } D[i] = d / t; }
-    if (!k) w.skin(carve(S, D, T, { cover, ...more }), s); for (let i = 0; i < n; i++) if (D[i] > cover[i]) cover[i] = D[i];
+  // l'extérieur vers la peau : ce qu'un tissu couvre déjà n'est pas dessiné dessous.
+  const cloth = (fn, T, s, more = {}) => skins.forEach(({ S, pos, run, n, part, cover }, k) => {
+    const D = new Float32Array(n), hid = new Float32Array(n), at = (g, x, y, z, a) => max(-8, min(12, fn(g, x, y, z, a)));
+    for (let i = 0; i < n; i++) {
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], arm = part[i * 6 + ARM]; if (k && y > CHIN) continue; let d = 0;
+      for (let g = 0; g < 6; g++) { const p = part[i * 6 + g]; if (p > 0.004) d += p * at(g, x, y, z, run[i]); }
+      const v = arm > 0.004 ? crease(at, d, x, y, z, run[i], arm) : d; D[i] = v; hid[i] = v > d && v > 0.2 ? 12 : v;
+    }
+    if (!k) w.skin(carve(S, D, slim(T), { cover, ...more }), s); for (let i = 0; i < n; i++) if (hid[i] > cover[i]) cover[i] = hid[i];
   });
+  // Un chat rond a l'avant-bras contre le ventre : quand il l'écarte, la peau du pli s'étire entre les deux, et se verrait. Un tissu qui fait le
+  // tour du ventre, à la hauteur de la patte (PAW), va donc dans ce pli presque jusqu'au bras (edge : à cette part de bras), et y cache toute la
+  // peau. Sans manche, il s'arrête plus tôt, et plus bas que l'emmanchure. Si une jupe ou des pans cachent son ourlet, il descend jusqu'à la patte ;
+  // mais sous la ceinture d'une jupe, il s'arrête plus tôt et s'amincit (slim) : au repos, la patte est devant la ceinture, pas dans une poche.
+  const PAW = 52, skirt = GOWNS.has(o.top) || (o.legs === 'jupe' && !isCoat(o.top)), tucked = skirt || o.legs === 'jupe' || TAILS.has(o.top); // (une veste se porte sur la jupe)
+  const slim = (T) => (skirt ? (x, y, z, d, arm) => T(x, y, z, d, arm) * (1 - 0.85 * ss(60, 54, y) * ss(0.02, 0.1, arm) * ss(0.9, 0.75, arm)) : T);
+  function crease(at, d, x, y, z, a, arm) {
+    const sleeve = at(ARM, x, y, z, 12) > 0, go = sleeve ? ss(4, 10, a) : ss(14, 20, a), edge = min(sleeve ? 0.84 : 0.6, skirt ? 0.54 + 0.31 * ss(54, 60, y) : 1); if (!go) return d;
+    const q = min(at(BUST, x, PAW, z, a), at(BUST, x, PAW, -z, a)); let v = at(BUST, x, y, z, a); if (q <= 0) return d;
+    if (tucked && y < PAW) v += max(0, q - v) * ss(0.004, 0.02, arm);
+    return d + max(0, min(v, (edge - arm) * 24) - d) * go;
+  }
   if (o.suit === 'chevalier') { const st = (v) => (v ? mixH(v, '#66707F', 0.42) : v); o = { ...o, topC: st(o.topC), glove: st(o.glove), feetC: st(o.feetC), hatC: st(o.hatC) }; } // l'acier brille : sa couleur est plus sombre
   if (GOWNS.has(o.top) && o.legs === 'jupe') o = { ...o, legs: null }; // une seule jupe à la fois
   // l'ourlet du haut ; avec une jupe, il est rentré dedans (une veste, elle, reste par-dessus)

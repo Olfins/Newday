@@ -28,7 +28,7 @@ export function skaterWear(kit) {
     xxl() { // il tombe droit, du ventre aux cuisses ; dessous, un t-shirt rayé à manches longues
       const tucked = kit.o.legs === 'jupe', low = tucked ? hem : 32 - W, room = (x, z) => max(0, 0.95 - hypot(x / (26 + W), z / (20 + W))); // (room : la place entre son ventre et le tissu)
       const D = (g, x, y, z, a) => (g === ARM ? min(20.5 - a, 60) : g < BUST || g > LEG ? OUT : min(neck(x, y, z), y - low - (tucked ? 0 : 13 * room(x, z))));
-      cloth(D, (x, y, z, d, arm) => tuck(x, y, d, arm) * (arm > 0.5 ? 1.7 + 3.1 * ss(18, 3, d) + 0.25 * sin(d * 1.1) * ss(12, 4, d) : max((T + wave(x, y, z) + 1.3 * ss(82, 62, y) * min(1, abs(z) / 12)) * fill(x, y) + (tucked ? 0 : 19 * room(x, z) * ss(62, 42, y) + 0.7 * ss(46, 34, y) * sin(atan2(x, z) * 7 + 0.6)), LOOSE.has(o.cut) && !tucked ? wide(x, y, z) + 1.1 : 0)) + 0.35 * ss(3, 0, d), { col: c, c2, pat: 'grimace', m: { fuzz: 0.5 } }, { web: 5 });
+      cloth(D, (x, y, z, d, arm) => tuck(x, y, d, arm) * (arm > 0.5 ? 1.7 + 3.1 * ss(18, 3, d) + 0.25 * sin(d * 1.1) * ss(12, 4, d) : max((T + wave(x, y, z) + 1.3 * ss(82, 62, y) * min(1, abs(z) / 12)) * fill(x, y) + (tucked ? 0 : 19 * room(x, z) * ss(62, 42, y) + 0.7 * ss(46, 34, y) * sin(atan2(x, z) * 7 + 0.6)), LOOSE.has(o.cut) && !tucked ? wide(x, y, z) + 1.1 : 0)) + 0.35 * ss(3, 0, d), { col: c, c2, pat: 'grimace', m: { fuzz: 0.5 } });
       cloth((g, x, y, z, a) => (g === ARM ? min(32.4 - a, a - 12) : OUT), (x, y, z, d) => 1.1 + (d < 2.6 ? 0.55 : 0) + 0.2 * sin(d * 1.3) * ss(14, 5, d), { col: c2, c2: c, pat: 'bandes', m: { fuzz: 0.45 } }, { more: [2.6, 3] });
       collar(T - 0.5, 3.2, { col: dark(c, 0.16), m: { fuzz: 0.5 } }); return true;
     },
