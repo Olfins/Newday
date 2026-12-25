@@ -92,7 +92,7 @@ export function bossFlat({ LINE, SH, P, S, soft, sm, mir, mix, body, band, cuff,
   // ---------- Le bas, les souliers ----------
   // Une jambe debout, x : son milieu. Rend null si ce n'est pas un pantalon d'ici.
   function leg(X, x) {
-    const w = X.wear, s = Math.sign(x) || 1; if (w.legs === 'jupe') return ''; if (w.legs !== 'knickers' && !w.cut) return null; const c = X.tint(w.legsC), c2 = X.tint(w.legsC2 || IVORY), box = (y0, y1, col) => P(`M${x - 30} ${y0} H${x + 30} V${y1} H${x - 30}Z`, col);
+    const w = X.wear, s = Math.sign(x) || 1; if (w.legs === 'jupe') return ''; if (w.legs !== 'knickers' && !['craie', 'galon', 'pattes', 'pli'].includes(w.cut)) return null; const c = X.tint(w.legsC), c2 = X.tint(w.legsC2 || IVORY), box = (y0, y1, col) => P(`M${x - 30} ${y0} H${x + 30} V${y1} H${x - 30}Z`, col);
     if (w.legs === 'knickers') return box(-17, -6, c2) + T.losanges(X.tint('#E9DFC6'), x) + box(-60, -17, c) + T.chevrons(lit(c, 0.34), x) + S(`M${x - 30} -17 H${x + 30}`, dim(c, 0.5), 2.6, 0.9);
     const crease = S(`M${x} -40 V-12`, dim(c, 0.4), 1, 0.6); return box(-60, -8, c) + { craie: () => T.craie(c2, x), galon: () => S(`M${x + s * 8.6} -46 V-8`, c2, 3), pattes: () => T.pattes(c2, x), pli: () => '' }[w.cut]() + crease + (w.cut === 'craie' || w.cut === 'pli' ? S(`M${x - 30} -13 H${x + 30}`, dim(c, 0.4), 1.2, 0.8) : '') + S(`M${x - 30} -8 H${x + 30}`, dim(c, 0.5), 2, 0.8);
   }
@@ -135,7 +135,7 @@ export function bossFlat({ LINE, SH, P, S, soft, sm, mir, mix, body, band, cuff,
   }
 
   // ---------- Les chapeaux ----------
-  // T : { put (une pièce devant la tête), brim (un bord, puis la calotte), ink (un trait tel quel) }. Vrai si ce chapeau est d'ici.
+  // T : { put (une pièce devant la tête), brim (un bord, puis la calotte), ink (un trait tel quel) }. Vrai si ce chapeau est d'ici, sinon null.
   function hat(X, { put, brim, ink }) {
     const w = X.wear, h = w.hat, c = X.tint(w.hatC || '#26242B'), r = X.tint(w.hatC2 || GOLD), ck = X.W * 2.3, sash = (y0, y1, col, e = 30) => P(`M${-e} ${y0 + 2} Q0 ${y0 - 1} ${e} ${y0 + 2} V${y1 + 2} Q0 ${y1 - 1} ${-e} ${y1 + 2}Z`, col), rose = (x, y, col) => ({ d: blob(x, y, 6, 5.6, { lumps: 5, depth: 0.2, seed: 2 }), c: col, inner: S(blob(x, y, 3, 2.8, { lumps: 4, depth: 0.2, seed: 5 }), dim(col, 0.4), 1) + dot(x, y, 1.1, dim(col, 0.5)) });
     const H = {
@@ -148,7 +148,7 @@ export function bossFlat({ LINE, SH, P, S, soft, sm, mir, mix, body, band, cuff,
       capeline: () => { ink(S('M33 -119 Q39 -108 36 -97 M38 -119 Q46 -110 45.6 -101', LINE, 6.4) + S('M33 -119 Q39 -108 36 -97 M38 -119 Q46 -110 45.6 -101', r, 4)); brim({ d: sm(mir([[0, -134], [25, -131.8], [43.6, -123.6], [50, -115], [41.4, -111], [28, -117], [14, -118.4], [0, -121]])), c, inner: S('M-45 -115.6 Q-26 -126 0 -127 Q26 -126 45 -115.6', dim(c, 0.4), 0.9, 0.5) }, -125.6, [{ d: sm(mir([[0, -150], [12, -148.4], [20, -139], [22, -127], [0, -129]])), c, inner: sash(-136.6, -128, r) }]); },
       capitaine: () => { put([{ d: sm(mir([[0, -160], [21, -156.4], [31, -147], [25.4, -136], [0, -138]])), c, inner: S('M-31 -147 Q0 -157 31 -147', dim(c, 0.35), 1, 0.6) }, { d: sm(mir([[0, -141], [24.4, -138], [28, -125.6], [0, -128]])), c: r }, { d: sm([[-28, -128], [0, -130], [28, -128], [32, -119], [0, -113.8], [-32, -119]]), c: X.tint('#17161C'), inner: soft(-9, -120, 9, 3, '#FFFFFF', 0.5, 0.2) }]); ink(S('M-26.6 -128.6 Q0 -132.6 26.6 -128.6', dim(GOLD, 0.6), 3.2) + S('M-26.6 -128.6 Q0 -132.6 26.6 -128.6', X.tint(GOLD), 1.9) + dot(0, -145.6, 5.6, r, X.tint(GOLD)) + `<circle cx="0" cy="-145.6" r="5.6" fill="none" stroke="${X.tint(GOLD)}" stroke-width="1.6"/>` + paw(0, -145.4, 1.5, X.tint(GOLD))); },
       aigrette: () => { const f = (d, col) => S(d, LINE, 8) + S(d, col, 5.6); ink(f('M15 -130 Q14 -147 24 -157 Q30 -162.4 35 -156.6', X.tint(lit(GOLD, 0.4))) + f('M15 -130 Q21 -143 34 -148 Q41.6 -149.4 43 -142.6', X.tint(IVORY)) + S('M15 -130 Q14 -147 24 -157 M15 -130 Q21 -143 34 -148', dim(GOLD, 0.3), 0.9, 0.7)); put([{ d: sm(mir([[0, -131], [18, -128.6], [33.5 + ck * 0.7, -120], [36 + ck * 0.9, -112.6], [19, -121], [0, -123.6]])), c }]); let q = ''; for (let i = -9; i <= 9; i++) { const t = i / 9; q += dot(t * (34 + ck * 0.8), -129.6 + 13.4 * abs(t) ** 2.1, 1.3, r, dim(r, 0.5)) + dot(t * (34 + ck * 0.8), -125 + 13.6 * abs(t) ** 2.1, 1.3, r, dim(r, 0.5)); } ink(q + dot(15, -125.4, 4.4, X.tint(GOLD), LINE) + dot(15, -125.4, 2.7, X.tint('#2F8A86'), dim(GOLD, 0.5))); },
-    }; if (!H[h]) return false; H[h](); return true;
+    }; if (!H[h]) return null; H[h](); return true;
   }
   // Les lunettes, autour de ses yeux (à ±15,5, -100,5). null : celles de toujours.
   function glasses(X) {

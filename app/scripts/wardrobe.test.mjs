@@ -21,7 +21,7 @@ test('chaque vêtement et chaque costume se dessine sur chaque chat et dans chaq
 
 test('les chapeaux disent quoi faire des oreilles, et chaque costume existe au dessin', () => {
   for (const it of Object.values(CLOTHES.find((c) => c.id === 'hat').items)) if (it.wear) assert.ok(EARS[it.wear.hat], it.label);
-  for (const [k, it] of Object.entries(CLOTHES.find((c) => c.id === 'suit').items)) if (k !== 'none') { assert.ok(SUITS[k], k); assert.ok(EARS[SUITS[k].hat] || (it.boss && !('hat' in SUITS[k])), k); } // (un costume Boss peut laisser la tête nue)
+  for (const [k, it] of Object.entries(CLOTHES.find((c) => c.id === 'suit').items)) if (k !== 'none') { assert.ok(SUITS[k], k); assert.ok(EARS[SUITS[k].hat] || (it.coll === 'boss' && !('hat' in SUITS[k])), k); } // (un costume Boss peut laisser la tête nue)
   // les oreilles cachées ne se dessinent pas : le dessin change avec le chapeau
   const l = lookOf({}), a = catSvg(l, { wear: { hat: 'bonnet' } }), b = catSvg(l, { wear: { hat: 'couronne' } });
   assert.notEqual(a.length, b.length);

@@ -1,7 +1,7 @@
 // La vitrine de la boutique : l'objet essayé dans la pièce et l'état de chaque carte.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aroundOf, cardLabel, cardState, lookOf, stripOf, tagOf } from '../src/bonsai/shopState.js';
+import { aroundOf, cardLabel, cardState, lookOf, openAt, stripOf, tagOf } from '../src/bonsai/shopState.js';
 import { setupOf } from '../src/bonsai/items.js';
 
 const s = setupOf({});
@@ -24,6 +24,9 @@ test('l’essayage s’ouvre sur le bon article : une bande sur un téléphone, 
   const cells = [{ id: 'A', head: true }, { id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'B', head: true }, { id: 'e' }], row = stripOf(cells, o), wide = stripOf(cells, { ...o, wide: true, inner: 320 });
   assert.deepEqual([row.A, row.a, row.d, row.B, row.e], [0, 90, 420, 530, 620].map((x) => ({ x, y: 0 })));
   assert.deepEqual([wide.A, wide.a, wide.c, wide.d, wide.B, wide.e], [{ x: 0, y: 0 }, { x: 0, y: 40 }, { x: 220, y: 40 }, { x: 0, y: 200 }, { x: 0, y: 360 }, { x: 0, y: 400 }]);
+  // où défiler : un bout de ce qui précède l'article ; s'il suit un titre, le titre en entier
+  const at = (id, w) => openAt(cells, id, { ...o, ...(w ? { wide: true, inner: 320 } : {}) });
+  assert.deepEqual([at('a'), at('b'), at('e'), at(null)], [{ x: 0 }, { x: 164 }, { x: 530 }, { x: 0 }]); assert.deepEqual([at('a', 1), at('d', 1), at('e', 1), at(null, 1)], [{ y: 0 }, { y: 160 }, { y: 360 }, { y: 0 }]);
 });
 
 test('pas assez de pièces : on dit combien il manque', () => {

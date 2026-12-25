@@ -3,7 +3,7 @@
 // La boutique, en deux rayons : l'appartement et le chat. Toucher une carte essaie l'article, sans l'acheter, dans un grand
 // écran ouvert par onTry : les meubles dans ta vraie pièce (TryRoom.js), les vêtements sur ton chat (TryOutfit.js). On y
 // essaie plusieurs articles ensemble, puis on paie le tout à la fin. Le rayon du chat a aussi ses deux services (ServiceUi.js)
-// et, en premier, les collections Boss (boss.js) : une vitrine par collection, qui se déplie.
+// et, en premier, les collections (collections.js) : trois boutons, puis les vitrines du groupe choisi, qui se déplient.
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -11,7 +11,7 @@ import { C } from '../theme';
 import { t } from '../i18n';
 import { Card, Mu, Row } from '../components/ui';
 import { announce } from '../motion';
-import { CheckIcon, ChevronIcon, CrownIcon } from '../components/icons';
+import { CheckIcon, ChevronIcon, HangerIcon } from '../components/icons';
 import { Coin, CoinPill } from '../components/Coin';
 import { challengeOf } from '../challenges';
 import { GAIN, wallet } from '../bonsai/coins';
@@ -24,8 +24,8 @@ import { stageOf } from './now';
 import { shotOf } from './shots';
 import { catOf, lookOf } from './catalog';
 import { AISLES, catById, hasItem, homeOf, install, isFree, itemOf, setTint, TINTS, tryHome, wearOf } from './home';
-import { BOSS_TAB, bossOf } from './boss';
-import { Banner, Title } from './BossShelf';
+import { COLL_TAB, GROUPS } from './collections';
+import { Banner, Groups, Title } from './CollShelf';
 import { bringIn, isGift, layoutOf, layRug, PICS, putAwayPiece } from './free';
 import ItemPic from './ItemPic';
 import { OUTFIT_LOGO, ROOM_LOGO } from './logos';
@@ -43,10 +43,9 @@ const Thumb = React.memo(function Thumb({ id, look, stage, phase, tint, duvet })
 // Les cadres des murs (offerts) : seulement dans l'inventaire.
 const FRAMES = { id: 'pic', label: 'Cadres', place: true };
 const frames = Object.keys(PICS).filter(isGift).map((id) => ({ id, k: id.slice(4), cat: FRAMES, label: 'Un cadre' }));
-const SHOWCASE = bossOf();
 const Shelf = ({ children, style }) => <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }, style]}>{children}</View>;
 // flush() : la pièce vivante s'enregistre d'abord, pour ne rien perdre de ce qu'on vient d'y déplacer.
-// onTry({ aisle, id, tint, tab }) : ouvre l'essayage de ce rayon, avec cet article (ou rien) ; notice : { aisle, text }, un mot après
+// onTry({ aisle, id, tint, tab, coll }) : ouvre l'essayage de ce rayon, avec cet article (ou rien) ; notice : { aisle, text }, un mot après
 // un paiement ; onService(id) : ouvre un service (« look », « name »).
 export default function Shop({ S, update, T, onTry, notice, flush, onService }) {
   const [mode, setMode] = useState(null); // 'shop', 'mine' (l'inventaire), ou fermé
@@ -54,22 +53,24 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
   const [aisle, setAisle] = useState('home');
   const [tab0, setTab] = useState('bed');
   const [trying, setTrying] = useState(null); // { id, tint } : ce qu'on essaie dans l'inventaire
-  const [open, setOpen] = useState({}); // les collections Boss dépliées
+  const [coll0, setColl] = useState(GROUPS[0].id); // le groupe ouvert dans l'onglet « Collections »
+  const [open, setOpen] = useState({}); // ses vitrines dépliées (une collection qui n'en a qu'une est dépliée d'avance)
   const coins = wallet(S, T), phase = phaseNow(), home = homeOf(S), cat = catOf(S), look = cat ? cat.look : lookOf(null), stage = stageOf(S);
   const L = useMemo(() => layoutOf(S), [S.lib]);
   const group = AISLES.find((a) => a.id === aisle), shown = trying ? tryHome(home, trying.id, null, trying.tint) : home;
   const tried = trying ? itemOf(trying.id) : null, clothes = aisle === 'cat';
   const mine = mode === 'mine', has0 = (it) => it.cat.id === 'pic' || hasItem(S, it.id);
   // la boutique montre ce qu'on n'a pas, l'inventaire ce qu'on a (sans les rayons vides)
-  const listOf = (c) => (c === 'pic' ? frames : c === 'boss' ? SHOWCASE.flatMap((x) => x.items) : Object.keys(catById(c).items).filter((k) => k !== 'none').map((k) => itemOf(c + ':' + k))).filter((it) => has0(it) === mine);
-  const all = clothes ? [BOSS_TAB, ...group.cats] : mine ? [...group.cats, FRAMES] : group.cats, cats = mine ? all.filter((c) => listOf(c.id).length) : all;
+  const inColl = (g) => g.parts.flatMap((p) => p.items).filter((it) => has0(it) === mine), groups = GROUPS.filter((g) => !mine || inColl(g).length), coll = groups.find((g) => g.id === coll0) || groups[0];
+  const listOf = (c) => (c === 'pic' ? frames : c === COLL_TAB.id ? (coll ? inColl(coll) : []) : Object.keys(catById(c).items).filter((k) => k !== 'none').map((k) => itemOf(c + ':' + k))).filter((it) => has0(it) === mine);
+  const all = clothes ? [COLL_TAB, ...group.cats] : mine ? [...group.cats, FRAMES] : group.cats, cats = mine ? all.filter((c) => listOf(c.id).length) : all;
   const tab = cats.some((c) => c.id === tab0) ? tab0 : cats.length ? cats[0].id : null, items = tab ? listOf(tab) : [];
 
   const reset = () => { setTrying(null); setMsg(null); };
   const pick = (a, id) => { setAisle(a); setTab(id); reset(); };
   const placed = (it) => it.cat.place || it.cat.top;
   const isOn = (it) => (it.cat.id === 'rug' ? home.rug === it.k && !!L.at.rug : placed(it) ? !!(L.at[it.id] || L.wall[it.id]) : home[it.cat.id] === it.k);
-  const tryOn = (it) => { setMsg(null); if (!mine) { if (onTry) onTry({ aisle, id: it.id, tab }); return; } if (!clothes) { if (!isOn(it)) act(it, 'install'); return; } setTrying(trying && trying.id === it.id ? null : { id: it.id }); };
+  const tryOn = (it) => { setMsg(null); if (!mine) { if (onTry) onTry({ aisle, id: it.id, tab, coll: coll0 }); return; } if (!clothes) { if (!isOn(it)) act(it, 'install'); return; } setTrying(trying && trying.id === it.id ? null : { id: it.id }); };
   // Une couleur : retenue si le meuble est déjà à toi ; sinon, il s'essaie dans la pièce dans cette couleur.
   const pickTint = (it, k) => {
     if (!hasItem(S, it.id)) { if (onTry) onTry({ aisle, id: it.id, tint: k }); return; }
@@ -173,7 +174,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
           {AISLES.map((a) => {
             const on = a.id === aisle;
             return (
-              <Pressable key={a.id} onPress={() => pick(a.id, a.id === 'cat' && !mine ? BOSS_TAB.id : a.cats[0].id)} accessibilityRole="tab" accessibilityState={{ selected: on }}
+              <Pressable key={a.id} onPress={() => pick(a.id, a.id === 'cat' && !mine ? COLL_TAB.id : a.cats[0].id)} accessibilityRole="tab" accessibilityState={{ selected: on }}
                 style={({ pressed }) => ({ flex: 1, paddingVertical: 12, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: on ? C.pri : C.line, backgroundColor: on ? C.pri : 'transparent', opacity: pressed ? 0.7 : 1 })}>
                 <Text style={{ color: on ? C.onPri : C.tx, fontWeight: '600', fontSize: 14 }}>{t(a.label)}</Text>
               </Pressable>
@@ -203,7 +204,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
               <Text style={{ flex: 1, color: C.tx, fontSize: 14, fontWeight: '600' }}>{notice.text}</Text>
             </View>
           ) : null}
-          {mine ? null : <Pressable onPress={() => onTry && onTry({ aisle, tab })} accessibilityRole="button" accessibilityLabel={clothes ? t('Essayer une tenue') : t('Essayer dans ma pièce')}
+          {mine ? null : <Pressable onPress={() => onTry && onTry({ aisle, tab, coll: coll0 })} accessibilityRole="button" accessibilityLabel={clothes ? t('Essayer une tenue') : t('Essayer dans ma pièce')}
             style={({ pressed }) => ({ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: '#24483B', opacity: pressed ? 0.85 : 1 })}>
             <View style={{ width: 58, height: 44 }}><SvgXml xml={clothes ? OUTFIT_LOGO : ROOM_LOGO} width={58} height={44} /></View>
             <View style={{ flex: 1 }}>
@@ -220,22 +221,25 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
           {cats.map((x) => (
             <Pressable key={x.id} onPress={() => pick(aisle, x.id)} accessibilityRole="tab" accessibilityState={{ selected: tab === x.id }}
               style={{ minHeight: 40, paddingHorizontal: 12, borderRadius: 8, flexDirection: 'row', gap: 5, alignItems: 'center', backgroundColor: tab === x.id ? C.pri : 'transparent' }}>
-              {x === BOSS_TAB ? <CrownIcon size={13} color={tab === x.id ? C.onPri : undefined} /> : null}
+              {x === COLL_TAB ? <HangerIcon size={15} color={tab === x.id ? C.onPri : C.tx} /> : null}
               <Text numberOfLines={1} style={{ color: tab === x.id ? C.onPri : C.tx, fontWeight: '600', fontSize: 13 }}>{t(x.label)}</Text>
             </Pressable>
           ))}
         </ScrollView>
 
         {msg ? <Text accessibilityLiveRegion="polite" style={{ color: C.tx, fontSize: 14, fontWeight: '600', marginTop: 12 }}>{msg}</Text> : null}
+        {tab === COLL_TAB.id ? <Groups list={groups} value={coll.id} onPick={setColl} style={{ marginTop: 10 }} /> : null}
         {items.length ? null : <Mu style={{ marginTop: 14, lineHeight: 20 }}>{mine ? t('Rien ici pour l’instant. Ce que tu achètes dans la boutique arrive ici.') : t('Tu as déjà tout dans ce rayon.')}</Mu>}
-        {tab === BOSS_TAB.id ? SHOWCASE.map((c) => {
-          const list = items.filter((it) => it.boss === c.id), gift = c.id === 'miniboss'; // (la tenue offerte reste en vitrine, même une fois à toi)
-          if (!list.length && (mine || !gift)) return null;
-          if (mine) return <View key={c.id} style={{ marginTop: 14 }}><Title c={c} wide /><Shelf style={{ marginTop: 6 }}>{list.map(card)}</Shelf></View>;
+        {tab === COLL_TAB.id ? (coll.looks ? [coll] : coll.parts).map((c) => { // une vitrine pour toute la collection, ou une par partie (Boss)
+          const parts = (c.parts || [c]).map((p) => [p, items.filter((it) => it.part === p.id)]).filter(([, l]) => l.length), n = parts.reduce((a, [, l]) => a + l.length, 0), gift = c.id === 'miniboss'; // (la tenue offerte reste en vitrine, même une fois à toi)
+          if (!n && (mine || !gift)) return null;
+          const titled = mine || !!c.parts, shelves = parts.map(([p, l]) => <View key={p.id} style={{ marginTop: titled ? 14 : 0 }}>{titled ? <Title c={p} g={coll.id} wide /> : null}<Shelf style={{ marginTop: titled ? 6 : 10 }}>{l.map(card)}</Shelf></View>);
+          if (mine) return <View key={c.id}>{shelves}</View>;
+          const out = n > 0 && (open[c.id] ?? !!c.parts);
           return (
             <View key={c.id} style={{ marginTop: 10 }}>
-              <Banner c={c} n={list.length} look={look} stage={stage} open={!!open[c.id] && !!list.length} onPress={list.length ? () => setOpen((o) => ({ ...o, [c.id]: !o[c.id] })) : null} />
-              {open[c.id] && list.length ? <Shelf style={{ marginTop: 10 }}>{list.map(card)}</Shelf> : null}
+              <Banner c={c} g={coll.id} n={n} look={look} stage={stage} open={out} onPress={n ? () => setOpen((o) => ({ ...o, [c.id]: !out })) : null} />
+              {out ? shelves : null}
             </View>
           );
         }) : <Shelf>{items.map(card)}</Shelf>}

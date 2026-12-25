@@ -1,8 +1,9 @@
-// Les collections Boss : ce qu'on y trouve, ce que ça coûte, et la tenue offerte au Mini-boss, jamais vendue.
+// La collection Boss : ce qu'on y trouve, ce que ça coûte, et la tenue offerte au Mini-boss, jamais vendue.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AISLES, hasItem, homeOf, install, itemOf, wearOf } from '../src/cat/home.js';
-import { bossOf, BOSS_TAB, COLLECTIONS, dueOf, finestOf, giveDue, wearing } from '../src/cat/boss.js';
+import { dueOf, finestOf, giveDue } from '../src/cat/boss.js';
+import { COLL_TAB, GROUPS, wearing } from '../src/cat/collections.js';
 import { STAGES } from '../src/cat/stages.js';
 import { cardState, tagOf } from '../src/bonsai/shopState.js';
 import { buyable } from '../src/cat/cart.js';
@@ -10,27 +11,27 @@ import { cartOf, changed, giveBack, keptOf, lockedOf, outfitOf, pay, touch, worn
 
 const T = '2026-12-24', LAST = STAGES.length - 1, GIFTS = ['suit:miniboss', 'suit:minirobe'];
 const all = AISLES[1].cats.flatMap((c) => Object.keys(c.items).filter((k) => k !== 'none').map((k) => itemOf(c.id + ':' + k)));
-const boss = all.filter((it) => it.boss), price = (...ids) => ids.reduce((n, id) => n + itemOf(id).price, 0);
+const boss = all.filter((it) => it.coll === 'boss'), PARTS = GROUPS.find((g) => g.id === 'boss').parts, price = (...ids) => ids.reduce((n, id) => n + itemOf(id).price, 0);
 const purse = (s) => s.coins.past - s.coins.spent, copy = (o) => JSON.parse(JSON.stringify(o));
 const player = (own = {}, set = {}) => ({ h: [{ id: 'h1', n: 'Lire' }], d: { '2026-12-21': ['h1'] }, u: 7, cat: { name: 'Mochi', since: '2026-11-02', look: { fur: 'roux' }, feted: 3 }, coins: { past: 900, spent: 100, thru: '2026-12-23' }, lib: { own: { 'top:rouge': 'a', ...own }, set: { top: 'rouge', ...set } } });
 
-// ---------- Les collections ----------
-test('le filtre « Boss » réunit chaque article une seule fois, rangé par collection', () => {
-  assert.deepEqual(COLLECTIONS.map((c) => c.id), ['conseil', 'soir', 'manoir', 'riviera', 'costumes', 'miniboss']);
-  const L = bossOf(), ids = L.flatMap((c) => c.items.map((it) => it.id));
-  assert.deepEqual(L.map((c) => c.id), COLLECTIONS.map((c) => c.id)); assert.equal(new Set(ids).size, ids.length); assert.deepEqual([...ids].sort(), boss.map((it) => it.id).sort());
-  for (const c of L) { assert.ok(c.label && c.desc, c.id); for (const it of c.items) assert.equal(it.boss, c.id, it.id); }
-  assert.deepEqual(L.map((c) => c.items.length), [11, 10, 9, 9, 4, 2]);
+// ---------- Ses six parties ----------
+test('le groupe « Boss » réunit chaque article une seule fois, rangé par partie', () => {
+  assert.deepEqual(PARTS.map((c) => c.id), ['conseil', 'soir', 'manoir', 'riviera', 'costumes', 'miniboss']);
+  const ids = PARTS.flatMap((c) => c.items.map((it) => it.id));
+  assert.equal(new Set(ids).size, ids.length); assert.deepEqual([...ids].sort(), boss.map((it) => it.id).sort());
+  for (const c of PARTS) { assert.ok(c.label && c.desc, c.id); for (const it of c.items) assert.equal(it.part, c.id, it.id); }
+  assert.deepEqual(PARTS.map((c) => c.items.length), [11, 10, 9, 9, 4, 2]);
 });
-test('en vitrine, chaque collection montre deux tenues, une en costume et une en robe, faites de ses propres articles', () => {
-  for (const c of COLLECTIONS) {
-    assert.equal(c.looks.length, 2, c.id); for (const ids of c.looks) { for (const id of ids) assert.equal((itemOf(id) || {}).boss, c.id, c.id + ' : ' + id); const parts = ids.map((id) => id.split(':')[0]); assert.equal(new Set(parts).size, parts.length, c.id); assert.ok(ids.filter((id) => itemOf(id).skirt).length < 2, c.id + ' : deux jupes'); assert.ok(Object.keys(wearing(ids)).length, c.id); }
+test('en vitrine, chaque partie montre deux tenues, une en costume et une en robe, faites de ses propres articles', () => {
+  for (const c of PARTS) {
+    assert.equal(c.looks.length, 2, c.id); for (const ids of c.looks) { for (const id of ids) assert.equal((itemOf(id) || {}).part, c.id, c.id + ' : ' + id); const parts = ids.map((id) => id.split(':')[0]); assert.equal(new Set(parts).size, parts.length, c.id); assert.ok(ids.filter((id) => itemOf(id).skirt).length < 2, c.id + ' : deux jupes'); assert.ok(Object.keys(wearing(ids)).length, c.id); }
     assert.ok(!c.looks[0].some((id) => itemOf(id).skirt), c.id + ' : la première, en costume'); assert.ok(c.looks[1].some((id) => itemOf(id).skirt), c.id + ' : la seconde, en robe ou en jupe');
   }
   assert.equal(wearing(['suit:opera']).suit, 'opera'); assert.equal(wearing(['top:pois', 'hat:capeline']).hat, 'capeline');
 });
-test('le filtre et ses collections sont traduits', async () => {
-  for (const l of ['ru', 'en']) { const dict = Object.values(await import('../src/lang/' + l + '.js'))[0]; assert.deepEqual([BOSS_TAB.label, ...COLLECTIONS.flatMap((c) => [c.label, c.desc])].filter((k) => dict[k] == null), [], l); }
+test('l’onglet, le groupe et ses parties sont traduits', async () => {
+  for (const l of ['ru', 'en']) { const dict = Object.values(await import('../src/lang/' + l + '.js'))[0]; assert.deepEqual([COLL_TAB.label, 'Boss', ...PARTS.flatMap((c) => [c.label, c.desc])].filter((k) => dict[k] == null), [], l); }
 });
 test('chaque article a un nom à lui, une phrase courte, et rien ne double un vêtement déjà en vente', () => {
   assert.equal(new Set(all.map((it) => it.label)).size, all.length, 'deux articles du même nom');

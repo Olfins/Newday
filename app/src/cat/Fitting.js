@@ -8,10 +8,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../theme';
 import { t, tn } from '../i18n';
 import { Btn, Row } from '../components/ui';
-import { CloseIcon, CrownIcon } from '../components/icons';
+import { CloseIcon, CrownIcon, HangerIcon } from '../components/icons';
 import { Coin, CoinPill } from '../components/Coin';
 import { tagOf } from '../bonsai/shopState';
-import { BOSS_TAB } from './boss';
+import { COLL_TAB } from './collections';
 import { itemOf } from './home';
 
 const web = Platform.OS === 'web';
@@ -53,9 +53,10 @@ export function useGuard(losing) {
 
 // ---- Le cadre ----
 // stage : ce qu'on essaie ; stageW : sa largeur ; cards : les articles du rayon ouvert ; strip : la réf. de leur bande ;
+// side : les boutons des collections, s'il y en a (au bout de la bande ; au-dessus des articles, sur un grand écran) ;
 // words : { hint (rien à l'essai), free (rien à payer), recap (avant de confirmer), leave (ce qu'on perd en quittant) } ;
 // pic(id) : la vignette d'une ligne du panier ; sheet : la feuille ouverte (« cart », « recap », « leave ») ou null.
-export default function Fitting({ frame, title, stage, stageW, cats, tab, onTab, cards, strip, bill, dirty, err, words, pic, sheet, setSheet, onRemove, onPay, onLeave, onQuit, calm }) {
+export default function Fitting({ frame, title, stage, stageW, cats, tab, onTab, side, cards, strip, bill, dirty, err, words, pic, sheet, setSheet, onRemove, onPay, onLeave, onQuit, calm }) {
   const { insets, height, wide } = frame, back = () => (sheet ? setSheet(null) : onLeave());
   return (
     <Modal visible animationType={calm ? 'none' : 'slide'} onRequestClose={back}>
@@ -74,10 +75,14 @@ export default function Fitting({ frame, title, stage, stageW, cats, tab, onTab,
             <View style={{ width: stageW, alignSelf: wide ? 'flex-start' : 'center' }}>{stage}</View>
             <View style={{ flex: 1, minHeight: 0, marginTop: wide ? 0 : 6 }}>
               <Aisles cats={cats} tab={tab} onPick={onTab} wide={wide} />
-              {wide ? (
+              {wide ? <>
+                {side ? <View style={{ marginTop: 12, maxWidth: 460 }}>{side}</View> : null}
                 <ScrollView ref={strip} style={{ flex: 1, marginTop: 10 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingBottom: 12 }}>{cards}</ScrollView>
-              ) : (
-                <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 8 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 12, paddingBottom: 4 }}>{cards}</ScrollView>
+              </> : (
+                <View style={{ flexDirection: 'row', marginTop: 8 }}>
+                  {side ? <View style={{ paddingLeft: 12 }}>{side}</View> : null}
+                  <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingLeft: side ? 10 : 12, paddingRight: 12, paddingBottom: 4 }}>{cards}</ScrollView>
+                </View>
               )}
             </View>
           </View>
@@ -101,7 +106,7 @@ function Aisles({ cats, tab, onPick, wide }) {
         return (
           <Pressable key={c.id} onPress={() => onPick(c.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={({ pressed }) => ({ paddingVertical: HIT, marginVertical: -HIT, opacity: pressed ? 0.75 : 1 })}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, backgroundColor: on ? C.pri : C.chip }}>
-              {c === BOSS_TAB ? <CrownIcon size={13} color={on ? C.onPri : undefined} /> : null}
+              {c === COLL_TAB ? <HangerIcon size={15} color={on ? C.onPri : C.tx} /> : null}
               <Text numberOfLines={1} style={{ color: on ? C.onPri : C.tx, fontWeight: '600', fontSize: 13 }}>{t(c.label)}</Text>
             </View>
           </Pressable>

@@ -1,8 +1,8 @@
 // Les collections Boss, suite (bossWear.js) : les chapeaux et les lunettes, en volume. hats.js les appelle : tout se pose autour
 // du crâne, les oreilles passent par le bord ou restent libres, et rien ne descend jamais devant ses yeux. Module pur.
-import { deepen } from './bossBits.js';
 import { ball, rbox, ss, tube } from './geo.js';
 import { curve, dark, GOLD, light, plate, ribbon, ring, ringTube } from './sew.js';
+import { deepen } from './tailor.js';
 
 const { abs, cos, sin, sqrt, max, min, exp, sign, PI } = Math, IVORY = '#F6F2E7', goldy = { col: GOLD, m: { gloss: 0.72, glow: 0.3 } };
 

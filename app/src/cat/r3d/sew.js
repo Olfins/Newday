@@ -20,21 +20,23 @@ export function weave(bones) {
     q.forEach(([b, w], i) => { I[i] = id[b]; W[i] = i === q.length - 1 ? rest : min(rest, round((w / t) * full)); rest -= W[i]; }); return [I, W];
   };
   const more = (to, from) => { for (let i = 0; i < from.length; i++) to.push(from[i]); };
-  function into(S, g, at, off) {
+  function into(S, g, at, off, leg) {
     const k = S.pos.length / 3, n = g.pos.length / 3, full = off ? OFF[off] : 255, one = typeof at === 'string' ? bytes([[at, 1]], full) : null;
     for (const f of ['pos', 'nor', 'col', 'mat', 'uv', 'pat']) more(S[f], g[f]);
-    for (let i = 0; i < n; i++) { const [I, W] = one || bytes(at(g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2]), full); S.si.push(I[0], I[1], I[2], I[3]); S.sw.push(W[0], W[1], W[2], W[3]); S.zone.push(0, 0, 255, 0); }
+    for (let i = 0; i < n; i++) { const [I, W] = one || bytes(at(g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2]), full); S.si.push(I[0], I[1], I[2], I[3]); S.sw.push(W[0], W[1], W[2], W[3]); if (leg) S.zone.push(0, 255, max(0, min(255, (g.uv[i * 2 + 1] / 12) * 255)), 0); else S.zone.push(0, 0, 255, 0); }
     for (let i = 0; i < g.idx.length; i++) S.idx.push(g.idx[i] + k);
   }
   const pack = (S) => ({ pos: new Float32Array(S.pos), nor: new Float32Array(S.nor), col: new Uint8Array(S.col), mat: new Uint8Array(S.mat), uv: new Float32Array(S.uv), pat: new Uint8Array(S.pat), zone: new Uint8Array(S.zone), skI: new Uint8Array(S.si), skW: new Uint8Array(S.sw), idx: new Uint32Array(S.idx) });
   return {
     // un morceau de builder(), attaché : at, le nom d'un os, ou une fonction (x, y, z) → [[os, part], …] ;
-    // off : ce qui peut s'ôter d'un coup, sans avoir son propre os (les bretelles avec le sac, les lunettes quand il dort)
-    piece(B, at, off) { const g = B.out(); if (g.pos.length) into(V, g, at, off); if (g.glass) into(G, g.glass, at, off); },
-    // un tissu découpé dans la peau (carve) ; s : { col, c2 (sa seconde couleur), pat (son motif), m (sa matière) }
+    // off : ce qui peut s'ôter d'un coup, sans avoir son propre os (les bretelles avec le sac, les lunettes quand il dort) ;
+    // leg : la suite d'une jambe de pantalon, son motif continue celui du tissu (uv[1] : la distance à l'ourlet)
+    piece(B, at, off, leg) { const g = B.out(); if (g.pos.length) into(V, g, at, off, leg); if (g.glass) into(G, g.glass, at, off); },
+    // un tissu découpé dans la peau (carve) ; s : { col, c2 (sa seconde couleur), pat (son motif), m (sa matière), at (ses os à lui, comme un morceau ;
+    // sinon, il plie comme la peau dessous) }
     skin(c, s) {
       const k = V.pos.length / 3, n = c.pos.length / 3, a = rgb(s.col), b = rgb(s.c2 || s.col), m = s.m || {}, M = [m.fuzz ?? 0.35, m.gloss || 0, m.glow || 0].map((v) => round(v * 255)), p = PATS[s.pat || 'tissu'];
-      more(V.pos, c.pos); more(V.nor, c.nor); more(V.si, c.si); more(V.sw, c.sw); more(V.zone, c.zone); for (const v of c.idx) V.idx.push(v + k);
+      more(V.pos, c.pos); more(V.nor, c.nor); more(V.zone, c.zone); if (!s.at) { more(V.si, c.si); more(V.sw, c.sw); } else for (let i = 0; i < n; i++) { const [I, W] = bytes(s.at(c.pos[i * 3], c.pos[i * 3 + 1], c.pos[i * 3 + 2])); more(V.si, I); more(V.sw, W); } for (const v of c.idx) V.idx.push(v + k);
       for (let i = 0; i < n; i++) { V.col.push(a[0], a[1], a[2], 0); V.mat.push(M[0], M[1], M[2], 0); V.uv.push(0, 0); V.pat.push(b[0], b[1], b[2], p); }
     },
     out: () => ({ ...pack(V), glass: G.pos.length ? pack(G) : null }),
@@ -46,8 +48,10 @@ const RIM = 1.3, STEPS = [0, 0.45, RIM];
 export const UNDER = 2.6; // au-delà de cette distance de l'ourlet, ce qui est dessous n'est plus dessiné
 // S : la peau { pos, nor, idx, skI, skW, zone } ; D : pour chaque point, sa distance à l'ourlet (positive dans le tissu) ;
 // T(x, y, z, d, bras) : l'épaisseur. Un triangle à cheval sur l'ourlet est coupé juste dessus : le bord est net et arrondi,
-// sans dents. more : d'autres coupes (une semelle, un poignet) ; cover : ce qu'un autre tissu couvre déjà ; floor : le sol.
-export function carve(S, D, T, { more = [], cover = null, sink = 0.35, floor = null } = {}) {
+// sans dents. more : d'autres coupes (une semelle, un poignet) ; cover : ce qu'un autre tissu couvre déjà ; floor : le sol ;
+// hem : false, ce bord n'est pas un ourlet mais un pli (la suite du tissu est dessous) : aucune couture ne s'y dessine ;
+// way(x, y, z, sens de la peau) : de quel côté le tissu s'écarte ; sinon, tout droit.
+export function carve(S, D, T, { more = [], cover = null, sink = 0.35, floor = null, hem = true, way = null } = {}) {
   const n = D.length, lv = [...STEPS, ...more].sort((a, b) => a - b), to = new Int32Array(n).fill(-1), P = [], N = [], d = [], Z = [], si = [], sw = [], idx = [], cut = new Map();
   const take = (i) => {
     if (to[i] >= 0) return to[i]; const k = d.length;
@@ -80,8 +84,8 @@ export function carve(S, D, T, { more = [], cover = null, sink = 0.35, floor = n
   const m = d.length, pos = new Float32Array(m * 3), nor = new Float32Array(m * 3), g = new Float64Array(m * 3), zone = new Uint8Array(m * 4);
   for (let i = 0; i < m; i++) {
     const v = max(0, d[i]), q = v >= RIM ? 1 : sqrt(1 - (1 - v / RIM) ** 2), e = (T(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], v, Z[i * 3] / 255) + sink) * q - sink;
-    for (let j = 0; j < 3; j++) pos[i * 3 + j] = P[i * 3 + j] + N[i * 3 + j] * e; if (floor != null && pos[i * 3 + 1] < floor) pos[i * 3 + 1] = floor;
-    zone[i * 4] = Z[i * 3]; zone[i * 4 + 1] = Z[i * 3 + 1]; zone[i * 4 + 2] = min(255, (v / 12) * 255); zone[i * 4 + 3] = Z[i * 3 + 2];
+    const to = way ? way(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]) : null; for (let j = 0; j < 3; j++) pos[i * 3 + j] = P[i * 3 + j] + (to ? to[j] : N[i * 3 + j]) * e; if (floor != null && pos[i * 3 + 1] < floor) pos[i * 3 + 1] = floor;
+    zone[i * 4] = Z[i * 3]; zone[i * 4 + 1] = Z[i * 3 + 1]; zone[i * 4 + 2] = hem ? min(255, (v / 12) * 255) : 255; zone[i * 4 + 3] = Z[i * 3 + 2];
   }
   for (let i = 0; i < idx.length; i += 3) {
     const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3, ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;

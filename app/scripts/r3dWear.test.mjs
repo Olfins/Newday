@@ -12,6 +12,8 @@ import { catById, WEAR_PARTS } from '../src/cat/home.js';
 import { EARS as EAR_RULE } from '../src/cat/draw.js';
 import { buildCat } from '../src/cat/r3d/catBody.js';
 import { bareOf, clothes, outfit, wears } from '../src/cat/r3d/wear.js';
+import { isCoat } from '../src/cat/r3d/bossBits.js';
+import { GOWNS } from '../src/cat/r3d/bossWear.js';
 
 const WARDROBE = [...WEAR_PARTS, 'suit'].flatMap((c) => Object.entries(catById(c).items).filter(([, it]) => it.wear).map(([k, it]) => [c + ':' + k, it.wear]));
 const bodies = new Map(), dressed = (look, weight, w) => { const o = outfit(w), bare = bareOf(o), key = JSON.stringify([look, weight, bare]); if (!bodies.has(key)) bodies.set(key, buildCat(look, { weight, bare })); const body = bodies.get(key); return { o, body, r: clothes(body, look, o, weight) }; };
@@ -34,6 +36,19 @@ test('les chapeaux tiennent compte des oreilles : cachées, couchées, ou libres
 test('ce qu’un tissu couvre n’est plus dessiné dessous, et rien d’autre ne disparaît', () => {
   const W = Object.fromEntries(WARDROBE), look = lookOf(BASE_LOOK), hidden = (name, y0, y1, min, max) => { const { body, r } = dressed(look, 0, W[name]); let n = 0, k = 0; for (let i = 0; i < r.hide.length; i++) { const y = body.pos[i * 3 + 1]; if (y > y0 && y < y1 && body.reg[i * 4 + 2] > 200) { n++; k += r.hide[i]; } } assert.ok(k / n >= min && k / n <= max, name + ' : ' + (k / n).toFixed(2)); };
   hidden('top:rouge', 46, 80, 0.95, 1); hidden('top:rouge', 0, 34, 0, 0); hidden('legs:jean', 50, 88, 0, 0); hidden('neck:rouge', 0, 200, 0, 0); hidden('suit:grenouille', 20, 80, 0.95, 1);
+});
+test('un chat rond : le pli entre son ventre et sa patte est sous le tissu, et sa patte reste libre', () => {
+  // La part du bras va de 0 (le ventre) à 1 (la patte). Entre les deux, sa peau s'étire quand il écarte la patte : elle se verrait.
+  const look = lookOf(BASE_LOOK), skirt = catById('legs').items.plissee.wear, tops = WARDROBE.filter(([n]) => /^(top|suit):/.test(n) && n !== 'top:pois'); assert.ok(tops.length > 30); // (la robe à pois a le dos nu)
+  for (const [name, w] of tops) for (const weight of [1.5, 3]) for (const worn of name.startsWith('suit:') ? [w] : [w, { ...w, ...skirt }]) {
+    const { o, body: b, r } = dressed(look, weight, worn), belt = GOWNS.has(o.top) || (o.legs === 'jupe' && !isCoat(o.top)), what = name + (worn === w ? '' : ' avec une jupe') + ', poids ' + weight; let open = 0, bare = 0, under = 0;
+    for (let i = 0; i < r.hide.length; i++) {
+      const y = b.pos[i * 3 + 1], arm = b.zone[i * 3] / (b.reg[i * 4] + b.reg[i * 4 + 1] + b.reg[i * 4 + 2] + b.zone[i * 3] + b.zone[i * 3 + 1] + b.zone[i * 3 + 2]); if (b.run[i] < 24 || y > 62) continue;
+      if (y > 44 && arm > 0.05 && arm < (belt ? 0.4 : 0.6) && !r.hide[i]) open++; // (sous la ceinture d'une jupe, le tissu s'arrête plus tôt : au repos, la patte est devant ; une veste, elle, se porte sur la jupe)
+      if (arm > 0.95 ? b.run[i] > 34 : belt && y < 52 && arm > 0.65) r.hide[i] ? under++ : bare++;
+    }
+    assert.equal(open, 0, what + ' : de la peau dans le pli'); assert.ok(!under || !bare, what + ' : ' + under + ' points de la patte dans une poche'); // (ou toute la patte est dans un gant)
+  }
 });
 test('le sac et le casque se rangent quand il s’installe, l’écharpe se balance sans s’affoler', () => {
   const W = Object.fromEntries(WARDROBE), look = lookOf(BASE_LOOK), play = (w, from) => { const { r } = dressed(look, 0, w), A = createActor(look, { rand: rnd(4) }); A.dress(r); let out; for (let i = 0; i < 240; i++) { const t = i / 60, c = from(t); out = A.update(1 / 60, c, {}); for (const v of A.rig.skin) assert.ok(Number.isFinite(v)); } return { A, out }; };

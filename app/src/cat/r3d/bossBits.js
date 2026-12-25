@@ -1,56 +1,16 @@
 // Les collections Boss, suite (bossWear.js) : ce qui va avec les vestes et les robes. Les pantalons et la jupe plissée, les
-// souliers, les cravates et les colliers, les sacs ; et l'outillage du tailleur (un bouton, un nœud, un col). Module pur.
+// souliers, les cravates et les colliers, les sacs. L'outillage (un bouton, un nœud, un col) : tailor.js. Module pur.
 import { BUCKLE, builder, curve, dark, GOLD, light, onSpine, plate, ribbon, ring, ringTube } from './sew.js';
 import { ball, lathe, rbox, ss, tube } from './geo.js';
-import { cutSkirt, hangs, skirtAt, skirtShape } from './skirt.js';
+import { hangs, skirtAt } from './skirt.js';
+import { across, deepen, foot, onFoot, sewSkirt, tailor, unit } from './tailor.js';
 
-const { abs, cos, sin, sqrt, max, min, exp, asin, atan2, PI } = Math, RAD = 180 / PI, BUST = 2, ARM = 3, LEG = 4, OUT = -60;
+const { abs, cos, sin, sqrt, max, min, atan2, PI } = Math, RAD = 180 / PI, BUST = 2, ARM = 3, LEG = 4, OUT = -60;
 // À quelle hauteur se ferme ce qui s'ouvre en V : une cravate passe dessous.
 export const SHUT = { veste: 53, costume: 53, croisee: 61, gilet: 65, velours: 57, tweed: 66, blazer: 60, queue: 62, capitaine: 63, miniboss: 58 };
 export const isCoat = (top) => !!SHUT[top] && top !== 'gilet';
 const SHOES = new Set(['boucles', 'babies', 'escarpins', 'brogues', 'bottines', 'bicolores', 'mules']), BAGS = new Set(['mallette', 'minaudiere', 'docteur', 'panier']);
-// Ce qui est posé sur un soulier plie comme la peau dessous : le cou-de-pied suit la jambe, la semelle suit le pied.
-export const onFoot = (x, y) => { const k = ss(2.5, 12.5, y), n = x < 0 ? 'L' : 'R'; return [['shin' + n, k], ['foot' + n, 1 - k]]; };
-const unit = (a) => { const l = sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
-// En volume, la lumière éclaircit les tissus sombres : on les fonce d'autant, pour garder un vrai bleu nuit, un vrai bordeaux.
-const DEEP = ['topC', 'topC2', 'legsC', 'legsC2', 'feetC', 'feetC2', 'tie', 'cravat', 'cape', 'cape2', 'hatC', 'hatC2'];
-export function deepen(o) { const r = { ...o }; for (const k of DEEP) if (o[k]) { const v = [1, 3, 5].map((i) => parseInt(o[k].slice(i, i + 2), 16)), l = (0.3 * v[0] + 0.55 * v[1] + 0.15 * v[2]) / 255, t = 1 - 0.36 * ss(0.78, 0.14, l); r[k] = '#' + v.map((q) => Math.round(q * t).toString(16).padStart(2, '0')).join(''); } return r; }
-
-// ---------- L'outillage ----------
-// on : un point autour du buste (sew.js).
-export function tailor(on) {
-  // un point du devant, à x du milieu, du côté s
-  const at = (s, x, y, off) => { const r = on(0, y).r; return on(s * atan2(x, sqrt(max(1, r * r - x * x))), y, off); };
-  // tout ce qui est ajouté dans fn se pose à plat sur ce point du corps
-  const stuck = (B, q, fn) => B.group({ at: q.p, rot: [-asin(max(-1, min(1, q.n[1]))) * RAD, atan2(q.n[0], q.n[2]) * RAD, 0] }, fn);
-  const flat = (p) => [atan2(p[0], p[2]) * 20, p[1]]; // les fils d'une pièce rapportée continuent ceux du vêtement
-  const line = (B, pts, r, col) => B.add(tube(pts, r, 5), { col, m: { glow: 0.3 } });
-  const COIN = lathe([[0, -0.2], [0.92, -0.2], [1, 0.08], [0.97, 0.34], [0.84, 0.44], [0.7, 0.34], [0, 0.34]], 14);
-  // Un bouton de rayon r. or : gravé d'une patte ; sinon deux trous.
-  const button = (B, q, r, col, gold = false) => stuck(B, q, () => {
-    B.add(COIN, { rot: [90, 0, 0], scale: [r, r, r], col, m: gold ? { gloss: 0.75, glow: 0.3 } : { gloss: 0.35, glow: 0.3 } }); const ink = { col: gold ? '#7C5718' : dark(col, 0.65), m: { glow: 0.3 } };
-    if (gold) { B.add(ball(0.34 * r, 8, 0.4), { at: [0, -0.24 * r, 0.4 * r], rot: [90, 0, 0], ...ink }); for (const x of [-0.42, 0, 0.42]) B.add(ball(0.15 * r, 6), { at: [x * r, (0.34 - 0.5 * x * x) * r, 0.36 * r], ...ink }); }
-    else for (const x of [-0.26, 0.26]) B.add(ball(0.13 * r, 6), { at: [x * r, 0, 0.32 * r], ...ink });
-  });
-  // Un nœud à deux coques, posé à plat là où l'on est (tail : la longueur de ses pans).
-  const knot = (B, k, st, tail = 0) => {
-    for (const s of [-1, 1]) B.add(plate(10, 9, (u, v) => { const h = 3 + 6.4 * sin(1.95 * u ** 0.85), t = (v - 0.5) * 2; return { p: [s * (1 + 14 * u * (1 - 0.14 * t * t * u)), t * h * (1 - 0.1 * sin(PI * u)) - 0.6 * u * u, 3.2 * sin(PI * min(1, u * 0.86 + 0.1)) * (1 - t * t * 0.7) - 1.2 * u * u + 0.8 * cos(t * 6.4) * (1 - u) ** 1.5], n: [0, 0, 1] }; }, 1.4), { scale: [k, k, k], paint: (q) => 1, ...st });
-    if (tail) for (const s of [-1, 1]) B.add(ribbon(Array.from({ length: 9 }, (_, i) => { const t = i / 8; return { p: [s * (1.4 + 6.4 * t) * k, (-1.5 - tail * t) * k, (0.6 + 1.1 * sin(t * 5 + s) + 5.4 * t * t) * k], n: unit([0, 0.35, 1]) }; }), (t) => (5 + 3.4 * t) * k, 0.9 * k), st);
-    B.add(rbox(4.6 * k, 6.4 * k, 4.4 * k, 1.8 * k), { at: [0, 0, 1.4 * k], ...st, col: light(st.col, 0.12) });
-  };
-  // Un col : une bande autour du cou, de l'angle a0 à la nuque, qui retombe de h ; tip : la longueur de ses pointes, devant.
-  const collar = (B, T, st, { a0 = 0.5, h = 6.6, tip = 0, y = 90, th = 1 } = {}) => { for (const s of [-1, 1]) B.add(plate(26, 7, (u, v) => { const a = a0 + (PI - a0) * u, k = exp(-((u / 0.16) ** 2)); return on(s * a * (1 - (tip ? 0.1 * v * k : 0)), y - 1.6 * cos(a) - (h + tip * k) * v, T + 0.7 + 1.5 * sin(PI * min(1, v * 1.1))); }, th), st); };
-  return { at, stuck, flat, line, button, knot, collar };
-}
-
-const puffed = ({ bulge = 0, fold }) => bulge + (fold ? max(0, ...Array.from({ length: 60 }, (_, i) => fold((i * PI) / 30, 0.6))) : 0); // (de combien elle dépasse de ses panneaux)
-// Une jupe : sa coupe (cutSkirt), puis ses couches : [[sa forme (skirtShape), son tissu, celui de sa doublure], …]
-export function sewSkirt(kit, cut, layers) {
-  const { o, W, w, on } = kit, B = builder(), sk = cutSkirt(on, { W, pad: o.legs && o.legs !== 'jupe' ? 1.9 : 0, shoe: o.feet ? 2.1 : 0, puff: puffed(layers[0][0]), ...cut });
-  for (const [shape, st, lining] of layers) { const s = shape.cut ? { ...sk, ...shape.cut } : sk; B.add(skirtShape(s, on, shape), st); if (lining) B.add(skirtShape(s, on, { ...shape, inside: true }), { ...lining, m: { fuzz: 0.4, ...lining.m, glow: 0.3 } }); }
-  w.piece(B, hangs); return (kit.skirt = sk);
-}
 // kit : ce que prépare clothes (wear.js).
 export function bossBits(kit) {
   const { W, w, on, mount, cloth, waist, wave, thick } = kit, o = deepen(kit.o), { at, stuck, flat, line, button, knot } = tailor(on), brass = { col: BUCKLE, m: { gloss: 0.72, glow: 0.3 } }, gold = { col: GOLD, m: { gloss: 0.75 } };
@@ -81,9 +41,6 @@ export function bossBits(kit) {
   }
 
   // ---- Les souliers ----
-  // Un point du soulier s, à la profondeur z, à l'angle q du dessus (+ vers x), décollé de off.
-  const foot = (s, z, q, off) => { const k = sqrt(max(0.02, 1 - ((z - 4.8) / 12.6) ** 2)), x = 9.2 * k * sin(q), y = 6.6 * k * cos(q), n = unit([x / 84.6, y / 43.6, (z - 4.8) / 158.8]); return { p: [s * 14.2 + x + n[0] * off, 5.6 + y + n[1] * off, z + n[2] * off], n }; };
-  const across = (s, z, reach, off, n = 13) => Array.from({ length: n }, (_, i) => foot(s, z, (i / (n - 1) - 0.5) * 2 * reach, off));
   function feet() {
     const f = o.feet, F = o.feetC, F2 = o.feetC2; if (!SHOES.has(f)) return false;
     const open = f === 'babies' || f === 'escarpins', tall = f === 'bottines' ? 21.5 : 12.6, two = f === 'bicolores', sole = 3.2, B = builder(), night = { col: '#1B191F', m: { gloss: 0.35 } }, wax = { boucles: 0.42, babies: 0.56, escarpins: 0.58, brogues: 0.36, bicolores: 0.34, bottines: 0.36, mules: 0 }[f];

@@ -80,7 +80,15 @@ export const PlusIcon =({ size = 22, color = C.tx }) => (
   <Svg {...base(size, color)}><Line x1="12" y1="5" x2="12" y2="19" /><Line x1="5" y1="12" x2="19" y2="12" /></Svg>
 );
 // Flèche vers le bas (pour ouvrir/fermer un bloc).
-// Une petite couronne pleine : les collections Boss.
+// Un cintre : l'onglet des collections.
+export const HangerIcon = ({ size = 14, color = C.tx }) => (
+  <Svg {...base(size, color)} strokeWidth={2.2}><Path d="M9.7 5.6a2.4 2.4 0 1 1 3.7 2c-.9.6-1.4 1.1-1.4 2.2l8.8 6.1c1.2.9.6 2.7-.9 2.7H4.1c-1.5 0-2.1-1.8-.9-2.7L12 9.8" /></Svg>
+);
+// Une petite planche de skate pleine : la collection Skater.
+export const BoardIcon = ({ size = 14, color = '#C6E24C' }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24"><Path d="M1.9 8.1C1.3 7.6 1.2 6.8 1.7 6.2 2.2 5.6 3 5.5 3.6 6 5 7.1 6.2 9.5 8 9.5h8c1.8 0 3-2.4 4.4-3.5.6-.5 1.4-.4 1.9.2.5.6.4 1.4-.2 1.9-1.6 1.4-2.8 3.6-4.7 4.3v1.3a2.7 2.7 0 1 1-2.2 0v-1.1H8.8v1.1a2.7 2.7 0 1 1-2.2 0v-1.3C4.700 11.700 3.500 9.500 1.900 8.100Z" fill={color} /></Svg>
+);
+// Une petite couronne pleine : la collection Boss.
 export const CrownIcon = ({ size = 14, color = '#E0B23E' }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24"><Path d="M3.4 20 L1.6 7.6 L7.6 11.6 L12 4 L16.4 11.6 L22.4 7.6 L20.6 20Z" fill={color} /></Svg>
 );

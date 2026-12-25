@@ -35,13 +35,13 @@ const RARE = 22; // (s) entre deux poses du boss, au moins : ses yeux plissés p
 const UPRIGHT = { doze: 'nest', loaf: 'rest', curl: 'peek', sleep: 'seat' };
 export function createActor(look, o = {}) {
   const rand = o.rand || Math.random, G = o.grow || BASE, u1 = U * G.size, tall = G.hip - BASE.hip, UP = POSES[G.stand], GO = raised(STAND, tall), AT = splayed(POSES.desk, G.desk.big), ALARM = raised(ALERT, tall), pace = Math.sqrt(G.tempo), pep = clamp(1 + 2 * (G.tempo - 1), 0.5, 1.5);
-  const rig = createRig(look, G), LONG = { ...HOLDS }, P = clonePose(UP), vel = new Float64Array(PN), X = clonePose(UP), R3 = clonePose(UP), hang = {}; let W = 0, worn = {};
+  const rig = createRig(look, G), LONG = { ...HOLDS }, P = clonePose(UP), vel = new Float64Array(PN), X = clonePose(UP), R3 = clonePose(UP), hang = {}; let W = 0, wide = 0, worn = {};
   const S = { yaw: null, yv: 0, ph: 0, walk: 0, t: rand() * 10, sink: 0, sv: 0, sq: 0, qv: 0, x: null, z: null, vx: 0, vz: 0, air: false, y0: 0, took: 0, look: 0, ly: 0, lp: 0, gx: 0, gy: 0, blink: 2, lid: 0, bt: 9, ear: 3, et: 9, es: 0, glance: 0, gl: null, notice: null, fright: 0, pet: 0, seat: null, mouth: 0, tw: 0, act: null, hold: {}, face: {}, glad: 0, low: 0, hop: 0, cool: 0, smirk: 0, near: 0, nv: 0, idle: 6 + rand() * 9, own: 2 + rand() * 2, posed: 99 };
 
   for (const [k, f] of Object.entries({ write: HOLDS.write, ...CRAFTS })) LONG[k] = fitted(f, rig); // (les gestes qui durent ; à une table, à la mesure de ses pattes)
 
-  // Ce qu'il porte et pèse : { mount, skirt, fold, twist } (wear.js), weight. Son geste en cours continue.
-  function dress({ mount = {}, skirt = null, fold = 0, twist = 0, weight = 0 } = {}) { W = weight; S.own = Math.min(S.own, G.own === 'poise' ? (S.posed > RARE ? 0.7 : 99) : 9); worn = skirt ? { ...mount, skirt: SWISH } : mount; rig.mount(mount, { fold, twist }, skirt); for (const k of Object.keys(hang)) delete hang[k]; for (const k of Object.keys(worn)) hang[k] = { f: 0, fv: 0, s: 0, sv: 0, k: 1, kv: 0, w: k === 'skirt' ? 0 : 1, p: null, v: [0, 0, 0], a: [0, 0, 0], out: k === 'skirt' ? [0, 0, 0] : [0, 0, 1, 1] }; }
+  // Ce qu'il porte et pèse : { mount, skirt, stance, fold, twist } (wear.js), weight. Son geste en cours continue.
+  function dress({ mount = {}, skirt = null, stance = 0, fold = 0, twist = 0, weight = 0 } = {}) { W = weight; wide = stance; S.own = Math.min(S.own, G.own === 'poise' ? (S.posed > RARE ? 0.7 : 99) : 9); worn = skirt ? { ...mount, skirt: SWISH } : mount; rig.mount(mount, { fold, twist }, skirt); for (const k of Object.keys(hang)) delete hang[k]; for (const k of Object.keys(worn)) hang[k] = { f: 0, fv: 0, s: 0, sv: 0, k: 1, kv: 0, w: k === 'skirt' ? 0 : 1, p: null, v: [0, 0, 0], a: [0, 0, 0], out: k === 'skirt' ? [0, 0, 0] : [0, 0, 1, 1] }; }
   // Ce qui se balance : chaque pièce traîne derrière son geste, puis revient. Le sac et le casque se rangent quand il s'installe
   // (stow : « lie », couché ; « seat », sur un siège aussi ; « sit », une cape : dès qu'il s'assoit ou se penche pour manger ; desk : aussi à sa table).
   function swing(dt, c, y, lying, onSeat, air, sitting) {
@@ -178,6 +178,7 @@ export function createActor(look, o = {}) {
     const mood = asleep ? F.mouth : S.pet > 0 ? 0.75 : Math.max(F.mouth, (env.happy || 0) * 0.8 * (1 - F.head * 0.7) * (1 - F.hush)) - 0.9 * S.low * (1 - Math.min(1, F.mouth * 2)); S.cool = F.cool; S.smirk = F.smirk; S.mouth += (mood - S.mouth) * near(dt, F.mouth > 0.05 ? 14 : 6);
     const amp = asleep ? 0.8 : go ? 1.5 : c.air ? 1 : kind === 'sit' ? 4.2 : 5.5, spd = asleep ? 0.5 : S.fright > 0 ? 9 : 1.25;
     S.tw += dt * spd; const wave = (u) => { const a = S.tw * 2 - u * 2.6, k = u * u * amp; return [Math.sin(a) * k * 1.5, Math.sin(a * 0.7 + 1) * k * 0.5, Math.cos(a * 0.8) * k * 0.6]; };
+    if (wide && kind !== 'lie') { X.n[PF.fR] = Math.max(X.n[PF.fR], wide); X.n[PF.fL] = Math.min(X.n[PF.fL], -wide); } // (un pantalon très large : les pieds un peu écartés, ses jambes ne se touchent pas)
     if (asleep) X.n[PF.hip + 1] += 0; X.n[PF.hR + 1] += breath * 0.35; X.n[PF.hL + 1] += breath * 0.35;
 
     const sway = swing(dt, c, c.y - down, asleep, onSeat, !!c.air, kind === 'sit' && !go && !c.air), table = c.work && c.desk ? (c.desk[1] - c.y + down) / u1 - F.dy - (F.up || 0) : null; // (table : son dessus, en ses unités)
