@@ -23,7 +23,7 @@ import { stillPose } from './catSim';
 import { createEngine } from './engine';
 import { calm, giveUp, has3D, insist, load } from './lazy3d';
 import Outside from './Outside.web';
-import RoomLoader from './RoomLoader.web';
+import RoomLoader, { frames } from './RoomLoader.web';
 import { EdgeTools, Sound, Tools, Tray } from './RoomUi';
 import { shapeOf } from './shapes';
 import { idle } from './sound';
@@ -38,7 +38,7 @@ let view = null; // l'image de son paysage, demandée d'avance : la fenêtre n'e
 // ils sont prêts quand on vient les voir.
 export async function ahead(home, L, cat) {
   try {
-    if (!has3D()) return; await calm(); if (home.land) { view = new Image(); view.src = planSrc(home.land); } const m = await load(), who = cat && catOf(cat); await m.cook({ ids: Object.keys(L.at), cat: who, rug: L.at.rug && home.rug });
+    if (!has3D()) return; await calm(); frames(); if (home.land) { view = new Image(); view.src = planSrc(home.land); } const m = await load(), who = cat && catOf(cat); await m.cook({ ids: Object.keys(L.at), cat: who, rug: L.at.rug && home.rug });
     // (puis la toile, la carte graphique et une première image, que personne ne voit : par petits bouts, et seulement tant qu'aucune pièce n'est à l'écran)
     if ((navigator.deviceMemory || 4) < 3) return; const go = async () => { await calm(); return m.free(); };
     if (!(await go()) || m.known()) return; const { R } = m.open(); if (!(await go())) return;
