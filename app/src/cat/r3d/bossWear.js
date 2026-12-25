@@ -2,10 +2,11 @@
 // Comme les autres vêtements (wear.js) : ce qui touche le corps est découpé dans sa peau, le reste est cousu sur ses os. Les
 // jupes tombent toutes seules (skirt.js). Pantalons, souliers, cravates, colliers et sacs : bossBits.js ; chapeaux et
 // lunettes : bossHats.js. Module pur.
-import { bossBits, deepen, sewSkirt, tailor } from './bossBits.js';
+import { bossBits } from './bossBits.js';
 import { ball, rbox, ss, tube } from './geo.js';
 import { BUCKLE, builder, curve, dark, GOLD, light, onSpine, plate, ribbon, ring, ringTube } from './sew.js';
 import { hangs, skirtAt } from './skirt.js';
+import { deepen, sewSkirt, tailor } from './tailor.js';
 
 const { abs, cos, sin, sqrt, max, min, exp, atan2, tanh, PI } = Math, HEAD = 0, BUST = 2, ARM = 3, LEG = 4, OUT = -60;
 

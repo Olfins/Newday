@@ -75,14 +75,14 @@ function through(id, { st, weight, ears }) {
   }
   return { ear, skull };
 }
-test('ses oreilles dépassent de chaque chapeau Boss, du chaton au Mini-boss, mince ou tout rond', () => {
-  const hats = [...Object.keys(HATS).filter((k) => HATS[k].boss).map((k) => 'hat:' + k), ...Object.keys(SUITS).filter((k) => SUITS[k].boss && outfit(SUITS[k].wear).hat).map((k) => 'suit:' + k)]; assert.ok(hats.length >= 9, String(hats));
+test('ses oreilles dépassent de chaque chapeau de collection, du chaton au Mini-boss, mince ou tout rond', () => {
+  const hats = [...Object.keys(HATS).filter((k) => HATS[k].coll).map((k) => 'hat:' + k), ...Object.keys(SUITS).filter((k) => SUITS[k].coll && outfit(SUITS[k].wear).hat).map((k) => 'suit:' + k)]; assert.ok(hats.length >= 9, String(hats));
   for (const id of hats) for (const [st, weight] of [[0, 0], [0, 3], [3, 0], [6, 3]]) for (const [ears, least] of [['pointues', 0.24], ['rondes', 0.08], ['grandes', 0.3], ['lynx', 0.28]]) { const v = earsSeen(id, { st, weight, ears }); assert.ok(v > least, `${id}, étape ${st}, poids ${weight}, oreilles ${ears} : on n’en voit que ${Math.round(v * 100)} %`); }
 });
-test('aucune oreille ne perce le dessus d’un chapeau Boss, même penché', () => {
-  const hats = [...Object.keys(HATS).filter((k) => HATS[k].boss && k !== 'bibi').map((k) => 'hat:' + k), 'suit:capitaine'];
+test('aucune oreille ne perce le dessus d’un chapeau de collection, même penché', () => {
+  const hats = [...Object.keys(HATS).filter((k) => HATS[k].coll && k !== 'bibi').map((k) => 'hat:' + k), 'suit:capitaine'];
   for (const id of hats) for (const [st, weight] of [[0, 0], [3, 0], [4, 1], [6, 3]]) for (const [ears, most] of [['pointues', 1], ['rondes', 1], ['grandes', 3]]) { const v = through(id, { st, weight, ears }).ear; assert.ok(v < most, `${id}, étape ${st}, poids ${weight}, oreilles ${ears} : l’oreille sort de ${v.toFixed(1)}`); }
 });
-test('son crâne ne ressort d’aucun chapeau Boss : pas de poil entre le ruban et le bord', () => {
-  for (const id of [...Object.keys(HATS).filter((k) => HATS[k].boss).map((k) => 'hat:' + k), 'suit:capitaine', 'suit:opera']) for (const [st, weight] of [[0, 0], [0, 3], [3, 0], [4, 1], [6, 3]]) { const v = through(id, { st, weight, ears: 'pointues' }).skull; assert.ok(v < 0.3, `${id}, étape ${st}, poids ${weight} : le crâne sort de ${v.toFixed(1)}`); }
+test('son crâne ne ressort d’aucun chapeau de collection : pas de poil entre le ruban et le bord', () => {
+  for (const id of [...Object.keys(HATS).filter((k) => HATS[k].coll).map((k) => 'hat:' + k), 'suit:capitaine', 'suit:opera']) for (const [st, weight] of [[0, 0], [0, 3], [3, 0], [4, 1], [6, 3]]) { const v = through(id, { st, weight, ears: 'pointues' }).skull; assert.ok(v < 0.3, `${id}, étape ${st}, poids ${weight} : le crâne sort de ${v.toFixed(1)}`); }
 });

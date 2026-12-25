@@ -33,6 +33,12 @@ export function stripOf(cells, { wide, inner, gap, card, head }) {
   return out;
 }
 
+// Où faire défiler un rayon pour l'ouvrir sur l'article id (rien : au début) : avec un bout de ce qui le précède ; s'il suit un titre, le titre en entier.
+export function openAt(cells, id, o) {
+  const at = stripOf(cells, o)[id] || { x: 0, y: 0 }, lead = cells[cells.findIndex((c) => c.id === id) - 1];
+  return o.wide ? { y: Math.max(0, at.y - o.head[1] - o.gap) } : { x: Math.max(0, at.x - (lead && lead.head ? o.head[0] + o.gap : 36)) };
+}
+
 // Les cases à montrer tout de suite quand un rayon s'ouvre sur l'article id (rien : au début) : lui et n voisins de chaque côté ;
 // près d'un bord, autant de cases. Les autres peuvent attendre un instant.
 export function aroundOf(cells, id, n) {

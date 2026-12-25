@@ -62,7 +62,7 @@ test('dans sa vignette, chaque vêtement se voit en entier, et de près', () => 
 });
 test('à plat aussi (sans 3D), chaque vêtement a son gros plan, qui le montre en entier', () => {
   for (const c of AISLES[1].cats) for (const k of Object.keys(c.items)) {
-    if (k === 'none') continue; const id = c.id + ':' + k, f = FLATS[shotOf(id)]; assert.ok(f && f !== FLATS.full, id + ' : son cadrage à plat'); if (!itemOf(id).boss) continue;
+    if (k === 'none') continue; const id = c.id + ':' + k, f = FLATS[shotOf(id)]; assert.ok(f && f !== FLATS.full, id + ' : son cadrage à plat'); if (!itemOf(id).coll) continue;
     const [tall, top, head] = f, box = (head ? HEAD_BOX : BOX).split(' ').map(Number), hi = -box[1] + (top / tall) * box[3], lo = hi - box[3] / tall; let a = 999, b = -999; // ce que le cadre montre : de lo à hi
     const { pos } = forgeCat(LOOK, 0, itemOf(id).wear).worn.geo; for (let i = 1; i < pos.length; i += 3) { a = Math.min(a, pos[i]); b = Math.max(b, pos[i]); }
     const seen = (Math.min(b, hi) - Math.max(a, lo)) / (b - a), part = (b - a) / (hi - lo); assert.ok(seen > 0.94, `${id} : on n’en voit que ${(seen * 100).toFixed(0)} %`); assert.ok(part > 0.1, `${id} est trop loin : ${part.toFixed(2)}`);

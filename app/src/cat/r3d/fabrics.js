@@ -17,12 +17,13 @@ export const FAMILIES = [
   [34, 49, 50, 51, 57, 60, 62, 64, 67], // la ville et le soir, et les tenues du Mini-boss
   [34, 52, 53, 56, 57, 59, 60, 61, 65, 66], // la campagne
   [34, 35, 57, 58, 63], // le palace, les années folles
+  [89, 90, 91, 92], // la collection Skater
 ];
 const UNI = [0, 20, 21]; // sans dessin : n'importe quel programme convient
 
 // Ranger les triangles d'une forme cousue par famille, avec le moins de programmes possible. idx : ses triangles ; pat : la
 // seconde couleur et le tissu de chaque point (geo.js). Rend { idx, groups: [{ start, count, f }] } ; f : la famille.
-const flat = (k) => (k > 68 ? k - 20 : k); // (le même tissu, posé à plat : geo.js, PATS)
+const flat = (k) => (k > 68 && k < 89 ? k - 20 : k); // (le même tissu, posé à plat : geo.js, PATS)
 export function splitFabrics(idx, pat) {
   const n = idx.length, of = (i) => flat(pat[idx[i] * 4 + 3]), left = new Set(), pick = [], home = new Uint8Array(256); let was = -1;
   for (let i = 0; i < n; i += 3) { const k = of(i); if (k !== was) left.add(was = k); } for (const k of UNI) left.delete(k);
@@ -149,19 +150,39 @@ const WEAVES = [
   [[67], `// l'écaille : brune et miel
     float n = texture(uPaint, q * 0.030 + 0.2).a, m = texture(uPaint, q * 0.017 + 0.7).a; alb = mix(alb, c2, smoothstep(0.42, 0.60, 0.6 * n + 0.4 * m)); gl = max(gl, 0.45);`],
   [[68], `press(q, o, a, d, leg, front, f, 1.5, alb); if (leg) alb *= 1.0 - 0.05 * smoothstep(-0.3, 0.3, q.x);`],
+  [[89], `// notre chat tire la langue : la tête, un œil ouvert, un clin d'œil, la langue qui pend
+    alb *= 1.0 + 0.45 * n1; alb *= 1.0 - 0.35 * thin(abs(d - 1.9) - 0.3, 0.09, f) * dash(q.x, 1.9, f);
+    if (!arm && front > 0.5) { vec2 p = vec2(o.x, o.y - 63.0), m = vec2(abs(p.x), p.y), e = m - vec2(8.9, 13.0); vec3 ink = alb; float w = f * 0.9;
+      float head = min(length(p * vec2(0.78, 1.0)) - 8.2, max(max(dot(e, vec2(-0.695, 0.719)), dot(e, vec2(0.988, 0.156))), 2.0 - p.y)); alb = mix(alb, c2, 1.0 - smoothstep(-w, w, head));
+      float eye = length(p - vec2(-4.3, 1.6)) - 1.9, wink = max(abs(abs(p.y - 1.4) - 0.62 * (p.x - 2.6)) - 0.62, abs(p.x - 4.4) - 1.9), nose = max(abs(p.x) + 0.9 * abs(p.y + 1.3) - 1.35, p.y + 0.9), smile = max(abs(length(vec2(m.x - 2.3, p.y + 2.4)) - 2.3) - 0.42, p.y + 2.4), beard = max(min(abs(p.y + 0.6 - 0.16 * (m.x - 6.0)), abs(p.y + 2.8 + 0.10 * (m.x - 6.0))) - 0.26, abs(m.x - 8.6) - 2.0);
+      alb = mix(alb, ink, 1.0 - smoothstep(-w, w, min(min(min(eye, wink), nose), min(smile, beard)))); alb = mix(alb, c2, 1.0 - smoothstep(-w, w, length(p - vec2(-3.7, 2.3)) - 0.55));
+      p.x += 0.14 * (p.y + 4.0); float tongue = length(vec2(p.x, p.y - clamp(p.y, -9.4, -5.0))) - 2.9; alb = mix(alb, ink, 1.0 - smoothstep(-w, w, tongue - 0.55)); alb = mix(alb, vec3(0.775, 0.063, 0.028), 1.0 - smoothstep(-w, w, tongue)); alb *= 1.0 - 0.5 * thin(p.x, 0.24, f) * step(-10.2, p.y) * step(p.y, -5.4); }`],
+  [[90], `// des rayures égales, autour du bras
+    alb = mix(alb, c2, sq(q.y / 5.4, f / 5.4)); alb *= 1.0 + 0.3 * n1;`],
+  [[91], `// le jean délavé : le sergé, l'usure des cuisses et des genoux, des coutures doubles, de grandes poches
+    float a1 = 1.0 - smoothstep(0.14, 0.34, f / 1.3), low = leg || o.y < 38.0 ? 1.0 : 0.0; vec3 worn = alb * 0.35 + vec3(0.42, 0.50, 0.58);
+    alb *= 1.0 + 0.7 * n1 + 0.10 * a1 * sin((q.x + q.y) * 4.8); alb = mix(alb, worn, low * smoothstep(13.0, 1.0, abs(o.y - 26.0)) * smoothstep(3.0, 13.0, a.z) * (0.55 + 1.2 * n1));
+    float t = thin(abs(d - 1.9) - 0.35, 0.10, f) * dash(q.x, 1.9, f); if (leg) t = max(t, thin(abs(q.x - 12.2) - 0.45, 0.10, f) * dash(q.y, 1.9, f)); alb *= 1.0 - 0.35 * (leg ? thin(q.x - 13.0, 0.18, f) : 0.0);
+    if (!leg || o.y > 34.0) { t = max(t, thin(d - 4.0, 0.12, f) * dash(q.x, 1.9, f)); if (front > 0.5) t = max(t, thin(o.x - 2.6 - 2.2 * smoothstep(33.0, 30.0, o.y), 0.12, f) * dash(o.y, 1.9, f) * step(30.5, o.y) * step(o.y, 39.0)); }
+    if (front > 0.5) t = max(t, thin(abs(length(vec2(a.x - 20.5, o.y - 42.0)) - 6.6) - 0.35, 0.10, f) * step(o.y, 39.0)); else { vec2 p = vec2(abs(a.x - 12.0) - 6.0, abs(o.y - 31.0) - 5.2); float b = max(p.x, p.y + 0.2 * abs(a.x - 12.0) * step(o.y, 31.0)); t = max(t, thin(b, 0.13, f) * dash(o.x + o.y, 1.9, f)); alb *= 1.0 - 0.14 * step(b, 0.0); }
+    alb = mix(alb, c2, 0.85 * t);`],
+  [[92], `// la chaussure de skate : du daim, une semelle crème et gomme, un bout surpiqué
+    float so = 1.0 - smoothstep(4.3 - f, 4.3 + f, o.y), x = abs(a.x - 14.2), cap = a.z - 13.0 - 0.02 * x * x, side = o.y - 7.2 - 0.32 * abs(a.z - 3.0); alb *= 1.0 + 0.55 * (texture(uPaint, q * 0.05).r - 0.5) + 0.4 * n1;
+    alb *= 1.0 - 0.13 * step(side, 0.0) * step(cap, 0.0); alb *= 1.0 - 0.5 * max(thin(side, 0.16, f) * step(cap, 0.0), thin(cap, 0.16, f)); alb = mix(alb, vec3(1.0), 0.35 * max(thin(cap - 0.8, 0.10, f), thin(side + 0.8, 0.10, f) * step(cap, 0.0)) * dash(q.x + q.y, 1.6, f));
+    alb = mix(alb, mix(c2, vec3(0.84, 0.77, 0.62), smoothstep(1.8 - f, 1.8 + f, o.y)), so); alb *= 1.0 - 0.45 * so * max(thin(o.y - 1.8, 0.16, f), thin(o.y - 3.7, 0.12, f)); if (no.y < -0.6) alb *= 0.72 + 0.28 * smoothstep(0.25, 0.45, abs(fract(o.z / 3.1) - 0.5) * 2.0);`],
 ];
 // Le GLSL d'une famille : cloth(), ce qui dessine le tissu, et relief().
 // k : le tissu ; o, no : le point et son sens au repos ; z : la part du bras, de la jambe, l'ourlet (12 : loin), la queue.
 export const fabricGLSL = (f) => `${TOOLS}
 void cloth(int k, vec3 o, vec3 no, vec4 z, vec3 c2, inout vec3 alb, inout vec2 h, inout vec2 q, inout float gl) {
   float f = max(length(fwidth(o)) * 0.7, 0.03), d = z.z * 12.0, s = o.x < 0.0 ? -1.0 : 1.0; bool arm = z.x > 0.5, leg = z.y > 0.5, tail = z.w > 0.5; vec3 a = vec3(o.x * s, o.yz), base = alb; float along = 0.0;
-  if (k < 43 || (k > 48 && k < 69)) { // où l'on est : autour du membre (q.x), et le long (q.y)
+  if (k < 43 || (k > 48 && k < 69) || k > 88) { // où l'on est : autour du membre (q.x), et le long (q.y)
     if (arm) { vec3 D = vec3(0.6667, -0.7428, 0.0593), e = a - vec3(14.5, 79.0, 0.0); along = dot(e, D); vec3 r = e - D * along; q = vec2(atan(dot(r, vec3(0.7438, 0.6684, 0.0)), r.z) * 8.0, 79.0 - along); }
     else if (leg) q = vec2(atan(a.x - 13.7, a.z) * 8.0, o.y);
     else if (tail) q = vec2(atan(o.x, o.y - 35.1 + 0.162 * o.z) * 8.0, -o.z);
     else q = vec2(atan(o.x, o.z) * 20.0, o.y);
   }
-  if (k > 68) k -= 20; // (le même tissu, à plat : geo.js, PATS)
+  if (k > 68 && k < 89) k -= 20; // (le même tissu, à plat : geo.js, PATS)
   float f2 = f * 1.2, front = step(0.0, o.z);${FAMILIES[f].some((k) => k > 48) ? `
   float P = 4.18879, n1 = texture(uPaint, o.xy * 0.019 + o.z * 0.013 + 0.3).a - 0.5;` : ''}
   ${WEAVES.filter(([ids]) => ids.some((k) => FAMILIES[f].includes(k))).map(([ids, code], i) => `${i ? 'else ' : ''}if (${ids.map((k) => 'k == ' + k).join(' || ')}) { ${code} }`).join('\n  ')}

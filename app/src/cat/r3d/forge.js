@@ -80,7 +80,7 @@ export function forgeCat(look, weight = 0, wear = null, { h = 2, g = 1.5 } = {},
   const body = bodies(shape, () => buildCat(look, { weight, h, bare, jaw })), worn = on ? clothes(body, look, o, weight, G) : null, coat = coatOf(look, weight), head = body.bones.findIndex((b) => b[0] === 'head'), paint = coats(shape + g + JSON.stringify(look), () => paintCoat(body, coat, g));
   return {
     skin: { pos: body.pos.slice(), nor: body.nor.slice(), skI: body.skI.slice(), skW: body.skW.slice(), reg: body.reg.slice(), idx: worn ? bareSkin(body.idx, worn.hide) : body.idx.slice() }, head, top: topOf(body.bones, body, worn && worn.geo, worn && worn.geo.glass), coat: { ...paint, data: paint.data.slice() }, eyes: coat.eyes, nose: coat.nose,
-    face: faceShape(body, look, G), whiskers: whiskerShape(body, G.whisk), worn: worn ? { geo: worn.geo, mount: worn.mount, skirt: worn.skirt, fold: worn.fold, twist: worn.twist } : null,
+    face: faceShape(body, look, G), whiskers: whiskerShape(body, G.whisk), worn: worn ? { geo: worn.geo, mount: worn.mount, skirt: worn.skirt, stance: worn.stance, fold: worn.fold, twist: worn.twist } : null,
   };
 }
 export const FORGE = { piece: forgePiece, decor: forgeDecor, brush: forgeBrush, cat: forgeCat };

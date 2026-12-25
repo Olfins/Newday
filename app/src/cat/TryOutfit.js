@@ -1,7 +1,7 @@
 // L'essayage d'une tenue complète : les vêtements de la boutique sur ton chat, en grand, qu'on tourne du doigt.
 // On part de ce qu'il porte. Toucher un article l'essaie, à la place de celui du même rayon ; le retoucher l'enlève ; les
-// autres parties restent en place. Tes vêtements sont là aussi, pour les marier aux nouveaux. En premier, les collections Boss
-// (boss.js), toutes parties confondues. Rien n'est enregistré tant que tu n'as pas payé. Les règles (la tenue, le panier, le paiement) : outfit.js ; le cadre de l'écran, le même que pour les
+// autres parties restent en place. Tes vêtements sont là aussi, pour les marier aux nouveaux. En premier, les collections
+// (collections.js), un groupe à la fois. Rien n'est enregistré tant que tu n'as pas payé. Les règles (la tenue, le panier, le paiement) : outfit.js ; le cadre de l'écran, le même que pour les
 // meubles : Fitting.js.
 import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -9,23 +9,21 @@ import { C } from '../theme';
 import { t, tn } from '../i18n';
 import { announce, useReduceMotion } from '../motion';
 import { wallet } from '../bonsai/coins';
-import { aroundOf, stripOf } from '../bonsai/shopState';
+import { aroundOf, openAt } from '../bonsai/shopState';
 import { challengeOf } from '../challenges';
-import { BOSS_TAB, bossOf } from './boss';
-import { Title, TITLE } from './BossShelf';
 import Cat, { canTurn } from './Cat';
 import { catOf, lookOf } from './catalog';
+import { COLL_TAB, GROUPS, shelfOf } from './collections';
+import { Groups, Title, TITLE } from './CollShelf';
 import Fitting, { Face, priceWords, STAGE_BG, useFrame, useGuard, useTill } from './Fitting';
 import { AISLES, hasItem, homeOf, itemOf, wearOf } from './home';
 import { billOf, changed, giveBack, isOn, keptOf, lockedOf, outfitOf, pay, touch, wornOf } from './outfit';
 import { shotOf } from './shots';
 import { nowOf } from './now';
 
-const CATS = [BOSS_TAB, ...AISLES[1].cats]; // le rayon du chat : les collections Boss, la tête, le haut, le bas… puis les costumes entiers
-// Ce que montre chaque rayon : ses articles ; pour les collections, un titre (head) avant ceux de chacune.
-const SHELVES = Object.fromEntries(CATS.map((c) => [c.id, c === BOSS_TAB
-  ? bossOf().flatMap((x) => [{ id: '#' + x.id, head: true, c: x }, ...x.items])
-  : Object.keys(c.items).filter((k) => k !== 'none').map((k) => itemOf(c.id + ':' + k))]));
+const CATS = [COLL_TAB, ...AISLES[1].cats]; // le rayon du chat : les collections, la tête, le haut, le bas… puis les costumes entiers
+// Ce que montre chaque rayon : ses articles ; pour un groupe de collections, un titre (head) avant ceux de chaque partie.
+const inColl = (g) => COLL_TAB.id + '/' + g, SHELVES = Object.fromEntries([...GROUPS.map((g) => [inColl(g.id), shelfOf(g.id)]), ...AISLES[1].cats.map((c) => [c.id, Object.keys(c.items).filter((k) => k !== 'none').map((k) => itemOf(c.id + ':' + k))])]);
 
 // Un vêtement porté, vu de près : la même image que dans la boutique (110 points de haut), réduite à la hauteur h.
 const Worn = React.memo(function Worn({ id, look, stage, h }) {
@@ -47,7 +45,7 @@ const Card = React.memo(function Card({ id, look, stage, owned, on, w, desc, onT
   );
 });
 
-// start : { id, tab } l'article touché dans la boutique (le chat l'essaie tout de suite), ou rien, et le rayon où l'on était.
+// start : { id, tab, coll } l'article touché dans la boutique (le chat l'essaie tout de suite), ou rien, et le rayon (le groupe) où l'on était.
 // onClose(r) : r = { ok, total, n } après un paiement (ou une tenue enregistrée) ; null si on quitte sans rien garder.
 export default function TryOutfit({ S, update, T, start, onClose }) {
   const frame = useFrame(), till = useTill(S, update), calm = useReduceMotion();
@@ -55,7 +53,8 @@ export default function TryOutfit({ S, update, T, start, onClose }) {
   const me = nowOf(S, cat && T), startIt = start && start.id ? itemOf(start.id) : null; // me : lui, aujourd'hui
   const first = useMemo(() => outfitOf(homeOf(S)), []); // ce qu'il portait en arrivant
   const [d, setD] = useState(() => (startIt && !isOn(first, startIt.id) ? touch(first, startIt.id) : first));
-  const [tab, setTab] = useState(() => { const at = start && start.tab; return SHELVES[at] && (at === BOSS_TAB.id || !startIt) ? at : startIt ? startIt.cat.id : CATS[0].id; });
+  const [tab, setTab] = useState(() => { const at = start && start.tab; return CATS.some((c) => c.id === at) && (at === COLL_TAB.id || !startIt) ? at : startIt ? startIt.cat.id : CATS[0].id; });
+  const [coll, setColl] = useState((startIt && startIt.coll) || (start && start.coll) || GROUPS[0].id), shelf = tab === COLL_TAB.id ? inColl(coll) : tab;
   const [last, setLast] = useState(startIt ? startIt.id : null); // le dernier article touché
   const [back, setBack] = useState(false); // on le regarde de dos
   const [sheet, setSheet] = useState(null); // 'cart' (la liste), 'recap' (avant de payer), 'leave' (quitter ?)
@@ -91,15 +90,14 @@ export default function TryOutfit({ S, update, T, start, onClose }) {
   const size = Math.round(Math.min(stageH - 22, stageW * 1.08, wide ? 540 : 400)); // (la place de sa queue, et de sa patte levée)
 
   // le rayon s'ouvre sur ce qu'il en porte (le dernier article touché d'abord), avec un bout de ce qui le précède
-  const cells = SHELVES[tab], strip = useRef(null), it = cells.find((x) => x.id === last && isOn(d, x.id)) || cells.find((x) => isOn(d, x.id));
+  const cells = SHELVES[shelf], strip = useRef(null), it = cells.find((x) => x.id === last && isOn(d, x.id)) || cells.find((x) => isOn(d, x.id));
   // les cartes qu'on voit d'abord ; celles d'un long rayon arrivent juste après (whole), sans figer l'écran
-  const [whole, setWhole] = useState(null), early = whole === tab ? null : aroundOf(cells, it && it.id, wide ? 20 : 5);
+  const [whole, setWhole] = useState(null), early = whole === shelf ? null : aroundOf(cells, it && it.id, wide ? 20 : 5);
   useEffect(() => {
-    startTransition(() => setWhole(tab));
-    const at = it ? stripOf(cells, { wide, inner: full - 16 - stageW, gap: GAP, card: [cardW, cardH], head: TITLE })[it.id] : { x: 0, y: 0 };
-    if (strip.current) strip.current.scrollTo(wide ? { y: Math.max(0, at.y - 38), animated: false } : { x: Math.max(0, at.x - 36), animated: false });
-  }, [tab]);
-  const cards = cells.map((it) => (it.head ? <Title key={it.id} c={it.c} wide={wide} h={Math.round(cardW * 0.76)} /> : early && !early.has(it.id) ? <View key={it.id} style={{ width: cardW, height: cardH }} /> : <Card key={it.id} id={it.id} look={look} stage={me.stage} owned={hasItem(S, it.id)} on={worn.includes(it.id)} w={cardW} desc={withDesc} onTap={tap} />));
+    startTransition(() => setWhole(shelf));
+    if (strip.current) strip.current.scrollTo({ ...openAt(cells, it && it.id, { wide, inner: full - 16 - stageW, gap: GAP, card: [cardW, cardH], head: TITLE }), animated: false });
+  }, [shelf]);
+  const cards = cells.map((it) => (it.head ? <Title key={it.id} c={it.c} g={it.g} wide={wide} h={Math.round(cardW * 0.76)} /> : early && !early.has(it.id) ? <View key={it.id} style={{ width: cardW, height: cardH }} /> : <Card key={it.id} id={it.id} look={look} stage={me.stage} owned={hasItem(S, it.id)} on={worn.includes(it.id)} w={cardW} desc={withDesc} onTap={tap} />));
 
   // Un vêtement de défi à l'essai, ou la tenue du Mini-boss : on dit comment l'avoir.
   const won = locked.length ? itemOf(locked.includes(last) ? last : locked[0]) : null, sides = canTurn(), n = bill.lines.length;
@@ -125,7 +123,7 @@ export default function TryOutfit({ S, update, T, start, onClose }) {
   );
 
   return (
-    <Fitting frame={frame} title={t('Essayer une tenue')} stage={stage} stageW={stageW} cats={CATS} tab={tab} onTab={setTab} cards={cards} strip={strip} bill={bill} dirty={dirty} err={err} calm={calm}
+    <Fitting frame={frame} title={t('Essayer une tenue')} stage={stage} stageW={stageW} cats={CATS} tab={tab} onTab={setTab} side={tab === COLL_TAB.id ? <Groups list={GROUPS} value={coll} onPick={setColl} column={!wide} /> : null} cards={cards} strip={strip} bill={bill} dirty={dirty} err={err} calm={calm}
       words={{
         hint: t('Touche un article pour l’essayer.'), free: won && won.stage ? t('Gratuit, sans la tenue du Mini-boss.') : locked.length ? tn(locked.length, 'Gratuit, sans le vêtement de défi.', 'Gratuit, sans les vêtements de défi.') : t('Rien à payer : tout est déjà à toi.'),
         recap: t('Ton chat portera exactement ce que tu vois à l’écran.') + (locked.length ? ' ' + tn(locked.length, 'Sauf {x}, qui se gagne avec un défi.', 'Sauf {x}, qui se gagnent avec un défi.', { x: names(locked) }) : ''),
