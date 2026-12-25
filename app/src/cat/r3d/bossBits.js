@@ -1,6 +1,5 @@
 // Les collections Boss, suite (bossWear.js) : ce qui va avec les vestes et les robes. Les pantalons et la jupe plissée, les
 // souliers, les cravates et les colliers, les sacs ; et l'outillage du tailleur (un bouton, un nœud, un col). Module pur.
-import { HAIR } from '../catalog.js';
 import { BUCKLE, builder, curve, dark, GOLD, light, onSpine, plate, ribbon, ring, ringTube } from './sew.js';
 import { ball, lathe, rbox, ss, tube } from './geo.js';
 import { cutSkirt, hangs, skirtAt, skirtShape } from './skirt.js';
@@ -48,7 +47,7 @@ export function tailor(on) {
 const puffed = ({ bulge = 0, fold }) => bulge + (fold ? max(0, ...Array.from({ length: 60 }, (_, i) => fold((i * PI) / 30, 0.6))) : 0); // (de combien elle dépasse de ses panneaux)
 // Une jupe : sa coupe (cutSkirt), puis ses couches : [[sa forme (skirtShape), son tissu, celui de sa doublure], …]
 export function sewSkirt(kit, cut, layers) {
-  const { look, o, W, w, on } = kit, B = builder(), sk = cutSkirt(on, { W, fur: HAIR[look.hair].fur, pad: o.legs && o.legs !== 'jupe' ? 1.9 : 0, shoe: o.feet ? 2.1 : 0, puff: puffed(layers[0][0]), ...cut });
+  const { o, W, w, on } = kit, B = builder(), sk = cutSkirt(on, { W, pad: o.legs && o.legs !== 'jupe' ? 1.9 : 0, shoe: o.feet ? 2.1 : 0, puff: puffed(layers[0][0]), ...cut });
   for (const [shape, st, lining] of layers) { const s = shape.cut ? { ...sk, ...shape.cut } : sk; B.add(skirtShape(s, on, shape), st); if (lining) B.add(skirtShape(s, on, { ...shape, inside: true }), { ...lining, m: { fuzz: 0.4, ...lining.m, glow: 0.3 } }); }
   w.piece(B, hangs); return (kit.skirt = sk);
 }

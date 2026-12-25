@@ -6,7 +6,7 @@
 // main) : elles ne glissent pas au sol et se posent vraiment sur le coussin. Mesures : celles de catBody.js.
 // Il grandit (grow.js) : chaque os étire la part de la sculpture qu'il porte ; ses poses s'écrivent dans ses propres unités.
 import { BASE } from '../grow.js';
-import { bonesOf, tailAt, TAIL_N } from './catBody.js';
+import { bonesOf, bushyOf, tailAt, TAIL_N } from './catBody.js';
 import { createDrape } from './skirt.js';
 
 // ---------- Petits outils : vecteurs [x, y, z], rotations (quaternions [x, y, z, w]) ----------
@@ -112,7 +112,7 @@ export function createRig(look, G = BASE) {
   // Ce qui se balance (un pan d'écharpe, un sac, un pompon ; wear.js) : m : { x0, x1, x2 : { at (sa place au repos), to (l'os qui le porte), like
   // (l'os dont il prend la taille, si ce n'est pas le même), tip (son bout, [y, z] depuis son attache : il se pose sur la table où il travaille) } }.
   // E : { fold, twist } : ses oreilles sous un chapeau, couchées sur le côté et tournées vers le bas. skirt : sa jupe (skirt.js).
-  let drape = null; const hung = [], under = { fold: 0, twist: 0 }; function mount(m, E, skirt) { hung.length = 0; drape = skirt ? createDrape(skirt, { G, on, at, turn }, look.tail === 'touffue' ? 1 : 0) : null; if (skirt) skirt.ring.forEach((p, i) => { R['k' + i] = p; }); under.fold = (E && E.fold) || 0; under.twist = (E && E.twist) || 0; for (const k of ['x0', 'x1', 'x2']) if (m && m[k]) { R[k] = m[k].at; const g = K[m[k].like || m[k].to]; hung.push([k, m[k].to, g ? Math.cbrt(g[0] * g[4] * g[8]) : 1, m[k].tip]); } }
+  let drape = null; const hung = [], under = { fold: 0, twist: 0 }; function mount(m, E, skirt) { hung.length = 0; drape = skirt ? createDrape(skirt, { G, on, at, turn }, bushyOf(look)) : null; if (skirt) skirt.ring.forEach((p, i) => { R['k' + i] = p; }); under.fold = (E && E.fold) || 0; under.twist = (E && E.twist) || 0; for (const k of ['x0', 'x1', 'x2']) if (m && m[k]) { R[k] = m[k].at; const g = K[m[k].like || m[k].to]; hung.push([k, m[k].to, g ? Math.cbrt(g[0] * g[4] * g[8]) : 1, m[k].tip]); } }
   // De combien (degrés) ce qui pend s'écarte de la verticale, vers l'avant, quand son bout touche la hauteur h (depuis son attache) ; trop court : rien.
   const propped = ([y, z], h) => { const r = Math.hypot(y, z); return -h >= r ? -90 : (Math.acos(Math.max(-1, -h / r)) - Math.atan2(z, -y)) / RAD; };
   function hang(o) { for (const [k, to, big, tip] of hung) { let [fwd, side, show, broad = 1] = (o.sway && o.sway[k]) || [0, 0, 1]; const size = show * big, a = turn[to]; if (tip && o.table != null && size > 0) fwd = Math.min(fwd, -Math.atan2(a[7], a[4]) / RAD - propped(tip, (o.table - child(to, k)[1]) / size)); const b = matQ(Q.mul(Q.axis(0, 0, 1, side), Q.axis(1, 0, 0, fwd))), m = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) m.push((a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]) * (c ? size : size * broad)); put(k, m, child(to, k)); } }

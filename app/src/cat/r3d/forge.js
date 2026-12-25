@@ -76,7 +76,7 @@ export const forgeBrush = () => brushStrokes(); // (la touche de pinceau : une i
 // h, g : la finesse du corps et du pelage (plus grands : plus simples, assez pour une vignette) ; stage : son étape (0 à 6, stages.js).
 // Son corps est le même à toutes les étapes, joues du boss à part : ses os l'étirent (rig.js) ; ses yeux et ses moustaches changent.
 export function forgeCat(look, weight = 0, wear = null, { h = 2, g = 1.5 } = {}, stage = null) {
-  const G = growOf(stage), jaw = G.jaw, o = outfit(wear), on = wears(o), bare = on ? bareOf(o) : {}, shape = JSON.stringify([look.hair, look.ears, look.tail, weight, h, bare, jaw]);
+  const G = growOf(stage), jaw = G.jaw, o = outfit(wear), on = wears(o), bare = bareOf(o), shape = JSON.stringify([look.hair, look.ears, look.tail, weight, h, bare, jaw]);
   const body = bodies(shape, () => buildCat(look, { weight, h, bare, jaw })), worn = on ? clothes(body, look, o, weight, G) : null, coat = coatOf(look, weight), head = body.bones.findIndex((b) => b[0] === 'head'), paint = coats(shape + g + JSON.stringify(look), () => paintCoat(body, coat, g));
   return {
     skin: { pos: body.pos.slice(), nor: body.nor.slice(), skI: body.skI.slice(), skW: body.skW.slice(), reg: body.reg.slice(), idx: worn ? bareSkin(body.idx, worn.hide) : body.idx.slice() }, head, top: topOf(body.bones, body, worn && worn.geo, worn && worn.geo.glass), coat: { ...paint, data: paint.data.slice() }, eyes: coat.eyes, nose: coat.nose,

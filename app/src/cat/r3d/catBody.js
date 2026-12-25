@@ -5,7 +5,7 @@
 // x : la droite de l'image quand il nous regarde ; y : vers le haut ; z : devant lui. Au repos (la pose de sculpture),
 // il est debout, les bras écartés et la queue droite derrière : rien ne se touche, donc rien ne se colle.
 import { HAIR, colorsOf, eyesOf } from '../catalog.js';
-import { field, frame, hitZ, skin } from './sdf.js';
+import { field, frame, hitZ, skin, slope } from './sdf.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -16,6 +16,7 @@ const SIDES = [['L', -1], ['R', 1]]; // L : à gauche de l'image quand il nous r
 export const TAIL_N = 8;
 // La queue au repos : droite derrière lui, un peu montante. len : sa longueur.
 const tailLen = (look) => (look.tail === 'courte' ? 36 : look.tail === 'touffue' ? 84 : 88);
+export const bushyOf = (look) => (look.tail === 'touffue' ? 1 : HAIR[look.hair].fur); // sa queue est-elle touffue ? (0 à 1)
 const TAIL0 = [0, 37, -12], TAILD = [0, 0.16, -0.987];
 export const tailAt = (look, t) => { const l = tailLen(look) * t; return [TAIL0[0] + TAILD[0] * l, TAIL0[1] + TAILD[1] * l, TAIL0[2] + TAILD[2] * l]; };
 const ARM = (s) => [[s * 14.5, 79, 0], [s * 26.5, 66.5, 1], [s * 37, 54, 2]];
@@ -37,21 +38,22 @@ export function bonesOf(look) {
 
 // ---------- Les formes ----------
 // W : le poids (0 à 3) ; les rondeurs suivent celles du dessin.
-// bare : là où il est habillé, le poil est couché sous le tissu (pas de mèches) ; bare.ears : les oreilles sont sous le chapeau.
+// bare : ce que ses vêtements font à son poil (bareOf, wear.js). flat : habillé, son buste, ses bras et ses jambes ont la forme du
+// poil court ; neck : un col ou une écharpe ; head, tail, ears : sous une capuche, un costume, un chapeau ; cut : le patron (buildCat).
 // jaw : des joues plus carrées (grow.js).
 export function shapesOf(look, W = 0, bare = {}, jaw = 0) {
-  const bw = 4.6 * W, fur = HAIR[look.hair].fur, S = [];
+  const bw = 4.6 * W, fur = bare.cut ? 0 : HAIR[look.hair].fur, S = [];
   const e = (g, c, r, k, m) => S.push({ t: 'e', g, c, r, k, m, ...(g === 'head' ? { grp: 1, gk: 3.2 } : {}) });
   const c = (g, a, b, ra, rb, k) => S.push({ t: 'c', g, a, b, ra, rb, k, ...(g === 'head' ? { grp: 1, gk: 3.2 } : {}) });
-  const puff = fur * 1.6; // le poil long gonfle un peu tout le corps
+  const mane = fur * 1.6, puff = bare.flat ? 0 : mane; // le poil long gonfle un peu la tête et tout le corps
   // le buste : une poire
   e('torso', [0, 49.5, 0.5 + W * 1.6], [22.8 + bw * 1.1 + puff, 21 + W * 0.7, 18.5 + bw + puff], 0);
   e('torso', [0, 71, 0], [18.6 + bw * 0.6 + puff, 20, 15.2 + bw * 0.45 + puff], 16);
   c('torso', [0, 78, 0], [0, 96, 0], 12.5 + W * 0.6 + puff, 11, 9);
   // la tête : un crâne rond, des joues larges et basses, un petit museau
   const ck = W * 2.3;
-  e('head', [0, 119.5, -1], [36.5 + ck * 0.8 + puff * 0.5, 29.8, 30.5], 7);
-  e('head', [0, 106.5 - jaw * 0.4, 2.5], [39.2 + ck * 1.15 + puff + jaw, 21.6 + W * 0.3 + jaw * 0.3, 29.5 + W], 15);
+  e('head', [0, 119.5, -1], [36.5 + ck * 0.8 + mane * 0.5, 29.8, 30.5], 7);
+  e('head', [0, 106.5 - jaw * 0.4, 2.5], [39.2 + ck * 1.15 + mane + jaw, 21.6 + W * 0.3 + jaw * 0.3, 29.5 + W], 15);
   e('head', [0, 98.5, 27.5], [12.5, 8.2, 9.5], 9);
   for (const [n, s] of SIDES) {
     if (!bare.ears) ear(S, look, n, s);
@@ -63,18 +65,28 @@ export function shapesOf(look, W = 0, bare = {}, jaw = 0) {
     c('leg' + n, l1, l2, 7.4 + wl * 0.6 + puff * 0.4, 6.3 + puff * 0.4, 3);
     e('leg' + n, [l2[0] + s * 0.4, 5.6, 4.8], [9.2, 6.6, 12.6], 5);
   }
-  // la queue
-  const bushy = look.tail === 'touffue' ? 1 : fur, N = 7;
-  const tr = (t) => 0.5 * (9.5 + bushy * 8) * (0.84 - bushy * 0.2 + (0.4 + bushy * 0.2) * Math.sin(Math.PI * Math.min(1, t * 0.96 + 0.02)));
-  for (let i = 0; i < N; i++) c('tail', tailAt(look, i / N), tailAt(look, (i + 1) / N), tr(i / N), tr((i + 1) / N), i ? 3 : 6);
-  const L = []; locks(L, look, W, { fur, bushy, tr, ck, bw }); for (const l of L) if (!bare[l.g.replace(/[LR]$/, '')] && !(bare.neck && l.g === 'torso' && l.a[1] > 80)) S.push(l);
+  // la queue. Le poil long l'épaissit ; habillé, seulement après sa naissance (free) : le tissu qui en fait le tour ne fait pas de bosse
+  const plain = bare.cut && !bare.tail, bushy = bushyOf(plain ? { ...look, hair: 'court' } : look), N = 7, l = tailLen(look), free = bare.flat && !bare.tail && look.tail !== 'touffue' ? 17 + W * (look.tail === 'courte' ? 2.5 : 4) : 0;
+  const tr = (t) => { const b = free ? bushy * ss(free, free + Math.min(14, (l - free) * 0.6), t * l) : bushy; return 0.5 * (9.5 + b * 8) * (0.84 - b * 0.2 + (0.4 + b * 0.2) * Math.sin(Math.PI * Math.min(1, t * 0.96 + 0.02))); };
+  const end = plain ? 40 / l : 1; // (sur le patron, seulement ce que le bord d'un tissu peut toucher)
+  for (let i = 0; i < N; i++) if (i / N < end) c('tail', tailAt(look, i / N), tailAt(look, (i + 1) / N), tr(i / N), tr((i + 1) / N), i ? 3 : 6);
+  const L = []; locks(L, look, W, { fur, bushy, tr, ck, bw, free: free / l, end }); if (fur && bare.flat && bare.neck) lift(L, S);
+  for (const s of L) if (s.g === 'head' || s.g === 'tail' ? !bare[s.g] : !bare.flat && !(bare.neck && s.g === 'torso' && s.a[1] > 80)) S.push(s);
   return S;
 }
-// Le poil mi-long et long : des mèches pointues aux joues, au cou, sur les pattes, aux flancs, tout le long de la queue.
-function locks(S, look, W, { fur, bushy, tr, ck, bw }) {
+// Devant un col ou une écharpe, les mèches du visage tombent par-dessus : de sa racine à sa pointe, chacune s'écarte du corps, un peu
+// plus que le tissu n'est épais. Sinon, celles du menton partiraient de l'intérieur du col, et le perceraient.
+const ROOM = 5.2;
+function lift(L, S) {
+  const f = field(S.filter((s) => /^(torso|arm)/.test(s.g)));
+  const off = (p, r) => { const d = f(...p) - r, g = slope(f, ...p, 1), n = Math.hypot(...g) || 1; return d < ROOM ? p.map((v, i) => v + (g[i] / n) * (ROOM - d)) : p; };
+  for (const s of L) if (s.g === 'head') { s.a = off(s.a, s.ra); s.b = off(s.b, s.rb); }
+}
+// Le poil mi-long et long : des mèches pointues aux joues, au cou, sur les pattes, aux flancs, tout le long de la queue (de free à end).
+function locks(S, look, W, { fur, bushy, tr, ck, bw, free, end }) {
   const lock = (g, a, d, l, r, k = 4.5) => { const n = Math.hypot(d[0], d[1], d[2]); S.push({ t: 'c', g, a, b: [a[0] + (d[0] / n) * l, a[1] + (d[1] / n) * l, a[2] + (d[2] / n) * l], ra: r, rb: g === 'tail' ? 1.6 : 1.15, k, lock: 1, ...(g === 'head' ? { grp: 1, gk: 3.2 } : {}) }); };
   // la queue touffue a ses mèches même sur un poil court
-  if (bushy) for (let i = 1; i < 12; i++) { const t = 0.1 + i * 0.07, a = i * 2.4, p = tailAt(look, Math.min(0.97, t)), R = tr(t), u = Math.sin(a), v = Math.cos(a); lock('tail', [p[0] + u * R * 0.55, p[1] + v * R * 0.55, p[2]], [u * 0.8, v * 0.8 + TAILD[1] * 0.8, TAILD[2] * 0.9], (R * 0.62 + 6.5) * (0.5 + 0.5 * bushy), R * 0.42 + 1.2); }
+  if (bushy) for (let i = 1; i < 12; i++) { const t = 0.1 + i * 0.07; if (t < free || t > end) continue; const a = i * 2.4, p = tailAt(look, Math.min(0.97, t)), R = tr(t), u = Math.sin(a), v = Math.cos(a); lock('tail', [p[0] + u * R * 0.55, p[1] + v * R * 0.55, p[2]], [u * 0.8, v * 0.8 + TAILD[1] * 0.8, TAILD[2] * 0.9], (R * 0.62 + 6.5) * (0.5 + 0.5 * bushy), R * 0.42 + 1.2); }
   if (!fur) return;
   const L = 0.42 + fur * 0.58;
   // les joues : des rangs de mèches qui descendent, du devant de l'oreille à la nuque (phi : 0 sur le côté, + vers nous)
@@ -149,11 +161,15 @@ const TIPS = { y: [134, 146], z: -5, k: 0.42, q: 0.62, deep: [28, 36] }; // la p
 // Le chat entier, prêt pour la carte graphique : la peau, ses attaches, sa région (tête, oreilles, buste, membres ; le
 // reste : la queue), et de quoi poser le visage dessus. zone : la part du bras, de la jambe, de la queue ; run : où l'on est le
 // long du bras (0 : l'épaule) ou de la queue (0 : sa base). o : { weight, h (finesse), bare et jaw (voir shapesOf) }.
-export function buildCat(look, { weight = 0, h = 2, bare = {}, jaw = 0 } = {}) {
-  const shapes = shapesOf(look, weight, bare, jaw), fur = HAIR[look.hair].fur, bones = bonesOf(look), id = Object.fromEntries(bones.map((b, i) => [b[0], i])), C = chains(look);
+// Habillé, un chat à poil long a aussi un patron (cut) : la même peau à poil court, sans une mèche, jusqu'au cou. Ses vêtements y sont
+// coupés (clothes, wear.js) : ils tombent donc comme sur un chat à poil court, et les longs poils de ses joues ne tirent pas sur les cols.
+export function buildCat(look, o = {}) { const cat = sculpt(look, o); if (o.bare && o.bare.flat && HAIR[look.hair].fur) cat.cut = sculpt(look, { ...o, bare: { ...o.bare, cut: true } }); return cat; }
+export const CHIN = 97; // le patron s'arrête là : au-dessus, il n'y a que la tête, ses chapeaux et ses capuches (hats.js)
+function sculpt(look, { weight = 0, h = 2, bare = {}, jaw = 0 }) {
+  const shapes = shapesOf(look, weight, bare, jaw), fur = bare.cut ? 0 : HAIR[look.hair].fur * 8, bones = bonesOf(look), id = Object.fromEntries(bones.map((b, i) => [b[0], i])), C = chains(look);
   const f = field(shapes, { floor: 0 });
-  const tl = tailAt(look, 1), r = 47 + weight * 4 + fur * 8;
-  const { pos, nor, idx, list } = skin(f, [-r - 3, -5, tl[2] - 12, r + 3, look.ears === 'grandes' || look.ears === 'lynx' ? 178 : 168, 44 + weight * 6], h, bare.ears ? null : TIPS);
+  const tl = tailAt(look, 1), r = 47 + weight * 4 + (bare.flat ? Math.ceil(fur / h) * h : fur); // (habillé : un nombre entier de pas en plus, pour retrouver au point près la peau du poil court)
+  const { pos, nor, idx, list } = skin(f, [-r - 3, -5, tl[2] - 12, r + 3, bare.cut ? CHIN : look.ears === 'grandes' || look.ears === 'lynx' ? 178 : 168, 44 + weight * 6], h, bare.ears ? null : TIPS);
   const n = pos.length / 3, nb = id.x0, skI = new Uint8Array(n * 4), skW = new Uint8Array(n * 4), reg = new Uint8Array(n * 4), zone = new Uint8Array(n * 3), run = new Float32Array(n), lim = new Float64Array(3);
   const own = f.shapes.map((s) => ({ r: regOf(s.g), m: s.g.startsWith('arm') ? 0 : s.g.startsWith('leg') ? 1 : s.g === 'tail' ? 2 : -1, J: C[s.g].J, pts: C[s.g].pts, soft: Math.min(C[s.g].soft, 8), ids: C[s.g].names.map((b) => id[b]) })), w = new Float32Array(nb), g = new Float32Array(5), ds = new Float64Array(own.length);
   for (let i = 0; i < n; i++) {
