@@ -14,6 +14,9 @@ export const WORKS = {
   cubes: { label: 'Il empile ses cubes.' },
   plier: { label: 'Il plie sa petite couverture.' },
   maquette: { label: 'Il construit une maquette de bateau.' },
+  agenda: { label: 'Il planifie sa journée dans son agenda.' },
+  appel: { label: 'Il passe un appel.' },
+  comptes: { label: 'Il fait ses comptes.' },
 };
 export const WORK_IDS = Object.keys(WORKS);
 export const FRAMES = 4;
@@ -21,8 +24,8 @@ export const FRAMES = 4;
 export const WORKS_AT = {
   chaton: ['ranger', 'cubes', 'plier', 'peindre'],
   jeune: ['ecrire', 'lire', 'peindre', 'jardiner', 'coudre', 'maquette'],
-  adulte: ['pc', 'lire'],
-  boss: ['pc', 'lire'],
+  adulte: ['pc', 'lire', 'agenda', 'appel', 'comptes'],
+  boss: ['pc', 'lire', 'appel'],
 };
 // Une nouvelle activité de son âge à chaque séance, jamais deux fois de suite la même.
 export function nextWork(prev, age, rnd = Math.random) {
@@ -133,6 +136,31 @@ export function workParts(id, frame = 0, fur = '#D9874A', { desk = true, dy = 0 
     o.push(thing('M-26 -29L-22 -38H8L10 -29Z', '#3F6E9E', 2), S('M-15 -31.6H-1M-8 -32V-36.6L-14 -33', '#DCEBF5', 1.2, 0.9)); if (f < 3) o.push(S('M31 -28V-35M53 -28V-35M27 -28H57', LINE, 4.4), S('M31 -28V-35M53 -28V-35M27 -28H57', '#B98550', 2.6));
     if (f === 3) o.push(S('M8 -33Q14 -38 20 -33T32 -33T44 -33T56 -33T68 -33', '#8FC4DE', 2.6, 0.9), ship(42, -48, -9, 3)); else o.push(ship(42, -40, 0, f + 1));
     o.push(paw([-20, -50, -20, -20][f], [-36, -50, -36, -37][f], fur, -8), f === 0 ? paw(49, -72, fur, 20) : f === 1 ? paw(65, -50, fur, 20) : f === 2 ? paw(52, -94, fur, 20) : paw(17, -52, fur, -16));
+  }
+  if (k === 'agenda') { // une ligne, encore une… et le billet reste collé à sa patte
+    const yellow = '#F6CF55', note = (x, y, rot) => at(x, y, rot, thing(rect(-6, -6, 12, 12), yellow, 2) + S('M-3 -1.5H3M-3 1.5H1.5', '#B98A2A', 1.2, 0.8)), n = f + 1;
+    o.push(thing('M-70 -29L-67 -37H-51L-52 -29Z', '#F2A0A0', 2), thing('M-68 -33L-66 -40H-50L-51 -33Z', yellow, 2), dot(56, -45, 13.4, LINE) + dot(56, -45, 12, '#C9503D') + dot(56, -45, 9.2, '#FFF8E8'), S('M56 -45L52 -49M56 -45L58 -51.5', '#3A3038', 1.8), S('M48 -56.5L45 -60M64 -56.5L67 -60', LINE, 6) + S('M48 -56.5L45 -60M64 -56.5L67 -60', '#D9A441', 3.8), S('M49 -34L46 -30M63 -34L66 -30', LINE, 3.4));
+    o.push(thing('M-36 -27L-29 -43H31L38 -27Z', '#A2603F'), P('M-33 -29L-27 -41.4H-0.6V-29ZM35 -29L29 -41.4H1.6V-29Z', '#FBF5E6'), S('M0.5 -28V-42', LINE, 1.6, 0.8), S('M-2 -31H3M-2 -34.6H3M-2 -38.2H3', '#D9A441', 1.6), P('M-29.4 -34.6L-26.4 -40.4H-4V-37.6H-27.6Z', '#C9503D', 0.75));
+    let g = ''; for (let i = 0; i < Math.min(3, n); i++) g += `M${6 + i * 0.4} ${-38.6 + i * 3.4}h${i === f ? 13 : 20 + i * 2}`; o.push(S(g, '#3B4F74', 1.5, 0.85)); if (f === 3) o.push(at(-16, -35, 0, thing('M-8 4.6L-5.4 -4.4H7.4L6.4 4.6Z', yellow, 2)));
+    if (f < 2) { const x = [16, 26][f], y = [-38, -33][f]; o.push(S(`M${x} ${y}l11 -19`, LINE, 4.6), S(`M${x + 1.4} ${y - 2.4}l9.6 -16.6`, '#2F5E73', 2.8), paw(x + 7, y - 8, fur, 14), paw(-30, -34, fur, -8)); }
+    else o.push(S('M34 -33L49 -29', LINE, 4.4), S('M35 -32.8L48 -29.3', '#2F5E73', 2.6), f === 2 ? paw(-50, -62, fur, -12) + note(-50, -56, -10) + S('M-66 -66q-3 4 0 8M-34 -66q3 4 0 8', '#F7F2E6', 1.8, 0.8) : paw(-34, -33, fur, -8), paw(33, -38, fur, 12));
+  }
+  if (k === 'appel') { // ça sonne ; il décroche, tire sur le cordon, et rit
+    const red = '#B23A35', arch = 'M-13 1Q-11 -6 0 -6Q11 -6 13 1', horn = (x, y, rot) => at(x, y, rot, S(arch, LINE, 8.8) + S(arch, red, 5.8) + thing(disc(-13, 3, 5.6, 4), red, 2) + thing(disc(13, 3, 5.6, 4), red, 2));
+    const coil = (a, m, b) => S('M' + Array.from({ length: 73 }, (_, i) => { const u = i / 72, w = 1 - u, q = u * 24 * Math.PI, r = 2.7 * Math.min(1, u * 9, w * 9); return r1(w * w * a[0] + 2 * w * u * m[0] + u * u * b[0] + r * Math.cos(q)) + ' ' + r1(w * w * a[1] + 2 * w * u * m[1] + u * u * b[1] + r * Math.sin(q)); }).join('L'), '#C96A5E', 1.6);
+    o.push(thing('M-70 -29L-66 -40H-46L-47 -29Z', '#F6DC82', 2), P('M-66.4 -38.8L-66 -40H-46L-46.2 -38.8Z', '#7E3A36'), S('M-64 -35.6H-50M-65 -32.4H-54', '#54627E', 1.2, 0.8));
+    o.push(thing('M39 -28Q41 -49 47 -50H63Q69 -49 71 -28Z', red), dot(55, -37.6, 8.4, LINE), dot(55, -37.6, 7.4, '#FBF3E2'), dot(55, -37.6, 2.4, '#D9A441')); for (let i = 0; i < 8; i++) o.push(dot(55 + 5 * Math.sin(0.6 + i * 0.68), -37.6 - 5 * Math.cos(0.6 + i * 0.68), 1, red));
+    if (f === 0) o.push(S('M36 -58Q32 -54 33 -48M31 -62Q25 -55 27 -47M68 -65Q74 -62 74 -56', '#F7F2E6', 2, 0.85), horn(55, -54, -7), paw(24, -34, fur, 10), paw(-28, -34, fur, -8));
+    else { const pull = f === 2; o.push(pull ? coil([30, -62], [-2, -46], [41, -33]) : coil([30, -62], [22, -34], [41, -33]), horn(39, -77, -62), paw(41, -70, fur, 24), pull ? paw(8, -47, fur, 30) : f === 3 ? paw(-14, -46, fur, 24) : paw(-28, -34, fur, -8)); if (f === 3) o.push(S('M54 -96l6 -5M57 -88h7M-50 -96l-6 -5M-53 -88h-7', '#F7F2E6', 2, 0.85)); }
+  }
+  if (k === 'comptes') { // il compte ses pièces ; il en manque une : la voilà, sous la calculette
+    const gold = '#E3AE38', coin = (x, y) => thing(disc(x, y, 7.6, 3), '#B98421', 2) + P(disc(x, y - 1.8, 7, 2.7), gold) + P(disc(x, y - 1.8, 3.4, 1.2), '#B98421', 0.7), pile = (x, n) => Array.from({ length: n }, (_, i) => coin(x, -31.5 - 3.4 * i)).join('');
+    const purse = (x, y, rot) => at(x, y, rot, thing('M-12 0Q-18 -10 -11 -17H11Q18 -10 12 0Z', '#7E3650') + S('M-12 -17Q0 -20.5 12 -17', LINE, 4.6) + S('M-12 -17Q0 -20.5 12 -17', '#D9A441', 2.6) + dot(-2, -21, 2.4, LINE) + dot(2.2, -21, 2.4, LINE) + dot(-2, -21, 1.6, '#D9A441') + dot(2.2, -21, 1.6, '#D9A441') + at(0, -8, 0, P(PAWS, '#D9A441')));
+    const calc = (rot) => at(38, -28, rot, thing('M2 0L5 -13H31L36 0Z', '#3E4A5C') + P('M4.4 -1.4L5.2 -4.4H33.4L34.2 -1.4Z', '#CFE6CC') + [0, 1].map((r) => [0, 1, 2, 3].map((i) => P(rect(7.4 + r * -0.6 + i * (6 + 0.3 * r), -11.6 + r * 3.4, 4.4, 2.4), i === 3 ? gold : '#EFE8DA')).join('')).join(''));
+    if (f === 0) o.push(purse(-50, -28, 0), pile(-12, 2), coin(12, -30), calc(0), paw(-32, -34, fur, -8), at(28, -41, -30, coin(0, 0)), paw(27, -46, fur, 20));
+    else if (f === 1) o.push(purse(-50, -28, 0), pile(-12, 4), calc(0), paw(-32, -34, fur, -8), paw(50, -43, fur, 14));
+    else if (f === 2) o.push(pile(-12, 4), calc(0), purse(-34, -62, 168), S('M-52 -62q-4 4 0 8M-16 -66q4 4 0 8M-36 -36v3M-30 -38v3', '#F7F2E6', 1.8, 0.8), paw(-47, -52, fur, -30), paw(28, -34, fur, 8));
+    else o.push(purse(-50, -28, 0), pile(-12, 4), coin(24, -30), at(-6, 0, 0, calc(-20)), paw(-32, -34, fur, -8), paw(67, -42, fur, 20), at(23, -47, 0, P(STAR, '#FFE9A8')));
   }
   return dy ? `<g transform="translate(0 ${r1(dy)})">${o.join('')}</g>` : o.join('');
 }

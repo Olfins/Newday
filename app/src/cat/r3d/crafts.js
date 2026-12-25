@@ -1,11 +1,12 @@
 // Ses activités à sa table basse, pendant le pomodoro : il tape, lit, peint, jardine, coud (écrire est dans gestures.js) ; petit, il range
-// ses jouets, empile des cubes, plie sa couverture ; jeune chat, il construit un voilier.
+// ses jouets, empile des cubes, plie sa couverture ; jeune chat, il construit un voilier ; adulte, il
+// remplit son agenda, passe un appel, fait ses comptes.
 // Chacune est une petite scène qui recommence et ne dépend que de t, depuis quand elle dure : où vont ses pattes, sa tête et son
 // regard, où est chaque chose qu'il tient (bench.js). Mesures : celles du chat. Module pur (testé dans scripts/r3dWorks.test.mjs).
 import { BASE, riseOf, SEATED } from '../grow.js';
 import { ears, hands, hump, ss, turn } from './gestures.js';
 import { PF, Q, V } from './rig.js';
-import { COVER, cover } from './soft.js';
+import { COVER, cover, LEAF, leaf } from './soft.js';
 
 const { sin, cos, PI, min, max, floor, abs, hypot, atan2 } = Math, E = Q.euler, U = 0.02, DEG = 180 / PI;
 const clamp = (v, a, b) => max(a, min(b, v)), mix = (a, b, t) => a + (b - a) * t;
@@ -41,6 +42,8 @@ const paws = (L, c, C, up = 3) => {
   const n = L.length, i = L.findIndex((h) => c <= h[1]), h = L[i < 0 ? 0 : i], from = h[0] + (i < 0 ? C : 0); if (c >= from) return h[2](c);
   const p = L[(((i < 0 ? 0 : i) - 1) + n) % n], was = p[1] - (i === 0 ? C : 0), u = ss(was, from, c); return V.add(V.mix(p[2](p[1]), h[2](h[0]), u), [0, 4 * up * u * (1 - u), 0]);
 };
+// De a à b, en passant du côté de m.
+const bow = (a, m, b, u) => V.mix(V.mix(a, m, u), V.mix(m, b, u), u);
 // De combien il doit s'étirer (0 à 1) pour que cette patte (s : 1 la droite, -1 la gauche) arrive là : de ce côté, l'épaule s'avance.
 const far = (p, s, o) => ss(28, 38, V.len(V.sub(p, [s * 14.5, o.y + 21, o.z - 23])));
 // Une patte autour d'une chose ronde (son milieu c, son rayon r), du côté de l'épaule.
@@ -94,6 +97,23 @@ const LIES = [null, [17.5, 12, 14, 1], [3, 13.5, -11, 2], [-13, 11, 15, 3]];
 export const DOCK = { x: 30, z: 13, yaw: -28 }; // le ber où il monte son voilier, et comment il est tourné
 export const KIT = [-34, 11.5]; // la boîte de ses pièces
 const HULLS = ['#C2503E', '#3F8C92', '#E0A63A'], MAST = 9, RIG = 12; // les couleurs de ses coques ; à quelle hauteur il tient le mât, les voiles
+
+// ---------- Son agenda ----------
+export const DIARY = { x: -2, z: 12.5, w: LEAF, d: 22, h: 2.1 }; // sa reliure, une page (w × d), l'épaisseur ouvert
+export const rowAt = (i) => 7 - 4.3 * i, WRITE = [5.5, 15.8]; // ses quatre lignes, et d'où à où il écrit
+export const NOTES = ['#F6CF55', '#F2A0A0', '#8ECFC4'], PADS = [[-35, 6.8], [-26.4, 6], [-31, 17]]; // ses billets de couleur, et leurs blocs
+const TASKS = [[0.4, 1.6], [1.9, 3.1], [6, 7.1], [7.3, 8.4]]; // quand il écrit chaque ligne
+
+// ---------- Son téléphone ----------
+export const PHONE = { x: 32, z: 11.5, yaw: -20, h: 11.4 }; // le téléphone, comment il est tourné, à quelle hauteur le combiné repose
+
+// ---------- Ses comptes ----------
+export const COIN = { r: 4.1, h: 1.5 }, CALC = { x: 23.4, z: 11, w: 15, d: 18, gap: 1.9 }; // une pièce ; sa calculette, et le jour qu'il y a dessous
+const PILE = [-5.4, 8.4], SPOTS = [[3.4, 5.2], [2.6, 13.6], [11.4, 7], [10.4, 15.4]], LOST = [21.6, 10.5]; // sa pile, où tombent quatre pièces, où file la cinquième
+
+export const MANE = [47, 13]; // son petit chat porte-bonheur, qui salue
+// Sa patte droite au menton, il réfléchit (petit, il n'y arrive pas : devant lui).
+const cheekPaw = (X, rig, o) => (rig.G.desk.cheek ? rig.where(X, 'head', rig.G.desk.chin) : [15, o.y + 14, o.z + 6]);
 
 // f(X, rig, t, w, o) → comme dans gestures.js, plus : held (ce qu'il tient ou touche : { p, q, k, s : étiré, pic : son image }), emit
 // (ce qui s'en échappe), eye (il nous regarde) ; form : comment est pliée une chose souple (soft.js). o : { y : le dessus de la table, z : son bord, lean : tout rond, il se penche, big : petit, sa
@@ -230,5 +250,71 @@ export const CRAFTS = {
     held.coque = { p: B, q: qB, k: w * S, tint: HULLS[(n + (c > 24.05 ? 1 : 0)) % 3] }; held.mat = { p: mast.p, q: mast.q, k: mast.k }; held.voiles = { p: sails.p, q: sails.q, k: sails.k, s: [mix(0.14, 1, open), 1, mix(0.5, 1, open) + 0.8 * blow * (1 + 0.15 * sin(t * 13))] };
     held.fanion = { p: flag.p, q: Q.mul(flag.q, Q.axis(0, 1, 0, (10 + 14 * max(blow, sail)) * sin(t * (6 + 5 * max(blow, sail))))), k: flag.k };
     return { head: 1 - 0.95 * glad, eye: glad > 0.4, lid: (0.22 * breath + 0.35 * blow) * (1 - glad), glad: 0, mouth: 0.45 * oh + 0.42 * blow + 0.9 * glad + 0.6 * sail, look: [clamp(yaw / 40, -0.8, 0.8), clamp(-pitch / 44, -0.75, 0.4)], held, emit: blow > 0.6 ? { k: 'steam', p: rig.where(X, 'head', [8, 88, 42]), v: [0.75, -0.5, 0.1], every: 0.16 } : show > 0.9 && c < 22.4 ? { k: 'spark', p: on([10, 25, 4]), v: [0.5 * sin(t * 40), 0.4, 0], every: 0.14 } : null };
+  },
+  // Il remplit sa journée, cherche, a une idée. Il prend un billet de couleur pour ne pas oublier… et le billet reste collé à sa patte. Il la
+  // secoue, rien à faire ; il le tient de l'autre patte, et tire. Voilà ! Il tourne la page.
+  agenda(X, rig, t, w, o) {
+    const C = 22, n = floor(t / C), c = t - n * C, b0 = o.big, T = (x, y, z) => [x, o.y + y, o.z + z], on = (x, y, z) => T(DIARY.x + x, y, DIARY.z + z), i = TASKS.findIndex(([, b]) => c < b), done = i < 0 ? 4 : i, part = i < 0 ? 0 : clamp((c - TASKS[i][0]) / (TASKS[i][1] - TASKS[i][0]), 0, 1), live = part > 0 ? 1 : 0;
+    const think = hump(3.2, 3.9, 5.2, 5.8, c), idea = hump(5, 5.25, 5.7, 6.1, c), stuck = hump(10.4, 10.8, 12.7, 13.2, c), flick = hump(11, 11.25, 12.1, 12.4, c), press = hump(12.7, 13.4, 14.4, 15, c), proud = hump(15, 15.5, 17, 17.5, c), turnA = ss(18.7, 20.3, c), cheek = rig.G.desk.cheek;
+    // la pointe de son stylo : elle suit la ligne ; entre deux, elle se lève
+    const line = (r, u) => on(mix(...WRITE, u) + live * 0.4 * sin(t * 26), DIARY.h + 0.3, rowAt(r) + live * 0.7 * sin(t * 34)), idle = T(17, 5, 7), K = [[0, line(0, 0)]]; TASKS.forEach(([a, b], r) => K.push([a, line(r, 0), r === 2 ? 2 : 0.7], [b, line(r, 1), 0, 'l'])); K.push([9, idle, 1], [17.6, idle], [18.2, T(20, 5, 5)], [21.2, T(20, 5, 5)], [C, line(0, 0), 1]);
+    // (en cherchant, il tapote sa joue du bout du stylo, qui passe devant lui ; petit, il le garde en l'air)
+    const d0 = [0.62, 1, -0.34], d1 = cheek ? [-0.72, -0.66, -0.2] : [0.45, 1, -0.5], e0 = [3.4, 1.2, -5.5], e1 = cheek ? [2, -9, -4.5] : e0, grip = (p, d, e) => V.add(p, V.add(V.mul(V.unit(d), 9), e)), at1 = cheek ? V.add(rig.where(X, 'head', [26, 101, 38]), [0.9 * abs(sin(t * 7)) * think, 0, 0]) : [15, o.y + 8 + 0.8 * sin(t * 3), o.z + 4];
+    const right = V.mix(bow(grip(route(K, c), d0, e0), T(23, 16, 8), grip(at1, d1, e1), think), T(-2.5, 8.6, 6), press), dir = V.unit(V.mix(bow(d0, cheek ? [0.2, 0.1, -1] : d0, d1, think), [0.85, 0.5, 0.05], press)), tip = V.sub(right, V.add(V.mul(dir, 9), V.mix(e0, e1, think)));
+    // le billet : sur son bloc, collé à sa patte, sur la page
+    const tint = (c > 20.8 ? n + 1 : n) % 2, pad = PADS[tint], spot = on(-6.5, DIARY.h + 0.25, -10.4), over = T(-12, 7.4, 5), flat = Q.axis(1, 0, 0, -90), f = [PI * turnA, 1.5 * sin(PI * turnA)], hold = (c) => { const q = ss(18.7, 20.3, c), [p] = leaf([13.5, 0, -7], [0, 1, 0], [PI * q, 1.5 * sin(PI * q)]); return V.add(on(p[0], DIARY.h + p[1] * (1 - 0.25 * b0), p[2]), [-3 * (1 - q), 4.6, -1]); };
+    const high = T(-26, 19 - 5 * b0, 8 + 3 * b0), shake = V.add(high, [3.6 * flick * sin(t * 21), 1.6 * flick * sin(t * 42), 0]), rest = () => T(-14.5, 6.2, 3), left = paws([[0, 8.1, rest], [8.75, 9, () => T(pad[0] + 2, 7.4, pad[1] - 1)], [9.45, 9.5, () => high], [10, 10.45, () => over], [10.95, 12.55, () => shake], [13.1, 14.35, () => over], [15, 17.9, rest], [18.65, 20.35, hold], [21, C, rest]], c, C);
+    const hang = hump(9.05, 9.4, 9.6, 9.95, c) + hump(10.5, 10.95, 12.6, 13.05, c), q0 = Q.mul(Q.axis(0, 0, 1, 26 * flick * sin(t * 21 - 0.9)), Q.axis(1, 0, 0, 6 + 24 * flick * sin(t * 21 - 1.6))), onPaw = V.add(left, V.mix([0, -4.1, -4.6], [-0.5, 3.4, 11.4], hang)), lifted = c < 9 ? 0 : c < 10 ? ss(9, 9.12, c) * (1 - ss(9.85, 10, c)) : c < 14.4 ? ss(10.45, 10.6, c) * (1 - ss(12.95, 13.1, c)) : 0, base = c < 9.5 || c > 20.8 ? T(pad[0], 3.05, pad[1] - 4.9) : spot;
+    const note = { p: V.mix(base, onPaw, lifted), q: Q.mix(flat, q0, hang * lifted), k: w * (c > 20.8 ? ss(20.8, 21.1, c) : 1 - ss(20.1, 20.25, c)), tint: NOTES[tint] };
+    const look = think > 0.5 ? T(-24, 74, 40) : c > 8.3 && c < 15 ? V.mix(left, spot, press) : c > 18.4 && c < 20.8 ? left : tip, [yaw, pitch] = toward(look, o.eye), a = far(right, 1, o) * (1 - think), b = far(left, -1, o), us = max(proud, hump(20.6, 20.9, 21.4, 21.8, c) * 0);
+    turn(X, 1, E(o.lean + 8 - 4 * think - 4 * stuck - 4 * proud + 9 * press + 7 * max(a, b), 25 * (b - a) + 2 * sin(t * 0.8), 4 * b0), w); turn(X, 2, E(mix((pitch * 0.4 - 1 - 6 * b0) * (1 - us) - 3 * us, -8, think) - 4 * stuck, mix(yaw * 0.46 * (1 - us), 15, think), -7 * think + 9 * stuck * (1 - 0.5 * flick) - 3 * flick * sin(t * 21) + 6 * us), w); ears(X, 7 * idea - 7 * stuck + 4 * us, 6 * stuck - 3 * us, w * max(idea, stuck, us));
+    hands(X, rig, null, (s) => (s > 0 ? right : left), w, [0.95, -0.2, -0.45]);
+    return { head: 1 - 0.95 * us, eye: us > 0.4, lid: 0.3 * live + 0.25 * press, mouth: 0.6 * idea + 0.35 * stuck + 0.95 * us, look: think > 0.4 ? [-0.5, 0.65] : [clamp(yaw / 42, -0.8, 0.8), clamp(-pitch / 46, -0.75, 0.3)], held: { agenda: { p: T(DIARY.x, 0, DIARY.z), q: [0, 0, 0, 1], k: w, pic: c > 18.7 ? { key: 'neuf', done: 0, part: 0 } : { key: done + ':' + floor(part * 14), done, part } }, stylo: { p: tip, q: Q.frame(dir, [0, 0, 1]), k: w }, billet: note,
+      feuillet: { p: on(0, DIARY.h + 0.12, 0), q: [0, 0, 0, 1], k: c > 18.7 && c < 20.75 ? w : 0, pic: { key: 'plein', done: 4, part: 0 }, form: { key: floor(turnA * 200), f } } }, emit: idea > 0.7 ? { k: 'spark', p: rig.where(X, 'head', [34, 150, 16]), v: [0.4, 0.5, 0], every: 0.2 } : null };
+  },
+  // Le téléphone sonne ; il décroche, salue, écoute, éclate de rire… et, comme tout chat, finit par jouer avec le cordon. Il promet, raccroche,
+  // tout content.
+  appel(X, rig, t, w, o) {
+    const C = 27, c = t % C, b0 = o.big, T = (x, y, z) => [x, o.y + y, o.z + z], P = T(PHONE.x, 0, PHONE.z), qP = Q.axis(0, 1, 0, PHONE.yaw), cheek = rig.G.desk.cheek;
+    const ring = hump(0.6, 0.65, 1.25, 1.35, c) + hump(1.6, 1.65, 2.25, 2.35, c), up = ss(3.05, 4.1, c) * (1 - ss(20.6, 21.7, c)), clac = hump(21.7, 21.76, 21.8, 22, c), hello = hump(4.3, 4.8, 6, 6.5, c), nod = hump(6.8, 7, 9, 9.3, c), oh = hump(9.4, 9.6, 10.2, 10.6, c), laugh = hump(10.3, 10.8, 12.6, 13.2, c), play = hump(13.2, 13.8, 17.2, 17.8, c), bye = hump(18, 18.5, 20, 20.5, c), proud = hump(22.2, 22.7, 24.2, 24.8, c);
+    const talk = max(hump(4.2, 4.4, 6.3, 6.5, c), hump(17.9, 18.1, 20, 20.3, c)) * max(0, sin(t * 15) * (0.75 + 0.35 * sin(t * 4.1)));
+    // le corps d'abord : il se tourne vers nous, penche la tête sur le combiné
+    const yes = nod * max(0, sin((c - 6.9) * 8.4)) + bye * 0.7 * max(0, sin((c - 18.4) * 7)), giggle = laugh * sin(t * 19), pre = [P[0] - 8, P[1] + 14, P[2] - 2], a = far(V.mix(pre, T(26, 27, 13), up), 1, o);
+    turn(X, 1, E(o.lean + 7 + up + 1.8 * giggle - 5 * laugh - 3 * proud, -23 * a, (4 + 5 * up) * b0 - 2 * up), w);
+    turn(X, 2, E((4 - 6 * b0) * (1 - up) - 2 * up + 9 * yes - 8 * laugh + 2 * giggle - 5 * oh + 9 * play * (1 - 0.6 * b0) - 4 * proud, 12 * (1 - up) * (1 - proud) + up * (-1 + 3 * sin(t * 0.7) - 6 * play), up * (cheek ? -9 : 5) - 2 * laugh + 5 * proud), w); ears(X, 8 * max(oh, ring * 0.8) + 3 * proud - 3 * play, -3 * laugh, w * max(ring, oh, laugh, proud, play));
+    // le combiné, à plat sur son socle ou contre sa joue : de sa bouche (m) à son oreille (e), dehors (n)
+    const H = (v) => rig.where(X, 'head', v), e = H([37.2, 108.5, 22.6]), m = H([21.3, 82.2, 26.1]), n = V.unit(V.sub(H([42.1, 108.4, 27.9]), e)), along = V.unit(V.sub(e, m)), side = V.unit(V.sub(along, V.mul(n, V.dot(along, n)))), near = cheek ? { p: V.add(V.mix(m, e, 0.47), V.mul(n, 8.7)), q: Q.frame(n, V.cross(side, n)) } : { p: T(17, 15.6 + 0.6 * sin(t * 2), 10), q: Q.mul(Q.axis(0, 1, 0, -30), Q.axis(0, 0, 1, 46)) };
+    const hop = V.add(P, [0, PHONE.h + ring * (1.1 + 0.9 * sin(t * 47)) - 0.8 * clac, 0]), hung = { p: hop, q: Q.mul(qP, Q.axis(0, 0, 1, ring * 3 * sin(t * 53))) }, h = { p: V.add(V.mix(hung.p, near.p, up), [0, 5 * up * (1 - up), 10 * up * (1 - up)]), q: Q.mix(hung.q, near.q, up) }, on = (v) => V.add(h.p, Q.rot(h.q, v));
+    const right = paws([[0, 2.2, () => T(15, 5.6, 5)], [2.75, 22, () => V.add(on([-2.8, -0.4, 0]), V.mix([-1, 4.8, -3.4], cheek ? [1.5, -5, -4.6] : [3, -3.4, -4.6], up))], [22.8, C, () => T(15, 5.6, 5)]], c, C);
+    // le cordon : du combiné au socle ; il traîne sur la table, et danse quand il joue avec
+    const A = on([-9.6, -5.6, 0]), D = V.add(P, Q.rot(qP, [-8.4, 3.2, 2])), hook = hump(13.8, 14.4, 16.65, 17.1, c), tug = hook * max(0, sin((c - 14.4) * 4.6)), boing = c > 16.9 && c < 20 ? 6 * ss(16.9, 17.1, c) * Math.exp(-(c - 16.9) * 2) * sin((c - 16.9) * 14) : 0, toy = T(-5 - 5 * tug, 11.5 + 2.5 * tug - b0, 1 + 2 * b0), mid = V.mix(A, D, 0.5), low = o.y + 1.9;
+    const pull = V.mul(V.sub(V.mul(V.add(toy, [1, 0.5, 6.5]), 8), V.add(A, D)), 1 / 6), c1 = V.mix(V.add(V.mix(A, mid, 0.35), [-6 + boing - 7 * up, -13 - 6 * up, 6 - 2 * up]), V.add(pull, V.mul(V.sub(A, D), 0.28)), hook), c2 = V.mix(V.add(V.mix(D, mid, 0.4), [-9 + 0.6 * boing - 6 * up, -4, 7]), V.sub(pull, V.mul(V.sub(A, D), 0.28)), hook);
+    const wave = V.add(T(-22 + 2 * b0, 23 - 6 * b0, 1 + 3 * b0), [4 * sin(t * 9.5), 1.2 * sin(t * 19), 0]), talkL = V.add(T(-18, 13 - 2 * b0, 1 + 3 * b0), [1.5 * sin(t * 5.1), 2.4 * sin(t * 6.7), 0]), rest = () => T(-13.5, 5.6, 1);
+    const left = paws([[0, 4, rest], [4.6, 5.4, () => wave], [5.8, 6.4, () => talkL], [7, 9.3, rest], [9.6, 10.2, () => T(-17, 15 - 3 * b0, 0.5 + 3 * b0)], [10.8, 13, () => T(-9.5, 12.5, -2 + 3 * b0)], [13.9, 16.9, () => toy], [17.9, 18.6, () => talkL], [19, 20, () => wave], [20.8, C, rest]], c, C), b = far(left, -1, o); if (b > 0) turn(X, 1, E(6 * b, 0, 0), w);
+    hands(X, rig, null, (s) => (s > 0 ? right : left), w, [0.95, -0.35, -0.3]);
+    const us = max(proud, hello * 0.8, laugh * 0.7, bye * 0.8), f = [A, c1, c2, D, low];
+    return { head: 1 - 0.6 * us, eye: us > 0.5, lid: 0.95 * laugh, glad: laugh > 0.4 ? 1 : 0, mouth: 0.75 * talk + 0.9 * oh + 1.05 * laugh + 0.9 * proud, look: play > 0.4 ? [0.15, -0.7] : nod > 0.4 ? [-0.55, 0.5] : ring > 0.2 || c < 3.4 ? [0.7, -0.5] : [0, 0], held: { socle: { p: V.add(P, [0, 0.5 * ring * abs(sin(t * 47)), 0]), q: Q.mul(qP, Q.axis(0, 0, 1, ring * 2.2 * sin(t * 53))), k: w }, combine: { ...h, k: w }, cordon: { p: [0, 0, 0], q: [0, 0, 0, 1], k: w, form: { key: f.flat().map((v) => floor(v * 12)).join(), f } } },
+      emit: ring > 0.6 ? { k: 'spark', p: V.add(P, [(sin(t * 5) > 0 ? 1 : -1) * 13, 17, 2]), v: [(sin(t * 5) > 0 ? 1 : -1) * 0.7, 0.5, 0], every: 0.17 } : null };
+  },
+  // Il vide son porte-monnaie, et une pièce file sous la calculette. Il empile les autres, compte, recompte : il en manque une ! Il secoue le
+  // porte-monnaie, cherche partout, soulève la calculette… la voilà. Tout est juste : il range tout.
+  comptes(X, rig, t, w, o) {
+    const C = 26, c = t % C, b0 = o.big, T = (x, y, z) => [x, o.y + y, o.z + z], pour = hump(0.5, 1.15, 2.5, 3.1, c), search = hump(12.9, 13.6, 15.1, 15.8, c), take = hump(21.1, 21.7, 23.3, 23.9, c), shaky = search * hump(13.6, 13.8, 14.9, 15.1, c) * sin(t * 24) + 0.5 * pour * hump(1.2, 1.4, 2.2, 2.4, c) * sin(t * 24);
+    // son porte-monnaie : posé à gauche, versé, secoué la tête en bas, tendu vers la pile
+    const purse = V.add(T(-26.6, 0.2, 9.5), V.add(V.add(V.mul([-2.5, 14.6 - b0, -0.5], ss(0, 0.8, pour)), V.add(V.mul([6.4, 0, 1.6], search), [0, (17 - b0) * ss(0, 0.75, search), 2.4 * hump(0.2, 0.5, 0.6, 0.95, search)])), V.add(V.mul([6, 4.6, -1], take), [0, 1.2 * shaky, 0]))), angle = -118 * pour - 168 * search - 38 * take, qb = Q.mul(Q.axis(0, 0, 1, angle), Q.axis(0, 1, 0, 14 * (1 - pour - search))), mouth = V.add(purse, Q.rot(qb, [0, 11, 0])), left = V.add(purse, Q.rot(Q.axis(0, 0, 1, angle), [-3.4, 5.4 + 1.5 * pour, -7.2]));
+    // sa calculette : il en soulève le côté droit
+    const tip = hump(16.9, 17.35, 17.65, 17.88, c), K = T(CALC.x - 2 * b0, 0, CALC.z), qk = Q.axis(0, 0, 1, 25 * tip), hinge = V.add(K, [-CALC.w / 2, CALC.gap, 0]), calc = V.add(hinge, Q.rot(qk, [CALC.w / 2, -CALC.gap, 0])), edge = V.add(calc, Q.rot(qk, [CALC.w / 2 + 0.4, 4.4, -6.5])), key = hump(9.5, 9.7, 11.1, 11.4, c), tap = key * max(0, sin((c - 9.55) * 19)), beat = max(0, (c - 9.55) * 19 / 6.2832), pad = (i) => [-1 + 3.4 * sin(i * 2.4), 0, -3 + 2.6 * cos(i * 1.7)], press = V.add(V.add(K, [0, 9.8 - 2.6 * tap, 0]), V.mix(pad(floor(beat)), pad(floor(beat) + 1), ss(0.5, 1, beat % 1)));
+    // ses pièces : elles tombent, il les empile une à une, elles rentrent toutes
+    const pileAt = (i) => T(PILE[0] + 0.35 * sin(i * 2.4), COIN.h * (i + 0.5) + 0.1, PILE[1] + 0.35 * cos(i * 3.1)), GRAB = [[3.4, 4.2], [4.8, 5.6], [6.2, 7], [7.6, 8.4], [19.4, 20.3]], held = {}, from = V.add(mouth, [1, -1, 0]);
+    const lost = (c) => (c < 17.1 ? route([[1.1, T(-19, 7, 10)], [1.3, T(-13, COIN.r, 12.5), 0, 'g'], [2, T(13, COIN.r, 13.5), 0, 'l'], [2.25, T(LOST[0], COIN.h / 2 + 0.05, LOST[1])]], c) : route([[17.1, T(LOST[0], COIN.h / 2 + 0.05, LOST[1])], [17.85, T(9, COIN.h / 2 + 0.05, 9)]], c)), flat = c < 5 ? 1 - ss(1.12, 1.3, c) + ss(1.98, 2.25, c) : 1, spin = c < 5 ? -300 * clamp((c - 1.3) / 0.8, 0, 1) : 0;
+    const coin = (i, c) => { if (i === 4 && c < 19.4) return lost(c); const [a, b] = GRAB[i], P0 = i < 4 ? T(SPOTS[i][0], COIN.h / 2 + 0.05, SPOTS[i][1]) : lost(18.5), f = 1.45 + 0.2 * i; if (i < 4 && c < 3) return route([[f, T(-18, 7, 10)], [f + 0.34, V.add(P0, [-1.5, 0, 0]), 1.5, 'g'], [f + 0.55, P0, 1.6, 'l']], c); if (c < 21.6) return route([[a, P0], [mix(a, b, 0.35), V.add(P0, [-1, 9, -1])], [mix(a, b, 0.75), V.add(pileAt(i), [0.5, 7, 0])], [b, pileAt(i)]], c); return route([[22 + 0.1 * i, pileAt(i)], [22.55 + 0.1 * i, V.add(mouth, [2, 4, 0]), 2], [22.75 + 0.1 * i, V.add(mouth, [-1, -2, 0])]], c); };
+    for (let i = 0; i < 5; i++) { const f = i < 4 ? 1.45 + 0.2 * i : 1.1, mid = i < 4 ? hump(f, f + 0.08, f + 0.16, f + 0.3, c) : 0, home = c > 21.6 ? ss(22.1 + 0.1 * i, 22.5 + 0.1 * i, c) : 0; held['piece' + i] = { p: coin(i, c), q: i === 4 && c < 5 ? Q.mul(Q.axis(1, 0, 0, 90 * (1 - flat)), Q.axis(0, 1, 0, spin)) : Q.mul(Q.axis(0, 0, 1, -34 * mid - 70 * home), Q.axis(0, 1, 0, 25 * i)), k: w * (c < 12 ? ss(f - 0.03, f + 0.06, c) : 1 - ss(22.62 + 0.1 * i, 22.76 + 0.1 * i, c)) }; }
+    const hold = (i) => (c) => wrist(V.add(coin(i, c), [0, 1.6, 0]), 1, 5.6), rest = () => T(14.5, 5.8, 1.8), chin = cheekPaw(X, rig, o), pat = hump(8.75, 8.86, 8.9, 9, c) + hump(9.1, 9.2, 9.24, 9.36, c), top = V.add(pileAt(3), [2.4, 6.6 - 1.4 * pat, -2]), found = hump(17.7, 18, 19, 19.4, c), sweep = (c) => V.add(coin(2, c), [5.6, 3.4, -2.6]);
+    const right = paws([[0, 2.9, rest], ...GRAB.slice(0, 4).map(([a, b], i) => [a - 0.12, b + 0.03, hold(i)]), [8.7, 9.3, () => top], [9.6, 11.15, () => press], [11.8, 12.9, () => chin], [13.7, 16.2, rest], [16.75, 17.75, () => edge], [18.05, 18.8, () => T(24, 21 - 5 * b0, 5 + 3 * b0)], [19.3, 20.33, hold(4)], [20.9, 21.5, rest], [21.95, 22.75, sweep], [23.6, C, rest]], c, C);
+    const doubt = hump(11.5, 12, 13, 13.5, c), look = hump(15.5, 15.8, 16.5, 16.8, c), proud = max(found, hump(23.7, 24.2, 25.3, 25.8, c)), follow = c < 3 ? V.mix(mouth, lost(c), ss(1.2, 1.5, c) * (1 - ss(2, 2.4, c))) : c < 8.6 || c > 19 ? right : c < 9.4 ? pileAt(3) : c < 11.4 ? K : search > 0.4 ? mouth : c > 16.6 ? lost(c) : pileAt(2), [yaw, pitch] = toward(follow, o.eye), a = max(far(right, 1, o), 0.4 * ss(5, -4, right[0])), b = far(left, -1, o), us = max(proud, 0.85 * doubt * hump(12.2, 12.5, 12.9, 13.3, c)), side = clamp((right[0] - 8) / 18, 0, 1);
+    turn(X, 1, E(o.lean + 7 - 4 * doubt - 4 * proud + 9 * max(a, b), 25 * (b - a), (3 + 6 * side) * b0), w); turn(X, 2, E((pitch * 0.28 - 2 - 6 * b0) * (1 - us) - 3 * proud - 3 * look, (yaw * 0.44 + 26 * look * sin((c - 15.6) * 6.2)) * (1 - us), 10 * doubt + 5 * proud - 5 * search + 4 * side * b0), w); ears(X, 6 * proud - 8 * doubt, 7 * doubt - 3 * proud, w * max(proud, doubt));
+    hands(X, rig, null, (s) => (s > 0 ? right : left), w, [0.95, -0.3, -0.35]);
+    return { head: 1 - 0.95 * us, eye: us > 0.4, lid: 0.12 * key, mouth: 0.95 * proud + 0.4 * doubt + 0.3 * search, look: look > 0.4 ? [sin((c - 15.6) * 6.2), -0.2] : [clamp(yaw / 40, -0.8, 0.8), clamp(-pitch / 44, -0.75, 0.4)], held: { ...held, bourse: { p: purse, q: qb, k: w }, calc: { p: calc, q: qk, k: w }, patte: { p: T(MANE[0] - 3.6, 8.4, MANE[1] + 0.6), q: Q.axis(1, 0, 0, 16 * sin(t * 2.6)), k: w } },
+      emit: search > 0.7 && c > 14.2 ? { k: 'dust', p: V.add(mouth, [0, -1, 1]), v: [0, -0.4, 0], every: 0.4 } : found > 0.6 ? { k: 'spark', p: V.add(lost(c), [0, 5, 2]), v: [0.8 * sin(t * 40), 0.8, 0], every: 0.13 } : null };
   },
 };

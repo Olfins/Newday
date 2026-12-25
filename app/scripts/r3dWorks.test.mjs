@@ -15,7 +15,7 @@ import { Q, V } from '../src/cat/r3d/rig.js';
 import { growOf } from '../src/cat/grow.js';
 import { itemOf } from '../src/cat/home.js';
 import { backOf, frameOf, placeOf, SHOTS, topOf } from '../src/cat/shots.js';
-import { cover, COVER, SOFT } from '../src/cat/r3d/soft.js';
+import { cover, COVER, LEAF, leaf, SOFT, WIRE, wire } from '../src/cat/r3d/soft.js';
 import { AGES } from '../src/cat/stages.js';
 import { WORK_IDS, WORKS_AT } from '../src/cat/work.js';
 
@@ -41,7 +41,8 @@ const inHead = (A, p) => { const m = A.rig.turn.head, K = A.rig.G.head, d = V.su
 // Ce que chaque patte tient, ou touche, la plupart du temps.
 const HANDS = { ecrire: [['handR', 'pen']], pc: [['handL', 'laptop'], ['handR', 'laptop']], lire: [['handL', 'book'], ['handR', 'book']], peindre: [['handR', 'brush'], ['handL', 'palette']], jardiner: [['handR', 'can']], coudre: [['handR', 'needle'], ['handL', 'heart']],
   ranger: [['handL', 'doudou']], cubes: [['handL', 'cube3']], plier: [['handL', 'couverture'], ['handR', 'couverture']],
-  maquette: [['handR', 'coque']] };
+  maquette: [['handR', 'coque']],
+  agenda: [['handR', 'stylo']], appel: [['handR', 'combine']], comptes: [['handL', 'bourse']] };
 
 once('chaque activité est vérifiée par un de ces fichiers : aucun âge n’est oublié', () => {
   for (const age of AGES) { const own = WORK_IDS.filter((id) => AGES.find((a) => WORKS_AT[a].includes(id)) === age), name = `r3dWorks${age[0].toUpperCase()}${age.slice(1)}.test.mjs`, file = new URL(name, import.meta.url); if (age === AGE || !own.length) continue; assert.ok(fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes(`WORKS_OF = '${age}'`), `${name} manque : personne ne vérifie ${own.join(', ')}`); }
@@ -150,5 +151,21 @@ once('sa couverture : à plat, puis pliée en petit paquet ; l’étoffe ne se d
   };
   for (const f of [[0.3, 0, 0], [0.5, 0.2, 0], [0.8, 0, 0], [0.92, 0, 0], [1, 0.7, 0], [1, 0.92, 0], [1, 1, 0], [1, 1, 0.25], [1, 1, 0.6], [1, 1, 0.8], [1, 1, 0.95], [1, 1, 1]]) for (let x = -W; x <= W; x += 1) for (let z = 0; z <= COVER.d; z += 1) {
     const [p, n] = at(x, z, f); assert.ok(p[1] > -0.6, `sous la table : ${p[1].toFixed(2)} (${f})`); assert.ok(Math.abs(V.len(n) - 1) < 1e-6); if (x < W) check(f, x, z, 1, 0); if (z < COVER.d) check(f, x, z, 0, 1);
+  }
+});
+
+// ---------- La page de son agenda, le cordon de son téléphone ----------
+once('la page qu’il tourne : tenue à la reliure, elle se courbe sans s’étirer, et se pose à plat de l’autre côté', () => {
+  const at = (x, f) => leaf([x, 0, 3], [0, 1, 0], f), near = (p, q, why) => assert.ok(gap(p, q) < 0.02, `${why} : ${p.map((v) => v.toFixed(2))}`);
+  near(at(LEAF, [0, 0])[0], [LEAF, 0, 3], 'à plat, à droite'); near(at(LEAF, [Math.PI, 0])[0], [-LEAF, 0, 3], 'à plat, à gauche'); near(at(LEAF, [Math.PI / 2, 0])[0], [0, LEAF, 3], 'toute droite');
+  for (let a = 0; a <= Math.PI; a += Math.PI / 24) for (const lag of [-0.9, 0, 0.6, 1.2]) for (let x = 0; x < LEAF; x += 1) {
+    const [p, n] = at(x, [a, lag]), [q] = at(x + 1, [a, lag]); if (!x) near(p, [0, 0, 3], 'à la reliure'); assert.ok(Math.abs(gap(p, q) - 1) < 0.01, `elle s’étire : ${gap(p, q)}`); assert.ok(Math.abs(V.len(n) - 1) < 1e-6 && Math.abs(V.dot(n, V.unit(V.sub(q, p)))) < 0.05, 'son sens');
+  }
+});
+once('le cordon du téléphone : attaché aux deux bouts, il garde son épaisseur, reste posé sur la table et ne se tord pas d’un coup', () => {
+  const low = 2, A = [18, 24, 6], D = [30, 4, 12]; for (const [b, c] of [[[10, 6, 9], [16, -6, 16]], [[-14, 12, 2], [2, 9, 12]], [[18, 14, 6], [24, 4, 12]]]) {
+    const f = [A, b, c, D, low], mid = (u) => wire([u * WIRE, 0, 0], [0, 1, 0], f)[0]; assert.ok(gap(mid(0), A) < 1e-6 && gap(mid(1), D) < 1e-6, 'attaché'); let was = null;
+    for (let u = 0; u <= 1; u += 0.02) { const m = mid(u); assert.ok(m[1] >= low - 1e-9, 'sous la table'); for (let a = 0; a < 6.28; a += 0.7) { const [p, n] = wire([u * WIRE, 1.7 * Math.cos(a), 1.7 * Math.sin(a)], [0, Math.cos(a), Math.sin(a)], f); assert.ok(Math.abs(gap(p, m) - 1.7) < 0.01 && Math.abs(V.len(n) - 1) < 1e-6, 'son épaisseur'); assert.ok(V.dot(n, V.sub(p, m)) > 1.69, 'son sens'); }
+      const s = wire([u * WIRE, 0, 0], [0, 1, 0], f)[1]; if (was) assert.ok(V.dot(s, was) > 0.7, `il se tord d’un coup à ${u.toFixed(2)} : ${V.dot(s, was).toFixed(2)}`); was = s; }
   }
 });

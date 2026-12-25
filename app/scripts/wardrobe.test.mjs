@@ -54,6 +54,7 @@ test('chaque paysage se dessine, de jour, au crépuscule et de nuit', () => {
 test('au travail : une activité de son âge, nouvelle à chaque séance', async () => {
   const { WORK_IDS, WORKS_AT, nextWork, workOf } = await import('../src/cat/work.js'), { AGES, ageOf } = await import('../src/cat/stages.js');
   assert.deepEqual(WORKS_AT.chaton, ['ranger', 'cubes', 'plier', 'peindre']); assert.deepEqual(WORKS_AT.jeune, ['ecrire', 'lire', 'peindre', 'jardiner', 'coudre', 'maquette']);
+  assert.deepEqual(WORKS_AT.adulte, ['pc', 'lire', 'agenda', 'appel', 'comptes']);
   assert.deepEqual(Object.keys(WORKS_AT), AGES); assert.deepEqual([...new Set(Object.values(WORKS_AT).flat())].sort(), [...WORK_IDS].sort(), 'chaque activité a son âge');
   for (const age of AGES) { let prev = null; const seen = new Set(); for (let i = 0; i < 300; i++) { const w = nextWork(prev, age); assert.ok(WORKS_AT[age].includes(w), age + ' : ' + w); assert.notEqual(w, prev); prev = w; seen.add(w); } assert.equal(seen.size, WORKS_AT[age].length, age + ' : toutes reviennent'); }
   // il vient de grandir : la séance d'avant n'est plus de son âge, la prochaine l'est ; et le hasard est juste (chacune a sa part)

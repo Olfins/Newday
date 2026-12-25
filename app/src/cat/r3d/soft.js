@@ -1,5 +1,6 @@
-// Ce qui est souple, à sa table : la petite couverture qu'il plie. Son patron (bench.js) est à plat ; à chaque image, chacun de ses
-// points est porté là où l'étoffe est maintenant. Mesures : celles du chat. Module pur (testé dans scripts/r3dWorks.test.mjs).
+// Ce qui est souple, à sa table : la petite couverture qu'il plie, la page de son agenda, le cordon de son téléphone. Son patron (bench.js) est à
+// plat ; à chaque image, chacun de ses points est porté là où l'étoffe est maintenant. Mesures : celles du chat. Module pur (testé dans
+// scripts/r3dWorks.test.mjs).
 const { sin, cos, PI, min, max } = Math, mix = (a, b, t) => a + (b - a) * t;
 
 // Un morceau qui se rabat : à la distance e de son pli, il a tourné de a (radians), en rond sur la longueur r, puis tout droit.
@@ -27,4 +28,21 @@ export function reshape(f, o, rest, out, k = 1) {
   for (let i = 0; i < rest.pos.length; i += 3) { const [p, n] = f([rest.pos[i] / k, rest.pos[i + 1] / k, rest.pos[i + 2] / k], [rest.nor[i], rest.nor[i + 1], rest.nor[i + 2]], o); for (let j = 0; j < 3; j++) { out.pos[i + j] = p[j] * k; out.nor[i + j] = n[j]; } }
   return out;
 }
-export const SOFT = { couverture: cover };
+
+// ---------- La page de son agenda ----------
+// Une page qu'on tourne : zéro à la reliure, à plat vers la droite. f : [l'angle à la reliure, de combien le bord traîne derrière] (radians).
+export function leaf(v, n, [a, k]) {
+  const e = v[0], q = Math.abs(k) < 1e-4 ? 1e-5 : k / LEAF, b = a - q * e, c = cos(b), s = sin(b); return [[(sin(a) - sin(b)) / q - v[1] * s, (cos(b) - cos(a)) / q + v[1] * c, v[2]], [n[0] * c - n[1] * s, n[0] * s + n[1] * c, n[2]]];
+}
+export const LEAF = 18; // sa largeur
+
+// ---------- Le cordon de son téléphone ----------
+// Un cordon en ressort : son patron est droit, de 0 à WIRE le long de x. f : ses quatre points (une courbe de Bézier), et la hauteur sous laquelle il
+// ne descend pas (la table).
+export const WIRE = 30;
+export function wire(v, n, [a, b, c, d, low]) {
+  const u = min(1, max(0, v[0] / WIRE)), w = 1 - u, at = (i) => w * w * w * a[i] + 3 * w * w * u * b[i] + 3 * w * u * u * c[i] + u * u * u * d[i], to = (i) => w * w * (b[i] - a[i]) + 2 * w * u * (c[i] - b[i]) + u * u * (d[i] - c[i]);
+  const l = Math.hypot(to(0), to(1), to(2)) || 1, T = [to(0) / l, to(1) / l, to(2) / l], m = Math.hypot(T[1], T[0]) || 1, S = [T[1] / m, -T[0] / m, 0], N = [S[1] * T[2], -S[0] * T[2], S[0] * T[1] - S[1] * T[0]]; // (T : où il va ; S, N : en travers)
+  const put = (p, y, z, x = 0) => [0, 1, 2].map((i) => p[i] + T[i] * x + S[i] * y + N[i] * z); return [put([at(0), max(low, at(1)), at(2)], v[1], v[2]), put([0, 0, 0], n[1], n[2], n[0])];
+}
+export const SOFT = { couverture: cover, feuillet: leaf, cordon: wire };
