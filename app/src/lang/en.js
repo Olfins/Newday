@@ -1604,6 +1604,8 @@ export default {
   // La pièce libre
   'Pas de place libre pour {x}.': 'No free space for {x}.',
   'La pièce : fais glisser un meuble du doigt pour le déplacer.': 'The room: drag a piece of furniture with your finger to move it.',
+  'La pièce se prépare…': 'The room is getting ready…',
+  'La pièce arrive dès que la connexion revient.': 'The room will appear as soon as you’re back online.',
   'Tourner': 'Rotate',
   'Fais glisser un meuble pour le déplacer. Pour le tourner : deux doigts, ou fais glisser son bouton rond (un appui : un quart de tour).': 'Drag a piece of furniture to move it. To turn it: use two fingers, or drag its round button (a tap makes a quarter turn).',
   'Fais glisser un meuble du doigt pour le déplacer ; touche-le pour le tourner ou le retirer.': 'Drag a piece of furniture to move it; tap it to turn or remove it.',

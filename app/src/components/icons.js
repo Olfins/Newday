@@ -3,6 +3,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Path, Rect, Circle, Line, Ellipse } from 'react-native-svg';
 import { C } from '../theme';
+import { CAT_LOGO } from './logo';
 
 const base = (size, color) => ({
   width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
@@ -58,8 +59,7 @@ export const TreeIcon = ({ size = 22, color = C.tx }) => (
 // Le chat : une tête aux oreilles pointues.
 export const CatIcon = ({ size = 22, color = C.tx }) => (
   <Svg {...base(size, color)}>
-    <Path d="M5 11 5.6 4.2 9.6 7.6Q12 6.9 14.4 7.6L18.4 4.2 19 11Q19.4 18.6 12 19.4 4.6 18.6 5 11z" />
-    <Path d="M9.4 12.2h.01M14.6 12.2h.01M11 15.2l1 .8 1-.8" />
+    <Path d={CAT_LOGO} />
   </Svg>
 );
 // Réglages : une roue dentée.

@@ -2,7 +2,6 @@
 // La page est toujours redemandée en ligne d'abord (pour avoir la dernière version),
 // et on garde une copie pour les moments sans réseau.
 const CACHE = 'newday-v1';
-const PIECE = 'newday-piece'; // la dernière image de la pièce du chat (src/cat/Room.web.js) : elle y reste
 // Les morceaux qu'un fichier de code ne charge que plus tard (la pièce en volume) : il les nomme.
 const partsOf = async (c, u) => [...new Set((await (await c.match(u)).text()).match(/\/Newday\/_expo\/static\/js\/web\/[\w-]+\.js/g) || [])];
 self.addEventListener('install', (e) => {
@@ -21,7 +20,7 @@ self.addEventListener('install', (e) => {
   }).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== PIECE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // L'app est ouverte et au calme : on garde aussi les vignettes des meubles et les paysages, un par un. Un paysage repeint a une
 // autre adresse (?v=…, src/cat/lands.web.js) : une fois toute la nouvelle liste à l'abri, les images qui n'y sont plus s'en vont.

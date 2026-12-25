@@ -1,8 +1,8 @@
 // La pièce à l'écran, en volume : le chat, les meubles et la lumière dans le même espace (r3d/). Le moteur (engine.js)
 // place les choses, le chat vit sa journée (catSim.js), la toile dessine le tout ; derrière la vitre, le paysage et ce
 // qui y vit sont des éléments de la page (la fenêtre est un vrai trou dans l'image) : Outside.web.js.
-// La 3D (three.js et r3d/) est dans un morceau à part, chargé quand une pièce s'affiche ; en attendant, on montre la
-// dernière image de la pièce. Sans carte graphique, la pièce en images (RoomFlat.js) prend le relais.
+// La 3D (three.js et r3d/) est dans un morceau à part, chargé quand une pièce s'affiche ; en attendant, un écran de
+// chargement la couvre (RoomLoader.web.js). Sans carte graphique, la pièce en images (RoomFlat.js) prend le relais.
 //
 // home : homeOf (mur, tapis, linge, couleurs, paysage) ; L : la pièce (free.js layoutOf, ou tryLayout) ;
 // cat : { look, state } ou null ; say : sa bulle ; onPet : une caresse ; still : sans geste ni vie ;
@@ -12,31 +12,33 @@
 // ses gestes, pour le catalogue) ; trial(id) : le prix d'un meuble à l'essai (0 : il est à toi) ; onChange() : un meuble
 // est entré dans la pièce ou en est sorti. bare : pas de réglette (la page du chat) ; un meuble touché montre ses boutons
 // en haut de la pièce, et ce qui est rangé se retrouve dans l'inventaire (Shop.js).
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Text, View } from 'react-native';
 import { t } from '../i18n';
 import { useReduceMotion } from '../motion';
+import { C } from '../theme';
 import { follower } from './bubble';
 import { stillPose } from './catSim';
-import { BAR, sashOf } from './depth';
 import { createEngine } from './engine';
-import { WIN } from './free';
-import { WALLS } from './home';
-import { calm, giveUp, has3D, load } from './lazy3d';
+import { calm, giveUp, has3D, insist, load } from './lazy3d';
 import Outside from './Outside.web';
+import RoomLoader, { frames } from './RoomLoader.web';
 import { EdgeTools, Sound, Tools, Tray } from './RoomUi';
 import { shapeOf } from './shapes';
 import { idle } from './sound';
 import { hourNow, useRoom } from './useRoom';
-import { H, k as sizeAt, pr, W, wallPt } from './view';
+import { H, W, wallPt } from './view';
+import { planSrc } from './views';
 
-const RoomFlat = React.lazy(() => import('./RoomFlat').catch(() => ({ default: ({ home, phase, L, style }) => <View style={[{ width: '100%' }, style]}><Frame home={home}><Sketch home={home} phase={phase} /><Panes win={L.win} phase={phase} /></Frame></View> })));
-let last = null; // la dernière image de la pièce du chat
+let last = null; // la dernière image de la pièce du chat : de retour sur l'onglet, elle est là tout de suite
+let Flat = null; // la pièce en images (RoomFlat.js), une fois son code arrivé
+let view = null; // l'image de son paysage, demandée d'avance : la fenêtre n'est jamais noire quand la pièce se découvre
 // Dès que l'app est ouverte et au calme, le morceau 3D arrive, puis ce qu'il faut pour cette pièce et ce chat (foresee.js) :
 // ils sont prêts quand on vient les voir.
 export async function ahead(home, L, cat) {
   try {
-    if (!has3D()) return; await calm(); const m = await load(), who = cat && catOf(cat); await m.cook({ ids: Object.keys(L.at), cat: who, rug: L.at.rug && home.rug });
+    if (!has3D()) return; await calm(); frames(); if (home.land) { view = new Image(); view.src = planSrc(home.land); } const m = await load(), who = cat && catOf(cat); await m.cook({ ids: Object.keys(L.at), cat: who, rug: L.at.rug && home.rug });
     // (puis la toile, la carte graphique et une première image, que personne ne voit : par petits bouts, et seulement tant qu'aucune pièce n'est à l'écran)
     if ((navigator.deviceMemory || 4) < 3) return; const go = async () => { await calm(); return m.free(); };
     if (!(await go()) || m.known()) return; const { R } = m.open(); if (!(await go())) return;
@@ -46,66 +48,52 @@ export async function ahead(home, L, cat) {
   } catch (e) { /* tant pis : elle se préparera en s'ouvrant */ }
 }
 
-const f1 = (n) => Math.round(n * 10) / 10, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const FULL = { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', pointerEvents: 'none' };
 const HOURS = { day: 13, dusk: 19.4, night: 22.5 };
 const dressOf = (home) => ({ wall: home.wall, rug: home.rug, duvet: home.duvet, land: home.land, tint: home.tint || {} });
 const catOf = (cat) => ({ look: cat.look, weight: (cat.state || {}).weight || 0, wear: (cat.state || {}).wear || null, stage: (cat.state || {}).stage });
 
-export default function Room(P) {
-  const [flat, setFlat] = useState(() => !has3D());
-  const fail = () => { giveUp(); setFlat(true); };
-  if (flat) return <Suspense fallback={<View style={[{ width: '100%' }, P.style]}><Frame home={P.home} /></View>}><RoomFlat {...P} /></Suspense>;
-  return P.still ? <Still {...P} onFail={fail} /> : <Live {...P} onFail={fail} />;
+// L'écran de chargement couvre la pièce tant qu'elle n'est pas prête, entière : le même du début à la fin, quoi qu'on attende (son
+// code, les meubles, la carte graphique). Elle dit quand elle l'est, ou ne l'est plus (onReady), et si son code manque (onLost).
+export default function Room({ style, ...P }) {
+  const [flat, setFlat] = useState(() => !has3D()), [ready, setReady] = useState(() => !flat && !P.still && !!P.bare && !!last), [lost, setLost] = useState(false);
+  const Q = { ...P, onReady: setReady, onLost: setLost, onFail: () => { giveUp(); setReady(false); setFlat(true); } };
+  return (
+    <View style={[{ width: '100%' }, style]}>
+      {flat ? <Pictures {...Q} /> : P.still ? <Still {...Q} /> : <Live {...Q} />}
+      <RoomLoader ready={ready} lost={lost} paused={P.paused} />
+    </View>
+  );
 }
 
-// Le cadre, et la pièce esquissée (les murs, le sol, la fenêtre, à plat) le temps que l'image arrive.
-const Frame = React.forwardRef(function Frame({ home, onLayout, label, children }, ref) {
-  return <View ref={ref} onLayout={onLayout} accessibilityLabel={label} style={{ width: '100%', aspectRatio: W / H, borderRadius: 16, overflow: 'hidden', backgroundColor: (WALLS[home.wall] || WALLS.base).c }}>{children}</View>;
-});
-const P2 = (...pts) => pts.map((p) => pr(...p).map(f1).join(',')).join(' ');
-// (la lumière moyenne de chaque face selon le moment, mesurée sur la vraie pièce : au fond, à gauche, à droite, au plafond, au sol)
-const LIT = {
-  day: [[1.22, 1.12, 1.08], [0.97, 1.04, 0.96], [0.96, 1.04, 0.95], [1.15, 0.93, 0.81], [0.92, 0.95, 1]],
-  dusk: [[1.18, 0.88, 0.74], [0.82, 0.7, 0.58], [1.4, 1.07, 0.8], [1.08, 0.75, 0.56], [0.83, 0.67, 0.63]],
-  night: [[1.2, 0.84, 0.66], [0.75, 0.64, 0.58], [1.38, 1.07, 0.8], [1.01, 0.73, 0.57], [0.79, 0.68, 0.71]],
-};
-const FACES = [[[-6.6, 0, 8], [6.6, 0, 8], [6.6, 10, 8], [-6.6, 10, 8]], [[-6.6, 0, 8], [-6.6, 10, 8], [-6.6, 10, -4], [-6.6, 0, -4]], [[6.6, 0, 8], [6.6, 10, 8], [6.6, 10, -4], [6.6, 0, -4]], [[-6.6, 10, 8], [6.6, 10, 8], [6.6, 10, -4], [-6.6, 10, -4]], [[-6.6, 0, 8], [6.6, 0, 8], [6.6, 0, -4], [-6.6, 0, -4]]].map((f) => P2(...f));
-const sketch = (wall, phase) => FACES.map((pts, i) => { const c = i === 4 ? '#A9794C' : wall, l = (LIT[phase] || LIT.day)[i], f = `rgb(${[1, 3, 5].map((j, n) => Math.min(255, Math.round(parseInt(c.slice(j, j + 2), 16) * l[n]))).join()})`; return `<polygon points="${pts}" fill="${f}" stroke="${f}"/>`; }).join('');
-const PLINTH = `<polygon points="${P2([-6.6, 0, 8], [-6.6, 0.42, 8], [6.6, 0.42, 8], [6.6, 0, 8])}" fill="#fff" opacity=".28"/><polygon points="${P2([-6.6, 0, 8], [-6.6, 0.42, 8], [-6.6, 0.42, -4], [-6.6, 0, -4])}" fill="#fff" opacity=".22"/><polygon points="${P2([6.6, 0, 8], [6.6, 0.42, 8], [6.6, 0.42, -4], [6.6, 0, -4])}" fill="#fff" opacity=".22"/>`;
-const DIM = { night: 'brightness(.62) sepia(.35)', dusk: 'brightness(.8) sepia(.3)' };
-const Sketch = React.memo(({ home, phase }) => <svg viewBox={`0 0 ${W} ${H}`} style={FULL} dangerouslySetInnerHTML={{ __html: sketch((WALLS[home.wall] || WALLS.base).c, phase) + PLINTH }} />, (p, q) => p.phase === q.phase && p.home.wall === q.home.wall);
-// (devant le paysage : la fenêtre, au fond du mur, et ses rideaux)
-const Panes = React.memo(function Panes({ win, phase }) {
-  const { x, y, w, h } = sashOf(win), b = BAR * sizeAt(8 + WIN.deep), quad = (u0, v0, u1, v1, z = 8) => { const [a, c] = pr(win.u + u0, win.v + v1, z), [d, e] = pr(win.u + u1, win.v + v0, z); return [a, c, d - a, e - c].map(f1); };
-  const box = ([a, c, d, e], f) => `<rect x="${a}" y="${c}" width="${d}" height="${e}" fill="${f}"/>`, hole = ([a, c, d, e], f) => `<path fill-rule="evenodd" d="M${f1(a)} ${f1(c)}h${f1(d)}v${f1(e)}h${f1(-d)}ZM${f1(x)} ${f1(y)}h${f1(w)}v${f1(h)}h${f1(-w)}Z" fill="${f}"/>`, o = WIN.w / 2;
-  const fold = (s) => { const [a, c, d, e] = quad(s < 0 ? -o - WIN.out + 0.03 : o + 0.1, -0.62, s < 0 ? -o - 0.1 : o + WIN.out - 0.03, WIN.h + WIN.rod - 0.07, 7.5); return box([a, c, d, e], '#EFE6CD') + `<path d="M${f1(a + d * 0.28)} ${c}v${e}M${f1(a + d * 0.55)} ${c}v${e}M${f1(a + d * 0.8)} ${c}v${e}" stroke="#D3C6A6" stroke-width="1.2"/>`; };
-  return <svg viewBox={`0 0 ${W} ${H}`} style={{ ...FULL, zIndex: 2, filter: DIM[phase] }} dangerouslySetInnerHTML={{ __html: (([a, c, d, e]) => hole([a, c, d, e], 'rgba(0,0,0,.14)') + `<rect x="${a - 1.2}" y="${c - 1.4}" width="${d + 2.4}" height="${e + 2}" fill="none" stroke="#EDE3D6" stroke-width="3"/>`)(quad(-o, 0, o, WIN.h)) + hole([x - b, y - b, w + 2 * b, h + 2 * b], '#F6EFE2') + `<path d="M${f1(x + w / 2)} ${f1(y)}v${f1(h)}M${f1(x)} ${f1(y + h * 0.38)}h${f1(w)}" stroke="#EDE3D6" stroke-width="2.6"/>` + box(quad(-o - 0.31, -0.12, o + 0.31, 0, 7.7), '#E9DEC9') + fold(-1) + fold(1) + box(quad(-o - WIN.out, WIN.h + WIN.rod - 0.05, o + WIN.out, WIN.h + WIN.rod + 0.05, 7.5), '#9A6A3C') }} />;
+const Frame = React.forwardRef(function Frame({ onLayout, label, children }, ref) {
+  return <View ref={ref} onLayout={onLayout} accessibilityLabel={label} style={{ width: '100%', aspectRatio: W / H, borderRadius: 16, overflow: 'hidden', backgroundColor: C.bg }}>{children}</View>;
 });
 
-// ---- La dernière image de la pièce, gardée pour la prochaine ouverture ----
-// Une par moment de la journée (à défaut, celle d'un autre moment).
-// (la version, à la fin : elle change quand la pièce change d'aspect ; les images d'avant sont jetées)
-const SHOT = 'newday-piece', KEY = (phase) => `/__piece-${phase}-2.webp`;
-const recall = async (phase) => { try { const c = await caches.open(SHOT); for (const k of [phase, 'day', 'dusk', 'night']) { const r = await c.match(KEY(k)); if (r) return URL.createObjectURL(await r.blob()); } } catch (e) { /* tant pis */ } return null; };
-const keep = async (b, phase) => { try { if (!b) return; const c = await caches.open(SHOT); for (const q of await c.keys()) if (!q.url.endsWith('-2.webp')) await c.delete(q); await c.put(KEY(phase), new Response(b, { headers: { 'content-type': b.type } })); } catch (e) { /* tant pis */ } };
-const remember = (canvas, phase) => { try { canvas.toBlob((b) => keep(b, phase), 'image/webp', 0.72); } catch (e) { /* tant pis */ } };
+// Sans carte graphique : la pièce en images, dont le code arrive à part, lui aussi.
+function Pictures(P) {
+  const [, setHere] = useState(!!Flat);
+  useEffect(() => (Flat ? undefined : insist(() => import('./RoomFlat'), (m) => { Flat = m.default; setHere(true); }, P.onLost)), []);
+  return Flat ? <Flat {...P} /> : <Frame />;
+}
 
-// Au calme, l'app garde aussi les vignettes des meubles et les paysages, pour s'en servir sans internet (public/sw.js).
+// Au calme, l'app garde les vignettes des meubles et les paysages, pour s'en servir sans internet (public/sw.js).
 let kept = false;
 const keepPieces = async () => { if (kept) return; kept = true; try { const w = navigator.serviceWorker, r = w && !(navigator.connection || {}).saveData && (await w.ready); if (r && r.active) r.active.postMessage('pieces'); } catch (e) { /* tant pis */ } };
 
 function Live(P) {
-  const { home, L, phase, cat, say, petLabel, onPet, stored = [], owned, style, paused = false, bare = false, onFail } = P;
-  const [w, setW] = useState(0), [ready, setReady] = useState(false), [again, setAgain] = useState(0), [mix, setMix] = useState(phase === 'night' ? [0, 0, 1] : phase === 'dusk' ? [0, 1, 0] : [1, 0, 0]);
-  const [old, setOld] = useState(null); // la dernière image de la fois d'avant
-  const calm = useReduceMotion(), me = useRef(null), lp = useRef({ raf: 0, last: 0, warm: 0, on: false, seen: true, hour: 0, shot: 0, was: false, js: 0 }).current;
-  if (!me.current) me.current = { R: null, m: null, node: null, born: performance.now(), quick: false };
+  const { home, L, phase, cat, say, petLabel, onPet, stored = [], owned, paused = false, bare = false, onReady, onLost, onFail } = P;
+  const [w, setW] = useState(0), [laid, setLaid] = useState(false), [ready, setReady] = useState(false), [again, setAgain] = useState(0), [mix, setMix] = useState(phase === 'night' ? [0, 0, 1] : phase === 'dusk' ? [0, 1, 0] : [1, 0, 0]);
+  const calm = useReduceMotion(), me = useRef(null), lp = useRef({ raf: 0, last: 0, warm: 0, on: false, seen: true, hour: 0, keep: 0, was: false, js: 0 }).current;
+  if (!me.current) me.current = { R: null, m: null, node: null };
   const M = me.current;
+  // La pièce se découvre, ou se couvre : dans l'image même (sans quoi, le temps d'une image, on verrait le cadre sans elle).
+  const show = (on) => flushSync(() => { setReady(on); onReady(on); });
 
   // ---- Ce que l'image fait des événements : la poussière, son regard, ses joies ----
   const react = (e) => {
-    const R = M.R; lp.warm = performance.now() + 1500; if (e.type === 'land' || e.type === 'store') lp.shot = Math.min(lp.shot, lp.warm + 800); if (!R || !R.actor()) return;
+    const R = M.R; lp.warm = performance.now() + 1500; if (!R || !R.actor()) return;
     if (e.type === 'pet') R.pet(e.side);
     else if (e.type === 'cheer') R.cheer();
     else if (e.type === 'soon') R.prepare(e.id);
@@ -142,44 +130,45 @@ function Live(P) {
   }
   tick.frame = frame;
   function frame(now) {
-    lp.raf = 0; if (!lp.on || !lp.seen || !M.R) return; lp.raf = requestAnimationFrame(tick.current);
+    lp.raf = 0; if (!lp.on || !lp.seen || !M.R || M.m.fell()) return; lp.raf = requestAnimationFrame(tick.current);
     // dès que ça bouge, toutes les images (au plus 90 par seconde) ; au repos, trente ; quand il dort, vingt
     const g = E.dragging(), c0 = E.cat(), busy = !!g || E.awake() || sim.busy() || M.R.busy() || now < lp.warm, gap = busy ? 10 : c0 && c0.pose === 'sleep' ? 46 : 30;
     const ms = lp.last ? now - lp.last : 16.7; if (lp.last && ms < gap) return; lp.last = now;
     if (busy && lp.was) M.pace.tick(ms, lp.js); lp.was = busy; const t0 = performance.now();
     if (now - (lp.clock || -1e9) > 5000) { lp.clock = now; lp.hour = hourNow(); M.R.setHour(lp.hour); }
     E.step(Math.min(0.5, ms / 1000)); M.R.frame(Math.min(0.1, ms / 1000), E, E.cat(), env()); look(now); lp.js = performance.now() - t0;
-    if (!busy) { idle(E.muted(), () => !E.dragging() && !E.awake()); if (bare && now > lp.shot) { lp.shot = now + 45000; remember(M.m.shot(M), props.current.phase); keepPieces(); } }
+    if (!busy) { idle(E.muted(), () => !E.dragging() && !E.awake()); if (bare && now > lp.keep) { lp.keep = Infinity; keepPieces(); } }
   }
   M.paint = () => { if (M.R && E.cat()) M.R.frame(1 / 240, E, E.cat(), env()); };
   const dress = (R) => { const Q = props.current; R.setHome(dressOf(Q.home)); if (Q.cat) { R.setCat(catOf(Q.cat)); R.setState(Q.cat.state); } R.setHour(lp.hour = hourNow()); R.resize(w, h); };
   M.again = (R) => { dress(R); M.paint(); };
   // on nous prend la toile (l'essayage s'ouvre) : il reste la dernière image
   M.left = (img) => { stop(); if (img && M.keep) { Object.assign(img.style, FULL); M.keep.replaceChildren(img); } };
-  M.lost = (n) => { stop(); if (n > 3) onFail(); else setAgain((x) => x + 1); };
+  M.lost = (n) => { stop(); show(false); if (n > 3) onFail(); else M.m.painted(() => setAgain((x) => x + 1)); };
   function stop() { lp.on = false; if (lp.raf) cancelAnimationFrame(lp.raf); lp.raf = 0; M.R = null; }
 
   // ---- Prendre la toile, la rendre ----
   useEffect(() => { M.gone = false; return () => { M.gone = true; M.talk.stop(); }; }, []);
-  useEffect(() => { if (bare && last && M.keep) { Object.assign(last.style, FULL); M.keep.replaceChildren(last); } }, [!!w]); // (elle est déjà là quand on revient)
+  // Mesurée avant même la première image : dans l'essayage, la réglette est là d'emblée et ne pousse rien ; de retour sur
+  // l'onglet, la dernière image de la pièce aussi. (à la première ouverture, le fond sombre d'abord : il répond plus vite au doigt)
+  useLayoutEffect(() => { if (!bare || last) setW(root.current.offsetWidth); }, []);
+  useLayoutEffect(() => { if (bare && last && M.keep) { Object.assign(last.style, FULL); M.keep.replaceChildren(last); } }, [!!w]);
+  // (laid : cette première image est à l'écran. Le plus lourd ne vient qu'ensuite)
   useEffect(() => {
-    if (paused || !w) return undefined;
+    if (paused || !laid) return undefined;
     let dead = false;
-    let wait = 0; const retry = () => { if (!dead) setAgain((x) => x + 1); };
-    (async () => {
+    const quit = insist(load, async (m) => {
       try {
-        const m = await load().catch(() => null); if (dead) return;
-        if (!m) { wait = setTimeout(retry, 5000); window.addEventListener('online', retry, { once: true }); return; }
         const who = props.current.cat && catOf(props.current.cat); await m.cook({ ids: E.world.ids(), rug: E.rug() && home.rug, cat: who && !(m.known() && m.known().R.wears(who)) ? who : null }); if (dead) return;
         const { R, pace } = m.take(M); M.m = m; M.pace = pace; dress(R); E.step(1 / 60); R.setLamp('auto'); R.adopt(E, E.cat(), env());
         await R.ready(E); if (dead || !m.mine(M)) return;
         M.R = R; if (typeof __DEV__ !== 'undefined' && __DEV__ && window.__room) Object.assign(window.__room, { R, pace }); R.adopt(E, E.cat(), env()); R.lampNow(); M.paint(); look(performance.now());
-        lp.on = true; lp.last = 0; lp.was = false; lp.warm = performance.now() + 2500; lp.shot = performance.now() + 4000; wakeLoop(); M.quick = performance.now() - M.born < 400; setReady(true);
+        lp.on = true; lp.last = 0; lp.was = false; lp.warm = performance.now() + 2500; lp.keep = performance.now() + 4000; wakeLoop(); show(true);
         requestAnimationFrame(() => { if (M.keep) M.keep.replaceChildren(); });
       } catch (e) { if (!dead) { if (typeof __DEV__ !== 'undefined' && __DEV__) console.error(e); onFail(); } }
-    })();
-    return () => { dead = true; clearTimeout(wait); window.removeEventListener('online', retry); if (M.R && M.m.mine(M)) { const img = M.m.shot(M); if (!M.gone) M.left(img); else if (bare) last = img; } stop(); if (M.m) M.m.leave(M); };
-  }, [paused, !!w, again]);
+    }, onLost);
+    return () => { dead = true; quit(); if (M.R && M.m.mine(M)) { const img = M.m.shot(M); if (!M.gone) M.left(img); else if (bare) last = img; } stop(); if (M.m) M.m.leave(M); };
+  }, [paused, laid, again]);
   useEffect(() => { if (M.R) { M.R.resize(w, h); M.paint(); look(performance.now()); } }, [w]);
   // ce qui change la pièce : la maison, le chat
   const homeKey = JSON.stringify(dressOf(home)), catKey = cat ? JSON.stringify(catOf(cat)) : '', stateKey = cat ? JSON.stringify([cat.state.mood, cat.state.care]) : '';
@@ -197,19 +186,15 @@ function Live(P) {
   }, []);
   // la densité de l'écran change (une fenêtre qui passe d'un écran à l'autre, un zoom) : même taille, autre finesse
   useEffect(() => { let d = window.devicePixelRatio; const f = () => { if (window.devicePixelRatio !== d) { d = window.devicePixelRatio; if (M.R) { M.R.resize(w, h); M.paint(); } } }; window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, [w]);
-  // la dernière image, en attendant la première
-  useEffect(() => { if (!bare) return undefined; let url = null, dead = false; if (last) return undefined; recall(phase).then((x) => { url = x; if (x && !dead) setOld(x); }); return () => { dead = true; if (url) URL.revokeObjectURL(url); }; }, []);
 
   const pet = () => { react({ type: 'pet', side: 1 }); if (onPet) onPet(); };
   return (
-    <View style={[{ width: '100%' }, style]}>
-      <Frame ref={root} home={home} onLayout={(e) => setW(e.nativeEvent.layout.width)} label={t('La pièce : fais glisser un meuble du doigt pour le déplacer.')}>
-        <Sketch home={home} phase={phase} />
+    <>
+      <Frame ref={root} onLayout={(e) => { setW(e.nativeEvent.layout.width); setLaid(true); }} label={t('La pièce : fais glisser un meuble du doigt pour le déplacer.')}>
         {w ? <>
           <Outside hold={land} home={home} win={E.win()} u={u} mix={mix} phase={phase} live={!calm} burst={burst} onBurstEnd={endBurst} />
-          {ready || last ? null : old ? <img src={old} alt="" style={{ ...FULL, zIndex: 2 }} /> : <Panes win={E.win()} phase={phase} />}
           <div ref={(n) => { M.keep = n; }} style={{ ...FULL, zIndex: 2 }} />
-          <div ref={(n) => { M.node = n; }} style={{ ...FULL, zIndex: 3, opacity: ready ? 1 : 0, transition: M.quick ? 'none' : 'opacity .32s ease-out' }} />
+          <div ref={(n) => { M.node = n; }} style={{ ...FULL, zIndex: 3, opacity: ready ? 1 : 0 }} />
           <div ref={reg('tags')} style={{ ...FULL, zIndex: 940 }} />
           <EdgeTools reg={reg} fns={fns} />
           {say ? <div ref={reg('bubble')} style={{ ...FULL, zIndex: 980, opacity: 0, transition: 'opacity .25s ease-out' }}>
@@ -222,33 +207,29 @@ function Live(P) {
         {w && bare ? <Sound E={E} fns={fns} corner /> : null}
       </Frame>
       {w && !bare ? <Tray trayRef={tray} fns={fns} E={E} home={home} stored={stored} owned={owned} /> : null}
-    </View>
+    </>
   );
 }
 
 // ---- La pièce figée (le guide) : une seule image, à l'heure de sa phase ----
-function Still({ home, L, phase, cat, style, onFail }) {
-  const [w, setW] = useState(0), [ready, setReady] = useState(false), box = useRef(null), key = JSON.stringify([dressOf(home), L.at, L.wall, L.win, cat && catOf(cat), phase]);
+function Still({ home, L, phase, cat, onReady, onLost, onFail }) {
+  const [w, setW] = useState(0), box = useRef(null), key = JSON.stringify([dressOf(home), L.at, L.wall, L.win, cat && catOf(cat), phase]);
   useEffect(() => {
     if (!w) return undefined; let dead = false;
-    (async () => {
+    const quit = insist(load, async (m) => {
       try {
-        const m = await load(), E = createEngine(L, {}), c = cat ? { left: false, moving: false, face: 0, ...stillPose(L, phase) } : null; if (dead) return;
+        const E = createEngine(L, {}), c = cat ? { left: false, moving: false, face: 0, ...stillPose(L, phase) } : null;
         await m.cook({ ids: E.world.ids(), cat: cat && !(m.known() && m.known().R.wears(catOf(cat))) ? catOf(cat) : null }); if (dead) return;
         const dress = (R) => { R.setHome(dressOf(home)); if (cat) { R.setCat(catOf(cat)); R.setState(cat.state); } }; if (!m.known()) { dress(m.open().R); await m.open().R.ready(E); if (dead) return; }
-        const img = m.picture(E, c, { hour: HOURS[phase], w, height: (w * H) / W, dpr: 2 }, dress); Object.assign(img.style, FULL); if (box.current) box.current.replaceChildren(img); setReady(true);
+        const img = m.picture(E, c, { hour: HOURS[phase], w, height: (w * H) / W, dpr: 2 }, dress); Object.assign(img.style, FULL); if (box.current) box.current.replaceChildren(img); onReady(true);
       } catch (e) { if (!dead) onFail(); }
-    })();
-    return () => { dead = true; };
+    }, onLost);
+    return () => { dead = true; quit(); };
   }, [w, key]);
   return (
-    <View style={[{ width: '100%' }, style]}>
-      <Frame home={home} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-        <Sketch home={home} phase={phase} />
-        {w ? <Outside home={home} win={L.win} u={w / W} phase={phase} mix={phase === 'night' ? [0, 0, 1] : phase === 'dusk' ? [0, 1, 0] : [1, 0, 0]} /> : null}
-        {w && !ready ? <Panes win={L.win} phase={phase} /> : null}
-        <div ref={box} style={{ ...FULL, zIndex: 2, opacity: ready ? 1 : 0, transition: 'opacity .25s ease-out' }} />
-      </Frame>
-    </View>
+    <Frame onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w ? <Outside home={home} win={L.win} u={w / W} phase={phase} mix={phase === 'night' ? [0, 0, 1] : phase === 'dusk' ? [0, 1, 0] : [1, 0, 0]} /> : null}
+      <div ref={box} style={{ ...FULL, zIndex: 2 }} />
+    </Frame>
   );
 }

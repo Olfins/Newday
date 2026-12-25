@@ -11,6 +11,7 @@ import { WindowLife } from '../bonsai/Window';
 import { Coin } from '../components/Coin';
 import { t } from '../i18n';
 import { useReduceMotion } from '../motion';
+import { C } from '../theme';
 import { stillPose } from './catSim';
 import { colorsOf } from './catalog';
 import { tallOf } from './draw';
@@ -55,7 +56,7 @@ const css = (m) => `translate(${m.tx.toFixed(1)}px,${m.ty.toFixed(1)}px) rotate(
 const rn = (m) => [{ translateX: m.tx }, { translateY: m.ty }, { rotate: m.th + 'rad' }, { scaleX: m.sx }, { scaleY: m.sy }];
 
 export default function RoomFlat(P0) {
-  const { home, L, phase, cat, say, petLabel, onPet, still, stored = [], owned, style, paused = false, bare = false } = P0;
+  const { home, L, phase, cat, say, petLabel, onPet, still, stored = [], owned, style, paused = false, bare = false, onReady } = P0;
   const [w, setW] = useState(0);
   const calm = useReduceMotion(), highOf = (pose) => (HIGH[pose] || 160) * tallOf(cat && cat.state && cat.state.stage, pose); // (la bulle suit sa taille)
   const [pets, setPets] = useState(0);
@@ -65,7 +66,7 @@ export default function RoomFlat(P0) {
   const [, setTick] = useState(0); // natif : on redessine à chaque image
   const [wf, setWf] = useState(0); // l'image du travail à la table
   const arts = useRef(new Map()), extra = useRef({}), keysRef = useRef([]), frameRef = useRef({ list: [] }); // (frameRef : natif, ce qu'on dessine)
-  const loop = useRef({ raf: 0, timer: 0, last: 0, on: true });
+  const loop = useRef({ raf: 0, timer: 0, last: 0, on: true, done: false });
   // la boucle d'images passe par ce relais : chaque image prend la fonction du dernier rendu (sinon, tant qu'elle
   // tourne, elle garderait les valeurs du rendu qui l'a lancée : l'échelle du chat, la taille de la pièce…)
   const tick = useRef(null);
@@ -109,6 +110,8 @@ export default function RoomFlat(P0) {
     lp.last = now;
     if (E) E.step(dt);
     const busy = draw();
+    // tout est dessiné, le chat aussi : la pièce peut se montrer (sur le web, un écran de chargement la couvre jusque-là)
+    if (onReady && !lp.done && w && !busy && (!cat || nodes.current.get('cat'))) { lp.done = true; onReady(true); }
     const moving = E && (E.awake() || (sim && sim.busy()));
     if (moving || busy) lp.raf = requestAnimationFrame(tick.current);
     else if (live && E && !E.dragging()) idle(E.muted(), () => !E.dragging() && !E.awake());
@@ -239,7 +242,7 @@ export default function RoomFlat(P0) {
   return (
     <View style={[{ width: '100%' }, style]}>
       <View ref={root} onLayout={(e) => { setW(e.nativeEvent.layout.width); measure(); }} {...(pan ? pan.panHandlers : null)} accessibilityLabel={live ? t('La pièce : fais glisser un meuble du doigt pour le déplacer.') : undefined}
-        style={{ width: '100%', aspectRatio: W / H, borderRadius: 16, overflow: 'hidden', backgroundColor: '#2B4438' }}>
+        style={{ width: '100%', aspectRatio: W / H, borderRadius: 16, overflow: 'hidden', backgroundColor: C.bg }}>
         {w ? <>
           <Flat xml={shell} w={w} h={h} z={0} />
           <View ref={reg('glass')} pointerEvents="none" style={{ position: 'absolute', left: gb.x * u, top: gb.y * u, width: gb.w * u, height: gb.h * u, overflow: 'hidden', zIndex: 1 }}>

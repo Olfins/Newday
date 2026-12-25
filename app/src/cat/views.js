@@ -38,6 +38,7 @@ export const painted = (id) => Object.hasOwn(SKYLINE, id);
 export const lightsOf = (id) => SKYLINE[id].lit;
 let srcOf = (id, kind = 'land') => 'pieces/' + kind + '-' + id + '.webp'; // kind : 'land' (l'image entière) ou 'plan' (découpée en plans)
 export const setLandSrc = (f) => { srcOf = f; };
+export const planSrc = (id) => srcOf(id, 'plan');
 let n = 0; // un nom unique par image : la même peut être affichée deux fois dans la page
 // Le même paysage en morceaux, pour la pièce en volume (r3d/room3d.js) : l'image du jour, les couleurs du soir et de la
 // nuit (douze nombres : trois lignes de trois, puis ce qu'on ajoute), et ce qui s'allume par-dessus (du dessin, sans image).

@@ -19,11 +19,17 @@ function open() {
   const canvas = document.createElement('canvas'), slow = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3, level = read() ?? (slow ? 1 : 0);
   Object.assign(canvas.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', display: 'block', pointerEvents: 'none' });
   const R = createRoom3D(canvas, { hole: true, level, mill, brush: mill.take('brush') }), pace = createPace({ levels: QUALITY.length, level, set: (n) => { R.setLevel(n); write(n); } });
-  it = { R, canvas, pace };
-  // la carte graphique peut nous lâcher (l'app longtemps en arrière-plan, un pilote qui redémarre) : on refait tout
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); const who = owner; it = null; owner = null; falls++; try { R.dispose(); } catch (err) { /* rien à sauver */ } canvas.remove(); if (who && who.lost) who.lost(falls); });
+  // la carte graphique peut nous lâcher (l'app longtemps en arrière-plan, un pilote qui redémarre) : la pièce se couvre dans
+  // l'image même (lost), puis on jette tout, une fois cette image à l'écran, et on refait
+  const fall = () => { if (!it || it.canvas !== canvas) return; const who = owner; it = null; owner = null; falls++; canvas.remove(); painted(() => { try { R.dispose(); } catch (e) { /* rien à sauver */ } }); if (who && who.lost) who.lost(falls); };
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fall(); });
+  it = { R, canvas, pace, gl: canvas.getContext('webgl2'), fall };
   return it;
 }
+// Une fois la prochaine image à l'écran.
+export const painted = (f) => requestAnimationFrame(() => setTimeout(f, 0));
+// Nous a-t-elle lâchés ? La toile est déjà vide, et le navigateur ne le dit qu'un peu après : la pièce le demande à chaque image.
+export const fell = () => { if (!it || !it.gl || !it.gl.isContextLost()) return false; it.fall(); return true; };
 
 // me : { node (où poser la toile), paint() (redessiner tout de suite), left(image) (on lui prend la toile), lost(n) }
 export function take(me) {
