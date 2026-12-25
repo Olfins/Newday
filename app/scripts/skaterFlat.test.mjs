@@ -38,6 +38,17 @@ test('à plat, on reconnaît les trois pièces : la langue rouge, les manches ra
   }
 });
 
+test('le chat du t-shirt tire la langue sous son sourire : elle ne cache ni sa bouche, ni son nez', () => {
+  const w = wear('top:xxl'), ink = w.topC, high = (d) => { const n = d.match(/-?\d+(\.\d+)?/g).map(Number); return n.filter((_, i) => i % 2); };
+  for (const st of POSES) {
+    const [face] = [...draw(w, st).matchAll(/<g transform="translate[^>]*>((?:(?!<g ).)*?)<\/g>/g)].map((m) => m[1]).filter((g) => g.includes('#E4472E')), what = JSON.stringify(st); assert.ok(face, what);
+    const bits = [...face.matchAll(/<(path|circle)[^>]*>/g)].map((m) => ({ d: /d="([^"]+)"/.exec(m[0])?.[1], fill: /fill="([^"]+)"/.exec(m[0])?.[1], pen: /stroke="([^"]+)"/.exec(m[0])?.[1] })), last = (f) => bits.length - 1 - [...bits].reverse().findIndex(f);
+    const tongue = last((b) => b.fill === '#E4472E' || b.pen === '#E4472E'), smile = last((b) => b.pen === ink && /a.*a/i.test(b.d || '')), nose = last((b) => b.fill === ink && b.d); assert.ok(bits[tongue]?.d && bits[smile]?.d && bits[nose]?.d, 'une langue, un sourire et un nez, ' + what);
+    assert.ok(smile > tongue && nose > tongue, 'le sourire et le nez sont peints après la langue, ' + what); assert.ok(Math.max(...high(bits[nose].d)) < 1.7, 'le nez est au-dessus de la bouche');
+    const [mouth] = [...bits[smile].d.matchAll(/ 0 (-?[\d.]+) A/g)].map((m) => +m[1]), y = high(bits[tongue].d.replace(/A[\d. ]+ 0 0 [01] /g, 'L')); assert.ok(Math.min(...y) >= mouth, 'elle part de la bouche : ' + y); assert.ok(Math.max(...y) > mouth + 5, 'elle pend');
+  }
+});
+
 test('la lumière de la pièce passe sur toute la tenue', () => { // (amb teinte chaque couleur : aucune ne reste telle quelle)
   const w = wear('top:xxl', 'legs:baggy', 'feet:skate'); for (const st of POSES) { const s = draw(w, { ...st, amb: ['#1A2340', 0.5] }); for (const c of [w.topC, w.topC2, w.legsC, w.legsC2, w.feetC, w.feetC2, '#E4472E']) assert.ok(!s.includes(c), c + ' ' + JSON.stringify(st)); }
   assert.ok(catSvg(L, { wear: w }).length > 2000);

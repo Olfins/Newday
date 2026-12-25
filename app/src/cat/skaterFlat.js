@@ -13,9 +13,12 @@ export function skaterFlat({ LINE, SH, P, S, soft, sm, mir, mix, band, cuff, alo
 
   // ---------- Notre chat ----------
   // Il tire la langue, un œil fermé : le même qu'en volume (r3d/fabrics.js), à la même taille, autour de (x, y). k : de trois quarts, il s'affine.
-  const grin = (x, y, k, ink, c, red) => `<g transform="translate(${r1(x)} ${r1(y)}) scale(${k} 1)"><ellipse rx="10.5" ry="8.2" fill="${c}"/>` + P('M-8.9 -13 L-1.7 -6 L-10.6 -2Z M8.9 -13 L1.7 -6 L10.6 -2Z', c) + dot(-4.3, -1.6, 1.9, ink) + dot(-3.6, -2.3, 0.6, c)
-    + S('M6.2 -3.7 L2.7 -1.4 L6.2 0.9', ink, 1.3) + P('M-1.4 0.7 h2.8 l-1.4 1.8Z', ink) + S('M-4.6 2.4 a2.3 2.3 0 0 0 4.6 0 a2.3 2.3 0 0 0 4.6 0', ink, 0.9) + S('M6.6 0.5 L10 0 M6.6 2.9 L10 3.2 M-6.6 0.5 L-10 0 M-6.6 2.9 L-10 3.2', ink, 0.6)
-    + S('M0.1 5 L0.8 9.4', ink, 7) + S('M0.1 5 L0.8 9.4', red, 5.8) + S('M0.2 5.4 L0.8 9.8', dim(red, 0.45), 0.6) + '</g>';
+  // La langue sort de sous son sourire : lui, puis son nez, sont peints après elle.
+  const TONGUE = 'M-2.26 4.6 L-2.3 8.05 A3.1 2.85 0 0 0 3.9 8.05 C3.7 6.6 3.1 5.8 2.87 4.6';
+  const grin = (x, y, k, ink, c, red) => `<g transform="translate(${r1(x)} ${r1(y)}) scale(${k} 1)">` + P('M-10.44 -0.93 L-8.9 -12.8 L-3.7 -8.14 A10.5 8.7 0 0 1 3.7 -8.14 L8.9 -12.8 L10.44 -0.93 A10.5 8.7 0 0 1 -10.44 -0.93Z', c) + dot(-4.4, -2.5, 1.95, ink) + dot(-3.7, -3.2, 0.65, c)
+    + S('M6.2 -4.7 L2.9 -2.4 L6.2 -0.1', ink, 1.25) + S('M7.3 -0.15 L9.8 -0.65 M7.3 2.15 L9.4 2.45 M-7.3 -0.15 L-9.8 -0.65 M-7.3 2.15 L-9.4 2.45', ink, 0.6)
+    + S(TONGUE, ink, 1.3) + P(TONGUE + ' L2.35 4.05 A2.35 2.35 0 0 1 0 1.7 A2.35 2.35 0 0 1 -2.35 4.05Z', red) + S('M0.1 3.2 Q0.3 5.6 0.8 7.65', dim(red, 0.45), 0.6) + S('M-0.95 8.3 L-0.3 9.35', lit(red, 0.35), 0.55)
+    + S('M-4.98 1 L-4.7 1.7 A2.35 2.35 0 0 0 0 1.7 A2.35 2.35 0 0 0 4.7 1.7 L4.98 1', ink, 0.95) + P('M-1.35 -0.55 Q0 -0.9 1.35 -0.55 Q1.2 0.4 0 1.05 Q-1.2 0.4 -1.35 -0.55Z', ink) + S('M0 0.8 V1.7', ink, 0.8) + '</g>';
 
   // ---------- Le t-shirt XXL ----------
   // Sous lui, le buste a sa couleur ; lui, plus large et plus long, passe devant ; rentré dans une jupe.

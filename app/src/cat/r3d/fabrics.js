@@ -54,6 +54,10 @@ void press(vec2 q, vec3 o, vec3 a, float d, bool leg, float front, float f, floa
 float sq(float x, float w) { return clamp(0.5 + (abs(fract(x - 0.25) - 0.5) - 0.25) / max(w, 0.02), 0.0, 1.0); } // un créneau adouci : 1 sur la première moitié, 0 sur l'autre
 // Une petite patte de chat brodée, au centre de p ; e : sa taille.
 float paw(vec2 p, float e, float f) { p /= e; float r = length(p * vec2(0.86, 1.05) + vec2(0.0, 0.36)) - 0.42; for (int i = 0; i < 4; i++) { float a = (float(i) - 1.5) * 0.52; r = min(r, length((p - vec2(sin(a) * 0.80, cos(a) * 0.80 - 0.18)) * vec2(1.25, 0.95)) - 0.20); } return 1.0 - smoothstep(-f / e, f / e, r); }`;
+// Pour nos propres dessins (à partir de 89), et seulement eux : à quelle distance d'un trait, de a à b ; peindre l'intérieur d'une forme (d < 0).
+const PEN = `
+float seg(vec2 p, vec2 a, vec2 b) { p -= a; b -= a; return length(p - b * clamp(dot(p, b) / dot(b, b), 0.0, 1.0)); }
+void dab(inout vec3 alb, vec3 c, float d, float w) { alb = mix(alb, c, 1.0 - smoothstep(-w, w, d)); }`;
 // Les dessins : [les tissus (PATS, geo.js), leur GLSL]. f : la finesse d'un point ; q : où l'on est (autour, le long) ; d : la distance à
 // l'ourlet ; a : le point, côté droit ; alb, c2 : les deux couleurs ; h : le relief ; gl : le brillant.
 // À partir de 49, les collections Boss : leurs dessins tombent juste autour du buste (125,66) et des membres (50,265).
@@ -150,13 +154,14 @@ const WEAVES = [
   [[67], `// l'écaille : brune et miel
     float n = texture(uPaint, q * 0.030 + 0.2).a, m = texture(uPaint, q * 0.017 + 0.7).a; alb = mix(alb, c2, smoothstep(0.42, 0.60, 0.6 * n + 0.4 * m)); gl = max(gl, 0.45);`],
   [[68], `press(q, o, a, d, leg, front, f, 1.5, alb); if (leg) alb *= 1.0 - 0.05 * smoothstep(-0.3, 0.3, q.x);`],
-  [[89], `// notre chat tire la langue : la tête, un œil ouvert, un clin d'œil, la langue qui pend
+  [[89], `// notre chat tire la langue : la tête, un œil ouvert, un clin d'œil, des moustaches ; la langue ; puis, par-dessus elle, le sourire et le nez
     alb *= 1.0 + 0.45 * n1; alb *= 1.0 - 0.35 * thin(abs(d - 1.9) - 0.3, 0.09, f) * dash(q.x, 1.9, f);
-    if (!arm && front > 0.5) { vec2 p = vec2(o.x, o.y - 63.0), m = vec2(abs(p.x), p.y), e = m - vec2(8.9, 13.0); vec3 ink = alb; float w = f * 0.9;
-      float head = min(length(p * vec2(0.78, 1.0)) - 8.2, max(max(dot(e, vec2(-0.695, 0.719)), dot(e, vec2(0.988, 0.156))), 2.0 - p.y)); alb = mix(alb, c2, 1.0 - smoothstep(-w, w, head));
-      float eye = length(p - vec2(-4.3, 1.6)) - 1.9, wink = max(abs(abs(p.y - 1.4) - 0.62 * (p.x - 2.6)) - 0.62, abs(p.x - 4.4) - 1.9), nose = max(abs(p.x) + 0.9 * abs(p.y + 1.3) - 1.35, p.y + 0.9), smile = max(abs(length(vec2(m.x - 2.3, p.y + 2.4)) - 2.3) - 0.42, p.y + 2.4), beard = max(min(abs(p.y + 0.6 - 0.16 * (m.x - 6.0)), abs(p.y + 2.8 + 0.10 * (m.x - 6.0))) - 0.26, abs(m.x - 8.6) - 2.0);
-      alb = mix(alb, ink, 1.0 - smoothstep(-w, w, min(min(min(eye, wink), nose), min(smile, beard)))); alb = mix(alb, c2, 1.0 - smoothstep(-w, w, length(p - vec2(-3.7, 2.3)) - 0.55));
-      p.x += 0.14 * (p.y + 4.0); float tongue = length(vec2(p.x, p.y - clamp(p.y, -9.4, -5.0))) - 2.9; alb = mix(alb, ink, 1.0 - smoothstep(-w, w, tongue - 0.55)); alb = mix(alb, vec3(0.775, 0.063, 0.028), 1.0 - smoothstep(-w, w, tongue)); alb *= 1.0 - 0.5 * thin(p.x, 0.24, f) * step(-10.2, p.y) * step(p.y, -5.4); }`],
+    if (!arm && front > 0.5) { vec2 p = vec2(o.x, o.y - 63.0), m = vec2(abs(p.x), p.y), e = m - vec2(8.9, 12.8), l = m - vec2(2.35, -1.7); vec3 ink = alb; float w = f * 0.9, lip = length(l) - 2.35;
+      dab(alb, c2, min(length(vec2(p.x * 0.8286, abs(p.y - 0.93) + 0.93)) - 8.7, max(max(dot(e, vec2(-0.667, 0.745)), dot(e, vec2(0.992, 0.129))), 0.93 - p.y)), w);
+      dab(alb, ink, min(min(length(p - vec2(-4.4, 2.5)) - 1.95, seg(vec2(p.x, abs(p.y - 2.4)), vec2(2.9, 0.0), vec2(6.2, 2.3)) - 0.625), min(seg(m, vec2(7.3, 0.15), vec2(9.8, 0.65)), seg(m, vec2(7.3, -2.15), vec2(9.4, -2.45))) - 0.3), w); dab(alb, c2, length(p - vec2(-3.7, 3.2)) - 0.65, w);
+      float y = p.y + 8.05, x = p.x - 0.8 * smoothstep(1.7, 8.05, -p.y), tongue = length(vec2(x, min(y, 0.0) * 1.087)) - 3.1 + 0.6 * smoothstep(0.0, 4.0, y), under = max(-lip, p.y + 1.7); dab(alb, ink, max(tongue - 0.65, under), w); dab(alb, vec3(0.775, 0.063, 0.028), max(tongue, under), w);
+      dab(alb, vec3(0.397, 0.023, 0.012), seg(vec2(x, p.y), vec2(0.0, -3.2), vec2(0.0, -7.65)) - 0.3, w); dab(alb, vec3(0.947, 0.235, 0.138), seg(p, vec2(-0.95, -8.3), vec2(-0.3, -9.35)) - 0.27, w);
+      vec2 s = vec2(0.8 * m.x - 0.6 * (p.y + 0.85), p.y - 0.4); float nose = min(length(max(s, 0.0)) + min(max(s.x, s.y), 0.0) - 0.3, max(m.x - 0.4, abs(p.y + 1.2) - 0.6)); dab(alb, ink, min(nose, min(max(abs(lip) - 0.475, l.y), seg(m, vec2(4.7, -1.7), vec2(4.98, -1.0)) - 0.475)), w); }`],
   [[90], `// des rayures égales, autour du bras
     alb = mix(alb, c2, sq(q.y / 5.4, f / 5.4)); alb *= 1.0 + 0.3 * n1;`],
   [[91], `// le jean délavé : le sergé, l'usure des cuisses et des genoux, des coutures doubles, de grandes poches
@@ -173,7 +178,7 @@ const WEAVES = [
 ];
 // Le GLSL d'une famille : cloth(), ce qui dessine le tissu, et relief().
 // k : le tissu ; o, no : le point et son sens au repos ; z : la part du bras, de la jambe, l'ourlet (12 : loin), la queue.
-export const fabricGLSL = (f) => `${TOOLS}
+export const fabricGLSL = (f) => `${TOOLS}${FAMILIES[f].some((k) => k > 88) ? PEN : ''}
 void cloth(int k, vec3 o, vec3 no, vec4 z, vec3 c2, inout vec3 alb, inout vec2 h, inout vec2 q, inout float gl) {
   float f = max(length(fwidth(o)) * 0.7, 0.03), d = z.z * 12.0, s = o.x < 0.0 ? -1.0 : 1.0; bool arm = z.x > 0.5, leg = z.y > 0.5, tail = z.w > 0.5; vec3 a = vec3(o.x * s, o.yz), base = alb; float along = 0.0;
   if (k < 43 || (k > 48 && k < 69) || k > 88) { // où l'on est : autour du membre (q.x), et le long (q.y)
