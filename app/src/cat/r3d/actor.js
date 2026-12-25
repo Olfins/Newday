@@ -5,7 +5,7 @@
 // matrices des os. o.grow : ses proportions et son rythme, à son étape (grow.js).
 import { BASE } from '../grow.js';
 import { blendInto, clonePose, createRig, PF, PN, Q, V } from './rig.js';
-import { ALERT, CROUCH, fatten, heavier, LEAP, POSES, raised, SEAT, SIT, STAND, TUCK, walkInto } from './poses.js';
+import { ALERT, CROUCH, fatten, heavier, LEAP, POSES, raised, SEAT, SIT, splayed, STAND, TUCK, walkInto } from './poses.js';
 import { CRAFTS, deskFor, fitted } from './crafts.js';
 import { floorOf } from './skirt.js';
 import { ACTS, HOLDS } from './gestures.js';
@@ -34,7 +34,7 @@ const RARE = 22; // (s) entre deux poses du boss, au moins : ses yeux plissés p
 // Éveillé là où il dormait : la même place, mais redressé.
 const UPRIGHT = { doze: 'nest', loaf: 'rest', curl: 'peek', sleep: 'seat' };
 export function createActor(look, o = {}) {
-  const rand = o.rand || Math.random, G = o.grow || BASE, u1 = U * G.size, tall = G.hip - BASE.hip, UP = POSES[G.stand], GO = raised(STAND, tall), ALARM = raised(ALERT, tall), pace = Math.sqrt(G.tempo), pep = clamp(1 + 2 * (G.tempo - 1), 0.5, 1.5);
+  const rand = o.rand || Math.random, G = o.grow || BASE, u1 = U * G.size, tall = G.hip - BASE.hip, UP = POSES[G.stand], GO = raised(STAND, tall), AT = splayed(POSES.desk, G.desk.big), ALARM = raised(ALERT, tall), pace = Math.sqrt(G.tempo), pep = clamp(1 + 2 * (G.tempo - 1), 0.5, 1.5);
   const rig = createRig(look, G), LONG = { ...HOLDS }, P = clonePose(UP), vel = new Float64Array(PN), X = clonePose(UP), R3 = clonePose(UP), hang = {}; let W = 0, worn = {};
   const S = { yaw: null, yv: 0, ph: 0, walk: 0, t: rand() * 10, sink: 0, sv: 0, sq: 0, qv: 0, x: null, z: null, vx: 0, vz: 0, air: false, y0: 0, took: 0, look: 0, ly: 0, lp: 0, gx: 0, gy: 0, blink: 2, lid: 0, bt: 9, ear: 3, et: 9, es: 0, glance: 0, gl: null, notice: null, fright: 0, pet: 0, seat: null, mouth: 0, tw: 0, act: null, hold: {}, face: {}, glad: 0, low: 0, hop: 0, cool: 0, smirk: 0, near: 0, nv: 0, idle: 6 + rand() * 9, own: 2 + rand() * 2, posed: 99 };
 
@@ -104,7 +104,7 @@ export function createActor(look, o = {}) {
 
     // ---- La pose voulue ----
     let T = UP, w = 11, z = 0.86; const kind = c.pose === 'sleep' ? 'lie' : c.pose === 'sit' ? 'sit' : 'up';
-    const name = kind === 'lie' ? (seat && seat.pose) || 'sleep' : S.hold.eat && S.hold.eat.w > 0.02 && !go && !c.air ? 'eat' : kind === 'sit' ? (seat ? UPRIGHT[seat.pose] || seat.pose || 'seat' : c.work ? 'desk' : G.sit) : G.stand, rest = heavy(name, poseOf(name, seat ? seat.side : c.side));
+    const name = kind === 'lie' ? (seat && seat.pose) || 'sleep' : S.hold.eat && S.hold.eat.w > 0.02 && !go && !c.air ? 'eat' : kind === 'sit' ? (seat ? UPRIGHT[seat.pose] || seat.pose || 'seat' : c.work ? 'desk' : G.sit) : G.stand, rest = heavy(name, name === 'desk' && c.own ? AT : poseOf(name, seat ? seat.side : c.side));
     if (c.air && J) {
       const s = J.s; w = 24;
       if (s < 0.12) { T = CROUCH; w = 30; } else if (s < 0.46) T = LEAP; else { T = J.land === 'sit' ? SEAT : J.land === 'lie' ? SIT : TUCK; w = 15; if (s > 0.8 && J.land === 'up') { T = GO; w = 20; } }
@@ -181,7 +181,7 @@ export function createActor(look, o = {}) {
     if (asleep) X.n[PF.hip + 1] += 0; X.n[PF.hR + 1] += breath * 0.35; X.n[PF.hL + 1] += breath * 0.35;
 
     const sway = swing(dt, c, c.y - down, asleep, onSeat, !!c.air, kind === 'sit' && !go && !c.air);
-    rig.solve(X, { breath, wave, sway, minY: c.air || name === 'perch' ? null : (seat ? -1 : 0), minZ: seat && (name === 'seat' || name === 'doze' || name === 'nest') ? -17 : null, skirt: worn.skirt ? { ...floorOf(name, { seat: !!seat, air: !!c.air }), dt: far || env.still ? 0 : dt, sway: sway.skirt } : null });
+    rig.solve(X, { breath, wave, sway, table: c.work && c.desk ? (c.desk[1] - c.y + down) / u1 - F.dy - (F.up || 0) : null, minY: c.air || name === 'perch' ? null : (seat ? -1 : 0), minZ: seat && (name === 'seat' || name === 'doze' || name === 'nest') ? -17 : null, skirt: worn.skirt ? { ...floorOf(name, { seat: !!seat, air: !!c.air }), dt: far || env.still ? 0 : dt, sway: sway.skirt } : null });
     // il s'approche de ce qu'il va toucher (sa table, sa gamelle), et recule quand il s'en va : jamais d'un coup
     const to = F.near || 0, was = S.near; S.near = far ? to : was + clamp(to - was, -1, 1) * Math.min(1, (dt * Math.min(1.2, 0.25 + 7 * Math.abs(to - was))) / Math.max(1e-6, Math.min(1, Math.abs(to - was)))); S.nv = dt > 0 && !far ? Math.abs(S.near - was) / dt : 0;
     const y = c.y - down + (F.dy + (F.up || 0)) * u1, on = S.near, dent = S.seat && S.sink > 0.002 ? { x: S.seat.x, z: S.seat.z, depth: down * 1.12, r: kind === 'lie' ? S.seat.soft * 1.5 : S.seat.soft } : null;

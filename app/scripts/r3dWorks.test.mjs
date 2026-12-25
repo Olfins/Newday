@@ -13,7 +13,7 @@ import { ARMY, CHESS, edgeOf, paintAt, PICTURES, roleAt, TOP } from '../src/cat/
 import { forgeCat } from '../src/cat/r3d/forge.js';
 import { Q, V } from '../src/cat/r3d/rig.js';
 import { growOf } from '../src/cat/grow.js';
-import { itemOf } from '../src/cat/home.js';
+import { FEET, itemOf, SUITS } from '../src/cat/home.js';
 import { backOf, frameOf, placeOf, SHOTS, topOf } from '../src/cat/shots.js';
 import { cover, COVER, LEAF, leaf, SOFT, WIRE, wire } from '../src/cat/r3d/soft.js';
 import { AGES } from '../src/cat/stages.js';
@@ -103,6 +103,23 @@ for (const stage of [3, 0, 6]) test(`étape ${stage} : un grand chapeau ou un co
       assert.ok(hi < 1 && side < 1, `${k}, ${id} : coupé (haut ${hi.toFixed(2)}, côté ${side.toFixed(2)})`); assert.ok(hi > 0.8, `${k}, ${id} : trop loin (${hi.toFixed(2)})`);
     }
   }
+});
+
+once('petit et chaussé, le bout de ses pieds reste sous sa table', () => {
+  const bad = []; for (const stage of [0, 1, 2]) { const G = growOf(stage), legs = new Set(Object.entries(createActor(LOOK, { grow: G }).rig.id).filter(([k]) => /^(thigh|shin|foot)/.test(k)).map(([, v]) => v)), c = roleAt('peindre', 0, G);
+    for (const it of [null, ...Object.keys(FEET).map((k) => 'feet:' + k), ...Object.keys(SUITS).map((k) => 'suit:' + k)]) { const F = forgeCat(LOOK, 0, it ? itemOf(it).wear || {} : {}, {}, stage), w = F.worn, g = it ? w && w.geo : F.skin; if (!g) continue; const A = createActor(LOOK, { rand: rnd(), grow: G }); if (it) A.dress({ weight: 0, mount: w.mount, fold: w.fold, twist: w.twist, skirt: w.skirt });
+      const L = []; for (let i = 0; i < g.pos.length / 3; i++) { let q = 0, b = 0; for (let j = 0; j < 4; j++) if (g.skW[i * 4 + j] > q) { q = g.skW[i * 4 + j]; b = g.skI[i * 4 + j]; } if (legs.has(b)) L.push(i); }
+      let o; for (let i = 0; i < 40; i++) o = A.update(1 / 20, c, { eye: [0, 4, -12] }); const m = A.rig.skin, top = (c.desk[1] - o.y) / (0.02 * G.size); let hi = -99; for (const i of L) { let y = 0, z = 0; for (let j = 0; j < 4; j++) { const k = g.skW[i * 4 + j] / 255, b = g.skI[i * 4 + j] * 12, P = [g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2], 1]; if (k) for (let e = 0; e < 4; e++) { y += k * m[b + 4 + e] * P[e]; z += k * m[b + 8 + e] * P[e]; } } if (z > 22) hi = Math.max(hi, y - top); }
+      if (hi > 0) bad.push(`étape ${stage}, ${it || 'pieds nus'} : ${hi.toFixed(1)} au-dessus de la table`); } }
+  assert.deepEqual(bad, []);
+});
+
+for (const k of ['miniboss', 'minirobe']) test(`étape 6 : ${k} : penché sur sa table, son grelot se pose dessus, il ne la traverse pas`, () => {
+  const bad = [], G = growOf(6), X = createActor(LOOK).rig.id.x0; for (const weight of [0, 3]) { const { worn } = forgeCat(LOOK, weight, itemOf('suit:' + k).wear, {}, 6), g = worn.geo, L = []; for (let i = 0; i < g.pos.length / 3; i++) if (g.skI[i * 4] === X) L.push([g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2]]); assert.ok(L.length > 200, 'sa chaîne');
+    for (const id of MINE) { const A = createActor(LOOK, { rand: rnd(), grow: G }), c = roleAt(id, weight, G), env = { eye: [0, 4, -12] }; A.dress({ weight, mount: worn.mount, fold: worn.fold, twist: worn.twist }); for (let i = 0; i < 60; i++) A.update(1 / 30, c, env); let low = 9, at = 0;
+      for (let i = 0; i < 320; i++) { A.update(1 / 10, c, env); const h = A.state.hold[id] || A.state.hold.write, m = A.rig.skin; for (let j = 0; j < L.length; j += 3) { const [x, y, z] = L[j], [Y, Z] = [1, 2].map((r) => m[X * 12 + r * 4] * x + m[X * 12 + r * 4 + 1] * y + m[X * 12 + r * 4 + 2] * z + m[X * 12 + r * 4 + 3]); if (Z > h.o.z + 0.5 && Y - h.o.y < low) { low = Y - h.o.y; at = h.t; } } }
+      if (low < -1.2) bad.push(`${id}, poids ${weight} : ${(-low).toFixed(1)} sous le dessus de la table, à ${at.toFixed(1)} s`); } }
+  assert.deepEqual(bad, []);
 });
 
 // ---------- Dans sa pièce ----------
