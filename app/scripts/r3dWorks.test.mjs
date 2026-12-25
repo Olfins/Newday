@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { BASE_LOOK, lookOf } from '../src/cat/catalog.js';
 import { createActor } from '../src/cat/r3d/actor.js';
 import { benchOf, mat, table, TOOLS } from '../src/cat/r3d/bench.js';
-import { edgeOf, paintAt, PICTURES, roleAt, TOP } from '../src/cat/r3d/crafts.js';
+import { ARMY, CHESS, edgeOf, paintAt, PICTURES, roleAt, TOP } from '../src/cat/r3d/crafts.js';
 import { forgeCat } from '../src/cat/r3d/forge.js';
 import { Q, V } from '../src/cat/r3d/rig.js';
 import { growOf } from '../src/cat/grow.js';
@@ -42,7 +42,8 @@ const inHead = (A, p) => { const m = A.rig.turn.head, K = A.rig.G.head, d = V.su
 const HANDS = { ecrire: [['handR', 'pen']], pc: [['handL', 'laptop'], ['handR', 'laptop']], lire: [['handL', 'book'], ['handR', 'book']], peindre: [['handR', 'brush'], ['handL', 'palette']], jardiner: [['handR', 'can']], coudre: [['handR', 'needle'], ['handL', 'heart']],
   ranger: [['handL', 'doudou']], cubes: [['handL', 'cube3']], plier: [['handL', 'couverture'], ['handR', 'couverture']],
   maquette: [['handR', 'coque']],
-  agenda: [['handR', 'stylo']], appel: [['handR', 'combine']], comptes: [['handL', 'bourse']] };
+  agenda: [['handR', 'stylo']], appel: [['handR', 'combine']], comptes: [['handL', 'bourse']],
+  signer: [['handL', 'contrat']], visio: [['handL', 'tasse']], echecs: [['handL', 'echiquier']] };
 
 once('chaque activité est vérifiée par un de ces fichiers : aucun âge n’est oublié', () => {
   for (const age of AGES) { const own = WORK_IDS.filter((id) => AGES.find((a) => WORKS_AT[a].includes(id)) === age), name = `r3dWorks${age[0].toUpperCase()}${age.slice(1)}.test.mjs`, file = new URL(name, import.meta.url); if (age === AGE || !own.length) continue; assert.ok(fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes(`WORKS_OF = '${age}'`), `${name} manque : personne ne vérifie ${own.join(', ')}`); }
@@ -134,6 +135,19 @@ once('ses coussins : juste sous lui, empilés, et seulement s’il en a besoin',
 });
 
 // ---------- Sa toile ----------
+once('aux échecs : ses pièces suivent les règles, il n’y en a jamais deux sur une case, et tout est remis en place', () => {
+  const way = { cavalier: [], dame: [], pion: [], roi: [] }; work('echecs', { stage: 6, seconds: 50, each: (t, o) => {
+    const B = o.held.echiquier, back = [-B.q[0], -B.q[1], -B.q[2], B.q[3]], full = new Map(ARMY.map(([k, i, j]) => [i + ':' + j, k]));
+    for (const k in way) { const d = Q.rot(back, V.sub(o.held[k].p, B.p)); if (Math.abs(d[1] - CHESS.top) > 0.02 || Math.hypot(d[0], d[2]) > CHESS.r) continue; // en l'air, ou à côté du plateau
+      const s = [d[0], d[2]].map((v) => v / CHESS.cell + 2), c = s.map(Math.round), at = c.join(':'); assert.ok(s.every((v, i) => Math.abs(v - c[i]) < 0.02), `${k} : de travers à ${t.toFixed(1)} s (${s.map((v) => v.toFixed(2))})`);
+      assert.ok(!full.has(at), `${k} et ${full.get(at)} sur la même case à ${t.toFixed(1)} s`); full.set(at, k); if (way[k].at(-1) !== at) way[k].push(at); }
+  } });
+  const move = (k) => { const [[a, b], [c, d]] = way[k].map((at) => at.split(':').map(Number)); return [c - a, d - b]; }, [x, y] = move('dame'), from = way.dame[0].split(':').map(Number);
+  for (const k of ['cavalier', 'dame', 'pion']) assert.ok(way[k].length > 2 && way[k].every((at, i) => at === way[k][i % 2]), `${k} : il joue, puis il est remis à sa place (${way[k]})`); assert.equal(way.roi.length, 1, 'le roi ne quitte pas sa case');
+  assert.deepEqual(move('cavalier').map(Math.abs).sort(), [1, 2], 'le cavalier saute en L'); assert.deepEqual([Math.abs(move('pion')[0]), move('pion')[1]], [1, 1], 'le pion prend en biais, vers l’avant');
+  assert.equal(Math.abs(x), Math.abs(y), 'la dame va tout droit ou en biais'); for (let n = 1; n < Math.abs(x); n++) assert.ok(!ARMY.some(([, i, j]) => i === from[0] + n * Math.sign(x) && j === from[1] + n * Math.sign(y)), 'la dame passe à travers une pièce');
+});
+
 once('sa toile avance coup de pinceau après coup de pinceau, sous la pointe, puis il en commence une autre', () => {
   assert.ok(PICTURES.length >= 3); for (const P of PICTURES) for (const s of P) assert.ok(s.p.length >= 2 && s.p.flat().every((v) => v >= 0 && v <= 1), 'dans la toile');
   let was = null; const seenAll = new Set(); for (let t = 0; t < 240; t += 0.1) { const a = paintAt(t); seenAll.add(a.n); if (was && was.n === a.n) assert.ok(a.done + a.part >= was.done + was.part - 1e-6, 'rien ne s’efface'); if (a.tip) { const s = PICTURES[a.n][a.done], end = s.p; assert.ok(end && a.part >= 0 && a.part <= 1); } was = a; } assert.equal(seenAll.size, PICTURES.length);

@@ -17,6 +17,9 @@ export const WORKS = {
   agenda: { label: 'Il planifie sa journée dans son agenda.' },
   appel: { label: 'Il passe un appel.' },
   comptes: { label: 'Il fait ses comptes.' },
+  signer: { label: 'Il signe des contrats.' },
+  visio: { label: 'Il mène une visioconférence.' },
+  echecs: { label: 'Il joue aux échecs.' },
 };
 export const WORK_IDS = Object.keys(WORKS);
 export const FRAMES = 4;
@@ -25,7 +28,7 @@ export const WORKS_AT = {
   chaton: ['ranger', 'cubes', 'plier', 'peindre'],
   jeune: ['ecrire', 'lire', 'peindre', 'jardiner', 'coudre', 'maquette'],
   adulte: ['pc', 'lire', 'agenda', 'appel', 'comptes'],
-  boss: ['pc', 'lire', 'appel'],
+  boss: ['signer', 'visio', 'echecs', 'appel', 'pc'],
 };
 // Une nouvelle activité de son âge à chaque séance, jamais deux fois de suite la même.
 export function nextWork(prev, age, rnd = Math.random) {
@@ -161,6 +164,33 @@ export function workParts(id, frame = 0, fur = '#D9874A', { desk = true, dy = 0 
     else if (f === 1) o.push(purse(-50, -28, 0), pile(-12, 4), calc(0), paw(-32, -34, fur, -8), paw(50, -43, fur, 14));
     else if (f === 2) o.push(pile(-12, 4), calc(0), purse(-34, -62, 168), S('M-52 -62q-4 4 0 8M-16 -66q4 4 0 8M-36 -36v3M-30 -38v3', '#F7F2E6', 1.8, 0.8), paw(-47, -52, fur, -30), paw(28, -34, fur, 8));
     else o.push(purse(-50, -28, 0), pile(-12, 4), coin(24, -30), at(-6, 0, 0, calc(-20)), paw(-32, -34, fur, -8), paw(67, -42, fur, 20), at(23, -47, 0, P(STAR, '#FFE9A8')));
+  }
+  if (k === 'signer') { // il signe d'un grand geste ; il lève son tampon… boum ! Il joint ses pattes, content de lui
+    const sheet = (x, done) => at(x, 0, 0, thing('M-15 -27.4L-12 -35.4H11L14 -27.4Z', '#FBF5E6', 2) + S('M-9.5 -29.2H9M-8.6 -31H4', '#A89F8C', 1, 0.8) + (done ? S('M-9 -33.6q1 -2 2 0t2 0t2 0t2 0', '#2C3E73', 1.1) + S(disc(6.4, -32.6, 3, 1.7), '#B4312C', 1.1) + dot(6.4, -32.6, 0.9, '#B4312C') : ''));
+    const stamp = (x, y, rot = 0) => at(x, y, rot, thing('M-5.6 0V-3.4H5.6V0Z', '#D9A441', 2) + thing('M-2 -3.4L-1.4 -9Q-4.4 -10.4 -4 -13.4Q-3.2 -16.6 0 -16.6Q3.2 -16.6 4 -13.4Q4.4 -10.4 1.4 -9L2 -3.4Z', '#7A4430', 2) + P('M-5.6 0h11.2v1.6h-11.2Z', '#B4312C')), quill = (x, y, rot) => at(x, y, rot, thing('M0 0L-0.8 -5L0.8 -5Z', '#D9A441', 1.6) + thing('M0 -5Q-5.4 -13 -3 -23Q-1.4 -28 4 -31Q6.4 -22 4.6 -15Q3.4 -9 0 -5Z', '#FBF3E3', 2) + S('M0 -5Q0.6 -17 3.4 -28', '#CDBE9C', 1));
+    o.push(sheet(-50, true), at(-50, -1.6, 0, sheet(0, true)), thing('M-24 -26.6L-20 -37H18L22 -26.6Z', '#2C5347', 2), at(62, -28, 0, thing('M-7 0L-5.6 -3H5.6L7 0Z', '#D9A441', 2) + S('M0 -3V-15', LINE, 3.4) + S('M0 -3V-15', '#D9A441', 1.8) + thing('M-12 -14.6Q-11 -23 0 -23Q11 -23 12 -14.6Z', '#2B7A58', 2) + P('M-10.6 -14.8H10.6L9.8 -13H-9.8Z', '#FFE9B0')), thing('M33 -28Q31.6 -34 36.6 -35H39.4Q44.4 -34 43 -28Z', '#33466B', 2));
+    if (f === 0) o.push(sheet(-1, false), S('M-9 -33.4q1.2 -3 2.4 0t2.4 0t2.4 0', '#2C3E73', 1.2), stamp(27, -29), quill(0, -33, 34), paw(-28, -34, fur, -8), paw(12, -44, fur, 14));
+    else if (f === 1) o.push(sheet(-1, false), S('M-9 -33.6q1 -2 2 0t2 0t2 0t2 0', '#2C3E73', 1.1), quill(38, -34, 14), stamp(14, -58, -8), S('M2 -62q-4 -4 -2 -9M27 -60q4 -4 2 -9', '#F7F2E6', 1.8, 0.8), paw(-28, -34, fur, -8), paw(19, -73, fur, 20));
+    else if (f === 2) o.push(sheet(-1, true), quill(38, -34, 14), stamp(6, -32), S('M-8 -36l-6 -4M-6 -31h-8M20 -36l6 -4M19 -31h8', '#F7F2E6', 1.8, 0.85), paw(-28, -34, fur, -8), paw(9, -48, fur, 12));
+    else o.push(sheet(-1, true), quill(38, -34, 14), stamp(27, -29), paw(-7, -42, fur, 26), paw(8, -42, fur, -26), at(-22, -56, 0, P(STAR, '#FFE9A8')));
+  }
+  if (k === 'visio') { // quatre petits chats sur son écran : il leur parle, ils rient ; il boit, l'un d'eux s'endort
+    const cat = (x, y, c, mood) => P(`M${r1(x - 5.4)} ${r1(y - 1)}L${r1(x - 4.8)} ${r1(y - 7)}L${r1(x - 1.6)} ${r1(y - 4)}H${r1(x + 1.6)}L${r1(x + 4.8)} ${r1(y - 7)}L${r1(x + 5.4)} ${r1(y - 1)}Z`, c) + P(disc(x, y, 5.6, 4.6), c) + [-1, 1].map((s) => (mood === 'rit' ? S(`M${r1(x + s * 2.4 - 1.2)} ${r1(y - 0.2)}q1.2 -1.6 2.4 0`, LINE, 0.9) : mood === 'dort' ? S(`M${r1(x + s * 2.4 - 1.2)} ${r1(y - 0.6)}q1.2 1.4 2.4 0`, LINE, 0.9) : dot(x + s * 2.4, y - 0.5, 1, LINE))).join('') + (mood === 'rit' ? P(disc(x, y + 2.2, 1.5, 1.1), '#7E3650') : S(`M${r1(x - 1)} ${r1(y + 1.8)}q0.5 0.7 1 0q0.5 0.7 1 0`, LINE, 0.6));
+    const moods = f === 1 ? ['rit', 'rit', 'rit', 'rit'] : f === 2 ? ['ok', 'ok', 'ok', 'dort'] : ['ok', 'ok', 'ok', 'ok'], mug = (x, y, rot = 0) => at(x, y, rot, S('M-6 -9.6q-5 0 -5 4t4.6 3', LINE, 4) + S('M-6 -9.6q-5 0 -5 4t4.6 3', '#D9674F', 2) + thing('M-6.6 -13H6.6L5.4 0H-5.4Z', '#D9674F', 2) + P(disc(0, -12.6, 5.6, 1.3), '#4A2A1B'));
+    o.push(thing('M43 -28L47 -31.4H63L67 -28Z', '#39414F', 2), S('M55 -30V-38', '#D9A441', 3), thing(rect(34, -69, 42, 34), '#39414F', 2)); [['#D9B27A', '#8D97A6'], ['#5C8FA8', '#F3E9DA'], ['#8FB08A', '#4A4452'], ['#8C76A8', '#E59A55']].forEach(([back, c], i) => { const x = 36 + (i % 2) * 19.4, y = -67 + (i > 1 ? 15.4 : 0); o.push(P(rect(x, y, 18.6, 14.6), back), cat(x + 9.3, y + 9, c, moods[i])); });
+    if (f === 2) o.push(S('M69 -51h3l-3 3.4h3', '#FFF6E4', 1)); o.push(thing('M-74 -28L-71 -33.6H-52L-49 -28Z', '#5B3426', 2), P('M-71.4 -28.8L-69.4 -32.6H-53.6L-51.6 -28.8Z', '#D9A441'), at(-61.4, -30.4, 0, `<g transform="scale(0.36)">${P(PAWS, '#4A2B20')}</g>`));
+    if (f === 2) o.push(mug(-9, -64, 16), paw(-20, -66, fur, 24), paw(20, -34, fur, 8)); else o.push(mug(-32, -28), paw(-41, -36, fur, -12), f === 3 ? paw(26, -62, fur, 22) + S('M35 -73q4 -3 3 -8M15 -72q-4 -3 -3 -8', '#F7F2E6', 1.8, 0.8) : f === 1 ? paw(18, -34, fur, 8) : paw(22, -50, fur, 26)); if (f === 1) o.push(S('M50 -99l5 -6M54 -92h7M-50 -99l-5 -6M-54 -92h-7', '#F7F2E6', 2, 0.85));
+  }
+  if (k === 'echecs') { // il réfléchit, avance son cavalier… oh ! Et le roi se couche : gagné
+    const ivory = '#F4E6C8', wine = '#7A3344', ears = (y, w) => `M${-w} ${y}L${r1(-w * 0.9)} ${r1(y - w * 1.5)}L${r1(-w * 0.15)} ${r1(y - w * 0.7)}H${r1(w * 0.15)}L${r1(w * 0.9)} ${r1(y - w * 1.5)}L${w} ${y}Z`;
+    const pawn = (x, y, c) => at(x, y, 0, thing('M-3 0Q-2.6 -2 -1 -3L-0.8 -5.4H0.8L1 -3Q2.6 -2 3 0Z', c, 1.8) + thing(ears(-7, 2.4) + disc(0, -7, 2.4, 2.2), c, 1.6)), king = (x, y, c, rot = 0) => at(x, y, rot, thing('M-3.4 0Q-3 -2.2 -1.4 -3L-1 -9H-2.4V-10.6H2.4V-9H1L1.4 -3Q3 -2.2 3.4 0Z', c, 1.8) + thing('M-2 -10.6L-2.6 -14H2.6L2 -10.6Z', c, 1.6) + at(0, -16.6, 0, `<g transform="scale(0.5)">${P(FISH, '#D9A441')}</g>`)), knight = (x, y, c) => at(x, y, 0, thing('M-3.2 0Q-2.8 -2 -1.6 -2.8L-1.4 -5H1.4L1.6 -2.8Q2.8 -2 3.2 0Z', c, 1.8) + thing(ears(-8.4, 3.6) + disc(0, -8, 3.9, 3.2), c, 1.8) + dot(-1.4, -8.4, 0.6, LINE) + dot(1.4, -8.4, 0.6, LINE) + dot(0, -7, 0.5, '#D98080'));
+    o.push(thing(disc(0, -30, 32, 8), '#8A4F35', 2.2) + P(disc(0, -31, 29.6, 6.8), '#5F8F77')); for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2) o.push(P(`M${r1((i - 2.5) * (8.6 + j * 0.7))} ${r1(-34.8 + j * 3.2)}h${r1(8.6 + j * 0.7)}l${r1((i - 1.5) * 0.7)} 3.2h${r1(-9.3 - j * 0.7)}Z`, '#F1E3C4'));
+    o.push(at(56, -28, 0, thing(rect(-11, -14, 22, 14), '#6E3B28', 2) + [-5.4, 5.4].map((x) => dot(x, -7, 4.2, '#D9A441') + dot(x, -7, 3.4, '#FBF6E8') + S(`M${x} -7v-2.4M${x} -7h1.6`, LINE, 0.9)).join('') + P(rect(-7.4, -16.4, 4, 2.4) + rect(3.4, -16, 4, 2), '#D9A441')));
+    const back = king(-4, -33, ivory) + pawn(-13, -32.6, ivory), front = (rot) => pawn(-17, -26.6, wine) + (rot ? king(8, -27.4, wine, rot) : king(3, -26.4, wine)) + pawn(15, -26.4, wine);
+    if (f === 0) o.push(back, knight(10, -32.6, ivory), front(0), paw(-34, -34, fur, -8), paw(20, -62, fur, 24));
+    else if (f === 1) o.push(back, knight(11, -44, ivory), S('M4 -40q-3 -4 -1 -8', '#F7F2E6', 1.6, 0.7), front(0), paw(-34, -34, fur, -8), paw(16, -56, fur, 16));
+    else if (f === 2) o.push(back, knight(4, -29.8, ivory), front(0), paw(-34, -34, fur, -8), paw(36, -34, fur, 8), S('M45 -103v-9', '#F7F2E6', 3.2, 0.9), dot(45, -98, 1.9, '#F7F2E6'));
+    else o.push(back, knight(4, -30.6, ivory), front(84), paw(-36, -58, fur, -20), paw(36, -58, fur, 20), at(-50, -72, 0, P(STAR, '#FFE9A8')), at(51, -76, 0, P(STAR, '#FFE9A8')));
   }
   return dy ? `<g transform="translate(0 ${r1(dy)})">${o.join('')}</g>` : o.join('');
 }

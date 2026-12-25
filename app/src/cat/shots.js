@@ -23,6 +23,7 @@ export const SHOTS = {
   mallette: near(104, 54, -40, 8), minaudiere: near(92, 56, -40, 8), docteur: near(100, 54, -40, 8), panier: near(100, 54, -40, 8),
   ecrire: desk(-18), pc: desk(28), lire: desk(-16), peindre: desk(-8, 4), jardiner: desk(12), coudre: desk(-24),
   ranger: desk(-20, 0, 1), cubes: desk(-16, 0, 2), plier: desk(-10), maquette: desk(-18, 0, 4), agenda: desk(-14, 0, 7), appel: desk(-12, 0, 6), comptes: desk(-10, 0, 5),
+  signer: desk(-14, 0, 7), visio: desk(-20, 0, 3), echecs: desk(-12, 0, 7),
 };
 // Le même cadrage à une autre étape (0 à 6). De près, il suit la partie du corps qu'il montre, où elle est et comme elle est
 // grande ; à sa table, qui est à sa mesure, la scène entière ; le chat entier, lui, est cadré à mi-chemin : petit, on voit qu'il est petit.

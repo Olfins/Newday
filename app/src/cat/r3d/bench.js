@@ -1,7 +1,7 @@
 // Sa table basse et ce qu'il y a dessus, pour chaque activité du pomodoro : ce qui reste posé (benchOf), et ce qu'il tient ou
 // fait bouger (TOOLS ; crafts.js dit où). Mesures : celles du chat (165 de haut debout) ; la table part de son bord, z = 0, du côté
 // du chat ; le reste a son zéro là où il pose, ou là où on le tient. Module pur (testé dans scripts/r3dWorks.test.mjs).
-import { CALC, CANVAS, CHEST, COIN, CUBE, DIARY, DOCK, HEART, heartAt, KIT, MANE, NOTES, PADS, PALETTE, PHONE, TOP } from './crafts.js';
+import { ARMY, CALC, CANVAS, CHESS, CHEST, CLOCK, COIN, CUBE, DEAL, DIARY, DOCK, HEART, heartAt, INKPAD, KIT, MANE, NOTES, PADS, PALETTE, PHONE, SCREEN, SIGNED, square, TOP, WELL } from './crafts.js';
 import { arc, ball, beam, BRASS, builder, drum, grid, lathe, rbox, slab, star, tube } from './geo.js';
 import { mugIn } from './props.js';
 import { COVER, WIRE } from './soft.js';
@@ -34,6 +34,11 @@ export const mat = made((B) => { const N = 9; for (let i = 0; i < N; i++) { cons
 // ---------- Ce qui est posé ----------
 const cup = (B, at, a) => put(B, mugIn, at, 1, a);
 const jar = (B, at, col) => B.group({ at }, () => { B.add(lathe([[0, 0], [5, 0], [5.6, 0.7], [5.8, 9.6], [5.5, 10.4], [5, 10.4], [4.9, 3], [0, 2.6]], 24), { col, m: ENAMEL }); B.add(tube(Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * 6.2832; return [5.85 * Math.sin(a), 6.6, 5.85 * Math.cos(a)]; }), 0.55, 5, true), { col: CREAM, m: ENAMEL }); });
+// sa plaque de patron : une patte entre deux étoiles
+const plaque = (B, at, a) => B.group({ at, rot: [0, a, 0] }, () => {
+  const ink = { col: '#4A2B20' }; B.add(slab([[-3.2, 0], [3.2, 0], [1.8, 4.2], [0.6, 4.6]], 18, 0.35), { rot: [0, 90, 0], col: '#5B3426', pat: 'bois', axis: 2, m: WAX });
+  B.group({ at: [0, 2.35, 1.42], rot: [-39.6, 0, 0] }, () => { B.add(rbox(15, 3.9, 0.4, 0.18, [1, 1, 1], 1), { col: BRASS, m: METAL }); paw(B, [0, 0, 0.24], 1.05, ink); for (const s of [-1, 1]) B.add(slab(star(1.15), 0.3, 0.08), { at: [s * 4.8, 0, 0.26], ...ink }); });
+});
 const spool = (B, at, col, rot = [0, 0, 0]) => B.group({ at, rot }, () => { for (const y of [0, 7]) B.add(lathe(drum(3.5, 1.2, 0.5), 20), { at: [0, y, 0], col: '#D8B27C', m: WAX }); B.add(lathe([[0, 1], [2.7, 1], [2.95, 2.4], [2.95, 5.8], [2.7, 7.1], [0, 7.1]], 20), { col, m: FELT }); for (let i = 0; i < 5; i++) B.add(tube(Array.from({ length: 16 }, (_, j) => { const a = (j / 16) * 6.2832; return [2.98 * Math.sin(a), 1.9 + i * 1.05 + 0.4 * Math.sin(a), 2.98 * Math.cos(a)]; }), 0.3, 4, true), { col, shade: 0.8, m: FELT }); });
 const STILL = {
   // ses livres, sa tasse, une gomme
@@ -120,6 +125,35 @@ const STILL = {
     B.group({ at: [MANE[0], 0, MANE[1]], rot: [0, -16, 0] }, () => { const o = { col: '#FBF6EC', m: { gloss: 0.42 } }, red = { col: '#C9503D', m: ENAMEL }, gold = { col: '#E0AE3C', m: METAL }; B.add(lathe([[0, 0], [5.6, 0], [6, 0.8], [5.6, 1.6], [0, 1.6]], 26), red); egg(B, [4.6, 5, 4.1], [0, 5.6, 0], o, 18); egg(B, [5, 4.1, 4.3], [0, 12.4, 0.3], o, 20); for (const s of [-1, 1]) { B.add(lathe([[2, 0], [1.2, 1.7], [0, 3]], 12), { at: [s * 3, 14.9, 0], rot: [0, 0, s * -16], ...o }); B.add(lathe([[1.2, 0], [0.7, 1.1], [0, 1.9]], 10), { at: [s * 3, 15.2, 0.85], rot: [0, 0, s * -16], col: '#E9A7A0', m: ENAMEL }); B.add(tube(arc(s * 1.8, 12.4, 0.85, 200, 340, 8).map(([x, y]) => [x, y + 0.3, 4.35 - 0.12 * Math.abs(x)]), 0.24, 5), { col: '#3A3038' }); egg(B, [1.2, 0.9, 1.7], [s * 2.6, 1.9, 3.2], o, 10); }
       B.add(ball(0.5, 8), { at: [0, 11.8, 4.55], scale: [1.2, 0.8, 0.7], col: '#D98A8A', m: ENAMEL }); B.add(tube(Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * 6.2832; return [3.9 * Math.sin(a), 8.9, 3.5 * Math.cos(a)]; }), 0.62, 6, true), red); B.add(ball(1, 10), { at: [0, 8.2, 3.9], ...gold }); B.add(lathe([[0, -0.4], [2.3, -0.4], [2.5, 0], [2.3, 0.4], [0, 0.4]], 22), { at: [1, 4.9, 4.2], rot: [78, 0, 0], ...gold }); egg(B, [1.4, 2.4, 1.3], [3.5, 6, 2.2], { ...o, shade: 0.98 }, 10); });
   },
+  // son sous-main de cuir aux coins dorés, l'encrier, le tampon encreur, sa lampe de banquier et sa plaque
+  signer(B) {
+    const gold = { col: BRASS, m: METAL }, [px, pz] = INKPAD; B.add(slab(rrect(31, 25.6, 2.2), 0.6, 0.25), { at: [DEAL.x - 0.4, 0.3, DEAL.z + 0.3], rot: [-90, 0, 0], col: '#2C5347', m: { gloss: 0.18, fuzz: 0.2 } }); for (const s of [-1, 1]) for (const q of [-1, 1]) B.add(slab(s * q > 0 ? [[0, 0], [-4.6 * s, 0], [0, -4.6 * q]] : [[0, 0], [0, -4.6 * q], [-4.6 * s, 0]], 0.5, 0.2), { at: [DEAL.x - 0.4 + s * 15.2, 0.5, DEAL.z + 0.3 - q * 12.5], rot: [-90, 0, 0], ...gold });
+    B.group({ at: [WELL[0], 0, WELL[1]] }, () => { B.add(lathe([[0, 0], [4.3, 0], [4.8, 0.7], [4.6, 3.4], [3.1, 5], [2.5, 5.3], [2.5, 6], [1.9, 6], [1.7, 3.4], [0, 3]], 26), { col: '#33466B', m: ENAMEL }); B.add(tube(Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * 6.2832; return [2.45 * Math.sin(a), 5.9, 2.45 * Math.cos(a)]; }), 0.42, 6, true), gold); });
+    B.group({ at: [px, 0, pz], rot: [0, -8, 0] }, () => { B.add(rbox(11, 1.5, 10, 0.5, [2, 1, 2], 2), { at: [0, 0.75, 0], col: '#3A3038', m: { gloss: 0.4 } }); B.add(rbox(9.4, 0.8, 8.4, 0.35, [2, 1, 2], 2), { at: [0, 1.6, 0], col: '#A32F2C', m: FELT }); });
+    B.group({ at: [47, 0, 10], rot: [0, -24, 0] }, () => {
+      B.add(lathe([[0, 0], [5.4, 0], [5.8, 0.7], [4.8, 1.7], [1.3, 2.3], [0.8, 3], [0, 3]], 26), gold); B.add(tube([[0, 2.4, 0], [0, 9, -0.4], [0, 16.4, -0.6]], 0.62, 8), gold); B.add(ball(1.1, 12), { at: [0, 9, -0.4], ...gold }); const half = (r, y0) => (u, v) => { const x = (v - 0.5) * 2, k = Math.sqrt(Math.max(0, 1 - Math.abs(x) ** 5)), a = u * Math.PI; return [x * 8.8, y0 + r * 1.05 * k * Math.sin(a), r * k * Math.cos(a)]; };
+      B.add(grid(16, 16, half(5.2, 15.4), { flip: true }), { col: '#2B7A58', m: { gloss: 0.7 } }); B.add(grid(16, 16, half(4.8, 15.4)), { col: '#FFF0C4', m: { glow: 0.8 } }); B.add(tube(Array.from({ length: 40 }, (_, i) => { const a = (i / 40) * 6.2832, c = Math.cos(a), s = Math.sin(a), q = (Math.abs(c) ** 5 + Math.abs(s) ** 2) ** -0.2; return [8.8 * c * q, 15.4, 5.1 * s * q]; }), 0.32, 6, true), gold); B.add(tube([[4.6, 15.2, 2.4], [4.6, 11.4, 2.4]], 0.16, 5), gold); B.add(ball(0.55, 10), { at: [4.6, 11, 2.4], ...gold }); });
+    plaque(B, [35, 0, 27], -14);
+  },
+  // sa plaque, et ses chiffres : ils montent
+  visio(B) {
+    plaque(B, [-34, 0, 27.5], 12); B.group({ at: [-43, 0, 12], rot: [0, 16, 0] }, () => { for (let i = 0; i < 2; i++) B.add(rbox(17, 0.4, 13.5, 0.12, [1, 1, 1], 1), { at: [0.3 * i, 0.2 + 0.4 * i, 0], rot: [0, 5 * i, 0], col: i ? '#FFFBF0' : '#EFE4CB', m: { fuzz: 0.2 } }); B.group({ at: [0.3, 0.85, 0], rot: [0, 5, 0] }, () => { [['#4C97A0', 3], ['#E3AE38', 4.6], ['#C9503D', 6.4], ['#6E9A5C', 8.6]].forEach(([col, l], i) => B.add(rbox(2.3, 0.24, l, 0.1, [1, 1, 1], 1), { at: [-5.2 + 3.5 * i, 0, 4.8 - l / 2], col, m: { gloss: 0.2 } })); B.add(tube([[-6.6, 0.1, -0.4], [-2, 0.1, -2.2], [1.6, 0.1, -3.4], [5.6, 0.1, -5.6]], 0.26, 5), { col: '#7E3650' }); }); });
+  },
+  // sa pendule (deux cadrans, deux boutons), sa plaque, sa tasse
+  echecs(B) {
+    B.group({ at: [CLOCK[0], 0, CLOCK[1]], rot: [0, -16, 0] }, () => { const gold = { col: BRASS, m: METAL }; B.add(rbox(15, 8, 5.4, 1, [2, 1, 1], 3), { at: [0, 4.4, 0], col: '#6E3B28', pat: 'bois', m: WAX }); for (const s of [-1, 1]) { B.add(lathe([[0, 0], [2.9, 0], [3.1, 0.3], [2.8, 0.6], [2.6, 0.5], [0, 0.5]], 24), { at: [s * 3.7, 4.5, 2.6], rot: [90, 0, 0], ...gold }); B.add(lathe([[0, 0], [2.5, 0]].reverse(), 20), { at: [s * 3.7, 4.5, 3.16], rot: [90, 0, 0], col: '#FBF6E8', m: { gloss: 0.4 } }); B.add(tube([[s * 3.7, 4.5, 3.3], [s * 3.7 + 0.2, 6.2, 3.3]], 0.2, 5), { col: '#3A2A26' }); B.add(tube([[s * 3.7, 4.5, 3.3], [s * 3.7 + s * 1.3, 4.1, 3.3]], 0.2, 5), { col: '#C9503D' }); B.add(lathe([[0, 0], [1.1, 0], [1.1, 1.4], [0.7, 1.9], [0, 1.9]], 14), { at: [s * 3.7, 8.2 - (s > 0 ? 0.5 : 0), 0], ...gold }); } });
+    plaque(B, [-41, 0, 28], 12); cup(B, [-47, 6.3, 12], 30);
+  },
+};
+// Ses pièces d'échecs : toutes ont des oreilles de chat ; zéro sous le pied, tournées vers l'adversaire (z).
+const IVORY = { col: '#F4E6C8', m: { gloss: 0.4 } }, WINE = { col: '#7A3344', m: { gloss: 0.45 } }, GILT = { col: '#E0AE3C', m: METAL };
+const foot = (B, o, prof, r = 1.9) => B.add(lathe([[0, 0], [r, 0], [r * 1.04, 0.35], [r * 0.98, 0.8], [r * 0.7, 1.25], ...prof], 20), o), pricks = (B, o, x, y, k = 1, z = 0) => { for (const s of [-1, 1]) B.add(lathe([[0.62 * k, 0], [0.36 * k, 0.7 * k], [0, 1.3 * k]], 10), { at: [s * x, y, z], rot: [0, 0, s * -18], ...o }); };
+const piece = (k, o) => made((B) => B.group({ size: CHESS.size }, () => PIECES[k](B, o))), PIECES = {
+  pion(B, o) { foot(B, o, [[1.05, 1.7], [0.66, 2.8], [0.62, 3.3], [1.1, 3.6], [0.7, 3.9], [0, 3.95]], 1.75); B.add(ball(1.32, 16), { at: [0, 4.9, 0], ...o }); pricks(B, o, 0.74, 5.6); },
+  tour(B, o) { foot(B, o, [[1.25, 1.7], [1.1, 4], [1.55, 4.5], [1.75, 4.8], [1.75, 5.7], [1.2, 5.7], [0, 5.4]]); for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.2832; B.add(rbox(0.9, 1, 0.7, 0.2, [1, 1, 1], 1), { at: [1.4 * Math.sin(a), 6, 1.4 * Math.cos(a)], rot: [0, (a * 180) / Math.PI, 0], ...o }); } },
+  cavalier(B, o) { foot(B, o, [[1.35, 1.7], [1.05, 2.6], [1.3, 3.4], [0, 3.6]]); egg(B, [2.35, 2.05, 2], [0, 5.3, 0.3], o, 18); egg(B, [1.15, 0.85, 0.9], [0, 4.7, 1.85], { ...o, shade: 1.06 }, 12); pricks(B, o, 1.35, 6.6, 1.35, 0.1); for (const s of [-1, 1]) B.add(ball(0.36, 8), { at: [s * 0.92, 5.6, 2.05], col: '#3A2228', m: { gloss: 0.7 } }); B.add(ball(0.26, 8), { at: [0, 5, 2.72], col: '#D98080' }); },
+  dame(B, o) { foot(B, o, [[1.15, 1.8], [0.78, 3.6], [0.72, 5], [1.25, 5.5], [0.85, 5.9], [1.15, 7.2], [1.5, 7.9], [0, 7.6]]); for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.2832; B.add(ball(0.36, 8), { at: [1.4 * Math.sin(a), 8.15, 1.4 * Math.cos(a)], ...GILT }); } B.add(ball(0.85, 12), { at: [0, 8.2, 0], ...o }); pricks(B, o, 0.5, 8.7, 0.7); },
+  roi(B, o) { foot(B, o, [[1.25, 1.8], [0.86, 4], [0.8, 5.8], [1.35, 6.3], [0.95, 6.7], [1.2, 7.8], [1.6, 8.6], [1.2, 9], [0, 9.2]], 2); B.add(tube(Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * 6.2832; return [1.56 * Math.sin(a), 8.55, 1.56 * Math.cos(a)]; }), 0.24, 6, true), GILT); pricks(B, o, 0.8, 8.8, 0.85); B.add(slab(FISH, 1.4, 0.5), { at: [0, 10.9, 0], scale: [0.27, 0.27, 0.45], ...GILT }); B.add(tube([[0, 9, 0], [0, 10.4, 0]], 0.2, 6), GILT); },
 };
 // Un cœur rembourré : une face (f : 1 devant, -1 derrière), k fois la taille du grand ; uv : à plat, de 0 à 1.
 function plush(k = 1, f = 1) {
@@ -227,6 +261,7 @@ Object.assign(TOOLS, {
   fanion: made((B) => { B.add(lathe([[0, 0], [0.3, 0], [0.24, 4.8], [0.55, 5], [0.5, 5.7], [0, 5.9]], 10), { col: BRASS, m: METAL }); for (const s of [-1, 1]) B.add(grid(8, 3, (u, v) => { const h = 1.5 * (1 - u) + 0.08; return [-0.2 - 6.4 * u, 3.2 + h * (2 * v - 1), 0.55 * u * Math.sin(u * 5.2) + 0.08 * s]; }, { flip: s > 0 }), { col: '#D2503E', m: CLOTH }); }),
 });
 // Son agenda, ouvert : zéro sous la reliure ; les deux pages portent leur image (scenes.js). Ses onglets, son ruban, ses anneaux.
+const deed = (B, y) => B.add(grid(6, 8, (u, v) => [(u - 0.5) * DEAL.w, y + 0.05 + 0.9 * (0.25 + 0.75 * u) ** 5 * (1 - v) ** 7, (0.5 - v) * DEAL.d]), { col: '#FBF5E6', pat: 'image', uv: (p) => [0.5 + p[0] / DEAL.w, 0.5 + p[2] / DEAL.d], m: { fuzz: 0.2 } });
 const page = (x, z) => [0.5 + x / (2 * DIARY.w), 0.5 + z / DIARY.d];
 Object.assign(TOOLS, {
   agenda: made((B) => {
@@ -263,6 +298,31 @@ Object.assign(TOOLS, {
   }),
   // la patte de son porte-bonheur : zéro à l'épaule
   patte: made((B) => { const o = { col: '#FBF6EC', m: { gloss: 0.42 } }; B.add(tube([[0, 0, 0], [-1, 3.4, 0.6], [-0.9, 6.6, 1]], (u) => 1.25 + 0.1 * u, 10), o); egg(B, [1.6, 1.5, 1.4], [-0.9, 7.2, 1.2], o, 12); B.add(tube([[-2.2, 5.3, 0.8], [-0.95, 5.2, 2.3], [0.4, 5.3, 0.8]], 0.34, 6), { col: '#C9503D', m: ENAMEL }); }),
+  // ses contrats : zéro au milieu, dessous. La liasse à signer, la pile des signés (trop pareilles pour voir la feuille passer de l'une à l'autre), et
+  // celui qu'il signe
+  liasse: made((B) => { for (let i = 0; i < 3; i++) B.group({ at: [0.3 * Math.sin(i * 2.6), 0.6 + 0.5 * i, 0.3 * Math.cos(i * 2.1)], rot: [0, 1.6 * Math.sin(i * 1.9), 0] }, () => B.add(rbox(DEAL.w, 0.5, DEAL.d, 0.12, [1, 1, 1], 1), { at: [0, 0.25, 0], col: i % 2 ? '#F1E7D0' : '#FBF5E6', m: { fuzz: 0.2 } })); deed(B, DEAL.y - 0.05); }),
+  signes: made((B) => { for (let i = 0; i < 4; i++) B.group({ at: [0.6 * Math.sin(i * 2.3), 0.62 * i, 0.5 * Math.cos(i * 1.7)], rot: [0, 4 * Math.sin(i * 2.2), 0] }, () => B.add(rbox(DEAL.w, 0.62, DEAL.d, 0.14, [1, 1, 1], 1), { at: [0, 0.31, 0], col: i % 2 ? '#F1E7D0' : '#FBF5E6', m: { fuzz: 0.2 } })); deed(B, SIGNED[1] - 0.05); }),
+  contrat: made((B) => deed(B, 0)),
+  // sa plume : zéro à la pointe ; elle se courbe vers la droite
+  plume: made((B) => {
+    const bend = (y) => 0.0085 * Math.max(0, y - 5) ** 2; B.add(lathe([[0, 0], [0.28, 0.5], [0.7, 2.6], [0.62, 3.4], [0.45, 3.8]], 12), { col: BRASS, m: METAL }); B.add(tube(Array.from({ length: 9 }, (_, i) => [bend(3.4 + 3.1 * i), 3.4 + 3.1 * i, 0]), (u) => 0.44 - 0.26 * u, 7), { col: '#EADBB8', m: { gloss: 0.3 } });
+    B.add(grid(14, 34, (u, v) => { const a = u * 2 * Math.PI, c = Math.cos(a), y = 8 + 21.5 * v, r = Math.sin(Math.PI * Math.min(1, 0.04 + 0.96 * v) ** 0.72) ** 0.62, k = c > 0 ? 3.7 : 2.7, n = 1 - 0.2 * Math.max(0, Math.sin(v * 21 + (c > 0 ? 0 : 1.6))) ** 8; return [bend(y) + k * r * n * c, y + 2.4 * r * Math.abs(c), 0.55 * r * Math.sin(a) - 0.05 * (k * c) ** 2 * r]; }, { closeU: true, flip: true }), { col: '#FBF3E3', m: { fuzz: 0.6 } });
+  }),
+  // son tampon : zéro sous le caoutchouc
+  tampon: made((B) => { B.add(lathe([[0, 0], [3.5, 0], [3.7, 0.2], [3.7, 1], [0, 1]], 24), { col: '#A32F2C', m: FELT }); B.add(lathe([[3.9, 0.9], [4.2, 1.1], [4.2, 2.2], [3.8, 2.5], [2.4, 2.9]], 26), { col: BRASS, m: METAL }); B.add(lathe([[2.6, 2.7], [1.7, 4], [1.35, 6], [1.8, 7.8], [3, 9], [3.3, 10.4], [2.6, 11.9], [1.2, 12.5], [0, 12.6]], 24), { col: '#6E3B28', m: { gloss: 0.5 } }); B.add(tube(Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * 6.2832; return [1.95 * Math.sin(a), 7.9, 1.95 * Math.cos(a)]; }), 0.36, 6, true), { col: BRASS, m: METAL }); }),
+  // son écran, sur son pied : zéro dessous ; la tasse qu'il lève : zéro dessous
+  ecran: made((B) => {
+    const { w, h, up, lean } = SCREEN, dark = { col: '#39414F', m: { gloss: 0.4 } }; B.add(slab(rrect(17, 11, 3.6), 1.1, 0.45), { at: [0, 0.55, -1.6], rot: [-90, 0, 0], ...dark }); B.add(tube([[0, 0.8, -3.6], [0, 5, -3.9], [0, up - 1, -2.2]], 1.15, 10), { col: BRASS, m: METAL });
+    B.group({ at: [0, up, 0], rot: [lean, 0, 0] }, () => { B.add(rbox(w + 2.4, h + 2.4, 1.7, 0.8, [3, 2, 1], 3), { at: [0, 0, -0.85], ...dark }); B.add(grid(2, 2, (u, v) => [(u - 0.5) * w, (v - 0.5) * h, 0.06]), { col: '#FFFFFF', pat: 'image', uv: (p) => [0.5 + p[0] / w, 0.5 + p[1] / h], m: { gloss: 0.12 } }); B.add(ball(0.42, 8), { at: [0, h / 2 + 0.62, 0], col: '#8FD0E8', m: { gloss: 0.8 } }); paw(B, [0, 0, -1.75], 3, { col: '#E9E2D4', m: ENAMEL }, [0, 180, 0]); });
+  }),
+  tasse: made((B) => cup(B, [0, 6.3, 0], 0)),
+  // son plateau, et les pièces qui n'en bougent pas ; les autres : zéro sous le pied
+  echiquier: made((B) => {
+    const { r, top, cell } = CHESS, wood = { col: '#8A4F35', pat: 'bois', m: WAX }; B.add(lathe([[0, 0], [r - 1.2, 0], [r, 0.5], [r, 1.3], [r - 0.5, top - 0.35], [0, top - 0.35]], 48), wood); B.add(tube(Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * 6.2832; return [(r - 0.6) * Math.sin(a), top - 0.32, (r - 0.6) * Math.cos(a)]; }), 0.3, 6, true), { col: BRASS, m: METAL });
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const [x, , z] = square(i, j); B.add(rbox(cell - 0.12, 0.7, cell - 0.12, 0.12, [1, 1, 1], 1), { at: [x, top - 0.35, z], col: (i + j) % 2 ? '#F1E3C4' : '#5F8F77', m: { gloss: 0.25 } }); }
+    for (const [k, i, j, camp] of ARMY) B.group({ at: square(i, j), rot: [0, 180 * camp, 0], size: CHESS.size }, () => PIECES[k](B, camp ? WINE : IVORY));
+  }),
+  cavalier: piece('cavalier', IVORY), pion: piece('pion', IVORY), dame: piece('dame', WINE), roi: piece('roi', WINE),
   // un billet : zéro au milieu du bord qui colle ; il pend
   billet: made((B) => { for (const s of [1, -1]) B.add(grid(5, 6, (u, v) => [(u - 0.5) * 8.4, -9.8 * v, 1.3 * v * v + 0.06 * s], { flip: s > 0 }), { col: 'tint', m: { fuzz: 0.25 } }); }),
 });

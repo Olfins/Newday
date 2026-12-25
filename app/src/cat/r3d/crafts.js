@@ -1,6 +1,7 @@
 // Ses activités à sa table basse, pendant le pomodoro : il tape, lit, peint, jardine, coud (écrire est dans gestures.js) ; petit, il range
 // ses jouets, empile des cubes, plie sa couverture ; jeune chat, il construit un voilier ; adulte, il
-// remplit son agenda, passe un appel, fait ses comptes.
+// remplit son agenda, passe un appel, fait ses comptes ; patron, il signe ses contrats, mène une visioconférence, joue
+// aux échecs.
 // Chacune est une petite scène qui recommence et ne dépend que de t, depuis quand elle dure : où vont ses pattes, sa tête et son
 // regard, où est chaque chose qu'il tient (bench.js). Mesures : celles du chat. Module pur (testé dans scripts/r3dWorks.test.mjs).
 import { BASE, riseOf, SEATED } from '../grow.js';
@@ -112,6 +113,26 @@ export const COIN = { r: 4.1, h: 1.5 }, CALC = { x: 23.4, z: 11, w: 15, d: 18, g
 const PILE = [-5.4, 8.4], SPOTS = [[3.4, 5.2], [2.6, 13.6], [11.4, 7], [10.4, 15.4]], LOST = [21.6, 10.5]; // sa pile, où tombent quatre pièces, où file la cinquième
 
 export const MANE = [47, 13]; // son petit chat porte-bonheur, qui salue
+
+// ---------- Ses contrats ----------
+// Le contrat qu'il signe (son milieu, sa taille, le dessus de la liasse) ; la pile des signés (et son dessus) ; depuis le milieu du contrat, où il
+// tamponne ; sa signature, d'un seul trait (x vers la droite, z vers nous) ; et sur la table, son encrier et son tampon encreur.
+export const DEAL = { x: -2.6, y: 2.15, z: 14, w: 18, d: 22.4 }, SIGNED = [-38.5, 2.6, 14], SEAL = [4.6, -3.2], WELL = [28, 8.5], INKPAD = [18.5, 15.5];
+const flow = (P, n = 7) => P.flatMap((p, i) => { if (i === P.length - 1) return [p]; const a = P[max(0, i - 1)], b = P[i + 1], c = P[min(P.length - 1, i + 2)]; return Array.from({ length: n }, (_, j) => { const u = j / n; return [0, 1].map((k) => 0.5 * (2 * p[k] + (b[k] - a[k]) * u + (2 * a[k] - 5 * p[k] + 4 * b[k] - c[k]) * u * u + (3 * p[k] - a[k] - 3 * b[k] + c[k]) * u * u * u)); }); });
+export const SIGN = flow([[-7.6, -2.2], [-6.6, -6.4], [-5.5, -6], [-6.2, -1.6], [-5, -0.9], [-4.3, -4.6], [-3.6, -4.3], [-3.6, -1.9], [-2.8, -1.9], [-2.3, -4.2], [-1.7, -3.9], [-1.6, -2], [-0.8, -2.1], [-0.3, -3.6], [0.4, -2.6], [0.6, -1.4], [-2.4, 0], [-6.4, 0.3], [-8, -0.3]]);
+
+// ---------- Sa visioconférence ----------
+// Son écran : où il est posé, tourné entre lui et nous (yaw), penché en arrière (lean) ; sa taille, et la hauteur de son milieu.
+export const SCREEN = { x: 37, z: 16.4, yaw: -48, lean: -10, w: 34, h: 24, up: 15.4 };
+
+// ---------- Ses échecs ----------
+// Son plateau rond, qui tourne : son milieu, son rayon, son dessus, le côté d'une case (cinq sur cinq), la taille des pièces ; square : le milieu d'une case (colonne,
+// rangée ; la rangée 0 est de son côté) ; et sa pendule.
+export const CHESS = { z: 18.9, r: 18.6, top: 2, cell: 5, size: 1.2 }, CLOCK = [34, 8.6];
+export const square = (i, j) => [(i - 2) * CHESS.cell, CHESS.top, (j - 2) * CHESS.cell];
+// Les pièces qui ne quittent pas leur case : laquelle, sa colonne, sa rangée, son camp (0 : ivoire, 1 : lie-de-vin).
+export const ARMY = [['tour', 1, 0, 0], ['roi', 2, 0, 0], ['pion', 4, 1, 0], ['tour', 3, 4, 1], ['pion', 0, 3, 1], ['pion', 3, 3, 1]];
+
 // Sa patte droite au menton, il réfléchit (petit, il n'y arrive pas : devant lui).
 const cheekPaw = (X, rig, o) => (rig.G.desk.cheek ? rig.where(X, 'head', rig.G.desk.chin) : [15, o.y + 14, o.z + 6]);
 
@@ -316,5 +337,64 @@ export const CRAFTS = {
     hands(X, rig, null, (s) => (s > 0 ? right : left), w, [0.95, -0.3, -0.35]);
     return { head: 1 - 0.95 * us, eye: us > 0.4, lid: 0.12 * key, mouth: 0.95 * proud + 0.4 * doubt + 0.3 * search, look: look > 0.4 ? [sin((c - 15.6) * 6.2), -0.2] : [clamp(yaw / 40, -0.8, 0.8), clamp(-pitch / 44, -0.75, 0.4)], held: { ...held, bourse: { p: purse, q: qb, k: w }, calc: { p: calc, q: qk, k: w }, patte: { p: T(MANE[0] - 3.6, 8.4, MANE[1] + 0.6), q: Q.axis(1, 0, 0, 16 * sin(t * 2.6)), k: w } },
       emit: search > 0.7 && c > 14.2 ? { k: 'dust', p: V.add(mouth, [0, -1, 1]), v: [0, -0.4, 0], every: 0.4 } : found > 0.6 ? { k: 'spark', p: V.add(lost(c), [0, 5, 2]), v: [0.8 * sin(t * 40), 0.8, 0], every: 0.13 } : null };
+  },
+  // Le patron lit son contrat, trempe sa plume et signe d'un grand geste. Il souffle sur son tampon, le lève bien haut, et… boum ! Il joint ses pattes,
+  // content de lui, puis le contrat file sur la pile. Au suivant.
+  signer(X, rig, t, w, o) {
+    const C = 21.5, c = t % C, b0 = o.big, T = (x, y, z) => [x, o.y + y, o.z + z], on = ([x, z], y = 0) => T(DEAL.x + x, DEAL.y + y, DEAL.z + z), big = rig.G.desk.cheek, BAM = 11.5;
+    const read = hump(0, 0.5, 1.7, 2.2, c), f = clamp((c - 3.9) / 2.6, 0, 1), sign = hump(3.4, 3.9, 6.5, 6.8, c), ole = hump(6.6, 6.95, 7.4, 7.8, c), breath = hump(9.4, 9.8, 10.7, 10.95, c), boom = hump(BAM - 0.06, BAM, BAM + 0.16, BAM + 0.8, c), wink = hump(BAM - 0.22, BAM - 0.06, BAM + 0.34, BAM + 0.46, c), hop = c > BAM && c < BAM + 1.2 ? max(0, sin((c - BAM) * 12)) * Math.exp(-(c - BAM) * 4.5) : 0, boss = hump(13.9, 14.5, 16.2, 17.1, c);
+    // sa plume : dans l'encrier, trempée deux fois, puis elle signe et finit en l'air
+    const well = T(WELL[0], 3.6, WELL[1]), up = (y) => V.add(well, [0, y, 0]), sig = (u) => on(along(SIGN, u), 0.2), tip = V.add(c < 3.9 ? route([[2.5, well], [2.8, up(3.4)], [3, well], [3.3, up(9)], [3.9, sig(0), 1.5]], c) : c < 6.5 ? sig(f) : route([[6.5, sig(1)], [7, T(20, 14 - 4 * b0, 9), 1], [7.7, up(9), 2], [8, well]], c), [0, 1.1 * hop, 0]);
+    const dir = V.unit(V.mix([0.4, 1, -0.26], [1.02 + 0.2 * b0, 0.9, -0.1], hump(3.1, 3.8, 6.9, 7.8, c))), pen = V.add(tip, V.add(V.mul(dir, 9), [3.4, 1.2, -5.5]));
+    // son tampon : il souffle dessus, le lève… boum
+    const pad = T(INKPAD[0], 2 + 0.8 * hop, INKPAD[1]), hit = on(SEAL, 0.12), blow = big ? T(11, 18.5, 13) : T(14, 15, 14), high = V.add(hit, [16, 13 - 3 * b0, 3]), S = route([[8.8, pad], [9.5, blow, 2], [10.75, blow], [11.18, high, -1.2], [BAM, hit, 0, 'g'], [12.2, hit], [12.75, V.add(hit, [5, 6, 3])], [13.4, pad, 1]], c), qS = Q.mul(Q.axis(1, 0, 0, -148 * hump(8.95, 9.5, 10.75, 11.15, c)), Q.axis(0, 1, 0, 9 * sin((c - 11.7) * 14) * hump(11.6, 11.7, 12.05, 12.15, c))), knob = V.add(S, V.add(Q.rot(qS, [0, 10.6, 0]), [1.4, 1.2, -4.6]));
+    // le contrat : sous sa patte, puis sur la pile ; en dessous, il y en a toujours un autre
+    const pile = T(...SIGNED), sheet = route([[16.9, on([0, 0])], [18.2, pile, 2.6]], c), slid = ss(16.9, 18.2, c), pats = hump(19.2, 19.5, 20.5, 20.8, c), nudge = 1.3 * pats * sin(t * 11), purr = 0.5 * boss * sin(t * 5.4), rest = () => T(14.5, 5.8, 3), hold = () => T(DEAL.x - 11.6, 5.6 + 5 * hop, 0.6);
+    const right = paws([[0, 1.8, rest], [2.45, 8.02, () => pen], [8.65, 13.5, () => knob], [14.2, 16.4, () => T(4.7 + purr, 10.6 - b0, 2.4)], [17, 18.8, rest], [19.4, 20.6, () => on([12.2 + nudge, -8], 3.6)], [21.2, C, rest]], c, C), left = paws([[0, 13.4, hold], [14.1, 16.3, () => T(-4.7 - purr, 10.6 - b0, 2.4)], [16.85, 18.25, () => V.add(sheet, [6.6, 3.6, -9])], [18.4, 18.9, () => V.add(sheet, [6.6, 3.6 + 2 * abs(sin((c - 18.4) * 6.28 * 2)), -9])], [19.5, 20.6, () => on([-12.2 + nudge, -8], 3.6)], [21.2, C, hold]], c, C);
+    const line = c * 1.9, eyes = on([-7 + 14 * (line % 1), 8.6 - 4 * floor(line)]), look = c < 2 ? eyes : c < 8 ? tip : c < 13.2 ? S : c > 16.8 && c < 19 ? sheet : on([0, 0]), [yaw, pitch] = toward(look, o.eye), a = far(right, 1, o), b = far(left, -1, o), us = max(boss, 0.7 * ole), nod = read * max(0, sin((c - 1.1) * 9)) * (c > 1.1 ? 1 : 0), side = clamp((right[0] - 8) / 18, 0, 1);
+    turn(X, 1, E(o.lean + 7 - 6 * boss - 4 * ole - 5 * hump(10.75, 11.15, 11.22, 11.42, c) + 9 * boom + 8 * max(a, b), 25 * (b - a), (3 + 6 * side) * b0), w); turn(X, 2, E((pitch * 0.27 - 2 - 6 * b0) * (1 - us) - 6 * us + 6 * nod + 3 * boom - 4 * breath - 7 * hump(10.75, 11.15, 11.22, 11.42, c), yaw * 0.44 * (1 - us) - 5 * boss, 4 * side * b0 + 6 * boss - 4 * ole), w); ears(X, 5 * us - 10 * boom, 8 * boom - 2 * us, w * max(us, boom));
+    hands(X, rig, null, (s) => (s > 0 ? right : left), w, [0.95, -0.25, -0.4]);
+    const key = (ink, seal) => ({ key: Math.round(ink * 40) + ':' + seal, ink, seal });
+    return { head: 1 - 0.95 * us, eye: us > 0.4, lid: max(0.2 * read, 0.35 * breath, 0.95 * wink, 0.54 * boss), glad: wink > 0.05 ? 1 : 0, cool: boss, smirk: boss, mouth: 0.75 * breath + 0.7 * ole, look: [clamp(yaw / 42, -0.8, 0.8), clamp(-pitch / 46, -0.75, 0.3)], held: { liasse: { p: T(DEAL.x, 0, DEAL.z), q: [0, 0, 0, 1], k: w, pic: key(0, 0) }, signes: { p: T(SIGNED[0], 0.9 * hop, SIGNED[2]), q: [0, 0, 0, 1], k: w, pic: key(1, 1) },
+      contrat: { p: sheet, q: Q.axis(0, 1, 0, 14 * slid * (1 - slid)), k: c < C - 0.1 ? w : 0, pic: key(f, c > BAM ? 1 : 0) }, plume: { p: tip, q: Q.frame(dir, [0, 0, 1]), k: w * (1 - 0.22 * b0) }, tampon: { p: S, q: qS, k: w } },
+      emit: breath > 0.5 ? { k: 'steam', p: V.add(S, [-1, 5, 1]), v: [0.05, -0.15, 0.15], every: 0.3 } : c > BAM && c < BAM + 0.3 ? { k: 'dust', p: V.add(hit, [(floor(c * 30) % 2 ? 1 : -1) * 6, 1, 1]), v: [(floor(c * 30) % 2 ? 1 : -1) * 0.9, 0.25, 0], every: 0.05 } : ole > 0.7 ? { k: 'spark', p: tip, v: [0.3, 0.5, 0], every: 0.16 } : null };
+  },
+  // Hum, hum… Il se connecte : quatre petits chats apparaissent. Il leur parle avec les pattes, tout le monde rit à sa blague ; il écoute en buvant,
+  // et l'un d'eux s'endort. Toc toc ! Au revoir, au revoir… ouf.
+  visio(X, rig, t, w, o) {
+    const C = 27, c = t % C, b0 = o.big, big = rig.G.desk.cheek, T = (x, y, z) => [x, o.y + y, o.z + z], P = T(SCREEN.x, 0, SCREEN.z), knock = hump(2.12, 2.2, 2.24, 2.36, c) + hump(17.75, 17.83, 17.87, 17.98, c) + hump(18.05, 18.13, 18.17, 18.3, c), qE = Q.mul(Q.axis(0, 1, 0, SCREEN.yaw), Q.axis(1, 0, 0, -2.6 * knock)), on = (x, y, z) => V.add(P, Q.rot(qE, V.add([0, SCREEN.up, 0], Q.rot(Q.axis(1, 0, 0, SCREEN.lean), [x, y, z]))));
+    const hum = hump(0.5, 0.9, 1.35, 1.75, c), hello = hump(3.2, 3.6, 4.8, 5.2, c), talk = hump(5.2, 5.7, 8.9, 9.3, c), joke = hump(9.2, 9.5, 9.9, 10.2, c), laugh = hump(10.1, 10.5, 12.5, 13, c), sip = hump(13.3, 14.1, 15.2, 16, c), gulp = hump(14, 14.4, 15, 15.4, c), sly = hump(16.1, 16.6, 17.1, 17.5, c), bye = hump(19.9, 20.3, 22, 22.4, c), phew = hump(22.9, 23.5, 24.2, 24.8, c), proud = hump(24.7, 25.1, 26, 26.5, c);
+    const says = max(hello, talk, 0.8 * bye) * max(0, sin(t * 14) * (0.75 + 0.35 * sin(t * 4.3))), giggle = laugh * sin(t * 19), beat = floor(t * 6) % 2;
+    // sa patte droite : devant sa bouche, sur l'écran, en l'air, sur la table quand il rit
+    const wave = () => V.add(T(15, 24 - 7 * b0, 1 + 2 * b0), [3.4 * sin(t * 9.5), 1.2 * sin(t * 19), 0]), touch = (x, y) => on(x, y, 7.4 - 2.6 * knock), rest = () => T(14.5 - 1.5 * sip, 5.8, 3 - 6.5 * sip), says2 = () => T(15 + 3.4 * sin(t * 2.3), 14.5 - 3 * b0 + 3.6 * sin(t * 3.4), 7 + 2.6 * cos(t * 2.3));
+    const right = paws([[0, 0.3, rest], [0.8, 1.45, () => (big ? T(9, 24.5, 9) : T(11, 14.5, 9))], [2.08, 2.38, () => touch(-11.6, -1)], [3.4, 5, wave], [5.6, 9.1, says2], [10.4, 12.7, () => T(15, 5.8 + 5 * abs(sin(t * 9)), 4)], [13.3, 17.1, rest], [17.68, 18.32, () => touch(-10.5, -4.5)], [19, 19.6, rest], [20.2, 22.1, wave], [22.9, C, rest]], c, C);
+    const M0 = T(-11.8, 6.3, 8.4), a = far(right, 1, o), b = far(V.mix(T(-21, 4.6, 1.4), T(-10, 25 - 12 * b0, 13), sip), -1, o), us = max(sly, proud, 0.5 * laugh), [yaw, pitch] = toward(on(0, 0, 0), o.eye), yes = talk * max(0, sin(t * 4.6)) + bye * 0.6 * max(0, sin(t * 7));
+    turn(X, 1, E(o.lean + 5 - 6 * laugh + 1.8 * giggle + 8 * phew - 3 * proud - 2 * sip + 8 * max(a, b), 25 * (b - a) - 3 * (1 - us) + 12 * sip, (3 + 4 * a) * b0), w); turn(X, 2, E((pitch * 0.12 - 2 - 6 * b0) * (1 - us) + 5 * yes + 5 * hum + 9 * phew - 8 * laugh + 2 * giggle - 4 * proud + (big ? -11 : 8) * gulp - 2 * sly, yaw * 0.2 * (1 - us) * (1 - phew) * (1 - sip) - 16 * us - 27 * sip, 5 * sly + 4 * proud - 4 * laugh + 3 * joke), w); ears(X, 4 * us - 7 * phew, -3 * laugh + 6 * phew, w * max(us, laugh, phew));
+    // sa tasse : sous sa patte gauche ; il la lève et boit
+    const mug = V.add(V.mix(M0, big ? rig.where(X, 'head', [-2, 88.3, 44.8]) : T(-7, 13.6, 13), sip), [0, 0, 18 * sip * (1 - sip)]), qM = Q.mul(Q.mix([0, 0, 0, 1], X.q[1], 0.6 * sip), Q.axis(1, 0, 0, (big ? -44 : -26) * gulp)), left = V.add(mug, Q.rot(qM, [-8 + 3 * sip, -1.6 - 3 * sip, -7.6 - 2.2 * sip]));
+    hands(X, rig, null, (s) => (s > 0 ? right : left), w, [0.95, -0.35, -0.3]);
+    // qui est là, et ce qu'ils font (scenes.js les dessine) : combien il en est apparu, puis leur mine, un par un
+    const here = [0, 1, 2, 3].map((i) => Math.round(8 * ss(2.4 + 0.35 * i, 2.62 + 0.35 * i, c) * (1 - ss(22 + 0.3 * i, 22.2 + 0.3 * i, c))) / 8), blink = (i) => (c * 1.1 + i * 1.7) % 4.4 < 0.16, mood = here.map((_, i) => (hello > 0.3 || bye > 0.3 ? 'salut' : laugh > 0.25 ? 'rit' : i === 3 && c > 14.4 && c < 18.1 ? 'dort' : i === 3 && c >= 18.1 && c < 19.4 ? 'oh' : i === 1 && c > 13.2 && c < 17.4 ? 'parle' : blink(i) ? 'dors' : 'ok')), live = c < 19.4 && c > 3.4 && (hello > 0.3 || laugh > 0.25 || (c > 13.2 && c < 18.1)) || bye > 0.3 ? floor(t * 6) % 6 : 0;
+    return { head: 1 - 0.6 * us, eye: us > 0.45, lid: max(0.95 * laugh, 0.4 * sly, gulp, 0.6 * phew, hump(0.75, 0.9, 1.35, 1.5, c)), glad: laugh > 0.4 ? 1 : 0, cool: max(sly, joke), smirk: max(sly, joke), mouth: max(0.8 * says, 1.05 * laugh, 0.9 * proud, 0.35 * phew), look: [clamp(yaw / 50, -0.8, 0.8) * (1 - phew), clamp(-pitch / 60, -0.6, 0.2) - 0.3 * phew], held: { ecran: { p: P, q: qE, k: w, pic: { key: here.join() + mood.join() + live, here, mood, beat: live } }, tasse: { p: V.sub(mug, Q.rot(qM, [0, 6.3, 0])), q: Q.mul(qM, Q.axis(0, 1, 0, 150)), k: w } },
+      emit: phew > 0.6 && c < 24 ? { k: 'steam', p: rig.where(X, 'head', [0, 78, 52]), v: [0, -0.15, 0.5], every: 0.25 } : null };
+  },
+  // Il joue contre lui-même : il réfléchit, avance son cavalier, puis fait tourner le plateau. De l'autre côté, sa dame renverse le cavalier ! Il
+  // retourne le plateau : hein ?! Il cherche… et son plus petit pion prend la dame. Le roi tremble, se couche : il abandonne. Victoire ! Il tape dans
+  // ses pattes, et tout se remet en place.
+  echecs(X, rig, t, w, o) {
+    const C = 30, c = t % C, b0 = o.big, T = (x, y, z) => [x, o.y + y, o.z + z], turned = (a, b) => 1 - (1 - clamp((c - a) / (b - a), 0, 1)) ** 2.4, spin = 180 * (turned(6.6, 8.1) + turned(14.4, 15.9)), qB = Q.axis(0, 1, 0, spin % 360), on = (i, j, y = 0) => V.add(T(0, y, CHESS.z), Q.rot(qB, square(i, j))), home = (i, j) => V.add(T(0, 0, CHESS.z), square(i, j));
+    const think = hump(0.1, 0.7, 2.9, 3.3, c) + hump(9.3, 9.8, 10.4, 10.8, c) + hump(17.6, 18.1, 19.4, 19.8, c), idea = hump(2.9, 3.1, 3.4, 3.7, c) + hump(19.3, 19.5, 19.9, 20.2, c), sly = hump(5.6, 5.9, 6.2, 6.55, c) + hump(13.2, 13.6, 14, 14.35, c) + hump(27.7, 28.1, 29, 29.5, c), gasp = hump(8.1, 8.3, 8.8, 9.2, c) + hump(15.9, 16.1, 17.1, 17.6, c), joy = hump(22.9, 23.3, 25.6, 26.1, c), clap = hump(26.4, 26.6, 26.7, 26.95, c), tac = hump(5.3, 5.38, 5.4, 5.5, c) + hump(12.85, 12.93, 12.95, 13.05, c);
+    // ses quatre pièces qui bougent : chacune va, vole quand on la prend, et revient d'un bond quand il tape dans ses pattes
+    const mid = on(2, 2), back = (p, i, j, s) => route([[s, p], [s + 0.8, home(i, j), 13]], c), again = (s) => ss(s, s + 0.7, c), flat = (a, q) => Q.mul(Q.axis(0, 0, 1, a), q), fly = (s, side, z, up) => route([[s, mid], [s + 0.5, T(side * 22.5, 2.7, z), up, 'l'], [s + 0.8, T(side * 26.5, 2.5, z + 0.6), 1.4, 'l']], c), roll = (s, side) => -side * 450 * ss(s, s + 0.5, c);
+    const kn = c < 4.75 ? route([[3.7, on(3, 0)], [3.95, on(3, 0, 6)], [4.25, on(3, 2, 7)], [4.5, on(2, 2, 6)], [4.75, mid]], c) : c < 12.1 ? mid : c < 26.65 ? fly(12.1, 1, 20.5, 8) : back(T(26.5, 2.5, 21.1), 3, 0, 26.65), qu = c < 12.15 ? route([[11.2, on(0, 4)], [11.45, on(0, 4, 4)], [11.9, on(1.5, 2.5, 4)], [12.15, mid]], c) : c < 21.45 ? mid : c < 26.7 ? fly(21.45, -1, 18.5, 14) : back(T(-26.5, 2.5, 19.1), 0, 4, 26.7), pw = c < 21.5 ? route([[20.45, on(1, 1)], [20.7, on(1, 1, 5)], [21.2, on(2, 2, 12)], [21.5, mid]], c) : c < 26.75 ? mid : back(mid, 1, 1, 26.75);
+    const shiver = hump(21.7, 21.9, 22.2, 22.4, c), drop = c < 22.8 ? clamp((c - 22.35) / 0.42, 0, 1) ** 2 : 1 + 0.06 * max(0, sin((c - 22.8) * 12)) * Math.exp(-(c - 22.8) * 5) * -1, tilt = 88 * drop * (1 - again(26.8)), kg = V.add(c < 26.8 ? on(2, 4) : back(on(2, 4), 2, 4, 26.8), [2.3 * (cos(tilt / DEG) - 1), 2.3 * sin(tilt / DEG), 0]);
+    const grip = (p, h) => V.add(p, [1.6, h * CHESS.size, -5.8]), chin = cheekPaw(X, rig, o), rest = () => T(18, 5.8, 1), rim = () => T(-17, 5.8 + 1.6 * think * max(0, sin(t * 6)), 3), push = (s) => () => { const u = ss(s, s + 0.35, c); return T(-13.5 - 3.4 * u, 5.4, 4 + 5 * u); }, up = (s) => T(s * 24, 25 - 7 * b0 + 2.2 * sin(t * 13 + s), 1 + 2 * b0), hit = (s) => T(s * (13.5 - 8.2 * clap), 17 - 4 * b0, 6);
+    const clock = () => T(CLOCK[0] - 1.5, 14.4 - 1.2 * tac, CLOCK[1] - 3.4), right = paws([[0.6, 2.9, () => chin], [3.55, 4.85, () => grip(kn, 9.4)], [5.3, 5.5, clock], [6.1, 8.6, rest], [9.7, 10.5, () => chin], [11, 12.3, () => grip(qu, 10)], [12.82, 13.08, clock], [13.8, 17.3, rest], [18, 19.4, () => chin], [20.25, 21.6, () => grip(pw, 7.4)], [22.1, 22.7, rest], [23.3, 25.6, () => up(1)], [26.4, 26.95, () => hit(1)], [27.6, 29.6, rest]], c, C), left = paws([[0, 6.5, rim], [6.6, 6.98, push(6.6)], [7.8, 14.3, rim], [14.4, 14.78, push(14.4)], [15.6, 22.6, rim], [23.3, 25.6, () => up(-1)], [26.4, 26.95, () => hit(-1)], [27.6, C, rim]], c, C);
+    const roam = [on(3, 0), on(2, 4), on(1, 1), on(3, 3)][floor(t / 0.8) % 4], look = think > 0.4 ? roam : c < 3.4 ? on(3, 0) : c < 5 ? kn : c > 11 && c < 12.4 ? qu : c > 12.1 && c < 13 ? kn : gasp > 0.3 && c > 15 ? (c < 16.6 ? kn : mid) : c > 20 && c < 21.6 ? pw : c > 21.5 && c < 22.9 ? kg : mid, [yaw, pitch] = toward(look, o.eye), a = max(far(right, 1, o), 0.35 * ss(6, -3, right[0]) * (1 - think)) * (1 - 0.7 * think), b = far(left, -1, o), us = max(sly, joy), lean = c < 9 ? 1 : c < 15 ? -1 : 1;
+    turn(X, 1, E(o.lean + 7 - 3 * think - 5 * gasp - 5 * joy + 9 * max(a, b), 25 * (b - a), (3 + 5 * clamp((right[0] - 8) / 18, 0, 1)) * b0 + 3 * joy * sin(t * 6.5)), w); turn(X, 2, E((pitch * 0.27 - 2 - 6 * b0) * (1 - us) - 4 * us - 6 * gasp - 3 * joy, yaw * 0.42 * (1 - us) - 5 * sly, 9 * think * lean + 5 * sly + 4 * joy * sin(t * 6.5)), w); ears(X, 7 * idea + 4 * joy - 7 * gasp, 7 * gasp - 2 * us, w * max(idea, joy, gasp, sly));
+    hands(X, rig, null, (s) => (s > 0 ? right : left), w, [0.95, -0.3, -0.35]);
+    const ivory = flat(roll(12.1, 1) * (1 - again(26.65)) * (c < 12.1 ? 0 : 1), qB), wine = flat(roll(21.45, -1) * (1 - again(26.7)) * (c < 21.45 ? 0 : 1), qB);
+    return { head: 1 - 0.95 * us, eye: us > 0.4, lid: max(0.95 * joy, 0.45 * sly, 0.16 * think), glad: joy > 0.4 ? 1 : 0, cool: sly, smirk: sly, mouth: 0.95 * gasp + 0.5 * idea + 1.05 * joy, look: [clamp(yaw / 42, -0.8, 0.8), clamp(-pitch / 46, -0.75, 0.3)], held: { echiquier: { p: T(0, 0, CHESS.z), q: qB, k: w }, cavalier: { p: kn, q: ivory, k: w }, dame: { p: qu, q: wine, k: w }, pion: { p: pw, q: qB, k: w }, roi: { p: kg, q: flat(tilt + 3 * shiver * sin(t * 40), qB), k: w } },
+      emit: idea > 0.7 ? { k: 'spark', p: rig.where(X, 'head', [32, 150, 16]), v: [0.4, 0.5, 0], every: 0.2 } : gasp > 0.7 && c > 15 ? { k: 'drop', p: rig.where(X, 'head', [38, 128, 24]), v: [0.35, 0.3, 0.1], every: 0.35 } : clap > 0.7 || (joy > 0.6 && floor(t * 2) % 2) ? { k: 'spark', p: T((floor(t * 12) % 2 ? 1 : -1) * 20, 24, 14), v: [(floor(t * 12) % 2 ? 1 : -1) * 0.5, 0.6, 0], every: 0.12 } : null };
   },
 };
