@@ -11,6 +11,7 @@ import { createActor } from '../src/cat/r3d/actor.js';
 import { benchOf, mat, table, TOOLS } from '../src/cat/r3d/bench.js';
 import { ARMY, CHESS, edgeOf, paintAt, PICTURES, roleAt, TOP } from '../src/cat/r3d/crafts.js';
 import { forgeCat } from '../src/cat/r3d/forge.js';
+import { createPuffs } from '../src/cat/r3d/puffs.js';
 import { Q, V } from '../src/cat/r3d/rig.js';
 import { growOf } from '../src/cat/grow.js';
 import { FEET, itemOf, SUITS } from '../src/cat/home.js';
@@ -112,6 +113,16 @@ once('petit et chaussé, le bout de ses pieds reste sous sa table', () => {
       let o; for (let i = 0; i < 40; i++) o = A.update(1 / 20, c, { eye: [0, 4, -12] }); const m = A.rig.skin, top = (c.desk[1] - o.y) / (0.02 * G.size); let hi = -99; for (const i of L) { let y = 0, z = 0; for (let j = 0; j < 4; j++) { const k = g.skW[i * 4 + j] / 255, b = g.skI[i * 4 + j] * 12, P = [g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2], 1]; if (k) for (let e = 0; e < 4; e++) { y += k * m[b + 4 + e] * P[e]; z += k * m[b + 8 + e] * P[e]; } } if (z > 22) hi = Math.max(hi, y - top); }
       if (hi > 0) bad.push(`étape ${stage}, ${it || 'pieds nus'} : ${hi.toFixed(1)} au-dessus de la table`); } }
   assert.deepEqual(bad, []);
+});
+
+// Un « z », un cœur, une étincelle, un peu de vapeur : leur vrai chemin (puffs.js), depuis l'endroit d'où ils partent (comme cat3d.js).
+for (const stage of [0, 1, 2, 3, 5, 6]) test(`étape ${stage} : ses petits signes s’effacent avant le bord de l’image`, () => {
+  const G = growOf(stage), u1 = U * G.size, bad = new Map();
+  for (const id of MINE) { const s = frameOf(id, stage), S = createPuffs({}, rnd(9)), geo = S.parts[0].geo, dt = 1 / 30; let beat = 0, slept = false; work(id, { stage, fps: 30, seconds: 60, each: (t, o) => {
+    const e = o.emit, naps = !!e && e.k === 'z'; if (slept && !naps) S.hush('z'); slept = naps; if (!e) beat = 0; else if ((beat -= dt) <= 0) { beat = e.every; S.spawn(e.k, [e.p[0] * u1, o.y + e.p[1] * u1, -e.p[2] * u1], { v: e.v }); }
+    const n = S.step(dt), P = geo.attributes.position.array, D = geo.attributes.aD.array; for (let i = 0; i < n; i++) { const [half, , a] = D.subarray(i * 16, i * 16 + 3), r = 0.8 * half; if (a < 0.3) continue; const at = [0, 1, 2].map((k) => P[i * 12 + k]); for (const [x, y] of [[0, r], [r, 0], [-r, 0], [0, -r]]) { const q = seen(s, [at[0] + x, at[1] + y, at[2]].map((v) => v / U)), out = Math.max(Math.abs(q[0]), Math.abs(q[1])); if (out > 1 && out > (bad.get(id) || [0])[0]) bad.set(id, [out, t, a]); } }
+  } }); }
+  assert.deepEqual([...bad].map(([id, [out, t, a]]) => `${id} : coupé (${out.toFixed(2)}), à ${t.toFixed(1)} s, opaque à ${Math.round(a * 100)} %`), []);
 });
 
 for (const k of ['miniboss', 'minirobe']) test(`étape 6 : ${k} : penché sur sa table, son grelot se pose dessus, il ne la traverse pas`, () => {
