@@ -120,3 +120,14 @@ test('ce qui est sous un verre y reste : ni feuille ni flocon ne traverse la vit
     const out = new Set(); for (let i = 0; i < g.pos.length; i += 3) { const [x, y, z] = [g.pos[i], g.pos[i + 1], g.pos[i + 2]]; if (y < box[1][0] + 0.1 || y > box[1][1] - 0.06) continue; const over = Math.max(box[0][0] - x, x - box[0][1], box[2][0] - z, z - box[2][1]); if (over > 0.003) out.add([x, y, z].map((q) => q.toFixed(2)).join(' ')); }
     assert.deepEqual([...out].slice(0, 6), [], id + ' : ' + out.size + ' points hors du verre'); }
 });
+
+// ---------- Sculpter vite (sdf.js) ----------
+import { shapesOf } from '../src/cat/r3d/catBody.js';
+import { field, skin } from '../src/cat/r3d/sdf.js';
+test('sculpter : près d’un point de sa peau, peu de formes à calculer, et la même distance qu’avec toutes', () => {
+  for (const [hair, few] of [['court', 8], ['long', 20]]) for (const W of [0, 3]) {
+    const f = field(shapesOf(lookOf({ ...BASE_LOOK, hair }), W), { floor: 0 }), K = skin(f, [-64, -5, -110, 64, 168, 62], 2), n = K.pos.length / 3; let sum = 0;
+    for (let i = 0; i < n; i++) { const p = [K.pos[i * 3], K.pos[i * 3 + 1], K.pos[i * 3 + 2]], L = K.list(...p); sum += L.length; assert.equal(f(...p, L), f(...p), `${hair}, poids ${W} : une forme manque en ${p.map(Math.round)}`); }
+    assert.ok(sum / n < few, `${hair}, poids ${W} : ${(sum / n).toFixed(1)} formes par point`);
+  }
+});
