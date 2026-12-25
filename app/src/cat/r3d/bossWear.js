@@ -9,8 +9,8 @@ import { hangs, skirtAt } from './skirt.js';
 
 const { abs, cos, sin, sqrt, max, min, exp, atan2, tanh, PI } = Math, HEAD = 0, BUST = 2, ARM = 3, LEG = 4, OUT = -60;
 
-// Les hauts qui ont leur propre jupe, et ceux qui laissent les bras nus (son poil long s'y voit).
-export const GOWNS = new Set(['tailleur', 'bal', 'pois', 'folles', 'palace', 'minirobe']), BARE_ARMS = new Set(['bal', 'pois', 'folles']);
+// Les hauts qui ont leur propre jupe.
+export const GOWNS = new Set(['tailleur', 'bal', 'pois', 'folles', 'palace', 'minirobe']);
 // Leur épaisseur : ce qui se porte par-dessus (un sac, un collier) s'en écarte d'autant.
 export const BOSS_THICK = { croisee: 2.5, gilet: 2, tailleur: 1.7, velours: 2.7, bal: 1.6, tweed: 2.7, blazer: 2.4, pois: 1.5, queue: 2.4, capitaine: 2.5, palace: 2.7, folles: 1.6, miniboss: 2.6, minirobe: 1.8 };
 

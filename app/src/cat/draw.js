@@ -159,6 +159,9 @@ export function dress(w = {}) {
   if (w.suit && SUITS[w.suit]) return { ...SUITS[w.suit], suit: w.suit };
   return w.pull && !w.top ? { ...w, top: 'pull', topC: w.pull, topC2: w.pull2 } : w;
 }
+// Est-il habillé ? Un haut, un bas, des chaussures ou un costume couchent son poil long, sauf au visage et à la queue (à plat ici, en
+// volume dans r3d/wear.js) ; un chapeau, des lunettes, une écharpe ou un sac, non.
+export const dressed = (w) => !!(w.top || w.legs || w.feet);
 const LONG = { pull: 1, chemise: 1, veste: 1, costume: 1, suit: 1, ...BOSS_LONG };
 const RAINBOW = ['#F2B8C0', '#F6DC9A', '#BFE3C8', '#B9D3F0'];
 // La ligne d'un membre (points sp), de la fraction a à b de sa longueur : { d, end, dir }.
@@ -285,14 +288,14 @@ export function catLayers(look, state = {}) {
   const { weight: W = 0, care = 1, pose = 'front', mood = 'happy', amb } = state, wear = dress(state.wear);
   const tint = amb ? (c) => mix(c, amb[0], amb[1]) : (c) => c;
   const { pattern, eye, ears, tail, spots = [] } = look, hair = HAIR[look.hair].fur, eyes = eyesOf(look);
-  const K = colorsOf(look);
+  const K = colorsOf(look), wild = care < 0.5 ? 0.9 : 0; // (mal soigné, son poil se hérisse)
   for (const n of ['base', 'mark', 'mark2', 'pale']) {
     if (care < 1) K[n] = mix(mute(K[n], 0.6 * (1 - care)), '#8B857B', 0.3 * (1 - care));
     K[n] = tint(K[n]);
   }
   const X = {
     K, pattern, eyes, eye, ears, hair, W, care, mood, wear, tint, spots, tail, blink: !!state.blink, flick: state.flick || 0,
-    bw: 4.6 * W, T: pattern === 'tigre', fur: hair * 2.4 + (care < 0.5 ? 0.9 : 0), bushy: tail === 'touffue' ? 1 : hair,
+    bw: 4.6 * W, T: pattern === 'tigre', fur: hair * 2.4 + wild, coat: (dressed(wear) ? 0 : hair * 2.4) + wild, bushy: tail === 'touffue' ? 1 : hair,
     G: growOf(state.stage), busy: !!state.work, seated: pose === 'sit', uid: ++u, sock: pattern === 'bicolore' || pattern === 'calico' || spots.includes('chaussettes'),
   };
   if (state.__head) return headParts(state.pose === 'walk' ? { ...X, turn: 5 } : X); // pour les tests : la tête seule, en calques
@@ -397,7 +400,7 @@ const HOLD = (() => {
 
 // De face, debout ou assis.
 function front(X, { pose, wave = false, cup = false }) {
-  const { K, W, bw, T, fur, wear, tint, care, G } = X, sit = pose === 'sit', parts = [], legs = [];
+  const { K, W, bw, T, coat, wear, tint, care, G } = X, sit = pose === 'sit', parts = [], legs = [];
   // Ses épaules et ses hanches, à la largeur de son étape.
   const broad = G === BASE ? (x) => x : (x, y) => x * (G.hips[0] + (G.chest[0] - G.hips[0]) * Math.max(0, Math.min(1, (-50 - y) / 22)));
   const tl = sit ? (X.tail === 'courte' ? [[14, -8], [30, -6], [40, -13]] : [[14, -8], [34 + bw, -5], [50 + bw, -9], [57 + bw * 0.8, -21], [51 + bw * 0.8, -33]])
@@ -410,7 +413,7 @@ function front(X, { pose, wave = false, cup = false }) {
     const pts = [[10.4, -46], [10.8, -34], [8, -21], [6.6, -10.5], [10, -4.6], [8.4, 1], [0.6, 2], [-6.8, 1.2], [-8.6, -3.8], [-6, -10.5], [-6.6, -21], [-8.4, -33], [-8, -46]].map(([a, y]) => [s * (cx + a * f), y]);
     legs.push({
       leg: true, // jamais sous un bras : inutile dans les ombres de contact
-      d: sm(pts, { fur: fur * 0.45 }), c: K.base,
+      d: sm(pts, { fur: coat * 0.45 }), c: K.base,
       inner: tip(X, x, -1, 11) + (T ? stripe(s * (cx + 12 * f), -29, s * (cx + 1), -26, 4.2, K.mark, 0) + stripe(s * (cx + 10 * f), -18.5, s * (cx + 0.5), -16.5, 3.8, K.mark, 0) : '')
         + soft(x - 3, -5, 7, 4, '#FFF0D0', 0.28, 0.1) + (W ? soft(x, -29 + W * 1.7, 17 + bw * 0.5, 7, SH, 0.1 + W * 0.08, 0.2) : '') + toes(x + s * 0.8, 1.2) + legOf(X, x),
     });
@@ -422,7 +425,7 @@ function front(X, { pose, wave = false, cup = false }) {
     ? [[0, -94], [11 + W * 0.6, -91], [18 + bw * 0.4, -82], [20.5 + bw * 0.75, -69], [23 + bw, -55], [27 + bw * 1.1, -41], [26 + bw, -28], [14 + bw * 0.7, -23], [0, -22.5]]
     : [[0, -94], [11 + W * 0.6, -91], [18 + bw * 0.4, -82], [20 + bw * 0.75, -69], [20.6 + bw * 1.05, -56], [23.4 + bw * 1.15, -44], [22 + bw * 1.05, -34.5 + W * 0.9], [12.5 + bw * 0.7, -29 + W * 1.7], [0, -32 + W * 3]];
   half.forEach((p) => { p[0] = broad(...p); });
-  parts.push({ d: sm(mir(half), { fur: fur * 0.8 }), c: K.base, inner: torsoMarks(X) + waistOf(X, sit ? -36 : -42 + W) + topOf(X, sit ? -36 : -38 + W) + chin(X) });
+  parts.push({ d: sm(mir(half), { fur: coat * 0.8 }), c: K.base, inner: torsoMarks(X) + waistOf(X, sit ? -36 : -42 + W) + topOf(X, sit ? -36 : -38 + W) + chin(X) });
   const pull = LONG[wear.top], skirt = BOSS.skirt(X, { sit }); // une manche longue cache les rayures du bras
   if (skirt && !sit) parts.push(skirt);
 
@@ -436,7 +439,7 @@ function front(X, { pose, wave = false, cup = false }) {
     const [ex, ey] = sp.at(-1), fade = own ? [s * (22 + bw * 0.7), -76, ex, ey] : up ? [s * (21 + bw * 0.6), -76, s * (36 + bw * 0.7), -84] : cup ? [s * (22 + bw * 0.7), -76, s * 12, -60] : [s * 17, -73, s * 19, -56];
     const st = T && !pull ? (up ? [2, 3] : [1, 2]).map((i) => { const [x, y] = sp[i]; return up ? stripe(x + s * 8, y + 4, x - s * 1, y - 1, 4, K.mark, 0) : stripe(x + s * 9, y + 3, x - s * 2, y + 5, 4, K.mark, 0); }).join('') : '';
     const pads = up ? soft(ex, ey + 1.4, 4.4, 3.6, '#DE8F88', 0.95, 0.78) + [-4.8, 0, 4.8].map((a) => soft(ex + a, ey - 3.6 - (a ? 0 : 1.6), 2, 2.2, '#DE8F88', 0.95, 0.78)).join('') : cup ? '' : toes(ex, ey + 6.6, 1, 2.6);
-    return [{ d: sm(taper(sp, (t) => (up ? 11.6 + 5.4 * t * t * t : 12 + 1.2 * t * t)), { fur: fur * 0.35 }), c: K.base, fade, inner: tip(X, ex, ey + (up ? 0 : 2), 10) + st + pads + sleeve(X, sp) + chin(X) }];
+    return [{ d: sm(taper(sp, (t) => (up ? 11.6 + 5.4 * t * t * t : 12 + 1.2 * t * t)), { fur: coat * 0.35 }), c: K.base, fade, inner: tip(X, ex, ey + (up ? 0 : 2), 10) + st + pads + sleeve(X, sp) + chin(X) }];
   };
   parts.push(...arm(-1, false));
   if (!wave) parts.push(...arm(1, false));
@@ -450,7 +453,7 @@ function front(X, { pose, wave = false, cup = false }) {
   let back = move(0, dy, outline(parts)), over = move(0, dy, fill(parts) + bagOf(X) + (hasNeck(wear) ? neckOf(X) : '') + mug);
   if (sit) {
     // Assis : les cuisses rondes de chaque côté, les plantes de pattes vers nous.
-    const knees = [-1, 1].map((s) => { const x = s * (21 + bw * 0.75); return { d: sm([[x - s * 13, -9], [x - s * 9, -19], [x + s, -23], [x + s * 11, -18], [x + s * 14, -8], [x + s * 8, 0.6], [x - s * 6, 0.8]], { fur: fur * 0.45 }), c: K.base, fade: [x, -24, x - s * 6, -9], inner: tip(X, x, -4, 12) + (wear.legs && wear.legs !== 'jupe' ? P(`M${x - 30} -40 H${x + 30} V6 H${x - 30}Z`, tint(wear.legsC)) + S(`M${x - s * 10} -3 Q${x} -1 ${x + s * 12} -6`, mix(tint(wear.legsC), SH, 0.4), 1.2, 0.5) : '') }; });
+    const knees = [-1, 1].map((s) => { const x = s * (21 + bw * 0.75); return { d: sm([[x - s * 13, -9], [x - s * 9, -19], [x + s, -23], [x + s * 11, -18], [x + s * 14, -8], [x + s * 8, 0.6], [x - s * 6, 0.8]], { fur: coat * 0.45 }), c: K.base, fade: [x, -24, x - s * 6, -9], inner: tip(X, x, -4, 12) + (wear.legs && wear.legs !== 'jupe' ? P(`M${x - 30} -40 H${x + 30} V6 H${x - 30}Z`, tint(wear.legsC)) + S(`M${x - s * 10} -3 Q${x} -1 ${x + s * 12} -6`, mix(tint(wear.legsC), SH, 0.4), 1.2, 0.5) : '') }; });
     const soles = [-1, 1].map((s) => { const x = s * (17.5 + bw * 0.7); return { d: sm([[x - 9, -7.6], [x - 6.6, -15], [x, -17.6], [x + 6.6, -15], [x + 9, -7.6], [x + 6, 0.4], [x, 1.8], [x - 6, 0.4]]), c: K.base, fade: [x, -21, x, -12], inner: tip(X, x, -7, 11) + soft(x, -5, 4.6, 3.8, '#DE8F88', 0.95, 0.78) + [-5, 0, 5].map((a) => soft(x + a, -11.4 - (a ? 0 : 1.6), 2, 2.2, '#DE8F88', 0.95, 0.78)).join('') + soleOf(X, x) }; });
     const all = [...knees, ...(skirt ? [skirt] : []), ...soles];
     back += outline(all); over += fill(all, { under: [{ d: sm(mir(half.map(([x, y]) => [x, y + dy]))) }] });
@@ -609,7 +612,7 @@ function headParts(X) {
 // La marche, de trois quarts vers la droite. step : 0 à 1 pour un pas complet (deux appuis).
 // Chaque jambe a une hanche, un genou et une cheville : le genou plie vers l'avant, le pied se lève au retour.
 function walk(X, step) {
-  const { K, W, bw, T, fur, wear, tint, care } = X, pull = LONG[wear.top];
+  const { K, W, bw, T, coat, wear, tint, care } = X, pull = LONG[wear.top];
   const dark = (c) => mix(c, SH, 0.24), sway = Math.sin(step * 2 * Math.PI), bob = -1.4 * Math.abs(Math.cos(step * 2 * Math.PI));
   const FX = { ...X, K: { ...K, base: dark(K.base), mark: dark(K.mark), pale: dark(K.pale) } };
   const leg = (Y, phase, hx) => {
@@ -627,17 +630,17 @@ function walk(X, step) {
     const far = Y !== X, dim = (c) => (far ? mix(c, SH, 0.24) : c);
     const pants = wear.legs && wear.legs !== 'jupe' ? (() => { const g = along([[H[0], -46], H, N, A], 0, wear.legs === 'short' ? 0.5 : wear.legs === 'knickers' ? 0.72 : 0.94); return (wear.legs === 'knickers' ? band(along([H, N, A], 0.5, 1).d, dim(tint(wear.legsC2)), 24) : '') + band(g.d, dim(tint(wear.legsC)), 30) + cuff(g.end, g.dir, mix(dim(tint(wear.legsC)), SH, 0.35), 2.2); })() : '';
     const shoe = wear.feet ? (() => { const c = dim(tint(wear.feetC)), sole = wear.feet === 'baskets' ? dim(tint('#F4F1EA')) : mix(c, SH, 0.4), up = wear.feet === 'bottes' ? 16 : 6, a = [A[0] - Math.sin((tilt * Math.PI) / 180) * up, A[1] - up]; return band(`M${r1(a[0])} ${r1(a[1])} L${r1(A[0])} ${r1(A[1])} L${r1(toe[0])} ${r1(toe[1] - 3)}`, c, 24, 'round') + band(`M${r1(rot([-8, 9])[0])} ${r1(rot([-8, 9])[1])} L${r1(rot([12, 9])[0])} ${r1(rot([12, 9])[1])}`, sole, 4); })() : '';
-    return { d: sm(pts, { fur: fur * 0.4 }), c: Y.K.base, fade: [H[0], -36, H[0], -20], inner: tip(Y, pad[0], pad[1], 12) + (T ? stripe(N[0] - 12, N[1] - 2, N[0] + 2, N[1] - 1, 4, Y.K.mark, 0) + stripe(A[0] - 11, A[1] - 6, A[0] + 1, A[1] - 5, 3.8, Y.K.mark, 0) : '') + S(`M${r1(toe[0])} ${r1(toe[1])} l-.4 -3.2 M${r1(toe[0] - 4)} ${r1(toe[1] + 0.4)} l-.4 -3.2`, LINE, 1, 0.55) + pants + shoe };
+    return { d: sm(pts, { fur: coat * 0.4 }), c: Y.K.base, fade: [H[0], -36, H[0], -20], inner: tip(Y, pad[0], pad[1], 12) + (T ? stripe(N[0] - 12, N[1] - 2, N[0] + 2, N[1] - 1, 4, Y.K.mark, 0) + stripe(A[0] - 11, A[1] - 6, A[0] + 1, A[1] - 5, 3.8, Y.K.mark, 0) : '') + S(`M${r1(toe[0])} ${r1(toe[1])} l-.4 -3.2 M${r1(toe[0] - 4)} ${r1(toe[1] + 0.4)} l-.4 -3.2`, LINE, 1, 0.55) + pants + shoe };
   };
   const arm = (Y, a, sx) => {
     const g = (v) => (v * Math.PI) / 180, E = [sx + Math.sin(g(a - 6)) * 16, -81 + Math.cos(g(a - 6)) * 16], Hd = [E[0] + Math.sin(g(a + 24)) * 15, E[1] + Math.cos(g(a + 24)) * 15];
     const sp = [[sx, -83], [sx + (E[0] - sx) * 0.5 - 0.6, -83 + (E[1] + 83) * 0.5], E, Hd], fade = [sx, -74, sx + (Hd[0] - sx) * 0.4, -58];
     const sl = wear.top ? sleeve(Y === FX ? { ...X, tint: (c) => dark(tint(c)) } : X, sp) : '';
-    return [{ d: sm(taper(sp, (t) => 12 + 1.2 * t * t), { fur: fur * 0.4 }), c: Y.K.base, fade, inner: tip(Y, Hd[0], Hd[1] + 1, 10) + (T && !pull ? stripe(E[0] - 9, E[1] - 5, E[0] + 3, E[1] - 4, 4, Y.K.mark, 0) + stripe(Hd[0] - 10, Hd[1] - 6, Hd[0] + 1, Hd[1] - 6, 3.8, Y.K.mark, 0) : '') + sl + chin(X, 4) }];
+    return [{ d: sm(taper(sp, (t) => 12 + 1.2 * t * t), { fur: coat * 0.4 }), c: Y.K.base, fade, inner: tip(Y, Hd[0], Hd[1] + 1, 10) + (T && !pull ? stripe(E[0] - 9, E[1] - 5, E[0] + 3, E[1] - 4, 4, Y.K.mark, 0) + stripe(Hd[0] - 10, Hd[1] - 6, Hd[0] + 1, Hd[1] - 6, 3.8, Y.K.mark, 0) : '') + sl + chin(X, 4) }];
   };
   const tl = X.tail === 'courte' ? [[-8, -40], [-24 - bw * 0.4, -42], [-33 - bw * 0.4, -50 - sway * 2]] : [[-6, -37], [-24 - bw * 0.5, -29], [-39 - bw * 0.5, -34], [-46 - bw * 0.5, -50], [-43 - bw * 0.5 + sway * 3, -65], [-49 - bw * 0.5 + sway * 6, -78]];
   const tails = [tailPart(X, tl)], far = [...arm(FX, sway * 26, 9), leg(FX, step + 0.5, 4)], thigh = leg(X, step, 0), arms = arm(X, -sway * 26, -3);
-  const main = [{ d: sm([[2, -95], [12, -90], [18 + bw * 0.5, -78], [20 + bw * 0.95, -62], [21.5 + bw * 1.15, -47], [18 + bw * 0.9, -35 + W], [6, -30 + W * 1.6], [-8 - bw * 0.3, -31 + W], [-16.5 - bw * 0.6, -39], [-16.5 - bw * 0.55, -52], [-14 - bw * 0.35, -68], [-12, -82], [-6, -92]], { fur: fur * 0.8 }), c: K.base, inner: move(2, 0, torsoMarks(X, 9.5, 0.86, 0.56)) + waistOf(X, -43 + W) + topOf(X, -40 + W, 9) + chin(X, 4) }], skirt = BOSS.skirt(X, { cx: 2 });
+  const main = [{ d: sm([[2, -95], [12, -90], [18 + bw * 0.5, -78], [20 + bw * 0.95, -62], [21.5 + bw * 1.15, -47], [18 + bw * 0.9, -35 + W], [6, -30 + W * 1.6], [-8 - bw * 0.3, -31 + W], [-16.5 - bw * 0.6, -39], [-16.5 - bw * 0.55, -52], [-14 - bw * 0.35, -68], [-12, -82], [-6, -92]], { fur: coat * 0.8 }), c: K.base, inner: move(2, 0, torsoMarks(X, 9.5, 0.86, 0.56)) + waistOf(X, -43 + W) + topOf(X, -40 + W, 9) + chin(X, 4) }], skirt = BOSS.skirt(X, { cx: 2 });
   if (skirt) main.push(skirt);
   const hp = headParts({ ...X, turn: 5 }), hx = 4, scarf = !!hasNeck(wear);
   return [
@@ -652,7 +655,7 @@ function walk(X, step) {
 }
 
 function sleep(X) {
-  const { K, pattern, W, T, fur, wear, tint } = X, up = W * 3;
+  const { K, pattern, W, T, coat, wear, tint } = X, up = W * 3;
   // habillé : le haut côté tête (à gauche), le bas côté queue ; un costume couvre tout
   const gown = skirtOf(wear) && skirtOf(wear) !== 'jupe', cloth = (gown ? P('M-60 -60 H60 V10 H-60Z', tint(wear.top === 'bal' ? wear.topC2 : wear.topC)) + (wear.top === 'bal' ? P('M-60 -60 H-6 V10 H-60Z', tint(wear.topC)) : '') + S('M-6 -60 V10', mix(tint(wear.topC2 || wear.topC), SH, 0.2), 3, 0.9)
     : wear.suit && wear.top === 'suit' ? P('M-60 -60 H60 V10 H-60Z', tint(wear.topC)) + (wear.stripes ? P('M-14 -60 h8 v70 h-8Z M8 -60 h8 v70 h-8Z M30 -60 h8 v70 h-8Z', tint(wear.stripes)) : '') + (wear.belly ? soft(0, -6, 34, 10, tint(wear.belly), 1, 0.7) : '')
@@ -662,7 +665,7 @@ function sleep(X) {
       : pattern === 'ecaille' ? soft(4, -32 - up, 14, 11, K.mark, 0.9, 0.72) + soft(26, -26, 13, 11, K.mark2, 0.9, 0.72) + soft(-14, -14, 11, 8, K.mark2, 0.9, 0.72)
         : pattern === 'tachete' ? [[-4, -30], [8, -34], [20, -30], [30, -20], [14, -20]].map(([x, y]) => P(blob(x, y - up, 3.8, 3, { lumps: 4, seed: x + 60 }), K.mark, 0.75)).join('') : '';
   const b = body([
-    { d: sm([[-40, -8], [-37, -26], [-18, -38 - up], [12, -40 - up], [36, -28 - up * 0.5], [44 + W, -10], [35, 0], [-30, 0]], { fur: fur * 0.8 }), c: K.base, inner: (pattern === 'uni' || T ? '' : soft(0, -4, 40, 12, K.pale, 0.8)) + marks + cloth },
+    { d: sm([[-40, -8], [-37, -26], [-18, -38 - up], [12, -40 - up], [36, -28 - up * 0.5], [44 + W, -10], [35, 0], [-30, 0]], { fur: coat * 0.8 }), c: K.base, inner: (pattern === 'uni' || T ? '' : soft(0, -4, 40, 12, K.pale, 0.8)) + marks + cloth },
     { ...tailPart({ ...X, noBend: 1 }, [[44, -15], [35, -5], [14, -3], [-8, -4.5]]), fade: [44, -22, 26, -4] },
   ], { light: [-40, 50] });
   const { G } = X, hk = r1((0.62 * (G.head[0] + G.head[1]) * 100) / 2) / 100; // (petit, sa grosse tête se pose un peu plus haut)

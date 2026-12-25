@@ -61,6 +61,8 @@ export function field(shapes, { floor = null, bumps = null } = {}) {
   all.forEach((s, i) => pack(K, i * N, s));
   const grp = Int32Array.from(add, (s) => s.grp || 0), gk = []; for (const s of add) if (s.gk != null) gk[s.grp || 0] = s.gk;
   const full = Int32Array.from(all, (_, i) => i);
+  // jusqu'où une forme compte : son fondu, ou celui d'une forme de son groupe qui vient après elle (on se fond à deux)
+  const reach = new Float64Array(all.length); for (let i = all.length - 1; i >= 0; i--) reach[i] = max(all[i].k || 0, i < na ? gk[grp[i]] || 0 : 0, i + 1 < na && grp[i + 1] === grp[i] ? reach[i + 1] : 0);
   const f = (x, y, z, L = full) => {
     let d = 1e9, e = 1e9, g = -1, i = 0; const n = L.length;
     for (; i < n; i++) {
@@ -75,8 +77,8 @@ export function field(shapes, { floor = null, bumps = null } = {}) {
     return d;
   };
   f.shapes = add;
-  // les formes qui comptent dans une boule de rayon R : [numéros], dans l'ordre
-  f.near = (x, y, z, R) => { let m = 1e9; const ds = new Float64Array(all.length); for (let i = 0; i < all.length; i++) { ds[i] = far(K, i * N, x, y, z); if (i < na && ds[i] < m) m = ds[i]; } const out = []; for (let i = 0; i < all.length; i++) if (ds[i] < (i < na ? m : 0) + 2 * R + K[i * N + 1] + 5) out.push(i); return Int32Array.from(out); };
+  // les formes qui comptent dans une boule de rayon R : [numéros], dans l'ordre (parmi L ; 10 : de la marge, les distances sont approchées)
+  f.near = (x, y, z, R, L = full) => { let m = 1e9; const n = L.length, ds = new Float64Array(n), out = []; for (let i = 0; i < n; i++) { ds[i] = far(K, L[i] * N, x, y, z); if (L[i] < na && ds[i] < m) m = ds[i]; } for (let i = 0; i < n; i++) if (ds[i] < (L[i] < na ? m : 0) + 2 * R + reach[L[i]] + 10) out.push(L[i]); return Int32Array.from(out); };
   f.each = (L, x, y, z, out) => { let n = 0; for (let i = 0; i < L.length && L[i] < na; i++) { out[i] = far(K, L[i] * N, x, y, z); n++; } return n; };
   return f;
 }
@@ -94,10 +96,10 @@ export function skin(f, box, h, thin = null) {
   // de la grille à l'espace (j, k : pas forcément entiers), et retour
   const yAt = (j) => { const a = max(0, min(ny - 2, fl(j))); return ys[a] + (ys[a + 1] - ys[a]) * (j - a); }, sAt = (j) => { const a = max(0, min(ny - 2, fl(j))); return sq[a] + (sq[a + 1] - sq[a]) * (j - a); }, zAt = (j, k) => Zc + (Z0 + k * h - Zc) * sAt(j);
   const jOf = (y) => { let a = 0, b = ny - 2; while (a < b) { const m = (a + b + 1) >> 1; if (ys[m] <= y) a = m; else b = m - 1; } return a + (y - ys[a]) / (ys[a + 1] - ys[a]); }, kOf = (z, j) => ((z - Zc) / sAt(j) + Zc - Z0) / h;
-  // par blocs de 8 cases : les seules formes à regarder
-  const B = 8, bx = ceil(nx / B), by = ceil(ny / B), bz = ceil(nz / B), lists = new Array(bx * by * bz);
-  const block = (i, j, k) => { const j1 = min(ny - 1, j + B), z = [zAt(j, k), zAt(j, k + B), zAt(j1, k), zAt(j1, k + B)], z0 = min(...z), z1 = max(...z); return f.near(X0 + (i + B / 2) * h, (ys[j] + ys[j1]) / 2, (z0 + z1) / 2, 0.5 * len3(B * h, max(B * h, ys[j1] - ys[j]), z1 - z0)); };
-  const listAt = (i, j, k) => { const a = (i >> 3) + bx * ((j >> 3) + by * (k >> 3)); return lists[a] || (lists[a] = block(i & -8, j & -8, k & -8)); };
+  // par blocs de 8 cases, puis de 4 : les seules formes à regarder
+  const block = (i, j, k, B, L) => { const j1 = min(ny - 1, j + B), z = [zAt(j, k), zAt(j, k + B), zAt(j1, k), zAt(j1, k + B)], z0 = min(...z), z1 = max(...z); return f.near(X0 + (i + B / 2) * h, (ys[j] + ys[j1]) / 2, (z0 + z1) / 2, 0.5 * len3(B * h, max(B * h, ys[j1] - ys[j]), z1 - z0), L); };
+  const blocks = (s, big) => { const B = 1 << s, bx = ceil(nx / B), by = ceil(ny / B), lists = new Array(bx * by * ceil(nz / B)); return (i, j, k) => { const a = (i >> s) + bx * ((j >> s) + by * (k >> s)); return lists[a] || (lists[a] = block(i & -B, j & -B, k & -B, B, big && big(i, j, k))); }; };
+  const listAt = blocks(2, blocks(3));
   const cl = (v, n) => (v < 0 ? 0 : v > n - 1 ? n - 1 : v), list = (x, y, z) => { const j = jOf(y); return listAt(cl(fl((x - X0) / h), nx), cl(fl(j), ny), cl(fl(kOf(z, j)), nz)); };
   const val = new Float32Array(NN).fill(NaN), at = (i, j, k) => { const a = i + nx * j + nxy * k; let v = val[a]; if (v !== v) v = val[a] = f(X0 + i * h, ys[j], Zc + (Z0 + k * h - Zc) * sq[j], listAt(i, j, k)); return v; };
   // on part de chaque forme, on marche jusqu'à la peau, puis on suit la peau de case en case

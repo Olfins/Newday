@@ -3,10 +3,11 @@
 // sacs, ici ; chapeaux et lunettes, hats.js) est posé dessus et attaché à ses os. Module pur, testé dans scripts/r3d.test.mjs.
 //
 // wearOf (home.js) dit ce qu'il porte ; dress et EARS (draw.js) le traduisent, comme pour le dessin. Mesures : catBody.js.
-import { dress, EARS } from '../draw.js';
+import { dress, dressed, EARS } from '../draw.js';
 import { BASE } from '../grow.js';
+import { CHIN } from './catBody.js';
 import { isCoat } from './bossBits.js';
-import { BARE_ARMS, BOSS_THICK, BOSS_WAIST, bossWear, GOWNS } from './bossWear.js';
+import { BOSS_THICK, BOSS_WAIST, bossWear, GOWNS } from './bossWear.js';
 import { ball, rbox, ss, tube } from './geo.js';
 import { headgear, HOODS } from './hats.js';
 import { BUCKLE, builder, bust, carve, cone, curve, dark, GOLD, heart, light, mixH, onSpine, plate, RAINBOW, ribbon, ring, ringTube, UNDER, weave } from './sew.js';
@@ -17,8 +18,9 @@ const { abs, cos, sin, sqrt, max, min, exp, PI } = Math, RAD = 180 / PI;
 export function outfit(w) { const o = dress(w || {}), hat = o.hat && o.hat !== 'none' ? o.hat : null; return { ...o, hat, ears: EARS[hat] || 'show', hood: HOODS.has(hat) }; }
 const NECK = ['scarf', 'bow', 'bell', 'kerchief', 'tie', 'silk', 'cravat', 'pearls', 'gems'], neckOf = (o) => NECK.some((k) => o[k]);
 export const wears = (o) => !!(o.hat || o.top || o.legs || o.feet || o.glasses || o.bag || neckOf(o));
-// Ce qui se couche sous le tissu : les mèches du poil long, et les oreilles sous un bonnet ou une capuche (voir shapesOf).
-export const bareOf = (o) => ({ ears: o.ears === 'hide', head: o.hood, torso: !!o.top, arm: !!o.top && !BARE_ARMS.has(o.top), leg: !!(o.legs || o.feet === 'bottes' || o.feet === 'bottines' || GOWNS.has(o.top)), tail: !!o.tailC, neck: !!(neckOf(o) || o.hood) });
+// Ce que ses vêtements font à son poil (voir shapesOf) : habillé, il est couché partout sauf au visage et à la queue ; les oreilles
+// disparaissent sous un bonnet ou une capuche. La règle est la même pour tous les articles, ceux d'aujourd'hui et les prochains.
+export const bareOf = (o) => ({ flat: dressed(o), neck: !!(o.top || neckOf(o)), ears: o.ears === 'hide', head: o.hood, tail: !!o.tailC });
 
 const HEAD = 0, EAR = 1, BUST = 2, ARM = 3, LEG = 4, TAIL = 5, OUT = -60;
 const THICK = { pull: 2.2, tshirt: 1.35, chemise: 1.6, veste: 2.7, costume: 2.5, suit: 1.7, ...BOSS_THICK };
@@ -26,16 +28,24 @@ const LEGS = { '#4F6F96': 'jean', '#A8634A': 'cotele', '#4E8FB0': 'bain' }; // l
 const vee = (y) => (10.5 * max(0, y - 53)) / 43; // l'ouverture en V d'une veste, à cette hauteur
 
 // ---------- L'habiller ----------
-// body : buildCat ; o : outfit ; W : le poids. Rend { geo, hide (les points de peau que le tissu couvre), mount (ce qui se
+// body : buildCat (avec bareOf : il a son patron) ; o : outfit ; W : le poids. Rend { geo, hide (les points de peau que le tissu couvre), mount (ce qui se
 // balance : { x0, x1, x2 }), skirt (sa jupe, skirt.js), fold et twist (comment ses oreilles se couchent sous un chapeau) }. G : ses proportions (grow.js) ;
 // l'habit est cousu sur la même sculpture à tous les âges, seules les lunettes suivent ses yeux.
 export function clothes(body, look, o, W = 0, G = BASE) {
-  const { pos, reg, zone, run } = body, n = pos.length / 3, w = weave(body.bones), on = bust(body.shapes), cover = new Float32Array(n), mount = {}, dom = new Uint8Array(n), part = new Float32Array(n * 6);
-  for (let i = 0; i < n; i++) { const L = [reg[i * 4], reg[i * 4 + 1], reg[i * 4 + 2], zone[i * 3], zone[i * 3 + 1], zone[i * 3 + 2]], t = L.reduce((a, b) => a + b, 0) || 1; let b = 0; for (let j = 0; j < 6; j++) { if (L[j] > L[b]) b = j; part[i * 6 + j] = L[j] / t; } dom[i] = b; }
+  const w = weave(body.bones), on = bust(body.shapes), mount = {};
+  // Ses peaux : le patron, où l'on coupe les tissus, et celle qu'on voit, qu'ils couvrent. (À poil court, c'est la même.)
+  const skins = (body.cut ? [body.cut, body] : [body]).map((S) => {
+    const { pos, reg, zone, run } = S, n = pos.length / 3, dom = new Uint8Array(n), part = new Float32Array(n * 6);
+    for (let i = 0; i < n; i++) { const L = [reg[i * 4], reg[i * 4 + 1], reg[i * 4 + 2], zone[i * 3], zone[i * 3 + 1], zone[i * 3 + 2]], t = L.reduce((a, b) => a + b, 0) || 1; let b = 0; for (let j = 0; j < 6; j++) { if (L[j] > L[b]) b = j; part[i * 6 + j] = L[j] / t; } dom[i] = b; }
+    return { S, pos, run, n, dom, part, cover: new Float32Array(n) };
+  }), { n, dom, cover } = skins[skins.length - 1];
   // Un tissu : fn(partie du corps, x, y, z, le long du membre) → la distance à l'ourlet. Là où deux parties se fondent (le cou,
   // l'aisselle, la naissance de la queue), on mêle leurs distances : la coupe y reste une courbe nette. On habille de
   // l'extérieur vers la peau : ce qu'un tissu couvre déjà n'est pas dessiné dessous.
-  const cloth = (fn, T, s, more) => { const D = new Float32Array(n); for (let i = 0; i < n; i++) { let d = 0; for (let g = 0; g < 6; g++) { const p = part[i * 6 + g]; if (p > 0.004) d += p * max(-8, min(12, fn(g, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], run[i]))); } D[i] = d; } w.skin(carve(body, D, T, { cover, ...more }), s); for (let i = 0; i < n; i++) if (D[i] > cover[i]) cover[i] = D[i]; };
+  const cloth = (fn, T, s, more) => skins.forEach(({ S, pos, run, n, part, cover }, k) => {
+    const D = new Float32Array(n); for (let i = 0; i < n; i++) { if (k && pos[i * 3 + 1] > CHIN) continue; let d = 0; for (let g = 0; g < 6; g++) { const p = part[i * 6 + g]; if (p > 0.004) d += p * max(-8, min(12, fn(g, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], run[i]))); } D[i] = d; }
+    if (!k) w.skin(carve(S, D, T, { cover, ...more }), s); for (let i = 0; i < n; i++) if (D[i] > cover[i]) cover[i] = D[i];
+  });
   if (o.suit === 'chevalier') { const st = (v) => (v ? mixH(v, '#66707F', 0.42) : v); o = { ...o, topC: st(o.topC), glove: st(o.glove), feetC: st(o.feetC), hatC: st(o.hatC) }; } // l'acier brille : sa couleur est plus sombre
   if (GOWNS.has(o.top) && o.legs === 'jupe') o = { ...o, legs: null }; // une seule jupe à la fois
   // l'ourlet du haut ; avec une jupe, il est rentré dedans (une veste, elle, reste par-dessus)

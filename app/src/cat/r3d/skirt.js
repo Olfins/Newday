@@ -14,12 +14,12 @@ const unit = (a) => { const l = hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, 
 
 // ---------- La couper ----------
 // on : un point autour du buste (sew.js) ; y : la hauteur de la taille ; off : de combien elle est décollée ; len : sa longueur ;
-// flare : son évasement (degrés) ; deep : la profondeur de ses plis en bas ; W : le poids ; fur : le poil long ; pad, shoe :
+// flare : son évasement (degrés) ; deep : la profondeur de ses plis en bas ; W : le poids ; pad, shoe :
 // l'épaisseur du pantalon, des chaussures ; puff : de combien elle bouffe (skirtShape : bulge et fold).
 // Rend ce qu'il faut pour la faire tomber : les points d'attache, les os qui les portent, l'épaisseur des jambes dessous.
-export function cutSkirt(on, { y = 51, off = 1.6, len = 34, flare = 20, deep = 1.5, W = 0, fur = 0, pad = 0, shoe = 0, puff = 0 }) {
+export function cutSkirt(on, { y = 51, off = 1.6, len = 34, flare = 20, deep = 1.5, W = 0, pad = 0, shoe = 0, puff = 0 }) {
   const ring = Array.from({ length: PANELS }, (_, i) => on(i * STEP, y, off).p);
-  return { ring, hold: onSpine(0, y), y, off, len, flare: flare * RAD, deep, leg: [9.8 + W * 0.9 + fur * 0.64 + pad, 7.4 + W * 0.54 + fur * 0.64 + pad, 6.3 + fur * 0.64 + pad], shoe, puff };
+  return { ring, hold: onSpine(0, y), y, off, len, flare: flare * RAD, deep, leg: [9.8 + W * 0.9 + pad, 7.4 + W * 0.54 + pad, 6.3 + pad], shoe, puff };
 }
 // À quel panneau tient un point de la jupe au repos : aux trois plus proches, en douceur.
 export const hangs = (x, y, z) => { const f = atan2(x, z) / STEP, j = Math.round(f), t = f - j, k = (i) => 'k' + (((i % PANELS) + PANELS) % PANELS); return [[k(j), 0.75 - t * t], [k(j - 1), 0.5 * (0.5 - t) ** 2], [k(j + 1), 0.5 * (0.5 + t) ** 2]]; };
