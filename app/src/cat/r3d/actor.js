@@ -6,7 +6,7 @@
 import { BASE } from '../grow.js';
 import { blendInto, clonePose, createRig, PF, PN, Q, V } from './rig.js';
 import { ALERT, CROUCH, fatten, heavier, LEAP, POSES, raised, SEAT, SIT, splayed, STAND, TUCK, walkInto } from './poses.js';
-import { CRAFTS, deskFor, fitted } from './crafts.js';
+import { CRAFTS, deskFor, edgeOf, fitted } from './crafts.js';
 import { floorOf } from './skirt.js';
 import { ACTS, HOLDS } from './gestures.js';
 
@@ -180,13 +180,13 @@ export function createActor(look, o = {}) {
     S.tw += dt * spd; const wave = (u) => { const a = S.tw * 2 - u * 2.6, k = u * u * amp; return [Math.sin(a) * k * 1.5, Math.sin(a * 0.7 + 1) * k * 0.5, Math.cos(a * 0.8) * k * 0.6]; };
     if (asleep) X.n[PF.hip + 1] += 0; X.n[PF.hR + 1] += breath * 0.35; X.n[PF.hL + 1] += breath * 0.35;
 
-    const sway = swing(dt, c, c.y - down, asleep, onSeat, !!c.air, kind === 'sit' && !go && !c.air);
-    rig.solve(X, { breath, wave, sway, table: c.work && c.desk ? (c.desk[1] - c.y + down) / u1 - F.dy - (F.up || 0) : null, minY: c.air || name === 'perch' ? null : (seat ? -1 : 0), minZ: seat && (name === 'seat' || name === 'doze' || name === 'nest') ? -17 : null, skirt: worn.skirt ? { ...floorOf(name, { seat: !!seat, air: !!c.air }), dt: far || env.still ? 0 : dt, sway: sway.skirt } : null });
+    const sway = swing(dt, c, c.y - down, asleep, onSeat, !!c.air, kind === 'sit' && !go && !c.air), table = c.work && c.desk ? (c.desk[1] - c.y + down) / u1 - F.dy - (F.up || 0) : null; // (table : son dessus, en ses unités)
+    rig.solve(X, { breath, wave, sway, table, minY: c.air || name === 'perch' ? null : (seat ? -1 : 0), minZ: seat && (name === 'seat' || name === 'doze' || name === 'nest') ? -17 : null, skirt: worn.skirt ? { ...floorOf(name, { seat: !!seat, air: !!c.air }), dt: far || env.still ? 0 : dt, sway: sway.skirt } : null });
     // il s'approche de ce qu'il va toucher (sa table, sa gamelle), et recule quand il s'en va : jamais d'un coup
     const to = F.near || 0, was = S.near; S.near = far ? to : was + clamp(to - was, -1, 1) * Math.min(1, (dt * Math.min(1.2, 0.25 + 7 * Math.abs(to - was))) / Math.max(1e-6, Math.min(1, Math.abs(to - was)))); S.nv = dt > 0 && !far ? Math.abs(S.near - was) / dt : 0;
     const y = c.y - down + (F.dy + (F.up || 0)) * u1, on = S.near, dent = S.seat && S.sink > 0.002 ? { x: S.seat.x, z: S.seat.z, depth: down * 1.12, r: kind === 'lie' ? S.seat.soft * 1.5 : S.seat.soft } : null;
     if (S.sink < 0.002 && !weigh && Math.abs(S.sv) < 0.01) S.seat = null;
-    return { x: c.x + on * Math.sin(S.yaw), y, z: c.z - on * Math.cos(S.yaw), yaw: S.yaw, squash: clamp(S.sq + 0.025 * S.low, -0.09, 0.11), dent, held, emit: F.emit || null, lid: Math.max(S.lid, bl), cool: S.cool, smirk: S.smirk, gaze: [S.gx + (asleep ? 0 : G.gaze[0]), S.gy + (asleep ? 0 : G.gaze[1])], mouth: S.mouth, glad: S.glad, pupil: (S.fright > 0 ? 0.62 : env.look ? 1.12 : 1) * G.pupil, off: [hang.x1 && hang.x1.k < 0.5 ? 0 : 1, asleep && S.lid > 0.7 ? 0 : 1] };
+    return { x: c.x + on * Math.sin(S.yaw), y, z: c.z - on * Math.cos(S.yaw), yaw: S.yaw, squash: clamp(S.sq + 0.025 * S.low, -0.09, 0.11), dent, held, rest: table != null && c.own ? [table + 0.6, edgeOf(W)] : null, emit: F.emit || null, lid: Math.max(S.lid, bl), cool: S.cool, smirk: S.smirk, gaze: [S.gx + (asleep ? 0 : G.gaze[0]), S.gy + (asleep ? 0 : G.gaze[1])], mouth: S.mouth, glad: S.glad, pupil: (S.fright > 0 ? 0.62 : env.look ? 1.12 : 1) * G.pupil, off: [hang.x1 && hang.x1.k < 0.5 ? 0 : 1, asleep && S.lid > 0.7 ? 0 : 1] };
   }
   if (o.mount || o.weight) dress(o);
   return {

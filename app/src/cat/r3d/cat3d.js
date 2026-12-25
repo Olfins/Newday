@@ -80,7 +80,7 @@ export function createCat3D(st, o = {}) {
     if (gone && --wait <= 0) clear();
     const a = actor.update(dt, c, { happy: care.mood === 'happy' ? 1 : 0, low: care.mood === 'low' ? 1 : 0, ...env }), n = cat.node; last = a; coatNow(dt);
     n.position.set(a.x, a.y + lift * (c.air ? 0 : 1), -a.z); n.rotation.y = a.yaw; n.scale.set(u1 * (1 + a.squash * 0.5), u1 * (1 - a.squash), u1 * (1 + a.squash * 0.5)); st.show(cat, true);
-    const u = cat.u; u.uBones.value.set(actor.rig.skin); u.uLid.value.set(a.lid, a.lid); u.uGaze.value.set(a.gaze[0], a.gaze[1], 0, 0); u.uMouth.value = a.mouth; u.uGlad.value = a.glad; u.uCool.value = a.cool; u.uSmirk.value = a.smirk; u.uOff.value.set(a.off[0], a.off[1]); u.uPupil.value = a.pupil * (dim ? 1.06 : 0.98);
+    const u = cat.u; u.uBones.value.set(actor.rig.skin); u.uLid.value.set(a.lid, a.lid); u.uGaze.value.set(a.gaze[0], a.gaze[1], 0, 0); u.uMouth.value = a.mouth; u.uGlad.value = a.glad; u.uCool.value = a.cool; u.uSmirk.value = a.smirk; u.uOff.value.set(a.off[0], a.off[1]); u.uRest.value.set(actor.rig.id.x0, ...(a.rest || [-999, 0])); u.uPupil.value = a.pupil * (dim ? 1.06 : 0.98);
     const h = actor.rig.turn.head, cy = Math.cos(a.yaw), sy = Math.sin(a.yaw); u.uSide.value.set(h[0] * cy + h[6] * sy, h[3], -h[0] * sy + h[6] * cy);
     return a;
   }

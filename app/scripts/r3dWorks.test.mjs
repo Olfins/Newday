@@ -11,6 +11,7 @@ import { createActor } from '../src/cat/r3d/actor.js';
 import { benchOf, mat, table, TOOLS } from '../src/cat/r3d/bench.js';
 import { ARMY, CHESS, edgeOf, paintAt, PICTURES, roleAt, TOP } from '../src/cat/r3d/crafts.js';
 import { forgeCat } from '../src/cat/r3d/forge.js';
+import { REST } from '../src/cat/r3d/glsl.js';
 import { createPuffs } from '../src/cat/r3d/puffs.js';
 import { Q, V } from '../src/cat/r3d/rig.js';
 import { growOf } from '../src/cat/grow.js';
@@ -131,6 +132,19 @@ for (const k of ['miniboss', 'minirobe']) test(`étape 6 : ${k} : penché sur sa
       for (let i = 0; i < 320; i++) { A.update(1 / 10, c, env); const h = A.state.hold[id] || A.state.hold.write, m = A.rig.skin; for (let j = 0; j < L.length; j += 3) { const [x, y, z] = L[j], [Y, Z] = [1, 2].map((r) => m[X * 12 + r * 4] * x + m[X * 12 + r * 4 + 1] * y + m[X * 12 + r * 4 + 2] * z + m[X * 12 + r * 4 + 3]); if (Z > h.o.z + 0.5 && Y - h.o.y < low) { low = Y - h.o.y; at = h.t; } } }
       if (low < -1.2) bad.push(`${id}, poids ${weight} : ${(-low).toFixed(1)} sous le dessus de la table, à ${at.toFixed(1)} s`); } }
   assert.deepEqual(bad, []);
+});
+
+// La règle de la carte graphique (glsl.js, REST), relue ici mot pour mot : un point p de l'os aI, et la table du chat.
+const rested = new Function('p', 'aI', 'uRest', 'abs', 'max', REST);
+for (const [k, stage] of [['rouge', 3], ['soie', 6], ['rouge', 1]]) test(`étape ${stage} : ${k} : même très rond, le bout de son écharpe s’arrête sur sa table`, () => {
+  const bad = [], G = growOf(stage), X = createActor(LOOK).rig.id.x0; for (const weight of [0, 1.5, 3]) { const { worn } = forgeCat(LOOK, weight, itemOf('neck:' + k).wear, {}, stage), g = worn.geo, L = []; for (let i = 0; i < g.pos.length / 3; i++) if (g.skI[i * 4] === X) L.push(i); assert.ok(L.length > 200, 'ses pans');
+    for (const id of MINE) { const A = createActor(LOOK, { rand: rnd(), grow: G }), c = roleAt(id, weight, G), env = { eye: [0, 4, -12] }; A.dress({ weight, mount: worn.mount, fold: worn.fold, twist: worn.twist }); for (let i = 0; i < 60; i++) A.update(1 / 30, c, env); let low = 9, at = 0;
+      for (let i = 0; i < 450; i++) { const o = A.update(1 / 15, c, env), h = A.state.hold[id] || A.state.hold.write, m = A.rig.skin, top = (c.desk[1] - o.y) / (U * G.size), rest = o.rest || [-999, 0]; for (let j = 0; j < L.length; j += 5) { const n = L[j], p = { x: 0, y: 0, z: 0 }; for (let e = 0; e < 4; e++) { const w = g.skW[n * 4 + e] / 255, b = g.skI[n * 4 + e] * 12, q = [g.pos[n * 3], g.pos[n * 3 + 1], g.pos[n * 3 + 2], 1]; if (w) for (let r = 0; r < 4; r++) { p.y += w * m[b + 4 + r] * q[r]; p.z += w * m[b + 8 + r] * q[r]; } } rested(p, { x: X / 255 }, { x: X, y: rest[0], z: rest[1] }, Math.abs, Math.max); if (p.z > edgeOf(weight) + 1 && p.y - top < low) { low = p.y - top; at = h.t; } } }
+      if (low < 0) bad.push(`${id}, poids ${weight} : ${(-low).toFixed(1)} sous le dessus de la table, à ${at.toFixed(1)} s`); } }
+  assert.deepEqual(bad, []);
+});
+test('dans sa pièce, où la table n’est pas à sa mesure, son écharpe pend comme avant', () => {
+  const A = createActor(LOOK, { rand: rnd() }), c = { ...roleAt('lire'), own: false }; assert.equal(A.update(1 / 30, c, {}).rest, null); assert.equal(A.update(1 / 30, { ...c, work: null, desk: null }, {}).rest, null);
 });
 
 // ---------- Dans sa pièce ----------

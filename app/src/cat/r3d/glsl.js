@@ -176,6 +176,8 @@ vec3 tilt(vec3 n, vec3 p, vec2 q, vec2 h) { if (abs(h.x) + abs(h.y) < 1e-4) retu
 // et le trait ne suivraient pas le chat ou le coussin ; float lineK(), l'épaisseur du trait à cet endroit (0 : aucun).
 // back : de combien le trait recule à cet endroit (en GLSL) : là où il frôle la surface, il en resterait des tirets.
 export const HALO = 10; // combien de copies de la silhouette font le tour d'un objet choisi
+// À sa table, une étoffe qui pend à son cou s'arrête en la touchant. uRest : l'os de l'étoffe, le dessus de la table, où elle commence devant lui.
+export const REST = 'if (abs(aI.x * 255.0 - uRest.x) < 0.5 && p.z > uRest.z) p.y = max(p.y, uRest.y);';
 export const passes = (deform, back = '0.0') => ({
   // autour d'une source (lampe : axe vers le bas ; fenêtre : axe vers la pièce)
   round: {
