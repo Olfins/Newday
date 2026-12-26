@@ -1,5 +1,6 @@
 // La vitrine de la boutique, sans dessin : ce que la pièce montre pendant un essai, et l'état
 // du bouton de chaque carte. Module pur, testé dans scripts/shopState.test.mjs.
+import { priceOf } from '../fetes.js';
 
 // La pièce telle qu'on la voit pendant un essai : l'installation, avec l'objet essayé à sa place.
 // trying : { cat, k } ou null. Rien n'est acheté ni installé.
@@ -9,11 +10,12 @@ export function lookOf(setup, trying) {
 
 // L'état du bouton d'une carte.
 // installed : déjà dans la pièce ; install : possédé ; locked : pas encore gagné (un défi, ou la dernière étape du chat) ;
-// buy : achetable ; short : il manque `missing` pièces.
-export function cardState({ item, has, on, coins }) {
+// buy : achetable ; short : il manque `missing` pièces. T : le jour des prix (fetes.js).
+export function cardState({ item, has, on, coins, T }) {
   if (has) return { kind: on ? 'installed' : 'install' };
   if (item.ch || item.stage) return { kind: 'locked' };
-  if (coins < item.price) return { kind: 'short', missing: item.price - coins };
+  const price = priceOf(item, T);
+  if (coins < price) return { kind: 'short', missing: price - coins };
   return { kind: 'buy' };
 }
 

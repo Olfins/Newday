@@ -107,6 +107,7 @@ export function useSync(S, replace) {
   const [status, setStatus] = useState('idle'); // idle | busy | error
   const [err, setErr] = useState('');
   const [conflict, setConflict] = useState(null); // données de l'autre appareil, en attente d'un choix
+  const [checked, setChecked] = useState(false); // la première vérification du lancement est finie, réussie ou non (sans synchro : rien à vérifier)
   const sRef = useRef(S);
   const cfgRef = useRef(cfg);
   const busy = useRef(false);
@@ -176,6 +177,7 @@ export function useSync(S, replace) {
       } else fail(e);
     } finally {
       busy.current = false;
+      setChecked(true);
     }
   }, [conflict]);
 
@@ -238,10 +240,11 @@ export function useSync(S, replace) {
 
   // Ouvert avec un lien de synchro : on connecte cet appareil (s'il ne l'est pas déjà).
   useEffect(() => {
-    if (!ready || !S || !linkTok.current) return;
+    if (!ready || !S) return;
     const tok = linkTok.current;
     linkTok.current = null;
-    if (!cfgRef.current) connect(tok);
+    if (cfgRef.current) return; // (la vérification part toute seule, plus bas)
+    if (tok) connect(tok).finally(() => setChecked(true)); else setChecked(true);
   }, [ready, !!S]);
 
   const disconnect = () => { setConflict(null); setStatus('idle'); setErr(''); save(null); };
@@ -278,6 +281,7 @@ export function useSync(S, replace) {
     at: cfg && cfg.at,
     link: cfg && cfg.token ? syncLink(siteBase(), cfg.token) : null, // pour « Ajouter un appareil »
     conflict,
+    checked,
     connect,
     sync,
     resolve,

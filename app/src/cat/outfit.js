@@ -4,9 +4,9 @@
 // La tenue essayée (d, le brouillon) : une clé par rayon, { hat, top, legs, feet, neck, glasses, bag, suit } ; « none » : rien.
 // Un costume entier cache les morceaux sans les oublier : s'il s'en va, ils reviennent.
 // Rien n'est enregistré pendant l'essai : la vraie tenue et les pièces de monnaie ne changent qu'en payant.
-// purse(S) : ce qu'on peut dépenser (bonsai/coins.js wallet, passé par l'appelant).
+// purse(S) : ce qu'on peut dépenser (bonsai/coins.js wallet, passé par l'appelant). T : le jour des prix (fetes.js), comme dans cart.js.
 import { hasItem, homeOf, install, itemOf, undressed, WEAR_PARTS } from './home.js';
-import { buyable, buyAll, sumUp } from './cart.js';
+import { buyable, buyAll, lineOf, sumUp } from './cart.js';
 
 export const CLOTHES = [...WEAR_PARTS, 'suit'];
 const EMPTY = 'none', OTHER = { top: 'legs', legs: 'top' };
@@ -37,9 +37,9 @@ function skirtBack(next, d, was, c) {
   return OTHER[c] ? oneSkirt(out, OTHER[c]) : out;
 }
 
-// Les articles à payer : ce que le chat porte à l'écran et qui n'est pas encore à toi. [{ id, price }]
-export const cartOf = (S, d) => wornOf(d).map(itemOf).filter((it) => buyable(it) && !hasItem(S, it.id)).map((it) => ({ id: it.id, price: it.price }));
-export const billOf = (S, d, purse) => sumUp(cartOf(S, d), purse(S));
+// Les articles à payer : ce que le chat porte à l'écran et qui n'est pas encore à toi. [{ id, price, was }]
+export const cartOf = (S, d, T) => wornOf(d).map(itemOf).filter((it) => buyable(it) && !hasItem(S, it.id)).map((it) => lineOf(it, T));
+export const billOf = (S, d, purse, T) => sumUp(cartOf(S, d, T), purse(S));
 // Les vêtements à l'essai qui se gagnent (un défi, ou la dernière étape du chat) et ne sont pas encore à toi : ils ne se
 // paient pas, et ne se gardent pas.
 export const lockedOf = (S, d) => wornOf(d).filter((id) => { const it = itemOf(id); return !!it && !it.price && !hasItem(S, id); });
@@ -56,9 +56,9 @@ export const changed = (S, d) => wornOf(keptOf(S, d)).join() !== wornOf(outfitOf
 
 // Payer (dans update, sur la copie reçue) : tout est vérifié avant le moindre changement, puis tout est fait d'un coup.
 // Renvoie ce qui a été payé, ou -1 si rien n'a changé. Ce qui est déjà à toi ne se paie jamais : un second appui ne trouve
-// plus rien à payer.
-export function pay(s, T, d, purse) {
-  const bill = billOf(s, d, purse), next = keptOf(s, d);
+// plus rien à payer. day : le jour des prix affichés (cart.js pay).
+export function pay(s, T, d, purse, day = T) {
+  const bill = billOf(s, d, purse, day), next = keptOf(s, d);
   if (bill.left < 0) return -1;
   buyAll(s, T, bill.lines);
   CLOTHES.forEach((c) => install(s, c + ':' + next[c])); // (le costume en dernier : poser un morceau l'ôterait)

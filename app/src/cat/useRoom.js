@@ -12,10 +12,12 @@ import { createEngine, picPoly, rugPoly } from './engine';
 import { createFingers } from './fingers';
 import { isPic, serialize } from './free';
 import { itemOf } from './home';
+import { amountSaid } from './PriceTag';
 import { colorsFor, hullOf, nameOf, tagHtml } from './RoomUi';
 import { silhouette } from './scene';
 import { shapeOf } from './shapes';
 import { play, wake } from './sound';
+import { apart, tagWidth } from './tags';
 import { CX, D, F, H, pr, W } from './view';
 
 const web = Platform.OS === 'web';
@@ -375,15 +377,15 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     }
     // (un cadre à l'essai est au mur)
     for (const [id, q] of Object.entries(E ? E.wall() : {})) if (Q.trial(id)) { const p = picPoly(id, q), xs = p.map((a) => a[0]); top.set(id, [Math.min(...xs), Math.max(...xs), Math.min(...p.map((a) => a[1]))]); }
-    const tags = [...top.entries()].map(([id, b]) => {
-      const n = Q.trial(id), tw = 26 + 7 * String(n).length;
-      return { id, n, x: Math.min(w - tw / 2 - 4, Math.max(tw / 2 + 4, ((b[0] + b[1]) / 2) * u)), y: Math.max(22, b[2] * u - 3) };
-    });
+    const tags = apart([...top.entries()].map(([id, b]) => {
+      const { price: n, was } = Q.trial(id), tw = tagWidth(n, was);
+      return { id, n, was, tw, x: Math.min(w - tw / 2 - 4, Math.max(tw / 2 + 4, ((b[0] + b[1]) / 2) * u)), y: b[2] * u - 3 };
+    }));
     X.order = order; X.u = u; X.tags = tags;
     const box = nodes.current.get('tags');
     if (web && box) {
-      const key = tags.map((g) => g.id + ':' + g.n).join();
-      if (box._k !== key) { box._k = key; box.innerHTML = tags.map((g) => tagHtml(g.n, t('À l’essai : {n} pièces', { n: g.n }))).join(''); }
+      const key = tags.map((g) => g.id + ':' + g.n + ':' + g.was).join();
+      if (box._k !== key) { box._k = key; box.innerHTML = tags.map((g) => tagHtml(g, t('À l’essai : {p}', { p: amountSaid(g.n, g.was) }))).join(''); }
       tags.forEach((g, i) => { const el = box.children[i]; if (el) el.style.transform = `translate(${f2(g.x)}px,${f2(g.y)}px) translate(-50%,-100%)`; });
     }
     return tags;
