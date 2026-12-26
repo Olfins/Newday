@@ -33,11 +33,11 @@ export function weave(bones) {
     // leg : la suite d'une jambe de pantalon, son motif continue celui du tissu (uv[1] : la distance à l'ourlet)
     piece(B, at, off, leg) { const g = B.out(); if (g.pos.length) into(V, g, at, off, leg); if (g.glass) into(G, g.glass, at, off); },
     // un tissu découpé dans la peau (carve) ; s : { col, c2 (sa seconde couleur), pat (son motif), m (sa matière), at (ses os à lui, comme un morceau ;
-    // sinon, il plie comme la peau dessous) }
+    // sinon, il plie comme la peau dessous), shift (de combien son dessin monte, sur ce chat) }
     skin(c, s) {
       const k = V.pos.length / 3, n = c.pos.length / 3, a = rgb(s.col), b = rgb(s.c2 || s.col), m = s.m || {}, M = [m.fuzz ?? 0.35, m.gloss || 0, m.glow || 0].map((v) => round(v * 255)), p = PATS[s.pat || 'tissu'];
       more(V.pos, c.pos); more(V.nor, c.nor); more(V.zone, c.zone); if (!s.at) { more(V.si, c.si); more(V.sw, c.sw); } else for (let i = 0; i < n; i++) { const [I, W] = bytes(s.at(c.pos[i * 3], c.pos[i * 3 + 1], c.pos[i * 3 + 2])); more(V.si, I); more(V.sw, W); } for (const v of c.idx) V.idx.push(v + k);
-      for (let i = 0; i < n; i++) { V.col.push(a[0], a[1], a[2], 0); V.mat.push(M[0], M[1], M[2], 0); V.uv.push(0, 0); V.pat.push(b[0], b[1], b[2], p); }
+      for (let i = 0; i < n; i++) { V.col.push(a[0], a[1], a[2], 0); V.mat.push(M[0], M[1], M[2], 0); V.uv.push(0, s.shift || 0); V.pat.push(b[0], b[1], b[2], p); }
     },
     out: () => ({ ...pack(V), glass: G.pos.length ? pack(G) : null }),
   };
@@ -99,13 +99,13 @@ export function carve(S, D, T, { more = [], cover = null, sink = 0.35, floor = n
 }
 
 // ---------- Poser quelque chose sur le corps ----------
-// Autour d'une forme : le point à l'angle a (0 : devant, + vers x) et à la hauteur y, décollé de off → { p, n, r }.
+// Autour d'une forme : le point à l'angle a (0 : devant, + vers x) et à la hauteur y, décollé de off → { p, n, r }. (Et gap(x, y, z) : à quelle distance d'elle est un point.)
 export function around(shapes, z0 = 0, far = 56) {
   const f = field(shapes);
-  return (a, y, off = 0) => {
+  return Object.assign((a, y, off = 0) => {
     const sx = sin(a), sz = cos(a); let r = far; for (let i = 0; i < 70; i++) { const v = f(r * sx, y, z0 + r * sz); if (v < 0.02) break; r -= max(0.06, v * 0.9); if (r < 3) { r = 3; break; } }
     const g = slope(f, r * sx, y, z0 + r * sz, 1.2), l = sqrt(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]) || 1, n = [g[0] / l, g[1] / l, g[2] / l]; return { p: [r * sx + n[0] * off, y + n[1] * off, z0 + r * sz + n[2] * off], n, r };
-  };
+  }, { gap: f });
 }
 export const bust = (shapes) => around(shapes.filter((s) => !s.lock && !s.cut && (s.g === 'torso' || (/^arm/.test(s.g) && s.a && s.a[1] > 78))));
 export const skull = (shapes) => around(shapes.filter((s) => !s.lock && !s.cut && s.g === 'head' && s.r && s.r[0] > 20), 0, 64); // sans le museau

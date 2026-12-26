@@ -34,8 +34,9 @@ export function skaterWear(kit) {
   const TOPS = {
     xxl() { // il tombe droit, du ventre aux cuisses ; dessous, un t-shirt rayé à manches longues
       const tucked = kit.o.legs === 'jupe', low = tucked ? hem : 32 - W, room = (x, z) => max(0, 0.95 - hypot(x / (26 + W), z / (20 + W))); // (room : la place entre son ventre et le tissu)
+      const seat = (x, y, z) => (z < 0 ? 1 - 0.6 * ss(16, 8, hypot(x, y - 42 - 2 * W)) : 1); // (autour de la queue, il s'amincit : le tissu tourne court, il se froisserait)
       const D = (g, x, y, z, a) => (g === ARM ? min(20.5 - a, 60) : g < BUST || g > LEG ? OUT : min(neck(x, y, z), y - low - (tucked ? 0 : 13 * room(x, z))));
-      cloth(D, (x, y, z, d, arm) => tuck(x, y, d, arm) * (arm > 0.5 ? 1.7 + 3.1 * ss(18, 3, d) + 0.25 * sin(d * 1.1) * ss(12, 4, d) : max((T + wave(x, y, z) + 1.3 * ss(82, 62, y) * min(1, abs(z) / 12)) * fill(x, y) + (tucked ? 0 : 19 * room(x, z) * ss(62, 42, y) + 0.7 * ss(46, 34, y) * sin(atan2(x, z) * 7 + 0.6)), BELOW[o.cut] && !tucked ? BELOW[o.cut](x, y, z) + 1.1 : 0)) + 0.35 * ss(3, 0, d), { col: c, c2, pat: 'grimace', m: { fuzz: 0.5 } });
+      cloth(D, (x, y, z, d, arm) => tuck(x, y, d, arm) * (arm > 0.5 ? 1.7 + 3.1 * ss(18, 3, d) + 0.25 * sin(d * 1.1) * ss(12, 4, d) : max(((T + wave(x, y, z) + 1.3 * ss(82, 62, y) * min(1, abs(z) / 12)) * fill(x, y) + (tucked ? 0 : 19 * room(x, z) * ss(62, 42, y) + 0.7 * ss(46, 34, y) * sin(atan2(x, z) * 7 + 0.6))) * seat(x, y, z), BELOW[o.cut] && !tucked ? BELOW[o.cut](x, y, z) + 1.1 : 0)) + 0.35 * ss(3, 0, d), { col: c, c2, pat: 'grimace', m: { fuzz: 0.5 } });
       cloth((g, x, y, z, a) => (g === ARM ? min(32.4 - a, a - 12) : OUT), (x, y, z, d) => 1.1 + (d < 2.6 ? 0.55 : 0) + 0.2 * sin(d * 1.3) * ss(14, 5, d), { col: c2, c2: c, pat: 'bandes', m: { fuzz: 0.45 } }, { more: [2.6, 3] });
       collar(T - 0.5, 3.2, { col: dark(c, 0.16), m: { fuzz: 0.5 } }); return true;
     },
@@ -46,7 +47,7 @@ export function skaterWear(kit) {
     bowling() { // une chemise à manches courtes, ouverte sur un débardeur ; son col se couche sur les épaules, un liseré suit chaque bord
       const gap = (y) => 4.4 + 3.4 * ss(62, 88, y) + 1.4 * ss(60, 40, y), B = builder(), { at, line, button } = tailor(on), st = { col: light(c, 0.05), m: { fuzz: 0.35 } }, low = o.legs === 'jupe' ? 45 : o.legs ? waist - 1 : hem + 1.4;
       const shirt = (x, y, z) => min(neck(x, y, z, 3), y - hem, z > 0 ? (abs(x) - gap(y)) * 0.95 : 99);
-      cloth((g, x, y, z, a) => (g === ARM ? min(19 - a, 60) : g === HEAD ? min(nape(x, y, z), shirt(x, y, z)) : g < BUST || g > LEG ? OUT : shirt(x, y, z)), (x, y, z, d, arm) => tuck(x, y, d, arm) * (T + wave(x, y, z) + (o.legs ? 0.9 * ss(52, 44, y) * (1 - arm) : 0) + 0.4 * ss(6, 0, d) + (arm > 0.5 ? 1.5 * ss(9, 1, d) : 0.7 * ss(50, 38, y))), { col: c, c2, pat: 'bowling', m: { fuzz: 0.35 } });
+      cloth((g, x, y, z, a) => (g === ARM ? min(19 - a, 60) : g === HEAD ? min(nape(x, y, z), shirt(x, y, z)) : g < BUST || g > LEG ? OUT : shirt(x, y, z)), (x, y, z, d, arm) => tuck(x, y, d, arm) * (T + wave(x, y, z) + (o.legs ? 0.9 * ss(52, 44, y) * (1 - arm) : 0) + 0.4 * ss(6, 0, d) + (arm > 0.5 ? 1.5 * ss(9, 1, d) : 0.7 * ss(50, 38, y))), { col: c, c2, pat: 'bowling', m: { fuzz: 0.35 }, shift: 1.5 * W }); // (sur un chat rond, sa queue commence plus haut : le dessin remonte)
       cloth((g, x, y, z) => (g !== BUST || z < 0 ? OUT : min(neck(x, y, z, 11), (gap(y) + 4 - abs(x)) * 0.95, y - low)), () => 0.95, { col: c2, c2: dark(c2, 0.3), pat: 'debardeur', m: { fuzz: 0.5 } }, { more: [1.9, 2.2] });
       for (const s of [-1, 1]) {
         const col = (u, v) => { const a = 0.52 + (PI - 0.52) * u, tip = Math.exp(-((u / 0.18) ** 2)); return on(s * (a + 0.2 * v * tip), 90 - 1.8 * cos(a) - (6.2 + 1.4 * tip) * v, T + 0.7 + 1.5 * sin(PI * min(1, v * 1.1))); };
@@ -100,7 +101,7 @@ export function skaterWear(kit) {
   const onSkin = (x, y, z) => { const n = x < 0 ? 'L' : 'R', k = ss(24, 16, y), f = ss(11, 4.5, y); return [['thigh' + n, 1 - k], ['shin' + n, k * (1 - f)], ['foot' + n, k * f]]; }; // (comme sa peau, à cette hauteur)
   const onKnee = (x, y) => { const k = ss(24, 16, y), n = x < 0 ? 'L' : 'R'; return [['shin' + n, k], ['thigh' + n, 1 - k]]; }; // (il plie au genou, comme sa peau)
   function loose() {
-    const st = { col: o.legsC, c2: o.legsC2, pat: CUT.pat, m: { fuzz: 0.4 } }, lip = (x, z) => { const a = round2(x, z); if (!CUT.fold) return low(cos(a)); return 16.6 + 1.9 * cos(a) + lift * max(0, cos(a)) ** 1.5 + 0.5 * sin(3 * a + (x < 0 ? 0 : 2)); };
+    const st = { col: o.legsC, c2: o.legsC2, pat: CUT.pat, m: { fuzz: 0.4 }, shift: CUT.raw ? waist - 40 : 0 }, lip = (x, z) => { const a = round2(x, z); if (!CUT.fold) return low(cos(a)); return 16.6 + 1.9 * cos(a) + lift * max(0, cos(a)) ** 1.5 + 0.5 * sin(3 * a + (x < 0 ? 0 : 2)); };
     cloth((g, x, y, z) => (g === BUST || g === LEG ? min(waist - y, g === LEG || y < 34 ? y - lip(x, z) : 99) : OUT), (x, y, z) => wide(x, y, z) + (waist - y < 3.8 ? 0.4 : 0) + wave(x, y, z) * 0.5, st, CUT.fold ? { hem: false, way: around } : { way: around, open: 30 });
     const B = builder(); if (CUT.fold) { for (const s of [-1, 1]) { B.add(stack(s, lip), { ...st, uv: (p, q) => q }); B.add(stack(s, lip, true), { ...st, col: dark(o.legsC, 0.4), uv: (p, q) => q, m: { ...st.m, glow: 0.3 } }); } w.piece(B, onHem(lip), null, true); }
     else { // (l'intérieur de la jambe)

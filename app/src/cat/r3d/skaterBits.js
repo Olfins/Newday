@@ -4,7 +4,7 @@ import { ball, drum, grid, lathe, rbox, slab, ss, tube } from './geo.js';
 import { builder, curve, dark, light, onSpine, plate, ribbon, ring, ringTube, STEEL } from './sew.js';
 import { blend, deepen, nearSkin, tailor, unit } from './tailor.js';
 
-const { abs, asin, atan2, cos, sin, hypot, round, sqrt, max, min, PI } = Math, RAD = 180 / PI;
+const { abs, asin, atan2, cos, floor, sin, hypot, round, sqrt, max, min, PI } = Math, RAD = 180 / PI;
 const LIME = '#C6E24C', INK = '#201E24', steel = { col: STEEL, m: { gloss: 0.7, glow: 0.3 } }, web = { col: '#2B2A30', m: { fuzz: 0.3 } }, ink = { col: INK, m: { gloss: 0.15, glow: 0.3 } };
 // Un dessin collé sur une surface : son contour, R(angle), autour de son centre. at(x, y, h) : le point de la surface, décollé de h.
 const sticker = (at, R, h = 0.4, n = 30) => grid(n, 3, (u, v) => { const t = u * 2 * PI, k = [0, 0.7, 0.96, 1][round(v * 3)]; return at(R(t) * k * cos(t), R(t) * k * sin(t), v < 0.9 ? h : -0.2); }, { closeU: true, flip: true });
@@ -16,7 +16,7 @@ export function skaterBits(kit) {
   // Une sangle passe sous le bras. Dès qu'il s'arrondit, sa patte est posée contre son flanc, et l'entraîne quand elle bouge : la sangle descend juste
   // sous ce pli (sag), et suit la peau d'à côté (flank : sans le bras).
   const puffs = (y) => (o.top === 'capuche' ? 1.8 * ss(60, 50, y) : 0); // (un molleton bouffe au-dessus de ses côtes)
-  const sag = (y) => y - 14 * (1 - Math.exp(-W / 1.4)) * ss(74, 54, y);
+  const sag = (y, a = 1.5) => y - 14 * (1 - Math.exp(-W / 1.4)) * ss(74, 54, y) * ss(2.9, 2.2, a); // (pas dans le dos : là, une bretelle remonte sous la planche)
   const flank = nearSkin(body, (x, y, i) => abs(x) > 10 && y > 34 && y < 72 && [0, 1, 2, 3].reduce((a, j) => a + (/^(arm|fore|hand)/.test(body.bones[body.skI[i * 4 + j]][0]) ? body.skW[i * 4 + j] : 0), 0) < 26);
   const onFlank = (x, y, z) => { const k = ss(0.3, 1, W) * ss(66, 56, y) * ss(12, 17, abs(x)), spine = onSpine(x, y); return k ? Object.entries(blend(Object.fromEntries(spine), flank([x, y, z]), k)) : spine; };
 
@@ -25,7 +25,7 @@ export function skaterBits(kit) {
     const B = builder(), E = builder(), T = max(thick, o.legs ? 1.6 : 0) + 0.5, L = 32.6, H = 8.8, back = (y) => on(PI, y, 0).r, deck = o.bagC, c2 = o.bagC2;
     for (const s of [-1, 1]) {
       // de la planche à la planche : par-dessus l'épaule, puis sous le bras
-      const L = curve([[PI - 0.06, 72], [PI - 0.45, 80.5], [PI - 0.95, 86.4], [1.5, 88.2], [0.96, 87.4], [0.68, 82], [0.65, 74], [0.78, 65], [1.06, 57.4], [1.5, 53.4], [2.1, 52.6], [2.7, 55], [PI - 0.08, 59]].map(([a, y]) => [s * a, sag(y), 0]), 44).map(([a, y]) => on(a, y, T + puffs(y))); B.add(ribbon(L, 4, 1.3), web);
+      const L = curve([[PI - 0.06, 72], [PI - 0.45, 80.5], [PI - 0.95, 86.4], [1.5, 88.2], [0.96, 87.4], [0.68, 82], [0.65, 74], [0.78, 65], [1.06, 57.4], [1.5, 53.4], [2.1, 52.6], [2.7, 55], [PI - 0.08, 59]].map(([a, y]) => [s * a, sag(y, a), 0]), 44).map(([a, y]) => on(a, y, T + puffs(y))); B.add(ribbon(L, 4, 1.3), web);
       const a = L[23], b = L[25], q = { p: a.p.map((v, i) => v + a.n[i] * 1.3), n: a.n }; stuck(B, q, () => { const turn = atan2(b.p[0] - a.p[0], a.p[1] - b.p[1]) * RAD; B.add(rbox(5.4, 4.4, 1.5, 0.6), { rot: [0, 0, turn], col: LIME, m: { gloss: 0.3, glow: 0.3 } }); B.add(rbox(3.4, 1.4, 0.8, 0.3), { at: [0, 0, 0.7], rot: [0, 0, turn], ...ink }); });
     }
     w.piece(B, onFlank, 'bag');
@@ -99,9 +99,13 @@ export function skaterHats(kit) {
   if (worn.hat !== 'casque') return; const s = (G.ear[0] + G.ear[1]) / 2 / G.head[0], tight = ss(1, 0.69, s); // (tight : un chaton a de petites oreilles, sa coque est plus fine)
   const o = deepen(worn), c = o.hatC, lime = o.hatC2, R0 = 39.4 - 1.3 * tight, A = R0 * kx, D = R0 * kz, H = 38 - 6 * tight, y0 = 6 - tight, TILT = -9, S = 38, slim = (c) => 1 - 0.24 * kit.W * (0.6 + tight) * c * (1 - c); // (slim : sur un chat tout rond, surtout un chaton, elle se resserre à la hauteur des oreilles)
   const rim = (a) => 9 - 7.4 * ss(0.5, 1.5, a) - 5.6 * ss(1.5, 2.7, a), hat = (fn) => B.group({ at: [0, 119.5, -1], rot: [TILT, 0, 0] }, fn);
+  // vers la nuque, les joues d'un chat rond ou le petit crâne bas d'un chaton passeraient au travers : à chaque angle, elle s'en écarte juste assez (room), de moins en moins en montant
+  const ca = cos(TILT / RAD), sa = -sin(TILT / RAD), fall = (a, y) => ss(22, 4, y - rim(abs(a))), need = Array.from({ length: 17 }, (_, i) => { const a = (i * PI) / 16; return max(0, ...[1.5, 4, 7, 10].map((e) => { const y = rim(a) + e, c = sqrt(1 - max(0, (y - y0) / H) ** 2), r = c * slim(c), x = A * r * sin(a), z = D * r * cos(a); return (1.2 - on.gap(x, 119.5 + y * ca + z * sa, z * ca - y * sa - 1)) / fall(a, y); })); });
+  const room = (a) => { const t = (abs(a) / PI) * 16, i = min(15, floor(t)), at = (j) => (need[abs(j - 1)] + 2 * need[j] + need[j > 15 ? 15 : j + 1]) / 4; return at(i) + (at(i + 1) - at(i)) * (t - i); };
+  const ease = ([x, y, z], k = 1) => { const a = atan2(x / A, z / D), n = unit([x / A / A, 0, z / D / D]), d = k * room(a) * fall(a, y); return [x + n[0] * d, y, z + n[2] * d]; };
   // la coque, vue de son centre : un point de la surface dans la direction n, décollé de h
-  const shell = (n, h = 0) => { const k = hypot(...n) || 1, [x, y, z] = n.map((v) => v / k), m = unit([x / A, y / H, z / D]), t = slim(hypot(x, z)); return [A * x * t + m[0] * h, y0 + H * y + m[1] * h, D * z * t + m[2] * h]; };
-  const side = (a, t) => { const lo = rim(abs(a)) + 2, flat = max(0, y0 - lo), p0 = lo > y0 ? asin((lo - y0) / H) : 0, d = t * (flat + (PI / 2 - p0) * H); if (d < flat) return [A * sin(a), lo + d, D * cos(a)]; const p = p0 + (d - flat) / H, c = max(0, cos(p)), r = c * slim(c); return [A * r * sin(a), y0 + H * sin(p), D * r * cos(a)]; };
+  const shell = (n, h = 0) => { const k = hypot(...n) || 1, [x, y, z] = n.map((v) => v / k), m = unit([x / A, y / H, z / D]), t = slim(hypot(x, z)), p = ease([A * x * t, y0 + H * y, D * z * t]); return p.map((v, i) => v + m[i] * h); };
+  const side = (a, t) => { const lo = rim(abs(a)) + 2, flat = max(0, y0 - lo), p0 = lo > y0 ? asin((lo - y0) / H) : 0, d = t * (flat + (PI / 2 - p0) * H); if (d < flat) return ease([A * sin(a), lo + d, D * cos(a)]); const p = p0 + (d - flat) / H, c = max(0, cos(p)), r = c * slim(c); return ease([A * r * sin(a), y0 + H * sin(p), D * r * cos(a)]); };
   const low = (a, d, y) => { const [x, , z] = side(a, 0), k = 1 + d / 38; return [x * k, rim(abs(a)) + y, z * k]; }, spin = (u) => { const a = u * 2 * PI; return a > PI ? a - 2 * PI : a; };
   // un repère posé sur la coque, à l'angle a et à la hauteur up : x à droite, y vers le haut
   const spot = (a, up, turn = 0) => { const n = [cos(up) * sin(a), sin(up), cos(up) * cos(a)], e = [cos(a), 0, -sin(a)], f = [-sin(up) * sin(a), cos(up), -sin(up) * cos(a)], ct = cos(turn), st = sin(turn); return (x, y, h) => { const p = (x * ct - y * st) / S, q = (x * st + y * ct) / S; return shell([0, 1, 2].map((k) => n[k] + e[k] * p + f[k] * q), h); }; };
@@ -119,10 +123,10 @@ export function skaterHats(kit) {
     put(five, (t) => { const k = ((((t - PI / 2) / (2 * PI)) * 5) % 1 + 1) % 1, a = abs(k - 0.5) * 2; return 4.9 * (0.5 + 0.5 * a ** 1.5); }, '#F1E8D5', 0.35, 60);
   });
   // un joint de mousse autour de chaque oreille, là où elle traverse la coque
-  const id = body.bones.findIndex((b) => b[0] === 'earR'), J = body.bones[id][2], ca = cos(-TILT / RAD), sa = sin(-TILT / RAD), Q = [];
+  const id = body.bones.findIndex((b) => b[0] === 'earR'), J = body.bones[id][2], Q = [];
   for (let i = 0; i < dom.length; i++) {
     if (dom[i] !== 1 || body.pos[i * 3] < 0) continue; let k = 0; for (let j = 0; j < 4; j++) if (body.skI[i * 4 + j] === id) k += body.skW[i * 4 + j] / 255;
-    const [x, y, z] = [0, 1, 2].map((e) => { const v = body.pos[i * 3 + e]; return v + (J[e] + (v - J[e]) * s - v) * k - [0, 119.5, -1][e]; }), v = (y * ca - z * sa - y0) / H, t = slim(sqrt(max(0.05, 1 - max(0, v) ** 2))), n = [x / A / t, v, (y * sa + z * ca) / D / t]; if (abs(hypot(...n) - 1) * S < 1.4) Q.push(unit(n));
+    const [x, y, z] = [0, 1, 2].map((e) => { const v = body.pos[i * 3 + e]; return v + (J[e] + (v - J[e]) * s - v) * k - [0, 119.5, -1][e]; }), q = ease([x, y * ca - z * sa, y * sa + z * ca], -1), v = (q[1] - y0) / H, t = slim(sqrt(max(0.05, 1 - max(0, v) ** 2))), n = [q[0] / A / t, v, q[2] / D / t]; if (abs(hypot(...n) - 1) * S < 1.4) Q.push(unit(n));
   }
   if (Q.length < 8) return; const m = unit([0, 1, 2].map((k) => Q.reduce((t, q) => t + q[k], 0))), a = atan2(m[0], m[2]), up = asin(m[1]), e = [cos(a), 0, -sin(a)], f = [-sin(up) * sin(a), cos(up), -sin(up) * cos(a)], U = Q.map((q) => S * (q[0] * e[0] + q[2] * e[2])), V = Q.map((q) => S * (q[0] * f[0] + q[1] * f[1] + q[2] * f[2]));
   const [u0, u1, v0, v1] = [min(...U), max(...U), min(...V), max(...V)], at = spot(a, up); hat(() => { for (const k of [-1, 1]) B.add(ringTube(ring(34, (t) => { const p = at((u0 + u1) / 2 + ((u1 - u0) / 2 + 0.9) * cos(t), (v0 + v1) / 2 + ((v1 - v0) / 2 + 0.9) * sin(t), 0); return [p[0] * k, p[1], p[2]]; }), 0.85, 8), { col: lime, m: { fuzz: 0.35 } }); });

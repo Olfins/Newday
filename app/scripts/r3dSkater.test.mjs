@@ -114,6 +114,25 @@ const seen = (Q, P, T, s) => {
   return Q.filter((q) => !(cell.get(at(q[0]) + ',' + at(q[1])) || []).some(([a, b, c]) => { const d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]); if (Math.abs(d) < 1e-6) return false; const u = ((q[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (q[1] - a[1])) / d, v = ((b[0] - a[0]) * (q[1] - a[1]) - (q[0] - a[0]) * (b[1] - a[1])) / d; return u >= 0 && v >= 0 && u + v <= 1 && s * (a[2] + (b[2] - a[2]) * u + (c[2] - a[2]) * v - q[2]) > 0.3; }));
 };
 const tris = (C, P, keep) => { const I = C.geo.idx, out = []; for (let i = 0; i < I.length; i += 3) { const t = [I[i], I[i + 1], I[i + 2]]; if (t.every((k) => P[k] && keep(k))) out.push(t); } return out; }, boneOf = (C, i) => C.names[C.geo.skI[i * 4]];
+test('un haut large fait le tour de la queue sans se froisser : son tissu ne se retourne pas', () => {
+  for (const [id, pat] of [['top:xxl', 'grimace'], ['top:bowling', 'bowling'], ['top:capuche', 'molleton']]) for (const W of [0, 1.5, 3]) {
+    const { geo: g } = sew([id], { W }), V = (a, i) => [0, 1, 2].map((k) => a[i * 3 + k]); let area = 0;
+    for (let t = 0; t < g.idx.length; t += 3) { const I = [g.idx[t], g.idx[t + 1], g.idx[t + 2]]; if (g.pat[I[0] * 4 + 3] !== PATS[pat]) continue; const [a, b, c] = I.map((i) => V(g.pos, i)); if (a[2] > -8 || Math.abs(a[0]) > 14 || a[1] > 62) continue; const u = b.map((v, k) => v - a[k]), v = c.map((q, k) => q - a[k]), m = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], n = I.map((i) => V(g.nor, i)); if (m.reduce((q, e, k) => q + e * (n[0][k] + n[1][k] + n[2][k]), 0) < 0) area += Math.hypot(...m) / 2; }
+    assert.ok(area < 3.5, `${id}, poids ${W} : ${area.toFixed(1)}`);
+  }
+});
+test('les bretelles de la planche finissent dessous, à tous les poids : on ne voit jamais leur bout', () => {
+  for (const W of [0, 0.75, 1.5, 3]) { const C = sew(['bag:planche', 'top:xxl'], { W }), S = tinted(C, '#2B2A30'), tail = S.filter((p) => p[2] < -10 && Math.abs(p[0]) < 3.6 && p[1] < 66); assert.ok(tail.length > 8, 'poids ' + W); const low = Math.min(...tail.map((p) => p[1])); assert.ok(low > 53.5, `poids ${W} : ${low.toFixed(1)}`); }
+});
+test('le casque de skate, vu de dos : sa coque cache le crâne jusqu’à son liseré, et le liseré se voit d’un bout à l’autre', () => {
+  for (const st of [0, 2, 3, 6]) for (const W of [0, 1.5, 3]) {
+    const C = sew(['hat:casque'], { W, st }), b = C.body, dots = (g) => Array.from({ length: g.pos.length / 3 }, (_, i) => [0, 1, 2].map((k) => g.pos[i * 3 + k])), P = dots(C.geo), S = dots(b), what = `poids ${W}, étape ${st}`;
+    const trim = tinted(C, '#C6E24C').filter((p) => p[2] < -14 && p[1] < 117), top = (x) => Math.max(...trim.filter((q) => Math.abs(q[0] - x) < 3).map((q) => q[1])), wide = Math.max(...trim.map((q) => Math.abs(q[0]))) - 2; assert.ok(trim.length > 80 && wide > 24, what);
+    const nape = S.filter((p) => p[2] < -8 && Math.abs(p[0]) < wide && p[1] > 104 && p[1] < 126 && p[1] > top(p[0]) + 0.2); assert.ok(nape.length > 60, what); assert.equal(seen(nape, P, tris(C, P, (i) => boneOf(C, i) === 'head'), -1).length, 0, what + ' : sa peau ressort');
+    const near = []; for (let i = 0; i < b.idx.length; i += 3) { const t = [b.idx[i], b.idx[i + 1], b.idx[i + 2]]; if (t.every((k) => S[k][1] > 96 && S[k][1] < 130 && S[k][2] < 0)) near.push(t); }
+    const out = seen(trim, S, near, -1).map((q) => q[0]); for (let x = -wide + 2; x <= wide - 2; x += 3) assert.ok(out.some((v) => Math.abs(v - x) < 2.6), `${what} : son liseré disparaît vers x = ${x.toFixed(0)}`);
+  }
+});
 // Couché en boule, sa patte arrière du dessous est sous lui. Quelle part de son pantalon et de sa chaussure ressort dans son dos ?
 // (Ses autres vêtements la cachent, et sa peau aussi, là où elle est à l'air : au-dessus d'une ceinture, sous un haut court.)
 const LYING = { ...AT, pose: 'sleep' }, back = (ids, W, st) => {
