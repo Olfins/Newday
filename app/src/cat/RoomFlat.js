@@ -283,7 +283,8 @@ export default function RoomFlat(P0) {
             <EdgeTools reg={reg} fns={fns} />
           </> : null}
           {!web && live && nat.tags ? nat.tags.map((q) => (
-            <View key={'tag' + q.id} pointerEvents="none" style={{ position: 'absolute', left: q.x - (13 + 3.5 * String(q.n).length), top: q.y - 18, zIndex: 940, height: 18, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, borderRadius: 9, backgroundColor: 'rgba(246,238,220,0.92)' }}>
+            <View key={'tag' + q.id} pointerEvents="none" style={{ position: 'absolute', left: q.x - q.tw / 2, top: q.y - 18, zIndex: 940, height: 18, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, borderRadius: 9, backgroundColor: 'rgba(246,238,220,0.92)' }}>
+              {q.was ? <Text style={{ color: 'rgba(42,35,32,0.66)', fontSize: 11, fontWeight: '500', textDecorationLine: 'line-through' }}>{q.was}</Text> : null}
               <Coin size={12} />
               <Text style={{ color: '#2A2320', fontSize: 11, fontWeight: '700' }}>{q.n}</Text>
             </View>

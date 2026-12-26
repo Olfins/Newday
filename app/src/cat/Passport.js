@@ -1,7 +1,7 @@
 // Le changement de prénom : une petite fenêtre façon passeport. Sa photo, son prénom, la date de son arrivée, et le champ pour
 // le nouveau. On ne paie qu'en confirmant, et seulement si le prénom change vraiment (services.js) ; fermer ne coûte rien.
 // onClose(mot) : après un paiement, ce que la boutique affiche ; rien si on quitte.
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,7 +16,7 @@ import CatArt from './CatArt';
 import { cleanName, NAME_MAX } from './catalog';
 import { useTill } from './Fitting';
 import { ServiceBar } from './ServiceUi';
-import { changeName, NAME_PRICE, nameDue } from './services';
+import { changeName, nameDue } from './services';
 
 const PAPER = '#F6EEDC', INK = '#2A2320', SOFT = '#6B5F52', COVER = '#7A352D', GOLD = '#E6C36A';
 const MONO = Platform.select({ web: 'ui-monospace, Menlo, Consolas, monospace', ios: 'Menlo', default: 'monospace' });
@@ -29,12 +29,13 @@ const Tag = ({ children, style }) => <Text style={[{ color: SOFT, fontSize: 11 }
 export default function Passport({ S, update, T, cat, onClose }) {
   const [name, setName] = useState(''), [err, setErr] = useState(null);
   const till = useTill(S, update), calm = useReduceMotion(), insets = useSafeAreaInsets();
-  const purse = (s) => wallet(s, T), coins = purse(S), due = nameDue(S, name), next = cleanName(name);
+  const day = useRef(T).current; // le jour des prix : celui où la fenêtre s'ouvre (si minuit passe, on paie bien ce qu'on a vu)
+  const purse = (s) => wallet(s, T), coins = purse(S), due = nameDue(S, name, day), next = cleanName(name);
   const leave = () => { if (!till.busy()) onClose(); };
   const save = () => {
     if (till.busy() || !due || coins < due) return;
     setErr(null);
-    till.pay((s) => { changeName(s, next, purse); }, (now) => !nameDue(now, next), () => { const said = t('C’est noté : ton chat s’appelle {x}.', { x: next }); announce(said); onClose(said); }, () => setErr(t('Le paiement n’a pas pu se faire : rien n’a changé.')));
+    till.pay((s) => { changeName(s, next, purse, day); }, (now) => !nameDue(now, next), () => { const said = t('C’est noté : ton chat s’appelle {x}.', { x: next }); announce(said); onClose(said); }, () => setErr(t('Le paiement n’a pas pu se faire : rien n’a changé.')));
   };
   return (
     <Modal visible transparent animationType={calm ? 'none' : 'fade'} onRequestClose={leave}>
@@ -73,7 +74,7 @@ export default function Passport({ S, update, T, cat, onClose }) {
               </View>
             </View>
 
-            <View style={{ marginTop: 12 }}><ServiceBar price={NAME_PRICE} coins={coins} due={due} hint={t('Tu ne paies qu’en confirmant.')} err={err} onCancel={leave} onPay={save} /></View>
+            <View style={{ marginTop: 12 }}><ServiceBar id="name" T={day} coins={coins} due={due} hint={t('Tu ne paies qu’en confirmant.')} err={err} onCancel={leave} onPay={save} /></View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

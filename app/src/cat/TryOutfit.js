@@ -34,13 +34,13 @@ const Worn = React.memo(function Worn({ id, look, stage, h }) {
   );
 });
 const wonBy = (it) => (it.stage ? t('Ton chat l’aura en devenant Mini-boss.') : t('À gagner avec le défi « {x} »', { x: t(challengeOf(it.ch).name) }));
-const Card = React.memo(function Card({ id, look, stage, owned, on, w, desc, onTap }) {
+const Card = React.memo(function Card({ id, look, stage, owned, on, w, desc, onTap, T }) {
   const it = itemOf(id), badge = on ? (owned ? t('Porté') : t('À l’essai')) : null;
-  const a11y = [t(it.label), !owned && it.ch ? wonBy(it) : priceWords(it, owned), badge].filter(Boolean).join(', ');
+  const a11y = [t(it.label), !owned && it.ch ? wonBy(it) : priceWords(it, owned, T), badge].filter(Boolean).join(', ');
   return (
     <Pressable onPress={() => onTap(id)} accessibilityRole="button" accessibilityLabel={on ? t('Enlever {x}', { x: a11y }) : t('Essayer {x}', { x: a11y })} accessibilityState={{ selected: on }}
       style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
-      <Face it={it} owned={owned} badge={badge} trial={!owned} w={w} desc={desc} pic={<Worn id={id} look={look} stage={stage} h={Math.round(w * 0.76)} />} />
+      <Face it={it} T={T} owned={owned} badge={badge} trial={!owned} w={w} desc={desc} pic={<Worn id={id} look={look} stage={stage} h={Math.round(w * 0.76)} />} />
     </Pressable>
   );
 });
@@ -49,6 +49,7 @@ const Card = React.memo(function Card({ id, look, stage, owned, on, w, desc, onT
 // onClose(r) : r = { ok, total, n } après un paiement (ou une tenue enregistrée) ; null si on quitte sans rien garder.
 export default function TryOutfit({ S, update, T, start, onClose }) {
   const frame = useFrame(), till = useTill(S, update), calm = useReduceMotion();
+  const day = useRef(T).current; // le jour des prix : celui où l'essayage s'ouvre (si minuit passe, on paie bien ce qu'on a vu)
   const cat = catOf(S), look = useMemo(() => (cat ? cat.look : lookOf(null)), [cat && JSON.stringify(cat.look)]);
   const me = nowOf(S, cat && T), startIt = start && start.id ? itemOf(start.id) : null; // me : lui, aujourd'hui
   const first = useMemo(() => outfitOf(homeOf(S)), []); // ce qu'il portait en arrivant
@@ -61,7 +62,7 @@ export default function TryOutfit({ S, update, T, start, onClose }) {
   const [err, setErr] = useState(null);
 
   const purse = useCallback((s) => wallet(s, T), [T]);
-  const bill = billOf(S, d, purse), dirty = changed(S, d), worn = wornOf(d), locked = lockedOf(S, d);
+  const bill = billOf(S, d, purse, day), dirty = changed(S, d), worn = wornOf(d), locked = lockedOf(S, d);
   const now = useRef(d); now.current = d;
   const tap = useCallback((id) => { const x = { x: t(itemOf(id).label) }; announce(isOn(now.current, id) ? t('{x} est enlevé.', x) : t('{x} : à l’essai.', x)); setD((o) => touch(o, id)); setLast(id); }, []);
 
@@ -72,7 +73,7 @@ export default function TryOutfit({ S, update, T, start, onClose }) {
     if (bill.left < 0) { setSheet(null); return; }
     const want = wornOf(keptOf(S, d)).join();
     setErr(null);
-    till.pay((s) => { pay(s, T, d, purse); }, (now) => bill.lines.every((l) => hasItem(now, l.id)) && wornOf(outfitOf(homeOf(now))).join() === want, () => {
+    till.pay((s) => { pay(s, T, d, purse, day); }, (now) => bill.lines.every((l) => hasItem(now, l.id)) && wornOf(outfitOf(homeOf(now))).join() === want, () => {
       announce(bill.total ? t('C’est à toi ! Ton chat porte sa nouvelle tenue.') : t('Sa tenue est enregistrée.'));
       onClose({ ok: true, total: bill.total, n: bill.lines.length });
     }, () => { setSheet(null); setErr(t('Le paiement n’a pas pu se faire : rien n’a changé.')); });
@@ -97,7 +98,7 @@ export default function TryOutfit({ S, update, T, start, onClose }) {
     startTransition(() => setWhole(shelf));
     if (strip.current) strip.current.scrollTo({ ...openAt(cells, it && it.id, { wide, inner: full - 16 - stageW, gap: GAP, card: [cardW, cardH], head: TITLE }), animated: false });
   }, [shelf]);
-  const cards = cells.map((it) => (it.head ? <Title key={it.id} c={it.c} g={it.g} wide={wide} h={Math.round(cardW * 0.76)} /> : early && !early.has(it.id) ? <View key={it.id} style={{ width: cardW, height: cardH }} /> : <Card key={it.id} id={it.id} look={look} stage={me.stage} owned={hasItem(S, it.id)} on={worn.includes(it.id)} w={cardW} desc={withDesc} onTap={tap} />));
+  const cards = cells.map((it) => (it.head ? <Title key={it.id} c={it.c} g={it.g} wide={wide} h={Math.round(cardW * 0.76)} /> : early && !early.has(it.id) ? <View key={it.id} style={{ width: cardW, height: cardH }} /> : <Card key={it.id} id={it.id} T={day} look={look} stage={me.stage} owned={hasItem(S, it.id)} on={worn.includes(it.id)} w={cardW} desc={withDesc} onTap={tap} />));
 
   // Un vêtement de défi à l'essai, ou la tenue du Mini-boss : on dit comment l'avoir.
   const won = locked.length ? itemOf(locked.includes(last) ? last : locked[0]) : null, sides = canTurn(), n = bill.lines.length;

@@ -1,6 +1,6 @@
 // Les briques visuelles réutilisées dans tous les écrans.
 import React from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { C, TYPES, typeOf } from '../theme';
 import { t } from '../i18n';
@@ -31,6 +31,9 @@ export const Metal = ({ radius = 0 }) => (C.metal ? (
 export const H = ({ children, style }) => <Text style={[s.h, style]}>{children}</Text>;
 export const Mu = ({ children, style }) => <Text style={[s.mu, style]}>{children}</Text>;
 export const Tx = ({ children, style, ...p }) => <Text {...p} style={[s.tx, style]}>{children}</Text>;
+
+// Un texte court sur deux ou trois lignes : le navigateur leur donne des longueurs proches (pas de mot tout seul à la fin).
+export const EVEN = Platform.OS === 'web' ? { textWrap: 'balance' } : null;
 
 export const Row = ({ children, style }) => <View style={[s.row, style]}>{children}</View>;
 

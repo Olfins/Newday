@@ -29,6 +29,8 @@ import Creator from './src/cat/Creator';
 import Guide from './src/cat/Guide';
 import { catOf } from './src/cat/catalog';
 import Party from './src/cat/Party';
+import Envelope from './src/components/Envelope';
+import { giftDue, openGift } from './src/fetes';
 import { celebrated, partyOf } from './src/cat/parties';
 import { dueOf, giveDue } from './src/cat/boss';
 import { foresee } from './src/cat/foresee';
@@ -36,7 +38,7 @@ import { SortHabits } from './src/components/CategoryPicker';
 import { CoinRain } from './src/components/Coin';
 import Snow, { TabSnow } from './src/components/Snow';
 import { growthOf } from './src/bonsai/growth';
-import { bank, earnedCoins, needsBank, takePastWhy, GAIN_LABEL } from './src/bonsai/coins';
+import { bank, earnedCoins, needsBank, setPastWhy, takePastWhy, GAIN_LABEL } from './src/bonsai/coins';
 import { CalIcon, CatIcon, GearIcon, HomeIcon, PlusIcon, WeekIcon } from './src/components/icons';
 
 // Quatre onglets : Jour (aujourd'hui), Semaine, Calendrier (avec les progrès), Chat.
@@ -72,11 +74,12 @@ function Main() {
   const [cd, setCd] = useState(T); // jour sélectionné
   const [add, setAdd] = useState(null); // type d'ajout ouvert avec le bouton +
   const [gym, setGym] = useState(false); // module Salle ouvert
-  // Au lancement, l'une après l'autre : la visite, la création du chat, puis le tri des habitudes.
+  // Au lancement, l'une après l'autre : la visite, la création du chat, l'enveloppe des fêtes, puis le tri des habitudes.
   const [toured, setToured] = useState(false);
   const [later, setLater] = useState({}); // « Plus tard », jusqu'au prochain lancement
   const [creator, setCreator] = useState(false); // « Crée ton chat », rouvert à la main après « Plus tard »
   const [guide, setGuide] = useState(false); // l'explication du suivi, rouverte à la main
+  const [opened, setOpened] = useState(false); // l'enveloppe des fêtes : ouverte, et sa carte encore à l'écran
   // Design choisi (Prestige, Chrome, Cognac ou Noël), mémorisé sur l'appareil.
   const [theme, setThemeName] = useState(null);
   const [settings, setSettings] = useState(false); // page Réglages ouverte (true, ou 'day' pour commencer par l'écran Jour)
@@ -134,10 +137,11 @@ function Main() {
     if (!e || !p || p.T !== T || e.total <= p.total) return;
     let why = null, most = 0;
     Object.keys(e.today).forEach((k) => { const d = e.today[k] - (p.today[k] || 0); if (d > most) { most = d; why = k; } });
-    // Rien de neuf aujourd'hui : c'est un jour passé corrigé dans Semaine.
-    const pw = takePastWhy();
-    if (!why) why = pw;
-    setRain({ id: Date.now(), n: e.total - p.total, label: why ? t(GAIN_LABEL[why]) : '' });
+    // Rien de neuf aujourd'hui : c'est un jour passé corrigé dans Semaine, ou un cadeau.
+    const pw = takePastWhy(), n = e.total - p.total;
+    if (!why || pw === 'gift') why = pw;
+    // (tant que la carte des fêtes est à l'écran, la pluie attend : ce qui s'y ajoute tombera avec elle)
+    setRain((r) => (opened && r ? { ...r, n: r.n + n } : { id: Date.now(), n, why, label: why ? t(GAIN_LABEL[why]) : '' }));
   }, [S, T]);
 
   // Le Mini-boss reçoit sa tenue (cat/boss.js), une seule fois : le jour où il le devient, ou à la mise à jour s'il l'est déjà.
@@ -156,11 +160,15 @@ function Main() {
 
   const cat = catOf(S);
   // Pas encore de chat : l'écran « Crée ton chat ». (le changer ensuite se paie dans la boutique : screens/Bonsai.js)
-  const firstCat = !cat && (creator || (toured && !later.cat && !DEMO));
+  const firstCat = !cat && !opened && (creator || (toured && !later.cat && !DEMO));
   // Il vient de changer d'âge : ça se fête, une seule fois, et jamais par-dessus une autre fenêtre (cat/parties.js).
-  const party = toured && !DEMO && !firstCat && !guide && !add && !gym && !settings ? partyOf(S, growthOf(S).st) : 0;
+  const party = toured && !DEMO && !opened && !firstCat && !guide && !add && !gym && !settings ? partyOf(S, growthOf(S).st) : 0;
   // Juste après l'adoption : l'explication du suivi, une fois.
-  const guideOn = !!cat && (guide || (toured && !DEMO && !S.cat.guided && !party));
+  const guideOn = !!cat && !opened && (guide || (toured && !DEMO && !S.cat.guided && !party));
+  // Le cadeau des fêtes (fetes.js), une seule fois par personne : son enveloppe passe après tout cela. Avec la synchro, elle attend la
+  // première vérification (le cadeau a pu être pris sur un autre appareil), et ne s'affiche jamais par-dessus un conflit.
+  const giftWait = !DEMO && !later.gift && giftDue(S, T);
+  const gift = opened || (giftWait && toured && !firstCat && !guideOn && !party && !add && !gym && !settings && sync.checked && !sync.conflict);
   const current = TABS.find((x) => x.id === tab);
   const Screen = current.screen;
   const pick = (id) => setTab(id);
@@ -249,12 +257,14 @@ function Main() {
       </View>
 
       <GymModule visible={gym} onClose={() => setGym(false)} S={S} update={update} T={T} />
-      {rain ? <CoinRain key={rain.id} amount={rain.n} label={rain.label} onDone={() => setRain(null)} /> : null}
+      {rain && !opened ? <CoinRain key={rain.id} amount={rain.n} label={rain.label} onDone={() => setRain(null)} /> : null}
       <Intro S={S} onReady={() => setToured(true)} />
       {firstCat ? <Creator S={S} update={update} T={T} onClose={() => { setCreator(false); setLater((l) => ({ ...l, cat: true })); }} /> : null}
       <Guide visible={guideOn} S={S} cat={cat} onDone={() => { setGuide(false); if (!S.cat.guided) update((s) => { s.cat.guided = 1; }); }} />
       <Party S={S} T={T} a={party} onDone={(a) => update((s) => celebrated(s, a))} />
-      <SortHabits S={S} update={update} visible={toured && !firstCat && !party && !guideOn && !!S.sortHabits && !later.sort} onLater={() => setLater((l) => ({ ...l, sort: true }))} />
+      <Envelope visible={gift} hold={!!rain} open={opened} onLater={() => setLater((l) => ({ ...l, gift: true }))} onDone={() => setOpened(false)}
+        onOpen={() => { setOpened(true); update((s) => { if (openGift(s, T)) setPastWhy('gift'); }); }} />
+      <SortHabits S={S} update={update} visible={toured && !firstCat && !party && !guideOn && !giftWait && !gift && !(rain && rain.why === 'gift') && !!S.sortHabits && !later.sort} onLater={() => setLater((l) => ({ ...l, sort: true }))} />
       <Settings visible={!!settings} focus={settings} onClose={() => setSettings(false)} S={S} update={update} replace={replace} T={T} sync={sync} rem={rem} agenda={agenda}
         theme={C.name} lang={lang} onPalette={choosePalette} onLang={chooseLang} />
       <QuickAdd visible={!!add} initial={add || 'todo'} onClose={() => setAdd(null)} update={update} k={addDay} T={T} />
