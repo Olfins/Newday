@@ -149,7 +149,7 @@ export const HATS = {
   cloche: { coll: 'boss', part: 'manoir', label: 'Chapeau cloche', price: 300, wear: { hat: 'cloche', hatC: '#5E2C48', hatC2: '#D9A95A' }, desc: 'Assorti au thé, et aux bonnes manières.' },
   canotier: { coll: 'boss', part: 'riviera', label: 'Canotier', price: 300, wear: { hat: 'canotier', hatC: '#E2BF7C', hatC2: '#1E4F7C' }, desc: 'Penché juste ce qu’il faut.' },
   capeline: { coll: 'boss', part: 'riviera', label: 'Capeline', price: 340, wear: { hat: 'capeline', hatC: '#E7CB92', hatC2: '#1E3F6B' }, desc: 'De l’ombre pour lui, et pour deux amis.' },
-  casque: { coll: 'skater', part: 'x', label: 'Casque de skate', price: 80, wear: { hat: 'casque', hatC: '#34333A', hatC2: '#C6E24C' }, desc: 'Pour tomber du canapé en toute sécurité.' },
+  casque: { coll: 'skater', part: 'x', label: 'Casque de skate', price: 80, wear: { hat: 'casque', hatC: '#34333A', hatC2: '#C6E24C' }, desc: 'Obligatoire pour sauter du canapé.' },
 };
 export const NECKS = {
   ...NONE,
@@ -214,10 +214,10 @@ export const LEGS = {
   knickers: { coll: 'boss', part: 'manoir', label: 'Knickers de campagne', price: 320, wear: { legs: 'knickers', legsC: '#8E6B45', legsC2: '#66713F' }, desc: 'Bouffants : un biscuit tient dans chaque jambe.' },
   plissee: { coll: 'boss', part: 'manoir', skirt: true, label: 'Jupe plissée écossaise', price: 300, wear: { legs: 'jupe', legsC: '#3F5138', legsC2: '#8E2F3C' }, desc: 'Elle compte ses plis. Jamais ses goûters.' },
   blanc: { coll: 'boss', part: 'riviera', label: 'Pantalon blanc', price: 240, wear: { legs: 'long', cut: 'pli', legsC: '#F4F2EA', legsC2: '#D8D4C6' }, desc: 'Propre. Pour l’instant.' },
-  baggy: { coll: 'skater', part: 'm', label: 'Jean baggy', price: 140, wear: { legs: 'long', cut: 'baggy', legsC: '#7292B6', legsC2: '#E3C48A' }, desc: 'Les souris peuvent se cacher dans chaque jambe.' },
-  travail: { coll: 'skater', part: 'm', label: 'Pantalon de travail', price: 120, wear: { legs: 'long', cut: 'travail', legsC: '#CBB68C', legsC2: '#5A4632' }, desc: 'Genoux renforcés, pour les siestes difficiles.' },
+  baggy: { coll: 'skater', part: 'm', label: 'Jean baggy', price: 140, wear: { legs: 'long', cut: 'baggy', legsC: '#7292B6', legsC2: '#E3C48A' }, desc: 'Chaque jambe peut cacher une souris.' },
+  travail: { coll: 'skater', part: 'm', label: 'Pantalon de travail', price: 120, wear: { legs: 'long', cut: 'travail', legsC: '#CBB68C', legsC2: '#5A4632' }, desc: 'Genoux renforcés, pour siestes de choc.' },
   parachute: { coll: 'skater', part: 'f', label: 'Pantalon parachute', price: 150, wear: { legs: 'long', cut: 'parachute', legsC: '#8E8F8E', legsC2: '#C6E24C' }, desc: 'Pour sauter du lit et atterrir en douceur.' },
-  shortlong: { coll: 'skater', part: 'f', label: 'Short long en jean', price: 120, wear: { legs: 'short', cut: 'bermuda', legsC: '#4B4B52', legsC2: '#D9D4C6' }, desc: 'Trop long pour un short, trop court pour un jean.' },
+  shortlong: { coll: 'skater', part: 'f', label: 'Short long en jean', price: 120, wear: { legs: 'short', cut: 'bermuda', legsC: '#4B4B52', legsC2: '#D9D4C6' }, desc: 'Un short qui rêve d’être un jean.' },
 };
 export const FEET = {
   ...NONE,
