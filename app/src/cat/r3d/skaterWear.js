@@ -86,7 +86,7 @@ export function skaterWear(kit) {
   // ---------- Les bas larges ----------
   // Un tuyau par jambe, autour d'un axe (a : 0 devant, PI / 2 dehors). Jusqu'au tibia, il est découpé dans sa peau et s'en écarte jusqu'à girth ;
   // plus bas, il retombe en plis (stack) : par terre derrière ; devant, sur ce qu'il a au pied (REST : de combien l'ourlet y monte, entre
-  // quels angles, en cosinus, et de combien le premier pli s'écarte de la chaussure). Ses pieds s'écartent un peu (stance) : les deux jambes ne se touchent jamais.
+  // quels angles, en cosinus, et de combien le premier pli s'écarte de la chaussure). Ses pieds s'écartent un peu (stance) : debout, les deux jambes ne se touchent pas.
   // CUT, sa coupe : slim, de combien la jambe est plus étroite que celle du baggy ; toe, de combien elle s'avance devant (sur une grosse languette) ;
   // entre les deux pieds, inn, de combien elle est moins resserrée, et soon, de combien l'ourlet y remonte plus tôt (la chaussure reste dedans) ; fold, la force des
   // plis qui s'empilent en bas (0 : aucun, la jambe est d'une pièce jusqu'à son ourlet, ouverte) ; low, l'ourlet derrière ; raw : un short, coupé net.
