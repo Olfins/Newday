@@ -182,6 +182,24 @@ test('assis, même tout rond, à chaque étape : son haut ne passe pas devant se
   for (const ids of [['top:blazer', 'legs:blanc', 'feet:brogues'], ['top:xxl', 'legs:baggy', 'feet:skate'], ['top:capuche', 'legs:shortlong', 'feet:plateforme']]) for (const [W, st, on] of [[3, 0], [2.5, 0], [2, 0], [3, 1], [3, 2], [3, 3], [3, 4], [3, 5], [3, 6], [3, 0, sofa], [3, 1, sofa]]) { const v = swallowed(ids, W, st, on); if (v > 0.02) bad.push(`${ids.join(' ')}, poids ${W}, étape ${st}${on ? ', sur un canapé' : ''} : ${Math.round(v * 100)} %`); }
   assert.deepEqual(bad, []);
 });
+test('assis, la sangle d’un sac ou de la planche passe derrière ses semelles, jamais à travers', () => {
+  const bad = []; for (const ids of [['bag:planche', 'top:capuche', 'legs:shortlong', 'feet:plateforme'], ['bag:sardines', 'top:capuche', 'legs:parachute', 'feet:skate'], ['bag:planche', 'top:xxl', 'legs:baggy', 'feet:skate'], ['bag:sardines', 'top:mini', 'legs:parachute', 'feet:plateforme']]) for (const [W, st] of [[3, 0], [2.5, 0], [3, 1], [3, 3]]) {
+    const C = sew(ids, { W, st }), g = C.geo, A = createActor(LOOK, { rand: () => 0.4, grow: growOf(st) }); A.dress({ ...C, weight: W }); for (let i = 0; i < 70; i++) A.update(1 / 30, { ...AT, pose: 'sit' }, { still: true });
+    const P = placed(A, C, g, 0.4), sole = tris(C, P, (i) => /^foot/.test(boneOf(C, i)) && g.pos[i * 3 + 1] < 2.4), box = tris(C, P, (i) => boneOf(C, i) === 'x1'), web = P.map((p, i) => i).filter((i) => P[i] && boneOf(C, i) !== 'x1' && g.col[i * 4] === 43 && g.col[i * 4 + 1] === 42 && g.col[i * 4 + 2] === 48); assert.ok(sole.length > 60 && web.length > 100, ids.join(' '));
+    let most = 0; for (const a of [-0.42, 0, 0.42]) { const c = Math.cos(a), s = Math.sin(a), V = P.map((p) => p && [p[0] * c + p[2] * s, p[1], p[2] * c - p[0] * s]); const Q = seen(web.map((i) => V[i]), V, box, 1); most = Math.max(most, Q.length - seen(Q, V, sole, -1).length); } if (most > 1) bad.push(`${ids.slice(0, 2).join(' ')}, poids ${W}, étape ${st} : ${most} points devant la semelle`); // (sa boîte, elle, peut cacher la sangle)
+  }
+  assert.deepEqual(bad, []);
+});
+test('assis, rien n’entre dans la boîte de sardines ouverte : il la range, sauf tout rond, où son ventre la tient loin de ses pattes', () => {
+  const bad = []; for (const W of [0, 1, 2, 3]) for (const st of [0, 3, 6]) for (const [where, on] of [['par terre', {}], ['sur un canapé', { on: 'canape', seat: { pose: 'seat', sink: 0, soft: 20, x: 0, z: 3 } }]]) {
+    const C = sew(['bag:sardines', 'top:mini', 'legs:parachute', 'feet:plateforme'], { W, st }), g = C.geo, A = createActor(LOOK, { rand: () => 0.4, grow: growOf(st) }), what = `poids ${W}, étape ${st}, ${where}`; A.dress({ ...C, weight: W }); const left = () => { const M = A.rig.skin, b = A.rig.id.x1 * 12; return Math.hypot(M[b], M[b + 4], M[b + 8]); };
+    for (let i = 0; i < 30; i++) A.update(1 / 30, AT, { still: true }); assert.ok(left() > 0.9, what + ' : debout, il la porte'); for (let i = 0; i < 70; i++) A.update(1 / 30, { ...AT, pose: 'sit', ...on }, { still: true });
+    if (W < 3) { if (left() > 0.05) bad.push(what + ' : pas rangée'); continue; } if (left() < 0.9) bad.push(what + ' : rangée pour rien');
+    const P = placed(A, C, g, 0.4), S = { geo: C.body, names: C.names }, F = placed(A, S, C.body), limb = (K, L) => L.filter((p, i) => p && /^(foot|shin|fore|hand)/.test(boneOf(K, i)) && !(K === S && C.hide[i])), L = [...limb(C, P), ...limb(S, F)], floor = tris(C, P, (i) => boneOf(C, i) === 'x1' && g.col[i * 4] === 0x3B && g.col[i * 4 + 1] === 0x3F && g.col[i * 4 + 2] === 0x47); assert.ok(floor.length > 20 && L.length > 400, what);
+    let most = 0; for (const a of [-0.42, 0, 0.42]) { const c = Math.cos(a), s = Math.sin(a), T = (p) => p && [p[0] * c + p[2] * s, p[1], p[2] * c - p[0] * s], Q = L.map(T); most = Math.max(most, Q.length - seen(Q, P.map(T), floor, -1).length); } if (most) bad.push(`${what} : ${most} points au-dessus de son fond`);
+  }
+  assert.deepEqual(bad, []);
+});
 test('sur un canapé, tout rond, il n’ouvre les jambes que s’il le faut : ses souliers n’entrent pas plus loin que lui dans l’accoudoir, à une semelle près', () => {
   const bad = []; for (const st of [0, 1, 2, 3, 5]) for (const ids of [['top:capuche', 'legs:shortlong', 'feet:plateforme'], ['top:blazer', 'legs:blanc', 'feet:brogues']]) {
     const C = sew(ids, { W: 3, st }), reach = (open) => { const A = createActor(LOOK, { rand: () => 0.4, grow: growOf(st) }); A.dress({ ...C, open, weight: 3 }); for (let i = 0; i < 70; i++) A.update(1 / 30, { ...AT, pose: 'sit', on: 'canape', seat: { pose: 'seat', sink: 0, soft: 20, x: 0, z: 3 } }, { still: true }); const P = placed(A, C), far = (re) => P.reduce((m, p, i) => (p && re.test(boneOf(C, i)) ? Math.max(m, Math.abs(p[0])) : m), 0); return [far(/^(foot|shin)/), far(/^(hips|spine|chest|arm|fore)/)]; };

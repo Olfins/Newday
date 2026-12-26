@@ -15,7 +15,7 @@ export function skaterBits(kit) {
   const { W, body, w, on, mount, thick, o } = kit, { stuck } = tailor(on);
   // Une sangle passe sous le bras. Dès qu'il s'arrondit, sa patte est posée contre son flanc, et l'entraîne quand elle bouge : la sangle descend juste
   // sous ce pli (sag), et suit la peau d'à côté (flank : sans le bras).
-  const puffs = (y) => (o.top === 'capuche' ? 1.8 * ss(60, 50, y) : 0); // (un molleton bouffe au-dessus de ses côtes)
+  const puffs = (y) => (o.top === 'capuche' ? 1.8 * ss(60, 50, y) * (1 - 0.25 * W) : 0); // (un molleton bouffe au-dessus de ses côtes ; sur un ventre rond, il est tendu)
   const sag = (y, a = 1.5) => y - 14 * (1 - Math.exp(-W / 1.4)) * ss(74, 54, y) * ss(2.9, 2.2, a); // (pas dans le dos : là, une bretelle remonte sous la planche)
   const flank = nearSkin(body, (x, y, i) => abs(x) > 10 && y > 34 && y < 72 && [0, 1, 2, 3].reduce((a, j) => a + (/^(arm|fore|hand)/.test(body.bones[body.skI[i * 4 + j]][0]) ? body.skW[i * 4 + j] : 0), 0) < 26);
   const onFlank = (x, y, z) => { const k = ss(0.3, 1, W) * ss(66, 56, y) * ss(12, 17, abs(x)), spine = onSpine(x, y); return k ? Object.entries(blend(Object.fromEntries(spine), flank([x, y, z]), k)) : spine; };
@@ -58,8 +58,8 @@ export function skaterBits(kit) {
     const wall = (prof) => grid(edge.length, prof.length - 1, (u, v) => { const e = edge[round(u * edge.length) % edge.length], [d, z] = prof[round(v * (prof.length - 1))]; return [e[0] + e[2] * d, e[1] + e[3] * d, z]; }, { closeU: true }), flat = (d) => edge.map((e) => [e[0] + e[2] * d, e[1] + e[3] * d]);
     E.group({ at: q, rot: [sk ? -9 : 0, an * RAD * 0.9, 0] }, () => {
       E.add(wall([[0.1, -3.2], [0.35, -1.6], [0.35, 1.6], [0.1, 3.2]]), { col: red, m: { fuzz: 0.1, gloss: 0.3 } }); for (const z of [-1.9, 1.9]) E.add(ringTube(flat(0.42).map((p) => [p[0], p[1], z]), 0.3, 5), { col: '#F1E8D5', m: { glow: 0.3 } });
-      E.add(wall([[-1.2, -4.3], [0.5, -4.4], [1.05, -3.8], [0.9, -3], [0, -2.7]]), metal); E.add(wall([[0, 2.7], [0.9, 3], [1.1, 3.7], [0.6, 4.3], [-0.3, 4.3], [-0.8, 3.8], [-0.9, 2.4], [-0.9, -2.2]]), metal);
-      E.add(slab(flat(-0.8), 1, 0.3), { at: [0, 0, -3.8], ...metal }); E.add(slab(flat(-0.7), 0.6, 0.1), { at: [0, 0, -2.3], col: '#3B3F47', m: { gloss: 0.4 } });
+      E.add(wall([[-1.2, -4.3], [0.5, -4.4], [1.05, -3.8], [0.9, -3], [0, -2.7]]), metal); E.add(wall([[0, 2.7], [0.9, 3], [1.1, 3.7], [0.6, 4.3], [-0.3, 4.3], [-0.8, 3.8], [-0.9, 2.4], [-0.9, 1.8]]), metal);
+      E.add(slab(flat(-0.8), 1, 0.3), { at: [0, 0, -3.8], ...metal }); E.add(slab(flat(-0.7), 0.6, 0.1), { at: [0, 0, 2], col: '#3B3F47', m: { gloss: 0.4 } }); // (son fond, assez haut : assis, tout rond, le bout de son soulier est juste derrière)
       // le couvercle : il se soulève vers le rouleau ; un filet en relief, un poisson
       const X = 0.4, high = (x) => { const e = W - 1.1, r = R - 1.1, k = max(0, r - (x + e)); return H - 1.1 - r + sqrt(max(0, r * r - k * k)); }, lid = (x, y, h = 0) => [x, y, 3.2 + 2.6 * max(0, (x + 2.4) / 2.8) ** 2 + h];
       E.add(plate(16, 6, (u, v) => { const x = -W + 1.12 + (X + W - 1.12) * u ** 1.4; return { p: lid(x, high(x) * (v * 2 - 1)), n: [0, 0, 1] }; }, 0.7), { ...metal, col: light(o.bagC, 0.12) });
@@ -71,7 +71,7 @@ export function skaterBits(kit) {
       E.add(tube([[x, -8.2, z], [x, 8.6, z]], 0.62, 8), steel); E.add(ringTube(ring(20, (a) => [x + 2.5 * sin(a), 10.3 + 1.9 * cos(a), z]), 0.62, 7), steel);
       for (const s of [-1, 1]) E.add(ringTube(ring(14, (a) => [s * 8.6 + 1.7 * sin(a), 9.4 + 1.7 * cos(a), -2.6]), 0.5, 6), steel);
     });
-    w.piece(E, 'x1'); mount.x1 = { at: [q[0], 62, q[2] - 3], to: 'hips', k: 60, c: 6, gain: 0.7, stow: 'lie', desk: true }; return true;
+    w.piece(E, 'x1'); mount.x1 = { at: [q[0], 62, q[2] - 3], to: 'hips', k: 60, c: 6, gain: 0.7, stow: 'lie', desk: true, lap: kit.W < 2.5 }; return true; // (lap : assis, sa patte et son soulier entreraient dedans ; tout rond, son ventre l'en tient loin)
   }
   const bag = () => (o.bag === 'planche' ? board() : o.bag === 'sardines' ? tin() : false);
 
