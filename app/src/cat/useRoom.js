@@ -12,10 +12,12 @@ import { createEngine, picPoly, rugPoly } from './engine';
 import { createFingers } from './fingers';
 import { isPic, serialize } from './free';
 import { itemOf } from './home';
+import { amountSaid } from './PriceTag';
 import { colorsFor, hullOf, nameOf, tagHtml } from './RoomUi';
 import { silhouette } from './scene';
 import { shapeOf } from './shapes';
 import { play, wake } from './sound';
+import { apart, tagWidth } from './tags';
 import { CX, D, F, H, pr, W } from './view';
 
 const web = Platform.OS === 'web';
@@ -30,7 +32,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
   const props = useRef({}); props.current = { ...P, u, react };
   const root = useRef(null), tray = useRef(null), nodes = useRef(new Map()), regs = useRef(new Map()), fns = useRef({}), tagsNow = useRef({});
   const trayApi = useRef({ set: null }); // les couleurs ont leur propre état (la pièce les prévient : elles seules se redessinent)
-  const uiRef = useRef({ sel: null, drag: null }), place = useRef(null), hand = useRef(null), carried = useRef(null), veil = useRef(null);
+  const uiRef = useRef({ sel: null, drag: null }), place = useRef(null), knobs = useRef({ at: [] }), hand = useRef(null), carried = useRef(null), veil = useRef(null);
   if (!hand.current) hand.current = createFingers();
   // la boucle d'images appartient au dessin : il la met ici, et tout ce qui change la pièce la réveille
   const kickRef = useRef(null), kick = useCallback(() => { if (kickRef.current) kickRef.current(); }, []);
@@ -329,6 +331,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
   // (face : où est la tête du chat, en pixels, { x, y, r } ; null : on ne la voit pas)
   function drawUi(order, face = null) {
     if (!E || !web) return;
+    knobs.current = { at: [] };
     const sel = E.selected(), g = E.dragging(), turning = !!g && g.kind === 'rot', o = nodes.current.get('outline');
     let d = '', pts = [];
     if (sel === 'rug') { const r = E.rug(); if (r) pts = rugPoly(r).map(([x, z]) => pr(x, 0, z)); }
@@ -355,16 +358,18 @@ export function useRoom(P, { w, calm, react, pick, square }) {
       const xs = pts.map((p) => p[0] * u), ys = pts.map((p) => p[1] * u), box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, c = E.cat(), P2 = poseSel(sel);
       const T = placeTools({ id: sel, w, h, u, box, ring: P2 && ringOf(sel, P2, u), face, top: colorsFor(sel) ? 82 : 0, was: place.current, hold: !!c && c.moving });
       place.current = { ...T, id: sel, box }; if (T.turn) put(tn, T.turn); put(rm, T.remove);
+      knobs.current = { at: [T.turn, T.remove].filter(Boolean), high: colorsFor(sel) ? 72 : undefined };
     }
     const next = { sel, drag: g ? g.kind : null };
     if (next.sel !== uiRef.current.sel || next.drag !== uiRef.current.drag) { uiRef.current = next; if (trayApi.current.set) trayApi.current.set(next); }
   }
   // Les meubles à l'essai : une petite étiquette à leur prix, au-dessus d'eux ; elle les suit pendant qu'on les déplace.
-  // (refaite seulement quand la scène a bougé : la liste order est la même tant que rien ne bouge)
+  // (refaite seulement quand la scène a bougé, car la liste order est la même tant que rien ne bouge, ou quand drawUi a changé
+  // les boutons de place)
   function drawTags(order) {
-    const Q = props.current, X = tagsNow.current;
+    const Q = props.current, X = tagsNow.current, { at, high } = knobs.current, near = at.flat().map(Math.round).join();
     if (!Q.trial) return null;
-    if (X.order === order && X.u === u) return X.tags;
+    if (X.order === order && X.u === u && X.near === near) return X.tags;
     const top = new Map();
     for (const e of order) {
       if (e.key === 'cat' || !Q.trial(e.id)) continue;
@@ -375,15 +380,15 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     }
     // (un cadre à l'essai est au mur)
     for (const [id, q] of Object.entries(E ? E.wall() : {})) if (Q.trial(id)) { const p = picPoly(id, q), xs = p.map((a) => a[0]); top.set(id, [Math.min(...xs), Math.max(...xs), Math.min(...p.map((a) => a[1]))]); }
-    const tags = [...top.entries()].map(([id, b]) => {
-      const n = Q.trial(id), tw = 26 + 7 * String(n).length;
-      return { id, n, x: Math.min(w - tw / 2 - 4, Math.max(tw / 2 + 4, ((b[0] + b[1]) / 2) * u)), y: Math.max(22, b[2] * u - 3) };
-    });
-    X.order = order; X.u = u; X.tags = tags;
+    const tags = apart([...top.entries()].map(([id, b]) => {
+      const { price: n, was } = Q.trial(id), tw = tagWidth(n, was);
+      return { id, n, was, tw, x: ((b[0] + b[1]) / 2) * u, y: b[2] * u - 3 };
+    }), { w, h, knobs: at, top: high, last: E && E.dragging() ? E.dragging().id : null });
+    X.order = order; X.u = u; X.near = near; X.tags = tags;
     const box = nodes.current.get('tags');
     if (web && box) {
-      const key = tags.map((g) => g.id + ':' + g.n).join();
-      if (box._k !== key) { box._k = key; box.innerHTML = tags.map((g) => tagHtml(g.n, t('À l’essai : {n} pièces', { n: g.n }))).join(''); }
+      const key = tags.map((g) => g.id + ':' + g.n + ':' + g.was).join();
+      if (box._k !== key) { box._k = key; box.innerHTML = tags.map((g) => tagHtml(g, t('À l’essai : {p}', { p: amountSaid(g.n, g.was) }))).join(''); }
       tags.forEach((g, i) => { const el = box.children[i]; if (el) el.style.transform = `translate(${f2(g.x)}px,${f2(g.y)}px) translate(-50%,-100%)`; });
     }
     return tags;

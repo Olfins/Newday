@@ -13,6 +13,7 @@ import { Coin, CoinPill } from '../components/Coin';
 import { tagOf } from '../bonsai/shopState';
 import { COLL_TAB } from './collections';
 import { itemOf } from './home';
+import PriceTag, { amountSaid, priceSaid, Was } from './PriceTag';
 
 const web = Platform.OS === 'web';
 export const STAGE_BG = '#24483B'; // le vert des vignettes et de la scène
@@ -118,20 +119,16 @@ function Aisles({ cats, tab, onPick, wide }) {
 
 // ---- Un article du catalogue ----
 // Ce qu'il est pour toi : une pièce et un nombre, « À toi », « Offert », un défi à gagner, ou le cadeau du Mini-boss.
-export const priceWords = (it, owned) => ({ mine: t('À toi'), gift: t('Offert'), locked: t('Défi'), boss: t('Offerte au Mini-boss'), price: t('{n} pièces', { n: it.price }) })[tagOf(it, owned)];
-function Price({ it, owned }) {
+// T : le jour des prix (fetes.js) ; pour un essayage, celui où il s'est ouvert.
+export const priceWords = (it, owned, T) => ({ mine: t('À toi'), gift: t('Offert'), locked: t('Défi'), boss: t('Offerte au Mini-boss'), price: priceSaid(it, T) })[tagOf(it, owned)];
+function Price({ it, owned, T }) {
   const tag = tagOf(it, owned);
   if (tag === 'boss') return <Row style={{ gap: 4 }}><CrownIcon size={13} /><Text numberOfLines={1} style={{ flexShrink: 1, color: C.tx, fontSize: 12, fontWeight: '600' }}>{t('Mini-boss')}</Text></Row>; // (son prix : le devenir)
   if (tag !== 'price') return <Text style={{ color: C.mu, fontSize: 12 }}>{priceWords(it, owned)}</Text>;
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      <Coin size={13} />
-      <Text style={{ color: C.tx, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{it.price}</Text>
-    </View>
-  );
+  return <PriceTag it={it} T={T} size={12} />;
 }
-// La carte (sans le geste) : sa vignette (pic), « Rare », où il en est (badge ; trial : à l'essai), son nom, son prix.
-export function Face({ it, pic, owned, badge, trial, w, desc }) {
+// La carte (sans le geste) : sa vignette (pic), « Rare », où il en est (badge ; trial : à l'essai), son nom, son prix (du jour T).
+export function Face({ it, pic, owned, badge, trial, w, desc, T }) {
   return (
     <View style={{ width: w }}>
       <View>
@@ -149,7 +146,7 @@ export function Face({ it, pic, owned, badge, trial, w, desc }) {
       </View>
       <Text numberOfLines={2} style={{ color: C.tx, fontSize: 12, lineHeight: 15, fontWeight: '600', marginTop: 5, minHeight: 30 }}>{t(it.label)}</Text>
       {desc && it.desc ? <Text numberOfLines={2} style={{ color: C.mu, fontSize: 11, lineHeight: 14, minHeight: 28 }}>{t(it.desc)}</Text> : null}
-      <View style={{ marginTop: 2, minHeight: 18, justifyContent: 'center' }}><Price it={it} owned={owned} /></View>
+      <View style={{ marginTop: 2, minHeight: 18, justifyContent: 'center' }}><Price it={it} owned={owned} T={T} /></View>
     </View>
   );
 }
@@ -157,12 +154,15 @@ export function Face({ it, pic, owned, badge, trial, w, desc }) {
 // ---- Le panier ----
 export const missing = (n) => tn(n, 'Il te manque {n} pièce', 'Il te manque {n} pièces');
 export const balance = (bill) => (bill.left < 0 ? missing(-bill.left) + ' · ' + t('Solde {a}', { a: bill.coins }) : t('Solde {a} · après l’achat {b}', { a: bill.coins, b: bill.left }));
+// Le total d'avant la promo (0 : rien n'a baissé), et le total comme on le lit à voix haute.
+const fullOf = (bill) => (bill.saved ? bill.total + bill.saved : 0);
+const totalSaid = (bill) => t('Total : {p}', { p: amountSaid(bill.total, fullOf(bill)) });
 // La barre du bas : le total en direct, le solde, ce qui restera ; Annuler et Payer (ou Enregistrer, si rien n'est à payer).
 function CartBar({ bill, dirty, err, words, insets, onSee, onLeave, onPay }) {
   const n = bill.lines.length, short = bill.left < 0;
   return (
     <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: insets.bottom + 10, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg }}>
-      <Pressable onPress={onSee} accessibilityRole="button" accessibilityLabel={t('Voir les articles à l’essai')} disabled={!n}
+      <Pressable onPress={onSee} accessibilityRole="button" accessibilityLabel={t('Voir les articles à l’essai') + (n ? '. ' + totalSaid(bill) : '')} disabled={!n}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4, opacity: pressed ? 0.7 : 1 })}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={1} style={{ color: C.tx, fontSize: 14, fontWeight: '600' }}>
@@ -171,8 +171,8 @@ function CartBar({ bill, dirty, err, words, insets, onSee, onLeave, onPay }) {
           </Text>
           <Text numberOfLines={1} style={{ color: short ? C.red : C.mu, fontSize: 12, marginTop: 2, fontVariant: ['tabular-nums'] }}>{balance(bill)}</Text>
         </View>
-        <View accessible accessibilityLabel={t('Total : {n} pièces', { n: bill.total })} style={{ alignItems: 'flex-end' }}>
-          <Text style={{ color: C.mu, fontSize: 11 }}>{t('Total')}</Text>
+        <View style={{ alignItems: 'flex-end' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Text style={{ color: C.mu, fontSize: 11 }}>{t('Total')}</Text>{bill.saved ? <Was n={fullOf(bill)} size={11} /> : null}</View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Coin size={16} />
             <Text style={{ color: C.tx, fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{bill.total}</Text>
@@ -192,7 +192,7 @@ function CartBar({ bill, dirty, err, words, insets, onSee, onLeave, onPay }) {
 
 const Title = ({ children, style }) => <Text accessibilityRole="header" style={[{ color: C.tx, fontSize: 18, fontWeight: '700', marginBottom: 6 }, style]}>{children}</Text>;
 function CartSheet({ kind, bill, words, pic, insets, height, onBack, onRemove, onPay, onQuit }) {
-  const n = bill.lines.length, lines = (remove) => bill.lines.map((l) => <Line key={l.id} id={l.id} price={l.price} pic={pic(l.id)} onRemove={remove ? () => onRemove(l.id) : null} />);
+  const n = bill.lines.length, lines = (remove) => bill.lines.map((l) => <Line key={l.id} id={l.id} price={l.price} was={l.was} pic={pic(l.id)} onRemove={remove ? () => onRemove(l.id) : null} />);
   return (
     <Sheet onClose={onBack} insets={insets}>
       {kind === 'cart' ? <>
@@ -231,8 +231,8 @@ function Sheet({ children, onClose, insets }) {
     </View>
   );
 }
-// Une ligne du panier : la vignette, le nom et son rayon, le prix ; « Retirer » s'il le faut.
-function Line({ id, price, pic, onRemove }) {
+// Une ligne du panier : la vignette, le nom et son rayon, le prix (was : celui d'avant la promo) ; « Retirer » s'il le faut.
+function Line({ id, price, was, pic, onRemove }) {
   const it = itemOf(id);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.line }}>
@@ -241,10 +241,7 @@ function Line({ id, price, pic, onRemove }) {
         <Text numberOfLines={1} style={{ color: C.tx, fontSize: 14, fontWeight: '600' }}>{t(it.label)}</Text>
         <Text numberOfLines={1} style={{ color: C.mu, fontSize: 12 }}>{t(it.cat.label)}</Text>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        <Coin size={14} />
-        <Text style={{ color: C.tx, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{price}</Text>
-      </View>
+      <PriceTag said stack n={price} was={was} size={14} coin={14} />
       {onRemove ? (
         <Pressable onPress={onRemove} accessibilityRole="button" accessibilityLabel={t('Retirer {x}', { x: t(it.label) })} style={({ pressed }) => ({ paddingVertical: HIT, marginVertical: -HIT, opacity: pressed ? 0.7 : 1 })}>
           <View style={{ paddingVertical: 7, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: C.line }}>
@@ -255,22 +252,20 @@ function Line({ id, price, pic, onRemove }) {
     </View>
   );
 }
-// Le total, le solde, et ce qui restera (ou ce qui manque).
+// Le total, ce que la promo fait économiser, le solde, et ce qui restera (ou ce qui manque).
 function Totals({ bill }) {
-  const row = (label, n, strong, color) => (
+  const row = (label, n, { strong, color, was } = {}) => (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
       <Text style={{ color: color || (strong ? C.tx : C.mu), fontSize: strong ? 15 : 13, fontWeight: strong ? '700' : '400' }}>{label}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        <Coin size={strong ? 16 : 13} />
-        <Text style={{ color: color || C.tx, fontSize: strong ? 15 : 13, fontWeight: strong ? '700' : '600', fontVariant: ['tabular-nums'] }}>{n}</Text>
-      </View>
+      <PriceTag said n={n} was={was} size={strong ? 15 : 13} coin={strong ? 16 : 13} weight={strong ? '700' : '600'} color={color} />
     </View>
   );
   return (
     <View style={{ marginTop: 6 }}>
-      {row(t('Total'), bill.total, true)}
+      {row(t('Total'), bill.total, { strong: true, was: fullOf(bill) })}
+      {bill.saved ? <Text style={{ color: C.hi, fontSize: 13, fontWeight: '600', marginTop: 4 }}>{tn(bill.saved, 'Tu économises {n} pièce', 'Tu économises {n} pièces')}</Text> : null}
       {row(t('Ton solde'), bill.coins)}
-      {bill.left < 0 ? row(t('Il manque'), -bill.left, false, C.red) : row(t('Après l’achat'), bill.left)}
+      {bill.left < 0 ? row(t('Il manque'), -bill.left, { color: C.red }) : row(t('Après l’achat'), bill.left)}
     </View>
   );
 }

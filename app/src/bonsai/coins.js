@@ -24,7 +24,7 @@ export const GAIN = {
   p: 10, // un pomodoro terminé
 };
 export const GAIN_LABEL = {
-  h: 'Habitude', all: 'Journée parfaite', t: 'Tâche faite', ev: 'Rendez-vous passé', x: 'Examen passé', w: 'Séance de salle', p: 'Pomodoro', ch: 'Défi réussi',
+  h: 'Habitude', all: 'Journée parfaite', t: 'Tâche faite', ev: 'Rendez-vous passé', x: 'Examen passé', w: 'Séance de salle', p: 'Pomodoro', ch: 'Défi réussi', gift: 'Cadeau de fêtes',
 };
 
 // Détail des pièces gagnées un jour donné (T = aujourd'hui, now = heure actuelle "HH:MM").

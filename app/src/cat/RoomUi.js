@@ -115,11 +115,11 @@ export function Bubble({ text, w, x }) {
   );
 }
 
-// L'étiquette d'un meuble à l'essai : une pièce et son prix, sur un petit fond crème (discrète, mais lisible sur tout).
+// L'étiquette d'un meuble à l'essai : une pièce et son prix (l'ancien, was, barré devant), sur un petit fond crème (discrète, mais lisible sur tout).
 const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-export const tagHtml = (n, label) => `<div role="note" aria-label="${esc(label)}" style="position:absolute;left:0;top:0;display:flex;align-items:center;gap:3px;height:18px;padding:0 6px 0 3px;`
+export const tagHtml = ({ n, was }, label) => `<div role="note" aria-label="${esc(label)}" style="position:absolute;left:0;top:0;display:flex;align-items:center;gap:3px;height:18px;padding:0 6px 0 ${was ? 6 : 3}px;`
   + `border-radius:9px;background:rgba(246,238,220,.93);box-shadow:0 1px 3px rgba(0,0,0,.3);font:700 11px/1 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#2A2320;`
-  + `white-space:nowrap;font-variant-numeric:tabular-nums;will-change:transform">${coinXml(13)}${n}</div>`;
+  + `white-space:nowrap;font-variant-numeric:tabular-nums;will-change:transform">${was ? `<s style="font-weight:500;opacity:.66;margin-right:1px">${was}</s>` : ''}${coinXml(13)}${n}</div>`;
 
 // Le contour d'un nuage de points (dans l'ordre).
 export function hullOf(pts) {

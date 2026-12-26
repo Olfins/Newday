@@ -16,7 +16,7 @@ import { cleanName, FURS, GROUPS, lookOf, NAME_MAX, NOSES, randomLook, saveCat }
 import { useTill } from './Fitting';
 import { stageOf } from './now';
 import { ServiceBar } from './ServiceUi';
-import { changeLook, LOOK_PRICE, lookDue } from './services';
+import { changeLook, lookDue } from './services';
 
 // cat : le chat à transformer ; rien : la première création (« Plus tard » au lieu de fermer).
 // onClose(mot) : après un paiement, ce que la boutique affiche ; rien si on quitte.
@@ -28,6 +28,7 @@ export default function Creator({ S, cat, update, T, onClose }) {
   const [err, setErr] = useState(null);
   const { height } = useWindowDimensions(), insets = useSafeAreaInsets(), calm = useReduceMotion();
   const till = useTill(S, update), stage = first ? 0 : stageOf(S); // (on adopte toujours un chaton)
+  const day = useRef(T).current; // le jour des prix : celui où la fenêtre s'ouvre (si minuit passe, on paie bien ce qu'on a vu)
 
   const group = GROUPS.find((g) => g.id === tab);
   const ok = !!cleanName(name);
@@ -38,11 +39,11 @@ export default function Creator({ S, cat, update, T, onClose }) {
     onClose();
   };
   // Le service : ce qu'il faudra payer pour cette apparence (0 : la même qu'avant).
-  const purse = (s) => wallet(s, T), coins = purse(S), due = first ? 0 : lookDue(S, look);
+  const purse = (s) => wallet(s, T), coins = purse(S), due = first ? 0 : lookDue(S, look, day);
   const change = () => {
     if (till.busy() || !due || coins < due) return;
     setErr(null);
-    till.pay((s) => { changeLook(s, look, purse); }, (now) => !lookDue(now, look), () => { const said = t('C’est fait ! {x} a une nouvelle tête.', { x: cat.name }); announce(said); onClose(said); }, () => setErr(t('Le paiement n’a pas pu se faire : rien n’a changé.')));
+    till.pay((s) => { changeLook(s, look, purse, day); }, (now) => !lookDue(now, look), () => { const said = t('C’est fait ! {x} a une nouvelle tête.', { x: cat.name }); announce(said); onClose(said); }, () => setErr(t('Le paiement n’a pas pu se faire : rien n’a changé.')));
   };
   const leave = () => { if (!till.busy()) onClose(); };
   const size = Math.max(120, Math.min(200, height * 0.24)); // sur un petit écran, le chat laisse la place aux options
@@ -94,7 +95,7 @@ export default function Creator({ S, cat, update, T, onClose }) {
                 <Btn label={t('Plus tard')} ghost onPress={onClose} style={{ flex: 1 }} />
                 <Btn label={t('L’adopter')} active disabled={!ok} onPress={save} style={{ flex: 1 }} />
               </Row>
-            </> : <ServiceBar price={LOOK_PRICE} coins={coins} due={due} hint={t('Essaie tout ce que tu veux : tu ne paies qu’en validant.')} err={err} onCancel={leave} onPay={change} />}
+            </> : <ServiceBar id="look" T={day} coins={coins} due={due} hint={t('Essaie tout ce que tu veux : tu ne paies qu’en validant.')} err={err} onCancel={leave} onPay={change} />}
           </View>
         </View>
       </KeyboardAvoidingView>

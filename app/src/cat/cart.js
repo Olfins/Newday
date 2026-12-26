@@ -6,6 +6,8 @@
 //
 // Le panier : ce qui, dans la pièce essayée, n'est pas encore à toi. Déplacer, ranger ou ressortir ce qu'on a
 // déjà ne coûte rien. purse(S) : ce qu'on peut dépenser (bonsai/coins.js wallet, passé par l'appelant).
+// T : le jour des prix (fetes.js) ; sans lui, ce sont les prix de base.
+import { priceOf, wasOf } from '../fetes.js';
 import { catById, hasItem, itemOf, TINTS } from './home.js';
 import { isGift, isPic, placeable, serialize } from './free.js';
 
@@ -13,15 +15,20 @@ import { isGift, isPic, placeable, serialize } from './free.js';
 export const DECOR = ['wall', 'rug', 'duvet', 'land'];
 // Ce qui s'achète : un prix, et pas un défi à gagner.
 export const buyable = (it) => !!it && it.price > 0 && !it.ch;
+// Une ligne du panier : ce qu'il faut payer ce jour-là et, si le prix a baissé, celui d'avant (was).
+export function lineOf(it, T) {
+  const line = { id: it.id, price: priceOf(it, T) }, was = wasOf(it, T);
+  return was ? { ...line, was } : line;
+}
 
-// Les articles à payer, dans l'ordre de la pièce puis du décor : [{ id, price }].
-export function cartOf(S, d) {
+// Les articles à payer, dans l'ordre de la pièce puis du décor : [{ id, price, was }].
+export function cartOf(S, d, T) {
   const out = [], seen = new Set();
   const add = (id) => {
     const it = itemOf(id);
     if (seen.has(id) || !buyable(it) || hasItem(S, id)) return;
     seen.add(id);
-    out.push({ id, price: it.price });
+    out.push(lineOf(it, T));
   };
   const L = (d && d.L) || {}; // (au sol, sur un meuble, et aux murs)
   [...Object.keys(L.at || {}), ...Object.keys(L.wall || {})].forEach((id) => { if (id !== 'rug' && placeable(id)) add(id); });
@@ -30,12 +37,12 @@ export function cartOf(S, d) {
 }
 export const totalOf = (lines) => lines.reduce((n, l) => n + l.price, 0);
 
-// L'addition : { lines, total, coins (le solde), left (ce qui restera ; négatif : ce qui manque) }.
+// L'addition : { lines, total, coins (le solde), left (ce qui restera ; négatif : ce qui manque), saved (ce qu'on économise) }.
 export function sumUp(lines, coins) {
   const total = totalOf(lines);
-  return { lines, total, coins, left: coins - total };
+  return { lines, total, coins, left: coins - total, saved: lines.reduce((n, l) => n + (l.was ? l.was - l.price : 0), 0) };
 }
-export const billOf = (S, d, purse) => sumUp(cartOf(S, d), purse(S));
+export const billOf = (S, d, purse, T) => sumUp(cartOf(S, d, T), purse(S));
 // Les articles deviennent à toi, et les pièces sont dépensées (dans update, une fois le solde vérifié).
 export function buyAll(s, T, lines) {
   const total = totalOf(lines);
@@ -67,9 +74,10 @@ export function changed(d0, d) {
 // les articles deviennent à toi, les pièces sont dépensées, et la pièce essayée devient ta pièce, exactement comme
 // tu l'as disposée (ce que tu en as retiré reste à toi, rangé). Renvoie ce qui a été payé, ou -1 si rien n'a changé.
 // Ce qui est déjà à toi ne se paie jamais : un second appui (ou un second passage) ne trouve plus rien à payer.
-export function pay(s, T, d, purse) {
+// day : le jour des prix affichés, celui où l'essayage s'est ouvert ; T, lui, est le jour de l'achat (minuit a pu passer entre les deux).
+export function pay(s, T, d, purse, day = T) {
   if (!s || !d || !d.L || !d.L.at) return -1;
-  const lines = cartOf(s, d), total = totalOf(lines);
+  const lines = cartOf(s, d, day), total = totalOf(lines);
   if (!(purse(s) >= total)) return -1;
   buyAll(s, T, lines);
   for (const k of ['set', 'tint']) s.lib[k] = s.lib[k] || {};

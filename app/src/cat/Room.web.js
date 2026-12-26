@@ -9,7 +9,7 @@
 // onSave(L, mine) : la pièce a changé (à garder), par l'utilisateur ou non ; stored : les articles rangés ; onTint(id, k) : une couleur ;
 // onNote(texte) : un mot à annoncer ; cheer : un compteur (une habitude cochée : il saute de joie).
 // L'essayage de la boutique (TryRoom.js) : paused (la pièce cachée dort, sans rien perdre) ; api (une réf. : la pièce y met
-// ses gestes, pour le catalogue) ; trial(id) : le prix d'un meuble à l'essai (0 : il est à toi) ; onChange() : un meuble
+// ses gestes, pour le catalogue) ; trial(id) : le prix d'un meuble à l'essai ({ price, was } ; rien : il est à toi) ; onChange() : un meuble
 // est entré dans la pièce ou en est sorti. bare : pas de réglette (la page du chat) ; un meuble touché montre ses boutons
 // en haut de la pièce, et ce qui est rangé se retrouve dans l'inventaire (Shop.js).
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';

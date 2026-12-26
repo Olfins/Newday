@@ -73,6 +73,9 @@ export function tn(n, one, many, vars) {
   return fill(r[Math.min(i, r.length - 1)], v);
 }
 
+// « % », « ! », « ? » et « : » ne passent jamais seuls à la ligne (pour les phrases mises en avant : un bandeau, une carte).
+export const nb = (x) => x.replace(/ ([%!?:])/g, '\u00a0$1');
+
 // Nombre à virgule : « 3,5 » en français et en russe, « 3.5 » en anglais.
 export const dec = (n, d = 1) => (lang === 'en' ? n.toFixed(d) : n.toFixed(d).replace('.', ','));
 

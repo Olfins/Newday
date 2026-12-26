@@ -15,7 +15,7 @@ import './lands';
 import { viewSvg } from './views';
 import { AISLES, hasItem, homeOf, itemOf, wearOf } from './home';
 import { layoutOf, ownedPieces } from './free';
-import { billOf, buyable, cartOf, changed, DECOR, draftOf, pay } from './cart';
+import { billOf, buyable, cartOf, changed, DECOR, draftOf, lineOf, pay } from './cart';
 import Fitting, { Face, priceWords, STAGE_BG, useFrame, useGuard, useTill } from './Fitting';
 import ItemPic from './ItemPic';
 import { catOf } from './catalog';
@@ -50,11 +50,11 @@ function Thumb({ it, tint, phase, h, duvet }) {
 
 // Une carte du catalogue. Sur le web, une carte qu'on peut poser se prend comme les affaires de la réglette : touchée,
 // elle arrive dans la pièce ; glissée vers la pièce, elle suit le doigt (ou la souris) jusqu'à sa place.
-const Card = React.memo(function Card({ id, tint, phase, owned, state, w, desc, grab, onTap, duvet }) {
+const Card = React.memo(function Card({ id, tint, phase, owned, state, w, desc, grab, onTap, duvet, T }) {
   const it = itemOf(id), locked = !owned && !!it.ch;
   const badge = state === 'trial' ? t('À l’essai') : state === 'room' ? t('Dans la pièce') : state === 'chosen' ? t('Choisi') : null;
-  const a11y = [t(it.label), priceWords(it, owned), badge].filter(Boolean).join(', ');
-  const body = <Face it={it} owned={owned} badge={badge} trial={state === 'trial'} w={w} desc={desc} pic={<Thumb it={it} tint={tint} phase={phase} h={Math.round(w * 0.66)} duvet={duvet} />} />;
+  const a11y = [t(it.label), priceWords(it, owned, T), badge].filter(Boolean).join(', ');
+  const body = <Face it={it} T={T} owned={owned} badge={badge} trial={state === 'trial'} w={w} desc={desc} pic={<Thumb it={it} tint={tint} phase={phase} h={Math.round(w * 0.66)} duvet={duvet} />} />;
   if (locked) return <View accessible accessibilityLabel={a11y} accessibilityState={{ disabled: true }} style={{ opacity: 0.45 }}>{body}</View>;
   if (web && grab) {
     return (
@@ -76,6 +76,7 @@ const Card = React.memo(function Card({ id, tint, phase, owned, state, w, desc, 
 // onClose(r) : r = { ok, total, n } après un paiement (ou un réaménagement enregistré) ; null si on quitte sans rien garder.
 export default function TryRoom({ S, update, T, start, onClose }) {
   const frame = useFrame(), till = useTill(S, update), phase = phaseNow();
+  const day = useRef(T).current; // le jour des prix : celui où l'essayage s'ouvre (si minuit passe, on paie bien ce qu'on a vu)
   const api = useRef(null);
   // le départ : la pièce enregistrée, telle qu'elle est maintenant (rien de ce qui suit ne la modifie avant de payer)
   const first = useMemo(() => { const home = homeOf(S), L = layoutOf(S); return { home, L, d: draftOf(home, L) }; }, []);
@@ -90,14 +91,14 @@ export default function TryRoom({ S, update, T, start, onClose }) {
 
   const purse = useCallback((s) => wallet(s, T), [T]);
   const draftNow = () => ({ L: api.current ? api.current.layout() : first.L, set, tint });
-  const draft = draftNow(), bill = billOf(S, draft, purse);
+  const draft = draftNow(), bill = billOf(S, draft, purse, day);
   const dirty = changed(first.d, draft);
   const owned = useMemo(() => ownedPieces(S), [S.lib]);
   const home = useMemo(() => ({ ...first.home, ...set, tint }), [set, tint]);
   const cat = catOf(S);
   const catLook = useMemo(() => (cat ? { look: cat.look, state: { ...nowOf(S, T), wear: wearOf(first.home) } } : null), [cat && JSON.stringify(cat.look)]);
-  // le prix d'un meuble à l'essai (0 : il est à toi) ; la pièce en fait de petites étiquettes
-  const trial = useCallback((id) => { if (hasItem(S, id)) return 0; const it = itemOf(id); return buyable(it) ? it.price : 0; }, [S.lib]);
+  // le prix d'un meuble à l'essai ({ price, was } ; rien : il est à toi) ; la pièce en fait de petites étiquettes
+  const trial = useCallback((id) => { const it = itemOf(id); return buyable(it) && !hasItem(S, id) ? lineOf(it, day) : null; }, [S.lib]);
 
   // Un article du catalogue : un meuble entre dans la pièce (sur une place libre) ; le décor change d'un coup.
   const add = useCallback((it, k) => {
@@ -133,10 +134,10 @@ export default function TryRoom({ S, update, T, start, onClose }) {
   // ne fait rien : le paiement est déjà parti (la caisse, Fitting.js), et ce qui est payé est à toi (pay ne le compte plus).
   const commit = () => {
     if (till.busy()) return;
-    const d = draftNow(), b = billOf(S, d, purse);
+    const d = draftNow(), b = billOf(S, d, purse, day);
     if (b.left < 0) { setSheet(null); return; }
     setErr(null);
-    till.pay((s) => { pay(s, T, d, purse); }, (now) => b.lines.every((l) => hasItem(now, l.id)), () => {
+    till.pay((s) => { pay(s, T, d, purse, day); }, (now) => b.lines.every((l) => hasItem(now, l.id)), () => {
       announce(b.total ? t('C’est à toi ! Ta nouvelle pièce est en place.') : t('Ta pièce est enregistrée.'));
       onClose({ ok: true, total: b.total, n: b.lines.length });
     }, () => { setSheet(null); setErr(t('Le paiement n’a pas pu se faire : rien n’a changé.')); });
@@ -156,7 +157,7 @@ export default function TryRoom({ S, update, T, start, onClose }) {
   const cardW = wide ? 124 : Math.round(Math.max(84, Math.min(withDesc ? 132 : 112, (strip - (withDesc ? 92 : 58)) / 0.66)));
 
   const group = CATS.find((c) => c.id === tab) || CATS[0];
-  const items = Object.keys(group.items).map((k) => itemOf(group.id + ':' + k)).filter((it) => it && (it.price || it.ch || hasItem(S, it.id)));
+  const items = Object.keys(group.items).map((k) => itemOf(group.id + ':' + k)).filter((it) => it && (buyable(it) || it.ch || hasItem(S, it.id)));
   const stateOf = (it) => {
     if (isDecor(it)) return set[it.cat.id] === it.k ? (hasItem(S, it.id) ? 'chosen' : 'trial') : null;
     if (!(draft.L.at[it.id] || draft.L.wall[it.id])) return null;
@@ -170,7 +171,7 @@ export default function TryRoom({ S, update, T, start, onClose }) {
   const n = bill.lines.length;
   const cards = items.map((it) => {
     const st = stateOf(it), mine = hasItem(S, it.id);
-    return <Card key={it.id} id={it.id} tint={tint[it.id]} phase={phase} owned={mine} state={st} w={cardW} desc={withDesc} duvet={set.duvet}
+    return <Card key={it.id} id={it.id} T={day} tint={tint[it.id]} phase={phase} owned={mine} state={st} w={cardW} desc={withDesc} duvet={set.duvet}
       grab={!isDecor(it) && !st ? grabOf(it.id) : null} onTap={tapOf(it.id)} />;
   });
 

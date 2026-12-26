@@ -4,15 +4,18 @@
 // écran ouvert par onTry : les meubles dans ta vraie pièce (TryRoom.js), les vêtements sur ton chat (TryOutfit.js). On y
 // essaie plusieurs articles ensemble, puis on paie le tout à la fin. Le rayon du chat a aussi ses deux services (ServiceUi.js)
 // et, en premier, les collections (collections.js) : trois boutons, puis les vitrines du groupe choisi, qui se déplient.
+// Pendant les fêtes, tout y est moins cher (fetes.js) : un bandeau le dit en haut, et chaque prix montre l'ancien, barré.
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { C } from '../theme';
-import { t } from '../i18n';
-import { Card, Mu, Row } from '../components/ui';
+import { nb, t } from '../i18n';
+import { fmt } from '../dates';
+import { feteOn, FETES, lastDay } from '../fetes';
+import { Card, EVEN, Mu, Row } from '../components/ui';
 import { announce } from '../motion';
 import { CheckIcon, ChevronIcon, HangerIcon } from '../components/icons';
-import { Coin, CoinPill } from '../components/Coin';
+import { CoinPill } from '../components/Coin';
 import { challengeOf } from '../challenges';
 import { GAIN, wallet } from '../bonsai/coins';
 import { cardLabel, cardState } from '../bonsai/shopState';
@@ -27,8 +30,10 @@ import { AISLES, catById, hasItem, homeOf, install, isFree, itemOf, setTint, TIN
 import { COLL_TAB, GROUPS } from './collections';
 import { Banner, Groups, Title } from './CollShelf';
 import { bringIn, isGift, layoutOf, layRug, PICS, putAwayPiece } from './free';
+import { buyable } from './cart';
 import ItemPic from './ItemPic';
-import { OUTFIT_LOGO, ROOM_LOGO } from './logos';
+import { FETE_LOGO, OUTFIT_LOGO, ROOM_LOGO } from './logos';
+import PriceTag, { priceSaid } from './PriceTag';
 import Services from './ServiceUi';
 
 const CLOTHES = AISLES[1].cats.map((c) => c.id);
@@ -43,6 +48,19 @@ const Thumb = React.memo(function Thumb({ id, look, stage, phase, tint, duvet })
 // Les cadres des murs (offerts) : seulement dans l'inventaire.
 const FRAMES = { id: 'pic', label: 'Cadres', place: true };
 const frames = Object.keys(PICS).filter(isGift).map((id) => ({ id, k: id.slice(4), cat: FRAMES, label: 'Un cadre' }));
+// Le bandeau de la promo, du premier au dernier jour des fêtes.
+function Sale({ T }) {
+  const last = lastDay(T);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 14, backgroundColor: C.accSoft, borderWidth: 1, borderColor: C.accLine }}>
+      <View style={{ width: 40, height: 40 }}><SvgXml xml={FETE_LOGO} width={40} height={40} /></View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ color: C.tx, fontSize: 14, lineHeight: 19, fontWeight: '600', ...EVEN }}>{nb(t('Fêtes de fin d’année : -{p} % sur toute la boutique', { p: FETES.cut }))}</Text>
+        <Text style={{ color: last ? C.hi : C.mu, fontSize: 12, lineHeight: 17, marginTop: 1, fontWeight: last ? '700' : '400' }}>{last ? nb(t('Dernier jour !')) : t('Jusqu’au {d} inclus', { d: fmt(FETES.to, { day: 'numeric', month: 'long' }) })}</Text>
+      </View>
+    </View>
+  );
+}
 const Shelf = ({ children, style }) => <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }, style]}>{children}</View>;
 // flush() : la pièce vivante s'enregistre d'abord, pour ne rien perdre de ce qu'on vient d'y déplacer.
 // onTry({ aisle, id, tint, tab, coll }) : ouvre l'essayage de ce rayon, avec cet article (ou rien) ; notice : { aisle, text }, un mot après
@@ -94,7 +112,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
   // Une carte : la vignette, le nom, la phrase, le prix (ou comment le gagner), et son bouton.
   const card = (it) => {
     const free = isFree(it), has = has0(it), on = isOn(it), isTried = !!trying && trying.id === it.id;
-    const st0 = cardState({ item: it, has, on, coins });
+    const st0 = cardState({ item: it, has, on, coins, T });
     // ce qui n'est pas à toi s'essaie en grand, et se paie là-bas (un vêtement de défi s'essaie, mais se gagne)
     const st = st0.kind === 'buy' || st0.kind === 'short' || (clothes && st0.kind === 'locked') ? { ...st0, kind: 'try' } : st0;
     const chName = it.ch ? t(challengeOf(it.ch).name) : null;
@@ -127,16 +145,11 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
           <Text style={{ color: C.tx, fontWeight: '600', fontSize: 13, marginTop: 8, textAlign: 'center' }} numberOfLines={2}>{t(it.label)}</Text>
           {it.desc ? <Mu style={{ fontSize: 12, lineHeight: 16, textAlign: 'center', marginTop: 2, minHeight: 32 }}>{t(it.desc)}</Mu> : null}
           {free && !mine ? <Mu style={{ fontSize: 12 }}>{t('Offert')}</Mu> : null}
-          {!mine && it.price && !it.ch ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-              <Coin size={14} />
-              <Text style={{ color: C.tx, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{it.price}</Text>
-            </View>
-          ) : null}
+          {!mine && buyable(it) ? <PriceTag it={it} T={T} style={{ marginTop: 4 }} /> : null}
           {won ? <Mu style={{ fontSize: 12, lineHeight: 16, textAlign: 'center', marginTop: 2 }}>{won}</Mu> : null}
         </Pressable>
         <Pressable onPress={() => act(it, removable ? 'remove' : st.kind)} disabled={dim || (st.kind === 'installed' && !removable)} accessibilityRole="button"
-          accessibilityLabel={st.kind === 'locked' ? won : st.kind === 'try' && !clothes ? t('Essayer {x} dans ma pièce ({n} pièces)', { x: t(it.label), n: it.price }) : st.kind === 'try' ? t('Essayer {x}', { x: t(it.label) + ', ' + (won || t('{n} pièces', { n: it.price })) }) : label + ' ' + t(it.label)}
+          accessibilityLabel={st.kind === 'locked' ? won : st.kind === 'try' && !clothes ? t('Essayer {x} dans ma pièce ({p})', { x: t(it.label), p: priceSaid(it, T) }) : st.kind === 'try' ? t('Essayer {x}', { x: t(it.label) + ', ' + (won || priceSaid(it, T)) }) : label + ' ' + t(it.label)}
           style={({ pressed }) => ({ marginTop: 8, alignSelf: 'stretch', minHeight: 40, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, backgroundColor: strong ? C.pri : 'transparent', borderColor: strong ? C.pri : C.line, opacity: dim ? 0.45 : pressed ? 0.7 : 1 })}>
           <Text style={{ color: strong ? C.onPri : C.tx, fontWeight: '600', fontSize: 13, textAlign: 'center' }}>{label}</Text>
         </Pressable>
@@ -168,6 +181,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
           );
         })}
       </View>
+      {mode === 'shop' && feteOn(T) ? <Sale T={T} /> : null}
       {mode === 'shop' ? <Row style={{ justifyContent: 'space-between', marginTop: 10, gap: 8 }}><Mu style={{ flex: 1 }}>{t('Des meubles pour la pièce, des vêtements pour ton chat.')}</Mu><CoinPill n={coins} bg={C.accSoft} textColor={C.tx} /></Row> : null}
       {mode ? <>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
@@ -213,7 +227,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
             </View>
             <View style={{ transform: [{ rotate: '-90deg' }] }}><ChevronIcon size={20} color="#F6EEDC" /></View>
           </Pressable>}
-          {clothes && cat && onService ? <Services open={onService} style={{ marginTop: 8 }} /> : null}
+          {clothes && cat && onService ? <Services open={onService} T={T} style={{ marginTop: 8 }} /> : null}
         </>}
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6, flexGrow: 0 }}
