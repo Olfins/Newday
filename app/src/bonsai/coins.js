@@ -8,7 +8,7 @@
 //   tâche ou une habitude ne fait jamais perdre de pièces.
 // - Corriger un jour passé (onglet Semaine) ajuste la banque de ce jour-là : cocher fait
 //   gagner les pièces (et tomber la pluie), décocher les retire, comme aujourd'hui.
-// - Chaque pomodoro terminé rapporte aussi des pièces.
+// - Chaque pomodoro terminé rapporte aussi des pièces, selon sa durée.
 // - Au premier lancement, les jours depuis le début du suivi (s.tree.since) sont comptés : c'est le cadeau de départ.
 import { addDays, hm } from '../dates';
 import { nh } from '../stats';
@@ -21,11 +21,23 @@ export const GAIN = {
   ev: 5, // un rendez-vous ou un cours passé
   x: 15, // un examen passé
   w: 15, // une séance de salle terminée
-  p: 10, // un pomodoro terminé
+  p: 10, // un pomodoro terminé (15 minutes)
+  p25: 20, // un pomodoro de 25 minutes
+  p50: 40, // un pomodoro de 50 minutes
 };
 export const GAIN_LABEL = {
   h: 'Habitude', all: 'Journée parfaite', t: 'Tâche faite', ev: 'Rendez-vous passé', x: 'Examen passé', w: 'Séance de salle', p: 'Pomodoro', ch: 'Défi réussi', gift: 'Cadeau de fêtes',
 };
+
+// Un pomodoro de w minutes est terminé le jour k. days compte les pomodoros (score, défis, bilan) et vaut GAIN.p chacun ;
+// plus garde les pièces en plus des temps plus longs. Les pomodoros d'avant, ou d'un appareil resté sur l'ancienne version, valent donc toujours 10.
+export function addPomo(s, k, w) {
+  const p = s.pomo || (s.pomo = {});
+  const more = (w >= 50 ? GAIN.p50 : w >= 25 ? GAIN.p25 : GAIN.p) - GAIN.p;
+  p.days = p.days || {};
+  p.days[k] = (p.days[k] || 0) + 1;
+  if (more) { p.plus = p.plus || {}; p.plus[k] = (p.plus[k] || 0) + more; }
+}
 
 // Détail des pièces gagnées un jour donné (T = aujourd'hui, now = heure actuelle "HH:MM").
 export function dayParts(S, k, T, now) {
@@ -39,7 +51,7 @@ export function dayParts(S, k, T, now) {
     ev: evs * GAIN.ev,
     x: past ? S.x.filter((x) => x.d === k).length * GAIN.x : 0,
     w: (S.ws || []).filter((w) => w.d === k).length * GAIN.w,
-    p: ((S.pomo && S.pomo.days && S.pomo.days[k]) || 0) * GAIN.p,
+    p: ((S.pomo && S.pomo.days && S.pomo.days[k]) || 0) * GAIN.p + ((S.pomo && S.pomo.plus && S.pomo.plus[k]) || 0),
   };
 }
 const sum = (p) => Object.values(p).reduce((a, v) => a + v, 0);
