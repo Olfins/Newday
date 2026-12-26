@@ -8,7 +8,8 @@ import { itemOf } from '../src/cat/home.js';
 import { createActor } from '../src/cat/r3d/actor.js';
 import { buildCat } from '../src/cat/r3d/catBody.js';
 import { PATS } from '../src/cat/r3d/geo.js';
-import { STEEL } from '../src/cat/r3d/sew.js';
+import { STEEL, light } from '../src/cat/r3d/sew.js';
+import { deepen } from '../src/cat/r3d/tailor.js';
 import { bareOf, clothes, outfit } from '../src/cat/r3d/wear.js';
 
 const LOOK = lookOf(BASE_LOOK), AT = { x: 0, y: 0, z: 3, moving: false, air: false, pose: 'stand', on: null, face: 0 };
@@ -206,6 +207,26 @@ test('assis, la languette de ses chaussures garde sa forme, à tous les âges : 
   const bad = [], mid = (P, L) => [0, 1, 2].map((k) => average(L.map((i) => P(i)[k]))), long = (P, a, b) => Math.hypot(...mid(P, a).map((v, k) => v - mid(P, b)[k]));
   for (const [feet, mark] of TONGUES) for (const W of [0, 3]) { const { C, g, front } = tongue(feet, mark, W), y = front.map((i) => g.pos[i * 3 + 1]), m = (Math.min(...y) + Math.max(...y)) / 2, up = front.filter((i) => g.pos[i * 3 + 1] > m), low = front.filter((i) => g.pos[i * 3 + 1] <= m), rest = long((i) => [0, 1, 2].map((k) => g.pos[i * 3 + k]), up, low);
     for (const st of [0, 1, 2, 3, 4, 5, 6]) { const A = createActor(LOOK, { rand: () => 0.4, grow: growOf(st) }); A.dress({ ...C, weight: W }); for (let i = 0; i < 70; i++) A.update(1 / 30, { ...AT, pose: 'sit' }, { still: true }); const P = placed(A, C), v = long((i) => P[i], up, low) / rest; if (v < 0.8 || v > 1.25) bad.push(`${feet}, poids ${W}, étape ${st} : ${v.toFixed(2)}`); } }
+  assert.deepEqual(bad, []);
+});
+// Les morceaux d'un seul tenant parmi ces points (leurs triangles se touchent).
+const pieces = (C, L) => { const up = new Map(L.map((i) => [i, i])), I = C.geo.idx, out = new Map(), root = (i) => { while (up.get(i) !== i) i = up.get(i); return i; }; for (let k = 0; k < I.length; k++) { const a = I[k], b = I[k % 3 ? k - 1 : k + 2]; if (up.has(a) && up.has(b)) up.set(root(a), root(b)); } for (const i of L) { const r = root(i); if (!out.has(r)) out.set(r, []); out.get(r).push(i); } return [...out.values()]; };
+// Debout. shown : de face, quelle part d'un dessin (la surface de ses triangles tournés vers nous) ces autres triangles laissent voir.
+const standing = (C, W, st) => { const A = createActor(LOOK, { rand: () => 0.4, grow: growOf(st) }); A.dress({ ...C, weight: W }); for (let i = 0; i < 70; i++) A.update(1 / 30, AT, { still: true }); return placed(A, C); };
+const shown = (C, P, its, over) => { const Q = []; for (const t of tris(C, P, (i) => its.has(i) && C.geo.nor[i * 3 + 2] > 0.3)) { const [a, b, c] = t.map((i) => P[i]), s = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])); for (const [u, v] of [[1 / 3, 1 / 3], [2 / 3, 1 / 6], [1 / 6, 2 / 3], [1 / 6, 1 / 6]]) Q.push([...[0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * u + (c[k] - a[k]) * v), s]); } const sum = (L) => L.reduce((n, q) => n + q[3], 0); return sum(seen(Q, P, tris(C, P, over), 1)) / sum(Q); };
+test('debout, le nœud de ses chaussures se lit en entier, juste sous le museau du chat rouge ou sous l’étiquette', () => {
+  const bad = []; for (const [feet, mark] of TONGUES) for (const W of [0, 1.5, 3]) { const { C, g, front, lace } = tongue(feet, mark, W), laces = new Set(lace), long = (L, k) => { const v = L.map((i) => g.pos[i * 3 + k]); return Math.max(...v) - Math.min(...v); }, loops = pieces(C, lace).filter((L) => long(L, 0) > 6 && long(L, 1) > 4.5), bow = new Set(loops.flat()); assert.equal(loops.length, 2, 'ses deux boucles');
+    for (const st of [0, 3, 6]) { const P = standing(C, W, st), Y = (L) => L.map((i) => P[i][1]), over = Math.max(...Y([...bow])) - Math.min(...Y(front)), v = shown(C, P, bow, (i) => !laces.has(i) && /^(thigh|shin|foot)/.test(boneOf(C, i))); if (over > 1.8 || v < 0.75) bad.push(`${feet}, poids ${W}, étape ${st} : il monte de ${over.toFixed(1)} sur le dessin, on en voit ${Math.round(v * 100)} %`); } }
+  assert.deepEqual(bad, []);
+});
+test('à tous les poids, le nœud de ses chaussures est posé dessus : ni ses boucles ni ses bouts ne flottent devant son pied', () => {
+  const bad = []; for (const [feet, mark] of TONGUES) for (const legs of ['jean', 'baggy']) for (const W of [0, 1.5, 3]) { const C = sew(['legs:' + legs, 'feet:' + feet], { W }), g = C.geo, at = (i) => [0, 1, 2].map((k) => g.pos[i * 3 + k]), tall = (L) => { const y = L.map((i) => at(i)[1]); return Math.max(...y) - Math.min(...y); }, shoe = points(C, feet).filter((q) => q.p[0] < 0 && q.p[2] > 6).map((q) => q.p), bits = pieces(C, tintedAt(C, itemOf('feet:' + feet).wear.feetC2).filter((i) => { const [x, y, z] = at(i); return x < 0 && y > 6 && z > 8 && /^foot/.test(boneOf(C, i)); })).filter((L) => tall(L) > 3.7);
+    assert.equal(bits.length, 4, `${feet} + ${legs} : deux boucles et deux bouts`); for (const L of bits) { const d = Math.min(...L.map((i) => Math.min(...shoe.map((q) => Math.hypot(...at(i).map((v, k) => v - q[k])))))); if (d > 0.62) bad.push(`${feet} + ${legs}, poids ${W} : à ${d.toFixed(1)}`); } }
+  assert.deepEqual(bad, []);
+});
+test('sous un bas large, la languette des chaussures de skate ne dépasse pas en morceaux : ni son étiquette sous l’ourlet, ni un bout gris dans les plis du baggy', () => {
+  const bad = [], grey = light(deepen(itemOf('feet:skate').wear).feetC, 0.22); for (const cut of Object.keys(WIDE)) for (const W of [0, 1.5, 3]) { const C = sew(['legs:' + cut, 'feet:skate'], { W }), g = C.geo, bits = [['l’étiquette', '#E4472F'], ...(cut === 'baggy' ? [['la languette', grey]] : [])].map(([what, col]) => [what, new Set(tintedAt(C, col).filter((i) => g.pos[i * 3 + 2] > 8 && g.pos[i * 3 + 1] > 9))]);
+    for (const st of [0, 3, 6]) { const P = standing(C, W, st); for (const [what, its] of bits) { const v = its.size ? shown(C, P, its, (i) => !its.has(i)) : 0; if (v) bad.push(`${cut}, poids ${W}, étape ${st} : on voit ${(v * 100).toFixed(1)} % de ${what}`); } } }
   assert.deepEqual(bad, []);
 });
 test('en marchant, la boucle du cordon du parachute reste sur la toile : elle ne descend pas dans la chaussure', () => {
