@@ -77,6 +77,8 @@ export function opened(p, G, k, on = 0) {
   if (a) for (const [n, i, m] of [['L', 3, -1], ['R', 4, 1]]) { turn(PF['f' + n], m, 13.6 * G.hips[0]); turn(PF['k' + n], m, 0); p.q[i] = Q.mul(Q.axis(0, 1, 0, m * a), p.q[i]); }
   return p;
 }
+// Couché en boule, sa queue passe devant ses pieds : de grosses chaussures (toe : de combien elles dépassent) la repoussent d'autant. Change la pose p.
+export const detour = (p, toe) => { for (const [t, k] of toe ? [['t2', 0.5], ['t3', 1], ['t4', 1]] : []) p.n[PF[t] + 2] += toe * k; return p; };
 export const POSES = { ...AGED, stand: STAND, sit: SIT, desk: DESK, seat: SEAT, sleep: SLEEP, loaf: LOAF, rest: REST, curl: CURL, peek: PEEK, nest: NEST, doze: DOZE, perch: PERCH, crouch: CROUCH, leap: LEAP, tuck: TUCK, alert: ALERT, eat: EAT };
 
 // Assis à sa table, encore petit (k : 0 à 1, desk.big de grow.js) : elle est basse, la pointe de ses pieds part sur les côtés pour tenir dessous.

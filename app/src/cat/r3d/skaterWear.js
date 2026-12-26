@@ -118,18 +118,19 @@ export function skaterWear(kit) {
     if (kit.bare) (o.cut === 'bermuda' ? studs : belt)(st, 2.2); kit.stance = (13.3 - CUT.slim * 0.6) * G.leg[1] + 0.5; return true;
   }
   // Le pantalon parachute : la taille haute (sauf sur un chat rond : sa patte est posée là, sa ceinture passe dessous), une jambe en ballon, froncée sur un élastique. À la cheville, la toile retombe un peu sur le bord de la chaussure.
-  const HIGH = max(waist, min(50 - W, 52.5 - 4.6 * W)), ANKLE = { skate: 13.6, plateforme: 14.6, baskets: 9.8, bottes: 23.2, bottines: 20.2 }[o.feet] || (o.feet ? 11 : 8.6);
-  const puff = (x, y, z) => { const a = round2(x, z), k = ss(40, 26, y) * ss(ANKLE + 0.6, ANKLE + 5.4, y), R = 12.9 + (1.1 - 2 * ss(25, 17, y)) * max(0, sin(a)) ** 1.5 + 0.7 * max(0, -cos(a)) - 0.9 * max(0, -sin(a)) ** 2; return 1.4 + max(0, R - 1.4 - hypot(abs(x) - AXIS, z - ZERO)) * k; };
+  const HIGH = max(waist, min(50 - W, 52.5 - 4.6 * W)), ANKLE = { skate: 14.4, plateforme: 14.6, baskets: 9.8, bottes: 23.2, bottines: 20.2 }[o.feet] || (o.feet ? 11 : 8.6), ankle = (z) => ANKLE + (o.feet ? 0 : 3.6 * ss(1, 9, z)); // (pieds nus, l'ourlet remonte devant, sur le cou-de-pied)
+  const puff = (x, y, z) => { const a = round2(x, z), h = ankle(z), k = ss(40, 26, y) * ss(h + 0.6, h + 5.4, y), R = 12.9 + (1.1 - 2 * ss(25, 17, y)) * max(0, sin(a)) ** 1.5 + 0.7 * max(0, -cos(a)) - 0.9 * max(0, -sin(a)) ** 2; return 1.4 + max(0, R - 1.4 - hypot(abs(x) - AXIS, z - ZERO)) * k; };
   const BELOW = { baggy: wide, travail: wide, bermuda: wide, parachute: puff }; // (ce qu'un haut large doit recouvrir)
   function parachute() {
-    const st = { col: o.legsC, c2: o.legsC2, pat: 'parachute', m: { fuzz: 0.15, gloss: 0.22 } }, crumple = (x, y, z) => { const a = round2(x, z); return (0.5 * sin(y * 0.62 + 2 * a + 1.3 * sign(x)) + 0.32 * sin(y * 1.15 - 3 * a + x * 0.4)) * ss(38, 30, y) * ss(ANKLE + 1, ANKLE + 5, y); };
-    const foot = (z) => (!o.feet ? 3.6 : o.feet === 'skate' ? 3 : 0) * ss(1, 9, z), up = (y, z) => y - ANKLE - foot(z);
-    const down = (x, y, z, n) => { const [a, b, c] = around(x, y, z, n), k = 0.55 * ss(ANKLE + 9, ANKLE + 3, y) * ss(ANKLE + 0.6, ANKLE + 2.4, y); return unit([a, b - k, c]); }; // (juste au-dessus de l'élastique, elle retombe)
+    const st = { col: o.legsC, c2: o.legsC2, pat: 'parachute', m: { fuzz: 0.15, gloss: 0.22 } }, crumple = (x, y, z) => { const a = round2(x, z), h = ankle(z); return (0.5 * sin(y * 0.62 + 2 * a + 1.3 * sign(x)) + 0.32 * sin(y * 1.15 - 3 * a + x * 0.4)) * ss(38, 30, y) * ss(h + 1, h + 5, y); };
+    const up = (y, z) => y - ankle(z);
+    const down = (x, y, z, n) => { const [a, b, c] = around(x, y, z, n), h = ankle(z), k = 0.55 * ss(h + 9, h + 3, y) * ss(h + 0.6, h + 2.4, y); return unit([a, b - k, c]); }; // (juste au-dessus de l'élastique, elle retombe)
     cloth((g, x, y, z) => (g === BUST || g === LEG ? min(HIGH - y, g === LEG || y < 34 ? up(y, z) : 99) : OUT), (x, y, z) => (up(y, z) < 2.2 ? 1.1 : puff(x, y, z) + crumple(x, y, z)) + (HIGH - y < 3.4 ? 0.5 : 0) + wave(x, y, z) * 0.5, st, { way: down, more: [2.2, 2.7] });
     const lime = { col: o.legsC2, m: { fuzz: 0.4, glow: 0.3 } }, black = { col: '#26242A', m: { fuzz: 0.1, gloss: 0.3 } }, B = builder();
-    // aux chevilles, un cordon et son bloqueur (rentrés dans une botte) ; à la taille, si on la voit, le même en plus long
-    for (const s of boot ? [] : [-1, 1]) B.group({ at: [s * (AXIS + 6.6), ANKLE + 1.4, ZERO + 7.8], rot: [0, s * 40, 0] }, () => {
-      B.add(rbox(2.6, 3, 2.2, 0.9), { at: [0, 0, 1], ...black }); B.add(tube(curve([[-0.5, 1, 1], [-2.4, 3.4, 1.7], [0, 5, 1.9], [2.4, 3.4, 1.7], [0.5, 1, 1]], 16), 0.5, 6), lime); for (const q of [-1, 1]) { B.add(tube(curve([[q * 0.5, -1, 1], [q * 1.1, -3.2, 1.8], [q * 1.7, -5.4, 1.4]], 8), 0.5, 6), lime); B.add(ball(0.75, 8), { at: [q * 1.7, -5.6, 1.4], ...black }); }
+    // aux chevilles, la boucle d'un cordon posée sur la toile, et son bloqueur (rentrés dans une botte ; plus de côté, loin d'un gros nœud) ; à la taille, si on la voit, un cordon plus long
+    const away = o.feet === 'skate' ? 78 : 40, dz = ZERO + 10.2 * cos((away * PI) / 180);
+    for (const s of boot ? [] : [-1, 1]) B.group({ at: [s * (AXIS + 10.2 * sin((away * PI) / 180)), ankle(dz) + 1.4, dz], rot: [0, s * away, 0] }, () => {
+      B.add(rbox(2.6, 3, 2.2, 0.9), { at: [0, 0, 1], ...black }); B.add(tube(curve([[-0.5, 1, 1], [-2.4, 3.2, 3.3], [0, 4.6, 4.3], [2.4, 3.2, 3.3], [0.5, 1, 1]], 16), 0.5, 6), lime);
     });
     if (!boot) w.piece(B, (x) => [[x < 0 ? 'shinL' : 'shinR', 1]]);
     if (kit.bare) { const C = builder(), y = HIGH - 2, l = min(1, max(0.5, (y - 33.5) / 13)), near = min(1, 21 / on(0, y).r); for (const s of [-1, 1]) { const p = (a, h, off) => on(s * a * near, h, off).p; C.add(ringTube(ring(12, (t) => { const q = on((s * 0.16 + 0.045 * cos(t)) * near, y + 0.95 * sin(t), 2.1); return q.p; }), 0.35, 5), { col: STEEL, m: { gloss: 0.7, glow: 0.3 } }); C.add(tube(curve([p(0.16, y, 1.9), p(0.17, y - 1.4, 3), p(0.13 + 0.05 * s, y - 6 * l, 3.3), p(0.2, y - (11 - s) * l, 3.2)], 16), 0.62, 7), lime); C.add(tube([p(0.2, y - (10.4 - s) * l, 3.2), p(0.205, y - (13 - s) * l, 3.1)], 0.8, 7), black); } w.piece(C, onSpine); }
@@ -170,24 +171,26 @@ export function skaterWear(kit) {
   // Une grosse chaussure est d'une pièce : elle suit le pied ; seul son col, derrière, suit un peu la jambe.
   const onShoe = (x, y, z) => { const k = 0.8 * ss(6, 17, y) * ss(9, -2, z), n = x < 0 ? 'L' : 'R'; return [['shin' + n, k], ['foot' + n, 1 - k]]; };
   const onTongue = (x, y) => { const k = 0.6 * ss(11, 20, y), n = x < 0 ? 'L' : 'R'; return [['shin' + n, k], ['foot' + n, 1 - k]]; }; // (sa languette, elle, monte contre la jambe)
+  const wideLeg = LOOSE.has(o.cut) || o.cut === 'parachute', shaft = (top) => { if (!wideLeg) kit.inside((y) => 1.45 + 6 * ss(top, top + 5.5, y)); }; // (un pantalon y entre ; un bas large tombe dessus)
   function feet() {
-    if (o.feet === 'plateforme') return platform(); if (o.feet !== 'skate') return false; const F = o.feetC, gum = '#B78650', sole = 4.3, tall = 13.4, lace = { col: o.feetC2, m: { fuzz: 0.4, glow: 0.3 } }, B = builder(), M = builder();
-    cloth((g, x, y) => (g === LEG ? tall - y : OUT), (x, y, z) => (y < sole ? 3.3 : 2.5 + 0.7 * ss(4.6, 8, y) * ss(16, 11, y) + 0.5 * ss(9, 14, z)), { col: F, c2: gum, pat: 'skate', m: { fuzz: 0.55 }, at: onShoe }, { more: [tall - sole - 0.35, tall - sole + 0.35], floor: 0.02 });
+    if (o.feet === 'plateforme') return platform(); if (o.feet !== 'skate') return false; const F = o.feetC, gum = '#B78650', sole = 4.3, tall = 13.4, lace = { col: o.feetC2, m: { fuzz: 0.4, glow: 0.3 } }, B = builder(), M = builder(), under = o.cut === 'parachute', fwd = under ? 2.2 : wideLeg ? 0 : 0.55 * W, tie = under ? 13.9 : 14.7; // (fwd : sa jambe avance avec son poids, la languette et les lacets aussi ; under : la toile du parachute couvre la languette)
+    cloth((g, x, y) => (g === LEG ? tall - y : OUT), (x, y, z) => (y < sole ? 3.3 : 2.5 + 0.7 * ss(4.6, 8, y) * ss(16, 11, y) + 0.5 * ss(9, 14, z)), { col: F, c2: gum, pat: 'skate', m: { fuzz: 0.55 }, at: onShoe }, { more: [tall - sole - 0.35, tall - sole + 0.35], floor: 0.02 }); shaft(14); kit.toe = 4.5;
     for (const s of [-1, 1]) {
       const at = [s * 14.2, 0, 0];
       B.add(ringTube(ring(28, (a) => [9.3 * sin(a), 12.7 + 0.8 * cos(a) - 1.4 * max(0, cos(a)) ** 6, -0.2 + 9.2 * cos(a)]), 2.3, 9), { at, col: dark(F, 0.1), m: { fuzz: 0.6 } }); // le col, rembourré
-      M.group({ at: [s * 14.2, 15.6, 10.4], rot: [-9, 0, 0] }, () => { M.add(rbox(11, 13, 5, 2.3, [3, 3, 1], 4), { col: light(F, 0.22), m: { fuzz: 0.6 } }); M.add(rbox(5.8, 3.2, 0.9, 0.4), { at: [0, 3.2, 2.5], col: '#E4472F', m: { fuzz: 0.3, glow: 0.3 } }); }); // la languette
-      for (const z of [9.6, 11.9, 14]) B.add(ribbon(across(s, z, 0.62, 3.5, 9), 1.75, 1.2), lace);
-      for (const q of [-1, 1]) { B.add(tube(curve([[0, 0, 0], [q * 2.4, 1.7, 0.3], [q * 5.2, 1.9, 1], [q * 6.6, 0.1, 1.7], [q * 4.8, -1.5, 1.9], [q * 2.2, -0.9, 1.3], [0, 0, 0.6]], 18), 0.85, 7), { at: [s * 14.2, 14.7, 12.5], ...lace }); B.add(tube(curve([[0, 0, 0], [q * 1.4, -1.2, 1.6], [q * 2.5, -3, 2.7], [q * 4, -4.2, 3]], 8), 0.75, 6), { at: [s * 14.2, 14.4, 13], ...lace }); }
-      B.add(ball(1.5, 10), { at: [s * 14.2, 14.7, 13.2], ...lace }); B.add(rbox(4.2, 5.2, 1.6, 0.7), { at: [s * 14.2, 9.4, -10.9], rot: [-8, 0, 0], col: '#E4472F', m: { fuzz: 0.3, glow: 0.3 } });
+      if (!under) M.group({ at: [s * 14.2, 15.6, 10.4 + fwd], rot: [-9, 0, 0] }, () => { M.add(rbox(11, 13, 5, 2.3, [3, 3, 1], 4), { col: light(F, 0.22), m: { fuzz: 0.6 } }); M.add(rbox(5.8, 3.2, 0.9, 0.4), { at: [0, 3.2, 2.5], col: '#E4472F', m: { fuzz: 0.3, glow: 0.3 } }); }); // la languette
+      for (const z of [9.6, 11.9, 14]) B.add(ribbon(across(s, z + fwd, 0.62, 3.5, 9), 1.75, 1.2), lace);
+      for (const q of [-1, 1]) { B.add(tube(curve([[0, 0, 0], [q * 2.4, 1.7, 0.3], [q * 5.2, 1.9, 1], [q * 6.6, 0.1, 1.7], [q * 4.8, -1.5, 1.9], [q * 2.2, -0.9, 1.3], [0, 0, 0.6]], 18), 0.85, 7), { at: [s * 14.2, tie, 12.5 + fwd], ...lace }); B.add(tube(curve([[0, 0, 0], [q * 1.4, -1.2, 1.6], [q * 2.5, -3, 2.7], [q * 4, -4.2, 3]], 8), 0.75, 6), { at: [s * 14.2, tie - 0.3, 13 + fwd], ...lace }); }
+      B.add(ball(1.5, 10), { at: [s * 14.2, tie, 13.2 + fwd], ...lace }); B.add(rbox(4.2, 5.2, 1.6, 0.7), { at: [s * 14.2, 9.4, -10.9], rot: [-8, 0, 0], col: '#E4472F', m: { fuzz: 0.3, glow: 0.3 } });
     }
     w.piece(B, onShoe); w.piece(M, onTongue); return true;
   }
   // Les montantes à plateforme : une semelle épaisse aux bords droits, une tige haute ; la languette a deux oreilles de chat.
   function platform() {
-    const F = o.feetC, lace = { col: o.feetC2, m: { fuzz: 0.4, glow: 0.3 } }, steel = { col: STEEL, m: { gloss: 0.7, glow: 0.3 } }, sole = 6.3, wideLeg = LOOSE.has(o.cut) || o.cut === 'parachute', covered = LOOSE.has(o.cut) && !CUT.raw, tall = covered ? 13.4 : 15.6, // (covered : la jambe tombe dessus, on ne voit pas la tige)
+    const F = o.feetC, lace = { col: o.feetC2, m: { fuzz: 0.4, glow: 0.3 } }, steel = { col: STEEL, m: { gloss: 0.7, glow: 0.3 } }, sole = 6.3, covered = LOOSE.has(o.cut) && !CUT.raw, tall = covered ? 13.4 : 15.6, // (covered : la jambe tombe dessus, on ne voit pas la tige)
        B = builder(), M = builder(), round = (x, y, z) => { const dx = x - sign(x) * 14.2, dz = z - 4.8, k = max(0.35, Math.sqrt(max(0, 1 - ((5.6 - y) / 6.6) ** 2))); return [dx, dz, hypot(dx, dz), k]; };
     cloth((g, x, y) => (g === LEG ? tall - y : OUT), (x, y, z) => { if (y >= sole) return 2.4 + 0.4 * ss(9, 14, z) + (covered ? 0.5 - 0.4 * W : 0.5) * ss(9, 13, y); const [dx, , r, k] = round(x, y, z), out = max(0, (dx * sign(x)) / (r || 1)); return 2.9 - 0.8 * out + min(4.4 - 2.6 * out, r * (1 / k - 1)); }, { col: F, c2: o.feetC2, pat: 'plateforme', m: { fuzz: 0.4 }, at: onShoe }, { more: [tall - sole - 0.35, tall - sole + 0.35], floor: 0.02, way: (x, y, z, n) => { const [dx, dz, r] = round(x, y, z), k = ss(sole + 0.4, sole - 0.4, y); return r < 0.5 ? n : unit([n[0] + (dx / r - n[0]) * k, n[1] * (1 - k), n[2] + (dz / r - n[2]) * k]); } });
+    shaft(16); kit.toe = 4.5;
     for (const s of [-1, 1]) {
       const at = [s * 14.2, 0, 0], shin = (a, y, off) => { const r = 7.5 + 0.55 * W + off; return { p: [s * 13.8 + r * sin(a), y, 0.3 + r * cos(a)], n: [sin(a), 0, cos(a)] }; };
       if (!covered) B.add(ringTube(ring(28, (a) => shin(a, 14.9 - 1.6 * max(0, cos(a)) ** 4 + 0.7 * max(0, -cos(a)), 2.1 - (wideLeg ? 0.5 * W * max(0, -sin(a)) : 0)).p), 1.35, 8), { col: dark(F, 0.1), m: { fuzz: 0.5 } }); // le bord de la tige
@@ -199,7 +202,7 @@ export function skaterWear(kit) {
     }
     w.piece(B, onShoe); w.piece(M, onTongue); return true;
   }
-  // Dedans, de hautes chaussettes rayées (cousues après le bas, qui les cache s'il est long).
-  const socks = () => { if (o.feet !== 'plateforme') return false; cloth((g, x, y) => (g === LEG ? min(25.4 - y, y - 11.4) : OUT), (x, y, z, d) => 1 + (d < 2.5 && y > 18 ? 0.55 : 0), { col: '#F1E8D5', c2: '#2D2C31', pat: 'bandes', m: { fuzz: 0.7 } }, { more: [2.5, 2.9] }); return true; };
+  // Dedans, de hautes chaussettes rayées (cousues après le bas, qui les cache s'il est long ; pas sous le parachute : assis, un bout en ressortirait).
+  const socks = () => { if (o.feet !== 'plateforme' || o.cut === 'parachute') return false; cloth((g, x, y) => (g === LEG ? min(25.4 - y, y - 11.4) : OUT), (x, y, z, d) => 1 + (d < 2.5 && y > 18 ? 0.55 : 0), { col: '#F1E8D5', c2: '#2D2C31', pat: 'bandes', m: { fuzz: 0.7 } }, { more: [2.5, 2.9] }); return true; };
   return { top, legs, feet, socks, ...skaterBits(kit) };
 }

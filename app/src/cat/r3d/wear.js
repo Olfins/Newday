@@ -30,7 +30,7 @@ const vee = (y) => (10.5 * max(0, y - 53)) / 43; // l'ouverture en V d'une veste
 
 // ---------- L'habiller ----------
 // body : buildCat (avec bareOf : il a son patron) ; o : outfit ; W : le poids. Rend { geo, hide (les points de peau que le tissu couvre), mount (ce qui se
-// balance : { x0, x1, x2 }), skirt (sa jupe, skirt.js), stance (l'écart de ses pieds, dans un pantalon très large), open (tout rond, de combien il
+// balance : { x0, x1, x2 }), skirt (sa jupe, skirt.js), stance (l'écart de ses pieds, dans un pantalon très large), toe (de combien ses grosses chaussures dépassent devant), open (tout rond, de combien il
 // ouvre les jambes assis, 0 à 1 ; une jupe, elle, passe par-dessus ses pieds), fold et twist (comment ses oreilles se couchent sous un chapeau) }.
 // G : ses proportions (grow.js) ; l'habit est cousu sur la même sculpture à tous les âges, seules les lunettes suivent ses yeux.
 export function clothes(body, look, o, W = 0, G = BASE) {
@@ -59,7 +59,8 @@ export function clothes(body, look, o, W = 0, G = BASE) {
   // mais sous la ceinture d'une jupe, il s'arrête plus tôt et s'amincit (slim) : au repos, la patte est devant la ceinture, pas dans une poche.
   // Un haut court n'a que son propre pli à cacher, au-dessus de son ourlet.
   const PAW = SHOWN[o.top] === 2 ? 58 : 52, skirt = GOWNS.has(o.top) || (o.legs === 'jupe' && !isCoat(o.top)), tucked = skirt || o.legs === 'jupe' || TAILS.has(o.top); // (une veste se porte sur la jupe)
-  const slim = (T) => (skirt ? (x, y, z, d, arm) => T(x, y, z, d, arm) * (1 - 0.85 * ss(60, 54, y) * ss(0.02, 0.1, arm) * ss(0.9, 0.75, arm)) : T);
+  let snug = null; // la place que laisse une chaussure montante : ce qui y entre s'y fait mince, revers compris (inside)
+  const slim = (T) => { const t = skirt ? (x, y, z, d, arm) => T(x, y, z, d, arm) * (1 - 0.85 * ss(60, 54, y) * ss(0.02, 0.1, arm) * ss(0.9, 0.75, arm)) : T; return snug ? (x, y, z, d, arm) => min(t(x, y, z, d, arm), snug(y)) : t; };
   function crease(at, d, x, y, z, a, arm) {
     const sleeve = at(ARM, x, y, z, 12) > 0, go = sleeve ? ss(4, 10, a) : ss(14, 20, a), edge = min(sleeve ? 0.84 : 0.6, skirt ? 0.54 + 0.31 * ss(54, 60, y) : 1); if (!go) return d;
     const q = min(at(BUST, x, PAW, z, a), at(BUST, x, PAW, -z, a)); let v = at(BUST, x, y, z, a); if (q <= 0) return d;
@@ -75,13 +76,13 @@ export function clothes(body, look, o, W = 0, G = BASE) {
 
   if (o.tabard) cloth((g, x, y, z) => (g !== BUST || abs(z) < 4 ? OUT : min(12.5 - abs(x), y - 35 - abs(x) * 0.42, 89 - y)), () => 3, { col: o.tabard, c2: GOLD, pat: 'tabard', m: { fuzz: 0.5 } });
   if (o.glove && suit) cloth((g, x, y, z, a) => (g === ARM ? a - 25 : OUT), (x, y, z, d) => 2.2 + 0.9 * ss(6, 2, d), { col: o.glove, m: M });
-  const kit = { body, look, o, W, G, w, on, mount, cloth, hem, waist, thick, wave, bowTie, skirt: null, stance: 0, bare: o.top ? SHOWN[o.top] || 0 : 2, neck: neckOf(o), shaft: (tall) => shaftOf(o.cut, tall) }, sets = [skaterWear(kit), bossWear(kit)]; // (les collections : skaterWear.js, bossWear.js)
+  const kit = { body, look, o, W, G, w, on, mount, cloth, hem, waist, thick, wave, bowTie, skirt: null, stance: 0, toe: 0, bare: o.top ? SHOWN[o.top] || 0 : 2, neck: neckOf(o), shaft: (tall) => shaftOf(o.cut, tall), inside: (f) => { snug = f; } }, sets = [skaterWear(kit), bossWear(kit)]; // (les collections : skaterWear.js, bossWear.js)
   const sew = (part, plain) => sets.some((c) => c[part] && c[part]()) || plain(), steps = { feet: () => o.feet && sew('feet', shoes), top: () => o.top && sew('top', top), legs: () => o.legs && !suit && sew('legs', legs) };
   for (const k of LOOSE.has(o.cut) ? ['top', 'legs', 'feet'] : ['feet', 'top', 'legs']) steps[k](); sew('socks', () => {}); // (un pantalon large tombe sur la chaussure ; un autre est dedans)
   sew('neck', neck); if (o.bag) sew('bag', bags); if (suit) extras();
   const { fold, twist } = headgear({ body, look, o, W, w, mount, cover, dom, G });
   const hide = new Uint8Array(n); for (let i = 0; i < n; i++) hide[i] = cover[i] > UNDER ? 1 : 0;
-  return { geo: w.out(), hide, mount, skirt: kit.skirt, stance: kit.stance, open: dressed(o) && !kit.skirt ? ss(2, 3, W) : 0, fold, twist };
+  return { geo: w.out(), hide, mount, skirt: kit.skirt, stance: kit.stance, toe: kit.toe, open: dressed(o) && !kit.skirt ? ss(2, 3, W) : 0, fold, twist };
 
   // ---- Le haut, et les costumes d'une pièce ----
   function top() {
