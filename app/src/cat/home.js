@@ -141,7 +141,7 @@ export const HATS = {
   artiste: { label: 'Béret clair de lune', ch: 'create', wear: { hat: 'beret', hatC: '#A9B4D6' }, desc: 'Pour ceux qui créent et montrent.' },
   fleurs: { label: 'Couronne de fleurs', ch: 'sabbath', wear: { hat: 'fleurs' }, desc: 'Cueillie un jour sans écran.' },
   couronne: { label: 'Couronne d’or', ch: 'lock75', wear: { hat: 'couronne' }, desc: 'La couronne des grandes victoires.' },
-  // Les collections (coll, et leurs parties : collections.js) : ici, et au bout de chaque rayon.
+  // Les collections (coll et, chez Boss, part : collections.js) : ici, et au bout de chaque rayon.
   homburg: { coll: 'boss', part: 'conseil', label: 'Homburg gris perle', price: 380, wear: { hat: 'homburg', hatC: '#B4B7BA', hatC2: '#22212A' }, desc: 'Un coup de patte au bord, et la réunion commence.' },
   fedora: { coll: 'boss', part: 'soir', label: 'Fedora de nuit', price: 400, wear: { hat: 'fedora', hatC: '#26242B', hatC2: '#8A1233' }, desc: 'Le bord baissé, le mystère entier.' },
   bibi: { coll: 'boss', part: 'soir', label: 'Bibi à voilette', price: 340, wear: { hat: 'bibi', hatC: '#26242B', hatC2: '#8A1233' }, desc: 'Un peu de mystère, juste au-dessus des yeux.' },
@@ -149,7 +149,7 @@ export const HATS = {
   cloche: { coll: 'boss', part: 'manoir', label: 'Chapeau cloche', price: 300, wear: { hat: 'cloche', hatC: '#5E2C48', hatC2: '#D9A95A' }, desc: 'Assorti au thé, et aux bonnes manières.' },
   canotier: { coll: 'boss', part: 'riviera', label: 'Canotier', price: 300, wear: { hat: 'canotier', hatC: '#E2BF7C', hatC2: '#1E4F7C' }, desc: 'Penché juste ce qu’il faut.' },
   capeline: { coll: 'boss', part: 'riviera', label: 'Capeline', price: 340, wear: { hat: 'capeline', hatC: '#E7CB92', hatC2: '#1E3F6B' }, desc: 'De l’ombre pour lui, et pour deux amis.' },
-  casque: { coll: 'skater', part: 'x', label: 'Casque de skate', price: 80, wear: { hat: 'casque', hatC: '#34333A', hatC2: '#C6E24C' }, desc: 'Obligatoire pour sauter du canapé.' },
+  casque: { coll: 'skater', label: 'Casque de skate', price: 80, wear: { hat: 'casque', hatC: '#34333A', hatC2: '#C6E24C' }, desc: 'Obligatoire pour sauter du canapé.' },
 };
 export const NECKS = {
   ...NONE,
@@ -170,7 +170,7 @@ export const NECKS = {
   soie: { coll: 'boss', part: 'soir', label: 'Écharpe de soie', price: 220, wear: { silk: '#EFE6D2' }, desc: 'Aucune chaleur, beaucoup d’allure.' },
   riviere: { coll: 'boss', part: 'soir', label: 'Rivière de cristal', price: 420, wear: { gems: '#DDE9F6' }, desc: 'On l’aperçoit avant de voir le chat.' },
   lavalliere: { coll: 'boss', part: 'manoir', label: 'Lavallière cachemire', price: 200, wear: { cravat: '#5A2843', cravat2: '#D9B05A' }, desc: 'Nouée en trois secondes, répétée une heure.' },
-  audio: { coll: 'skater', part: 'x', label: 'Casque audio', price: 80, wear: { phones: '#E4472F', phones2: '#2D2C31' }, desc: 'Aucune musique. Juste pour ne pas répondre.' },
+  audio: { coll: 'skater', label: 'Casque audio', price: 80, wear: { phones: '#E4472F', phones2: '#2D2C31' }, desc: 'Aucune musique. Juste pour ne pas répondre.' },
 };
 export const TOPS = {
   ...NONE,
@@ -197,10 +197,10 @@ export const TOPS = {
   tweed: { coll: 'boss', part: 'manoir', label: 'Veste de tweed ceinturée', price: 540, wear: { top: 'tweed', topC: '#66713F', topC2: '#7A4A2A' }, desc: 'Sent le feu de bois et le biscuit.' },
   blazer: { coll: 'boss', part: 'riviera', label: 'Blazer ivoire', price: 540, wear: { top: 'blazer', topC: '#F3ECDA', topC2: '#1E4F7C' }, desc: 'Interdit de manger du poisson avec.' },
   pois: { coll: 'boss', part: 'riviera', skirt: true, label: 'Robe à pois', price: 480, wear: { top: 'pois', topC: '#1E3F6B', topC2: '#F7F4EA' }, desc: 'On a compté les pois. Puis on a fait la sieste.' },
-  xxl: { coll: 'skater', part: 'm', label: 'T-shirt XXL', price: 110, wear: { top: 'xxl', topC: '#2D2C31', topC2: '#F1E8D5' }, desc: 'Il y a de la place pour un deuxième chat.' },
-  bowling: { coll: 'skater', part: 'm', label: 'Chemise de bowling', price: 120, wear: { top: 'bowling', topC: '#D9452F', topC2: '#F1E8D5' }, desc: 'Zéro strike. Cent points de style.' },
-  mini: { coll: 'skater', part: 'f', label: 'Mini t-shirt', price: 90, wear: { top: 'mini', topC: '#F3EADA', topC2: '#E4472F' }, desc: 'Rétréci au lavage. C’est ce qu’on dit.' },
-  capuche: { coll: 'skater', part: 'x', label: 'Sweat à capuche', price: 140, wear: { top: 'capuche', topC: '#A9C545', topC2: '#F1E8D5' }, desc: 'La capuche dans le dos, les soucis aussi.' },
+  xxl: { coll: 'skater', label: 'T-shirt XXL', price: 110, wear: { top: 'xxl', topC: '#2D2C31', topC2: '#F1E8D5' }, desc: 'Il y a de la place pour un deuxième chat.' },
+  bowling: { coll: 'skater', label: 'Chemise de bowling', price: 120, wear: { top: 'bowling', topC: '#D9452F', topC2: '#F1E8D5' }, desc: 'Zéro strike. Cent points de style.' },
+  mini: { coll: 'skater', label: 'Mini t-shirt', price: 90, wear: { top: 'mini', topC: '#F3EADA', topC2: '#E4472F' }, desc: 'Rétréci au lavage. C’est ce qu’on dit.' },
+  capuche: { coll: 'skater', label: 'Sweat à capuche', price: 140, wear: { top: 'capuche', topC: '#A9C545', topC2: '#F1E8D5' }, desc: 'La capuche dans le dos, les soucis aussi.' },
 };
 export const LEGS = {
   ...NONE,
@@ -214,10 +214,10 @@ export const LEGS = {
   knickers: { coll: 'boss', part: 'manoir', label: 'Knickers de campagne', price: 320, wear: { legs: 'knickers', legsC: '#8E6B45', legsC2: '#66713F' }, desc: 'Bouffants : un biscuit tient dans chaque jambe.' },
   plissee: { coll: 'boss', part: 'manoir', skirt: true, label: 'Jupe plissée écossaise', price: 300, wear: { legs: 'jupe', legsC: '#3F5138', legsC2: '#8E2F3C' }, desc: 'Elle compte ses plis. Jamais ses goûters.' },
   blanc: { coll: 'boss', part: 'riviera', label: 'Pantalon blanc', price: 240, wear: { legs: 'long', cut: 'pli', legsC: '#F4F2EA', legsC2: '#D8D4C6' }, desc: 'Propre. Pour l’instant.' },
-  baggy: { coll: 'skater', part: 'm', label: 'Jean baggy', price: 140, wear: { legs: 'long', cut: 'baggy', legsC: '#7292B6', legsC2: '#E3C48A' }, desc: 'Chaque jambe peut cacher une souris.' },
-  travail: { coll: 'skater', part: 'm', label: 'Pantalon de travail', price: 120, wear: { legs: 'long', cut: 'travail', legsC: '#CBB68C', legsC2: '#5A4632' }, desc: 'Genoux renforcés, pour siestes de choc.' },
-  parachute: { coll: 'skater', part: 'f', label: 'Pantalon parachute', price: 150, wear: { legs: 'long', cut: 'parachute', legsC: '#8E8F8E', legsC2: '#C6E24C' }, desc: 'Pour sauter du lit et atterrir en douceur.' },
-  shortlong: { coll: 'skater', part: 'f', label: 'Short long en jean', price: 120, wear: { legs: 'short', cut: 'bermuda', legsC: '#4B4B52', legsC2: '#D9D4C6' }, desc: 'Un short qui rêve d’être un jean.' },
+  baggy: { coll: 'skater', label: 'Jean baggy', price: 140, wear: { legs: 'long', cut: 'baggy', legsC: '#7292B6', legsC2: '#E3C48A' }, desc: 'Chaque jambe peut cacher une souris.' },
+  travail: { coll: 'skater', label: 'Pantalon de travail', price: 120, wear: { legs: 'long', cut: 'travail', legsC: '#CBB68C', legsC2: '#5A4632' }, desc: 'Genoux renforcés, pour siestes de choc.' },
+  parachute: { coll: 'skater', label: 'Pantalon parachute', price: 150, wear: { legs: 'long', cut: 'parachute', legsC: '#8E8F8E', legsC2: '#C6E24C' }, desc: 'Pour sauter du lit et atterrir en douceur.' },
+  shortlong: { coll: 'skater', label: 'Short long en jean', price: 120, wear: { legs: 'short', cut: 'bermuda', legsC: '#4B4B52', legsC2: '#D9D4C6' }, desc: 'Un short qui rêve d’être un jean.' },
 };
 export const FEET = {
   ...NONE,
@@ -232,8 +232,8 @@ export const FEET = {
   brogues: { coll: 'boss', part: 'manoir', label: 'Brogues châtaigne', price: 320, wear: { feet: 'brogues', feetC: '#8A4E2B' }, desc: 'Plein de petits trous, tous exprès.' },
   bottines: { coll: 'boss', part: 'manoir', label: 'Bottines à boutons', price: 340, wear: { feet: 'bottines', feetC: '#5A3324', feetC2: '#E3D2B0' }, desc: 'Dix boutons : il faut partir en avance.' },
   bicolores: { coll: 'boss', part: 'riviera', label: 'Souliers bicolores', price: 360, wear: { feet: 'bicolores', feetC: '#9C5828', feetC2: '#F5F0E4' }, desc: 'Il n’a pas su choisir. Il a eu raison.' },
-  skate: { coll: 'skater', part: 'm', label: 'Chaussures de skate', price: 140, wear: { feet: 'skate', feetC: '#3B393E', feetC2: '#C6E24C' }, desc: 'Deux coussins avec des lacets.' },
-  plateforme: { coll: 'skater', part: 'f', label: 'Montantes à plateforme', price: 150, wear: { feet: 'plateforme', feetC: '#D9452F', feetC2: '#F1E8D5' }, desc: 'Quatre centimètres de confiance en plus.' },
+  skate: { coll: 'skater', label: 'Chaussures de skate', price: 140, wear: { feet: 'skate', feetC: '#3B393E', feetC2: '#C6E24C' }, desc: 'Deux coussins avec des lacets.' },
+  plateforme: { coll: 'skater', label: 'Montantes à plateforme', price: 150, wear: { feet: 'plateforme', feetC: '#D9452F', feetC2: '#F1E8D5' }, desc: 'Quatre centimètres de confiance en plus.' },
 };
 export const BAGS = {
   ...NONE,
@@ -244,8 +244,8 @@ export const BAGS = {
   minaudiere: { coll: 'boss', part: 'soir', label: 'Minaudière dorée', price: 380, wear: { bag: 'minaudiere', bagC: '#E0BE6C' }, desc: 'On y range un secret, ou une croquette.' },
   docteur: { coll: 'boss', part: 'manoir', label: 'Sac de docteur', price: 420, wear: { bag: 'docteur', bagC: '#BA8450' }, desc: 'Il soigne surtout les petits creux.' },
   panier: { coll: 'boss', part: 'riviera', label: 'Panier du marché', price: 240, wear: { bag: 'panier', bagC: '#D3A45E', bagC2: '#B3363C' }, desc: 'Un citron, du pain, et rien pour les mouettes.' },
-  sardines: { coll: 'skater', part: 'f', label: 'Sac boîte de sardines', price: 120, wear: { bag: 'sardines', bagC: '#C3CAD0', bagC2: '#E4472F' }, desc: 'Vide. On a vérifié deux fois.' },
-  planche: { coll: 'skater', part: 'x', label: 'Planche de skate', price: 180, wear: { bag: 'planche', bagC: '#E4472F', bagC2: '#F1E8D5' }, desc: 'Elle connaît le chemin de la gamelle.' },
+  sardines: { coll: 'skater', label: 'Sac boîte de sardines', price: 120, wear: { bag: 'sardines', bagC: '#C3CAD0', bagC2: '#E4472F' }, desc: 'Vide. On a vérifié deux fois.' },
+  planche: { coll: 'skater', label: 'Planche de skate', price: 180, wear: { bag: 'planche', bagC: '#E4472F', bagC2: '#F1E8D5' }, desc: 'Elle connaît le chemin de la gamelle.' },
 };
 // Les costumes entiers : ils remplacent tout le reste de la tenue tant qu'ils sont portés (voir draw.js, SUITS).
 export const SUITS = {

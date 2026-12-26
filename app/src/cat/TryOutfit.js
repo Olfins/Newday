@@ -22,7 +22,7 @@ import { shotOf } from './shots';
 import { nowOf } from './now';
 
 const CATS = [COLL_TAB, ...AISLES[1].cats]; // le rayon du chat : les collections, la tête, le haut, le bas… puis les costumes entiers
-// Ce que montre chaque rayon : ses articles ; pour un groupe de collections, un titre (head) avant ceux de chaque partie.
+// Ce que montre chaque rayon : ses articles ; pour Boss, un titre (head) avant ceux de chaque partie.
 const inColl = (g) => COLL_TAB.id + '/' + g, SHELVES = Object.fromEntries([...GROUPS.map((g) => [inColl(g.id), shelfOf(g.id)]), ...AISLES[1].cats.map((c) => [c.id, Object.keys(c.items).filter((k) => k !== 'none').map((k) => itemOf(c.id + ':' + k))])]);
 
 // Un vêtement porté, vu de près : la même image que dans la boutique (110 points de haut), réduite à la hauteur h.
