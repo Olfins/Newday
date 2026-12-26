@@ -147,6 +147,11 @@ test('il change de corps quand il change d’étape, et seulement alors', () => 
   const A = K.actor(), back = K.understudy(rnd(2)); assert.notEqual(K.actor(), A); assert.equal(K.actor().rig.G, growOf(2), 'son double a son âge'); back(); assert.equal(K.actor(), A); assert.ok(K.wears({ ...who, stage: 2 }));
   assert.equal(whole(null).wears({ ...who, stage: 3 }), true, 'sans étape : le chat de toujours');
 });
+test('tout rond et habillé, il ouvre un peu les jambes quand il s’assoit ; nu, mince, moyen ou en jupe, il s’assoit comme toujours', () => {
+  const foot = (weight, ...ids) => { const wear = ids.length ? Object.assign({}, ...ids.map((id) => itemOf(id).wear)) : null, K = createCat3D(stageOf(), { rand: rnd(4) }), c = here({ pose: 'sit' }); K.set({ look: LOOK, weight, wear, stage: 0 }, forge(0, LOOK, wear, weight)); K.settle(c, { eye }); K.step(1 / 60, c, { eye, still: true }); return [...K.actor().rig.at.footR, ...K.actor().rig.at.footL].map((v) => +v.toFixed(3)); };
+  const bare = foot(3); for (const ids of [['top:tshirt'], ['top:blazer', 'legs:blanc'], ['feet:baskets'], ['suit:abeille']]) { const f = foot(3, ...ids); assert.ok(f[0] > bare[0] + 6 && f[3] < bare[3] - 6, ids.join(' ') + ' : ' + f); }
+  for (const ids of [['hat:bonnet', 'neck:rouge'], ['top:chemise', 'legs:plissee'], ['top:pois']]) assert.deepEqual(foot(3, ...ids), bare, ids.join(' ')); for (const W of [0, 2]) assert.deepEqual(foot(W, 'top:blazer', 'legs:blanc'), foot(W), 'poids ' + W);
+});
 test('le sourire en coin et les yeux plissés arrivent jusqu’à son visage', () => {
   const K = whole(6), c = SITS; let top = 0; K.settle(c, { eye }); const u = K.node() && K.uniforms(); for (let i = 0; i < 60 * 8; i++) { K.step(1 / 60, c, { eye }); if (u.uSmirk.value > top) { top = u.uSmirk.value; assert.ok(u.uCool.value > 0); } } assert.ok(top > 0.9, 'sourire : ' + top); assert.equal(u.uSmirk.value < 1, true);
 });

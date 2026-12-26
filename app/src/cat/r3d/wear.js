@@ -30,8 +30,9 @@ const vee = (y) => (10.5 * max(0, y - 53)) / 43; // l'ouverture en V d'une veste
 
 // ---------- L'habiller ----------
 // body : buildCat (avec bareOf : il a son patron) ; o : outfit ; W : le poids. Rend { geo, hide (les points de peau que le tissu couvre), mount (ce qui se
-// balance : { x0, x1, x2 }), skirt (sa jupe, skirt.js), stance (l'écart de ses pieds, dans un pantalon très large), fold et twist (comment ses oreilles se couchent sous un chapeau) }. G : ses proportions (grow.js) ;
-// l'habit est cousu sur la même sculpture à tous les âges, seules les lunettes suivent ses yeux.
+// balance : { x0, x1, x2 }), skirt (sa jupe, skirt.js), stance (l'écart de ses pieds, dans un pantalon très large), open (tout rond, de combien il
+// ouvre les jambes assis, 0 à 1 ; une jupe, elle, passe par-dessus ses pieds), fold et twist (comment ses oreilles se couchent sous un chapeau) }.
+// G : ses proportions (grow.js) ; l'habit est cousu sur la même sculpture à tous les âges, seules les lunettes suivent ses yeux.
 export function clothes(body, look, o, W = 0, G = BASE) {
   const w = weave(body.bones), on = bust(body.shapes), mount = {};
   // Ses peaux : le patron, où l'on coupe les tissus, et celle qu'on voit, qu'ils couvrent. (À poil court, c'est la même.)
@@ -80,7 +81,7 @@ export function clothes(body, look, o, W = 0, G = BASE) {
   sew('neck', neck); if (o.bag) sew('bag', bags); if (suit) extras();
   const { fold, twist } = headgear({ body, look, o, W, w, mount, cover, dom, G });
   const hide = new Uint8Array(n); for (let i = 0; i < n; i++) hide[i] = cover[i] > UNDER ? 1 : 0;
-  return { geo: w.out(), hide, mount, skirt: kit.skirt, stance: kit.stance, fold, twist };
+  return { geo: w.out(), hide, mount, skirt: kit.skirt, stance: kit.stance, open: dressed(o) && !kit.skirt ? ss(2, 3, W) : 0, fold, twist };
 
   // ---- Le haut, et les costumes d'une pièce ----
   function top() {

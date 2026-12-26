@@ -170,6 +170,25 @@ const slack = (ids, W, st) => {
 test('sur un chat rond, la sangle d’un sac et les bretelles de la planche suivent son flanc, même les pattes croisées', () => {
   for (const ids of [['bag:planche'], ['bag:planche', 'top:capuche'], ['bag:sardines', 'top:mini']]) for (const [W, st] of [[0, 3], [2, 6], [3, 6], [3, 3]]) { const d = slack(ids, W, st), most = ids[1] === 'top:capuche' ? 7.2 : 4.8; assert.ok(d < most, `${ids.join(' ')}, poids ${W}, étape ${st} : à ${d.toFixed(1)} de sa peau`); }
 });
+// Assis, ses semelles sont tournées vers nous. Quelle part en cache son ventre (son haut, son bas ou sa peau), de face et de trois quarts ?
+const swallowed = (ids, W, st, on = {}) => {
+  const C = sew(ids, { W, st }), A = createActor(LOOK, { rand: () => 0.4, grow: growOf(st) }); A.dress({ ...C, weight: W }); for (let i = 0; i < 70; i++) A.update(1 / 30, { ...AT, pose: 'sit', ...on }, { still: true });
+  const S = { geo: C.body, names: C.names }, P = placed(A, C), F = placed(A, S, C.body), n = P.length, belly = (K) => (i) => /^(hips|spine|chest)/.test(boneOf(K, i)), sole = P.map((p, i) => i).filter((i) => P[i] && /^foot/.test(boneOf(C, i)) && C.geo.pos[i * 3 + 1] < 2.4);
+  const T = [...tris(C, P, belly(C)), ...tris(S, F, belly(S)).filter((t) => !t.every((i) => C.hide[i])).map((t) => t.map((i) => i + n))]; assert.ok(sole.length > 100, ids.join(' '));
+  return Math.max(...[-0.42, 0, 0.42].map((a) => { const c = Math.cos(a), s = Math.sin(a), V = [...P, ...F].map((p) => p && [p[0] * c + p[2] * s, p[1], p[2] * c - p[0] * s]); return 1 - seen(sole.map((i) => V[i]), V, T, 1).length / sole.length; }));
+};
+test('assis, même tout rond, à chaque étape : son haut ne passe pas devant ses semelles, ni par terre ni sur un canapé', () => {
+  const sofa = { on: 'canape', seat: { pose: 'seat', sink: 0, soft: 20, x: 0, z: 3 } }, bad = [];
+  for (const ids of [['top:blazer', 'legs:blanc', 'feet:brogues'], ['top:xxl', 'legs:baggy', 'feet:skate'], ['top:capuche', 'legs:shortlong', 'feet:plateforme']]) for (const [W, st, on] of [[3, 0], [2.5, 0], [2, 0], [3, 1], [3, 2], [3, 3], [3, 4], [3, 5], [3, 6], [3, 0, sofa], [3, 1, sofa]]) { const v = swallowed(ids, W, st, on); if (v > 0.02) bad.push(`${ids.join(' ')}, poids ${W}, étape ${st}${on ? ', sur un canapé' : ''} : ${Math.round(v * 100)} %`); }
+  assert.deepEqual(bad, []);
+});
+test('sur un canapé, tout rond, il n’ouvre les jambes que s’il le faut : ses souliers n’entrent pas plus loin que lui dans l’accoudoir, à une semelle près', () => {
+  const bad = []; for (const st of [0, 1, 2, 3, 5]) for (const ids of [['top:capuche', 'legs:shortlong', 'feet:plateforme'], ['top:blazer', 'legs:blanc', 'feet:brogues']]) {
+    const C = sew(ids, { W: 3, st }), reach = (open) => { const A = createActor(LOOK, { rand: () => 0.4, grow: growOf(st) }); A.dress({ ...C, open, weight: 3 }); for (let i = 0; i < 70; i++) A.update(1 / 30, { ...AT, pose: 'sit', on: 'canape', seat: { pose: 'seat', sink: 0, soft: 20, x: 0, z: 3 } }, { still: true }); const P = placed(A, C), far = (re) => P.reduce((m, p, i) => (p && re.test(boneOf(C, i)) ? Math.max(m, Math.abs(p[0])) : m), 0); return [far(/^(foot|shin)/), far(/^(hips|spine|chest|arm|fore)/)]; };
+    const [feet, body] = reach(C.open), [was] = reach(0); if ((feet > body + 3 || st > 1) && feet > was + 0.1) bad.push(`${ids[0]}, étape ${st} : ${feet.toFixed(1)}, lui ${body.toFixed(1)}, jambes serrées ${was.toFixed(1)}`);
+  }
+  assert.deepEqual(bad, []);
+});
 // La ceinture cloutée (sa couleur) et le tissu du short, à la même hauteur.
 const belted = (W) => { const C = sew(['legs:shortlong'], { W }), g = C.geo, L = points(C, 'noirci'), up = highest(L), belt = []; for (let i = 0; i < g.pos.length / 3; i++) if (g.col[i * 4] === 0x26 && g.col[i * 4 + 1] === 0x24 && g.col[i * 4 + 2] === 0x2A) belt.push({ i, p: [0, 1, 2].map((k) => g.pos[i * 3 + k]), bone: '' }); assert.ok(belt.length > 200); return { C, belt, cloth: L.filter((q) => q.p[1] > up - 7) }; };
 test('la ceinture cloutée du short long se voit tout autour, à tous les poids : elle ne s’enfonce pas dans le tissu', () => {

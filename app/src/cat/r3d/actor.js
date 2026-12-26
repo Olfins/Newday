@@ -5,7 +5,7 @@
 // matrices des os. o.grow : ses proportions et son rythme, à son étape (grow.js).
 import { BASE } from '../grow.js';
 import { blendInto, clonePose, createRig, PF, PN, Q, V } from './rig.js';
-import { ALERT, CROUCH, fatten, heavier, LEAP, POSES, raised, SEAT, SIT, splayed, STAND, TUCK, walkInto } from './poses.js';
+import { ALERT, CROUCH, fatten, heavier, LEAP, opened, POSES, raised, SEAT, SIT, splayed, STAND, TUCK, walkInto } from './poses.js';
 import { CRAFTS, deskFor, edgeOf, fitted } from './crafts.js';
 import { floorOf } from './skirt.js';
 import { ACTS, HOLDS } from './gestures.js';
@@ -35,13 +35,13 @@ const RARE = 22; // (s) entre deux poses du boss, au moins : ses yeux plissés p
 const UPRIGHT = { doze: 'nest', loaf: 'rest', curl: 'peek', sleep: 'seat' };
 export function createActor(look, o = {}) {
   const rand = o.rand || Math.random, G = o.grow || BASE, u1 = U * G.size, tall = G.hip - BASE.hip, UP = POSES[G.stand], GO = raised(STAND, tall), AT = splayed(POSES.desk, G.desk.big), ALARM = raised(ALERT, tall), pace = Math.sqrt(G.tempo), pep = clamp(1 + 2 * (G.tempo - 1), 0.5, 1.5);
-  const rig = createRig(look, G), LONG = { ...HOLDS }, P = clonePose(UP), vel = new Float64Array(PN), X = clonePose(UP), R3 = clonePose(UP), hang = {}; let W = 0, wide = 0, worn = {};
+  const rig = createRig(look, G), LONG = { ...HOLDS }, P = clonePose(UP), vel = new Float64Array(PN), X = clonePose(UP), R3 = clonePose(UP), hang = {}; let W = 0, wide = 0, apart = 0, worn = {};
   const S = { yaw: null, yv: 0, ph: 0, walk: 0, t: rand() * 10, sink: 0, sv: 0, sq: 0, qv: 0, x: null, z: null, vx: 0, vz: 0, air: false, y0: 0, took: 0, look: 0, ly: 0, lp: 0, gx: 0, gy: 0, blink: 2, lid: 0, bt: 9, ear: 3, et: 9, es: 0, glance: 0, gl: null, notice: null, fright: 0, pet: 0, seat: null, mouth: 0, tw: 0, act: null, hold: {}, face: {}, glad: 0, low: 0, hop: 0, cool: 0, smirk: 0, near: 0, nv: 0, idle: 6 + rand() * 9, own: 2 + rand() * 2, posed: 99 };
 
   for (const [k, f] of Object.entries({ write: HOLDS.write, ...CRAFTS })) LONG[k] = fitted(f, rig); // (les gestes qui durent ; à une table, à la mesure de ses pattes)
 
-  // Ce qu'il porte et pèse : { mount, skirt, stance, fold, twist } (wear.js), weight. Son geste en cours continue.
-  function dress({ mount = {}, skirt = null, stance = 0, fold = 0, twist = 0, weight = 0 } = {}) { W = weight; wide = stance; S.own = Math.min(S.own, G.own === 'poise' ? (S.posed > RARE ? 0.7 : 99) : 9); worn = skirt ? { ...mount, skirt: SWISH } : mount; rig.mount(mount, { fold, twist }, skirt); for (const k of Object.keys(hang)) delete hang[k]; for (const k of Object.keys(worn)) hang[k] = { f: 0, fv: 0, s: 0, sv: 0, k: 1, kv: 0, w: k === 'skirt' ? 0 : 1, p: null, v: [0, 0, 0], a: [0, 0, 0], out: k === 'skirt' ? [0, 0, 0] : [0, 0, 1, 1] }; }
+  // Ce qu'il porte et pèse : { mount, skirt, stance, open, fold, twist } (wear.js), weight. Son geste en cours continue.
+  function dress({ mount = {}, skirt = null, stance = 0, open = 0, fold = 0, twist = 0, weight = 0 } = {}) { W = weight; wide = stance; apart = open; S.own = Math.min(S.own, G.own === 'poise' ? (S.posed > RARE ? 0.7 : 99) : 9); worn = skirt ? { ...mount, skirt: SWISH } : mount; rig.mount(mount, { fold, twist }, skirt); for (const k of Object.keys(hang)) delete hang[k]; for (const k of Object.keys(worn)) hang[k] = { f: 0, fv: 0, s: 0, sv: 0, k: 1, kv: 0, w: k === 'skirt' ? 0 : 1, p: null, v: [0, 0, 0], a: [0, 0, 0], out: k === 'skirt' ? [0, 0, 0] : [0, 0, 1, 1] }; }
   // Ce qui se balance : chaque pièce traîne derrière son geste, puis revient. Le sac et le casque se rangent quand il s'installe
   // (stow : « lie », couché ; « seat », sur un siège aussi ; « back », une planche : et quand il se penche pour manger, elle toucherait sa tête ; « sit », une cape : dès qu'il s'assoit ou se penche pour manger ; desk : aussi à sa table).
   function swing(dt, c, y, lying, onSeat, air, sitting) {
@@ -66,7 +66,7 @@ export function createActor(look, o = {}) {
     for (let s = 0; s < n; s++) for (let i = 0; i < PN; i++) { vel[i] += (w0 * w0 * (T.n[i] - P.n[i]) - 2 * z * w0 * vel[i]) * h; P.n[i] += vel[i] * h; }
     const k = near(dt, w0 * 0.72); for (let i = 0; i < 5; i++) P.q[i] = Q.mix(P.q[i], T.q[i], k);
   }
-  const heavy = (name, p) => { if (!W || !heavier(name)) return p; R3.n.set(p.n); for (let i = 0; i < 5; i++) R3.q[i] = p.q[i]; return fatten(R3, name, W); };
+  const heavy = (name, p) => { const k = name === G.sit || name === 'seat' ? apart : 0; if (!k && (!W || !heavier(name))) return p; R3.n.set(p.n); for (let i = 0; i < 5; i++) R3.q[i] = p.q[i]; return opened(fatten(R3, name, W), G, k, name === 'seat' ? 1 : 0); };
   // Un geste qui passe (gestures.js, ACTS). side : de quel côté.
   const play = (name, side) => { if (ACTS[name]) S.act = { name, t: 0, side: side || (rand() < 0.5 ? -1 : 1) }; };
   // Ce qu'il fait là où il est : { cup, write, scratch, eat } : de quoi le faire, ou rien.
