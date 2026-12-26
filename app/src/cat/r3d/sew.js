@@ -50,14 +50,15 @@ export const UNDER = 2.6; // au-delà de cette distance de l'ourlet, ce qui est 
 // T(x, y, z, d, bras) : l'épaisseur. Un triangle à cheval sur l'ourlet est coupé juste dessus : le bord est net et arrondi,
 // sans dents. more : d'autres coupes (une semelle, un poignet) ; cover : ce qu'un autre tissu couvre déjà ; floor : le sol ;
 // hem : false, ce bord n'est pas un ourlet mais un pli (la suite du tissu est dessous) : aucune couture ne s'y dessine ;
-// way(x, y, z, sens de la peau) : de quel côté le tissu s'écarte ; sinon, tout droit ; open : plus bas que cette hauteur, son bord reste ouvert, loin de la peau (une jambe de short).
-export function carve(S, D, T, { more = [], cover = null, sink = 0.35, floor = null, hem = true, way = null, open = -99 } = {}) {
-  const n = D.length, lv = [...STEPS, ...more].sort((a, b) => a - b), to = new Int32Array(n).fill(-1), P = [], N = [], d = [], Z = [], si = [], sw = [], idx = [], cut = new Map();
+// way(x, y, z, sens de la peau) : de quel côté le tissu s'écarte ; sinon, tout droit ; open : plus bas que cette hauteur, son bord reste ouvert, loin de la peau (une jambe de short) ;
+// roof : pour chaque point, l'épaisseur à ne pas dépasser (un autre tissu passe par-dessus).
+export function carve(S, D, T, { more = [], cover = null, sink = 0.35, floor = null, hem = true, way = null, open = -99, roof = null } = {}) {
+  const n = D.length, lv = [...STEPS, ...more].sort((a, b) => a - b), to = new Int32Array(n).fill(-1), P = [], N = [], d = [], Z = [], R = [], si = [], sw = [], idx = [], cut = new Map();
   const take = (i) => {
     if (to[i] >= 0) return to[i]; const k = d.length;
     for (let j = 0; j < 3; j++) { P.push(S.pos[i * 3 + j]); N.push(S.nor[i * 3 + j]); Z.push(S.zone ? S.zone[i * 3 + j] : 0); }
     for (let j = 0; j < 4; j++) { si.push(S.skI[i * 4 + j]); sw.push(S.skW[i * 4 + j]); }
-    d.push(D[i]); return (to[i] = k);
+    d.push(D[i]); if (roof) R.push(roof[i]); return (to[i] = k);
   };
   const mid = (a, b, q) => { // le point de l'arête a-b où D vaut le niveau q
     if (a > b) { const t = a; a = b; b = t; } const key = (a * 262144 + b) * 16 + q, was = cut.get(key); if (was !== undefined) return was;
@@ -67,7 +68,7 @@ export function carve(S, D, T, { more = [], cover = null, sink = 0.35, floor = n
     for (let j = 0; j < 4; j++) { const p = si[a * 4 + j], r = si[b * 4 + j]; m.set(p, (m.get(p) || 0) + sw[a * 4 + j] * (1 - t)); m.set(r, (m.get(r) || 0) + sw[b * 4 + j] * t); }
     const L = [...m].sort((x, y) => y[1] - x[1]).slice(0, 4), s = L.reduce((x, y) => x + y[1], 0) || 1; let rest = 255;
     for (let j = 0; j < 4; j++) { const w = !L[j] ? 0 : j === L.length - 1 ? rest : min(rest, round((L[j][1] / s) * 255)); si.push(L[j] ? L[j][0] : 0); sw.push(w); rest -= w; }
-    d.push(lv[q]); cut.set(key, k); return k;
+    d.push(lv[q]); if (roof) R.push(R[a] + (R[b] - R[a]) * t); cut.set(key, k); return k;
   };
   const fan = (p) => { for (let i = 1; i + 1 < p.length; i++) if (p[0] !== p[i] && p[i] !== p[i + 1] && p[0] !== p[i + 1]) idx.push(p[0], p[i], p[i + 1]); };
   for (let i = 0; i < S.idx.length; i += 3) {
@@ -83,7 +84,7 @@ export function carve(S, D, T, { more = [], cover = null, sink = 0.35, floor = n
   // décoller le tissu : le bord rejoint la peau en s'arrondissant
   const m = d.length, pos = new Float32Array(m * 3), nor = new Float32Array(m * 3), g = new Float64Array(m * 3), zone = new Uint8Array(m * 4);
   for (let i = 0; i < m; i++) {
-    const v = max(0, d[i]), q = v >= RIM || P[i * 3 + 1] < open ? 1 : sqrt(1 - (1 - v / RIM) ** 2), e = (T(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], v, Z[i * 3] / 255) + sink) * q - sink;
+    const v = max(0, d[i]), q = v >= RIM || P[i * 3 + 1] < open ? 1 : sqrt(1 - (1 - v / RIM) ** 2), th = T(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], v, Z[i * 3] / 255), e = ((roof ? min(th, R[i]) : th) + sink) * q - sink;
     const to = way ? way(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]) : null; for (let j = 0; j < 3; j++) pos[i * 3 + j] = P[i * 3 + j] + (to ? to[j] : N[i * 3 + j]) * e; if (floor != null && pos[i * 3 + 1] < floor) pos[i * 3 + 1] = floor;
     zone[i * 4] = Z[i * 3]; zone[i * 4 + 1] = Z[i * 3 + 1]; zone[i * 4 + 2] = hem ? min(255, (v / 12) * 255) : 255; zone[i * 4 + 3] = Z[i * 3 + 2];
   }

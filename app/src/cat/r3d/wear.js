@@ -44,14 +44,24 @@ export function clothes(body, look, o, W = 0, G = BASE) {
   // Un tissu : fn(partie du corps, x, y, z, le long du membre) → la distance à l'ourlet. Là où deux parties se fondent (le cou,
   // l'aisselle, la naissance de la queue), on mêle leurs distances : la coupe y reste une courbe nette. On habille de
   // l'extérieur vers la peau : ce qu'un tissu couvre déjà n'est pas dessiné dessous.
-  const cloth = (fn, T, s, more = {}) => skins.forEach(({ S, pos, run, n, part, cover }, k) => {
+  // Un bas reste sous le haut : là où un tissu du haut le couvre, il s'amincit pour tenir dessous ; plus bas que son ourlet, il
+  // reprend peu à peu son ampleur. (Une chemise fine, elle, est rentrée dedans : thin, d'après son épaisseur près de l'ourlet.)
+  // C'est la règle des coupes amples : leurs tissus, marqués neat, la suivent avec tous les autres ; entre deux vêtements plus
+  // anciens, dessinés l'un pour l'autre, rien ne change.
+  let step = ''; const lids = []; // (lids : les tissus du haut, déjà coupés)
+  const thin = ({ pos, zone }, n, D, T) => { let s = 0, m = 0; for (let i = 0; i < n; i++) if (D[i] > 0 && D[i] < 4 && zone[i * 3] < 128) { s += T(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], D[i], zone[i * 3] / 255); m++; } return s < 1.4 * m; };
+  const roof = ({ pos, zone }, n, neat) => {
+    const L = step === 'legs' ? lids.filter((l) => l.neat || neat) : [], R = L.length ? new Float32Array(n).fill(99) : null;
+    for (const { D, T } of L) for (let i = 0; i < n; i++) if (D[i] > -8) R[i] = min(R[i], T(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], max(0, D[i]), zone[i * 3] / 255) - 0.6 + 1.2 * max(0, -D[i])); return R;
+  };
+  const cloth = (fn, T, s, { neat, ...more } = {}) => skins.forEach(({ S, pos, run, n, part, cover }, k) => {
     const D = new Float32Array(n), hid = new Float32Array(n), at = (g, x, y, z, a) => max(-8, min(12, fn(g, x, y, z, a)));
     for (let i = 0; i < n; i++) {
       const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], arm = part[i * 6 + ARM]; if (k && y > CHIN) continue; let d = 0;
       for (let g = 0; g < 6; g++) { const p = part[i * 6 + g]; if (p > 0.004) d += p * at(g, x, y, z, run[i]); }
       const v = arm > 0.004 ? crease(at, d, x, y, z, run[i], arm) : d; D[i] = v; hid[i] = v > d && v > 0.2 ? 12 : v;
     }
-    if (!k) w.skin(carve(S, D, slim(T), { cover, ...more }), s); for (let i = 0; i < n; i++) if (hid[i] > cover[i]) cover[i] = hid[i];
+    if (!k) { const t = slim(T); w.skin(carve(S, D, t, { cover, roof: roof(S, n, neat), ...more }), s); if (step === 'top' && !thin(S, n, D, t)) lids.push({ D, T: t, neat }); } for (let i = 0; i < n; i++) if (hid[i] > cover[i]) cover[i] = hid[i];
   });
   // Un chat rond a l'avant-bras contre le ventre : quand il l'écarte, la peau du pli s'étire entre les deux, et se verrait. Un tissu qui fait le
   // tour du ventre, à la hauteur de la patte (PAW), va donc dans ce pli presque jusqu'au bras (edge : à cette part de bras), et y cache toute la
@@ -78,7 +88,7 @@ export function clothes(body, look, o, W = 0, G = BASE) {
   if (o.glove && suit) cloth((g, x, y, z, a) => (g === ARM ? a - 25 : OUT), (x, y, z, d) => 2.2 + 0.9 * ss(6, 2, d), { col: o.glove, m: M });
   const kit = { body, look, o, W, G, w, on, mount, cloth, hem, waist, thick, wave, bowTie, skirt: null, stance: 0, toe: 0, bare: o.top ? SHOWN[o.top] || 0 : 2, neck: neckOf(o), shaft: (tall) => shaftOf(o.cut, tall), inside: (f) => { snug = f; } }, sets = [skaterWear(kit), bossWear(kit)]; // (les collections : skaterWear.js, bossWear.js)
   const sew = (part, plain) => sets.some((c) => c[part] && c[part]()) || plain(), steps = { feet: () => o.feet && sew('feet', shoes), top: () => o.top && sew('top', top), legs: () => o.legs && !suit && sew('legs', legs) };
-  for (const k of LOOSE.has(o.cut) ? ['top', 'legs', 'feet'] : ['feet', 'top', 'legs']) steps[k](); sew('socks', () => {}); // (un pantalon large tombe sur la chaussure ; un autre est dedans)
+  for (const k of LOOSE.has(o.cut) ? ['top', 'legs', 'feet'] : ['feet', 'top', 'legs']) { step = k; steps[k](); } step = ''; sew('socks', () => {}); // (un pantalon large tombe sur la chaussure ; un autre est dedans)
   sew('neck', neck); if (o.bag) sew('bag', bags); if (suit) extras();
   const { fold, twist } = headgear({ body, look, o, W, w, mount, cover, dom, G });
   const hide = new Uint8Array(n); for (let i = 0; i < n; i++) hide[i] = cover[i] > UNDER ? 1 : 0;

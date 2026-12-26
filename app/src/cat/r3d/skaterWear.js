@@ -17,7 +17,7 @@ export const SHOWN = { mini: 2, bowling: 1 };
 
 // kit : ce que prépare clothes (wear.js). Chaque fonction rend vrai si elle a su coudre la pièce.
 export function skaterWear(kit) {
-  const { W, G, w, on, cloth, hem, waist, wave, thick: T } = kit, o = deepen(kit.o), { topC: c, topC2: c2 } = o;
+  const { W, G, w, on, hem, waist, wave, thick: T } = kit, o = deepen(kit.o), { topC: c, topC2: c2 } = o, cloth = (fn, T, s, more) => kit.cloth(fn, T, s, { neat: true, ...more }); // (neat : amples ou non, ses hauts et ses bas ne se percent pas)
 
   // ---------- Les hauts ----------
   // L'encolure d'un t-shirt, coupée en rond autour du cou : le dessus de l'épaule est presque plat, une coupe à hauteur fixe y hésiterait.
@@ -37,7 +37,7 @@ export function skaterWear(kit) {
       const seat = (x, y, z) => (z < 0 ? 1 - 0.6 * ss(16, 8, hypot(x, y - 42 - 2 * W)) : 1); // (autour de la queue, il s'amincit : le tissu tourne court, il se froisserait)
       const D = (g, x, y, z, a) => (g === ARM ? min(20.5 - a, 60) : g < BUST || g > LEG ? OUT : min(neck(x, y, z), y - low - (tucked ? 0 : 13 * room(x, z))));
       cloth(D, (x, y, z, d, arm) => tuck(x, y, d, arm) * (arm > 0.5 ? 1.7 + 3.1 * ss(18, 3, d) + 0.25 * sin(d * 1.1) * ss(12, 4, d) : max(((T + wave(x, y, z) + 1.3 * ss(82, 62, y) * min(1, abs(z) / 12)) * fill(x, y) + (tucked ? 0 : 19 * room(x, z) * ss(62, 42, y) + 0.7 * ss(46, 34, y) * sin(atan2(x, z) * 7 + 0.6))) * seat(x, y, z), BELOW[o.cut] && !tucked ? BELOW[o.cut](x, y, z) + 1.1 : 0)) + 0.35 * ss(3, 0, d), { col: c, c2, pat: 'grimace', m: { fuzz: 0.5 } });
-      cloth((g, x, y, z, a) => (g === ARM ? min(32.4 - a, a - 12) : OUT), (x, y, z, d) => 1.1 + (d < 2.6 ? 0.55 : 0) + 0.2 * sin(d * 1.3) * ss(14, 5, d), { col: c2, c2: c, pat: 'bandes', m: { fuzz: 0.45 } }, { more: [2.6, 3] });
+      cloth((g, x, y, z, a) => (g === ARM ? min(32.4 - a, a - 12) : OUT), (x, y, z, d, arm) => (1.1 + (d < 2.6 ? 0.55 : 0) + 0.2 * sin(d * 1.3) * ss(14, 5, d)) * ss(0.74, 0.92, arm), { col: c2, c2: c, pat: 'bandes', m: { fuzz: 0.45 } }, { more: [2.6, 3] }); // (dans le pli du bras, elle rentre sous le t-shirt : on ne voit pas où elle s'arrête)
       collar(T - 0.5, 3.2, { col: dark(c, 0.16), m: { fuzz: 0.5 } }); return true;
     },
     mini() { // court et près du corps, des bords côtelés
@@ -46,8 +46,9 @@ export function skaterWear(kit) {
     },
     bowling() { // une chemise à manches courtes, ouverte sur un débardeur ; son col se couche sur les épaules, un liseré suit chaque bord
       const gap = (y) => 4.4 + 3.4 * ss(62, 88, y) + 1.4 * ss(60, 40, y), B = builder(), { at, line, button } = tailor(on), st = { col: light(c, 0.05), m: { fuzz: 0.35 } }, low = o.legs === 'jupe' ? 45 : o.legs ? waist - 1 : hem + 1.4;
+      const full = (y, k = 1) => (o.legs ? 0.9 * ss(52, 44, y) * k : 0); // (plus ample sur un bas)
       const shirt = (x, y, z) => min(neck(x, y, z, 3), y - hem, z > 0 ? (abs(x) - gap(y)) * 0.95 : 99);
-      cloth((g, x, y, z, a) => (g === ARM ? min(19 - a, 60) : g === HEAD ? min(nape(x, y, z), shirt(x, y, z)) : g < BUST || g > LEG ? OUT : shirt(x, y, z)), (x, y, z, d, arm) => tuck(x, y, d, arm) * (T + wave(x, y, z) + (o.legs ? 0.9 * ss(52, 44, y) * (1 - arm) : 0) + 0.4 * ss(6, 0, d) + (arm > 0.5 ? 1.5 * ss(9, 1, d) : 0.7 * ss(50, 38, y))), { col: c, c2, pat: 'bowling', m: { fuzz: 0.35 }, shift: 2 * W }); // (sur un chat rond, sa queue commence plus haut : le dessin remonte)
+      cloth((g, x, y, z, a) => (g === ARM ? min(19 - a, 60) : g === HEAD ? min(nape(x, y, z), shirt(x, y, z)) : g < BUST || g > LEG ? OUT : shirt(x, y, z)), (x, y, z, d, arm) => tuck(x, y, d, arm) * (T + wave(x, y, z) + full(y, 1 - arm) + 0.4 * ss(6, 0, d) + (arm > 0.5 ? 1.5 * ss(9, 1, d) : 0.7 * ss(50, 38, y))), { col: c, c2, pat: 'bowling', m: { fuzz: 0.35 }, shift: 2 * W }); // (sur un chat rond, sa queue commence plus haut : le dessin remonte)
       cloth((g, x, y, z) => (g !== BUST || z < 0 ? OUT : min(neck(x, y, z, 11), (gap(y) + 4 - abs(x)) * 0.95, y - low)), () => 0.95, { col: c2, c2: dark(c2, 0.3), pat: 'debardeur', m: { fuzz: 0.5 } }, { more: [1.9, 2.2] });
       for (const s of [-1, 1]) {
         const col = (u, v) => { const a = 0.52 + (PI - 0.52) * u, tip = Math.exp(-((u / 0.18) ** 2)); return on(s * (a + 0.2 * v * tip), 90 - 1.8 * cos(a) - (6.2 + 1.4 * tip) * v, T + 0.7 + 1.5 * sin(PI * min(1, v * 1.1))); };
@@ -55,7 +56,7 @@ export function skaterWear(kit) {
         B.add(plate(7, 12, flap, 1), st); B.add(plate(24, 6, col, 1), st); const pipe = (n, fn) => line(B, Array.from({ length: n + 1 }, (_, i) => { const q = fn(i / n); return [0, 1, 2].map((k) => q.p[k] + q.n[k] * 0.35); }), 0.5, c2);
         pipe(14, (t) => (t < 0.3 ? flap(0.3 + 0.7 * (t / 0.3), 0) : flap(1, (t - 0.3) / 0.7))); pipe(24, (t) => col(0.05 + 0.95 * t, 1));
       }
-      for (const y of [61, 53, 45]) if (y > hem + 2) button(B, at(-1, gap(y) + 2.6, y, T + 0.5), 1.25, c2); w.piece(B, onSpine); return true;
+      for (const y of [61, 53, 45]) if (y > hem + 2) button(B, at(-1, gap(y) + 2.6, y, T + 0.5 + full(y)), 1.25, c2); w.piece(B, onSpine); return true;
     },
     capuche() { // un gros molleton : il bouffe au-dessus de ses côtes ; deux poches, une fermeture à glissière
       const low = o.legs === 'jupe' ? hem : 36.5 - W, rib = 4.8, pocket = (x, y, z) => (z > 0 ? 0.6 * ss(16, 14.6, abs(x)) * ss(1.2, 2.6, abs(x)) * ss(59.4, 58, y + max(0, abs(x) - 8.5) * 1.25) * ss(low + 5.4, low + 6.6, y) : 0), under = o.legs === 'jupe' ? null : BELOW[o.cut];
@@ -115,8 +116,8 @@ export function skaterWear(kit) {
     }
     if (kit.bare) (o.cut === 'bermuda' ? studs : belt)(st, 2.2); kit.stance = (13.3 - CUT.slim * 0.6) * G.leg[1] + 0.5; return true;
   }
-  // Le pantalon parachute : la taille haute (sauf sur un chat rond : sa patte est posée là, sa ceinture passe dessous), une jambe en ballon, froncée sur un élastique. À la cheville, la toile retombe un peu sur le bord de la chaussure.
-  const HIGH = max(waist, min(50 - W, 52.5 - 4.6 * W)), ANKLE = { skate: 14.4, plateforme: 14.6, baskets: 9.8, bottes: 23.2, bottines: 20.2 }[o.feet] || (o.feet ? 11 : 8.6), ankle = (z) => ANKLE + (o.feet ? 0 : 3.6 * ss(1, 9, z)); // (pieds nus, l'ourlet remonte devant, sur le cou-de-pied)
+  // Le pantalon parachute : la taille haute, si on la voit (sauf sur un chat rond : sa patte est posée là, sa ceinture passe dessous), une jambe en ballon, froncée sur un élastique. À la cheville, la toile retombe un peu sur le bord de la chaussure.
+  const HIGH = kit.bare > 1 ? max(waist, min(50 - W, 52.5 - 4.6 * W)) : waist, ANKLE = { skate: 14.4, plateforme: 14.6, baskets: 9.8, bottes: 23.2, bottines: 20.2 }[o.feet] || (o.feet ? 11 : 8.6), ankle = (z) => ANKLE + (o.feet ? 0 : 3.6 * ss(1, 9, z)); // (pieds nus, l'ourlet remonte devant, sur le cou-de-pied)
   const puff = (x, y, z) => { const a = round2(x, z), h = ankle(z), k = ss(40, 26, y) * ss(h + 0.6, h + 5.4, y), R = 12.9 + (1.1 - 2 * ss(25, 17, y)) * max(0, sin(a)) ** 1.5 + 0.7 * max(0, -cos(a)) - 0.9 * max(0, -sin(a)) ** 2; return 1.4 + max(0, R - 1.4 - hypot(abs(x) - AXIS, z - ZERO)) * k; };
   const BELOW = { baggy: wide, travail: wide, bermuda: wide, parachute: puff }; // (ce qu'un haut large doit recouvrir)
   function parachute() {
