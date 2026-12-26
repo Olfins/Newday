@@ -214,3 +214,39 @@ test('des étiquettes déjà séparées ne bougent pas ; tout en haut, elles res
   assert.deepEqual(apart(l).map((g) => g.y), y);
   assert.ok(apart([tag('a', 60, 30, 75), tag('b', 62, 26, 75), tag('c', 64, 24, 75)]).every((g) => g.y >= 20));
 });
+// Tourner et retirer, autour du meuble choisi : deux ronds de 16 points de rayon, posés par-dessus les étiquettes.
+const under = (g, [x, y]) => Math.hypot(Math.max(0, Math.abs(x - g.x) - g.tw / 2 + 9), y - (g.y - 9)) < 16 + 9;
+test('un bouton du meuble choisi ne cache jamais un prix : l’étiquette s’écarte, juste ce qu’il faut', () => {
+  // (relevé sur un téléphone : la croix cachait le 5 de « 75 »)
+  const knobs = [[149, 200], [227, 173]], l = [tag('futon', 192, 170, 75, 150), tag('sofa', 152, 190, 60, 120)], was = l.map((g) => g.y);
+  assert.ok(under(l[0], knobs[1]) && under(l[1], knobs[0]), 'cachées au départ');
+  apart(l, { knobs });
+  for (const g of l) for (const q of knobs) assert.ok(!under(g, q), g.id);
+  l.forEach((g, i) => assert.ok(g.y < was[i] && was[i] - g.y < 14, g.id + ' monte de ' + (was[i] - g.y)));
+  // presque entière sous le bouton : elle descend un peu, au lieu de l'enjamber
+  const [low] = apart([tag('a', 100, 130, 75, 150)], { knobs: [[100, 101]] });
+  assert.ok(!under(low, [100, 101]) && low.y > 130 && low.y < 137, String(low.y));
+});
+const inRoom = (g, w, h, top) => g.y >= top && g.y <= h && g.x - g.tw / 2 >= 0 && g.x + g.tw / 2 <= w;
+test('où que soient les boutons, chaque prix reste lisible, dans la pièce, et sous les couleurs du meuble choisi', () => {
+  let s = 7; const rnd = (a, b) => { s = (s * 16807) % 2147483647; return a + ((s % 10007) / 10007) * (b - a); };
+  for (let k = 0; k < 600; k++) {
+    const [w, h] = k % 4 ? [366, 275] : [274, 206], l = Array.from({ length: 1 + (k % 8) }, (_, i) => tag('m' + i, rnd(0, w), rnd(24, h - 20), 75, k % 3 ? 150 : 0)), knobs = [[rnd(24, w - 24), rnd(24, h - 24)], [rnd(24, w - 24), rnd(24, h - 24)]].slice(0, k % 3), top = k % 2 ? 22 : 72;
+    apart(l, { w, h, knobs, top });
+    l.forEach((a, i) => { assert.ok(inRoom(a, w, h, top), 'hors de la pièce, cas ' + k); knobs.forEach((q) => assert.ok(!under(a, q), 'sous un bouton, cas ' + k)); l.slice(i + 1).forEach((b) => assert.ok(!covers(a, b), 'l’une sur l’autre, cas ' + k)); });
+  }
+});
+test('pendant qu’on déplace un meuble, les étiquettes des autres ne bougent pas : la sienne s’écarte', () => {
+  const others = () => [tag('lit', 123, 194, 75, 150), tag('table', 187, 208, 20, 40), tag('pouf', 190, 170, 60, 120), tag('canapé', 283, 186, 150, 300)], seen = new Set();
+  for (let x = 60; x <= 320; x += 2) {
+    const l = [...others(), tag('pelote', x, 206 + 4 * Math.sin(x / 9), 30, 60)]; apart(l, { w: 366, h: 274.5, last: 'pelote' });
+    seen.add(l.slice(0, 4).map((g) => Math.round(g.x) + ',' + Math.round(g.y)).join(' ')); l.forEach((a, i) => l.slice(i + 1).forEach((b) => assert.ok(!covers(a, b), a.id + ' et ' + b.id + ', à ' + x)));
+  }
+  assert.equal(seen.size, 1, 'elles ont bougé');
+});
+test('quinze articles à l’essai sur un tout petit téléphone : aucun prix ne sort de la pièce, ni n’en cache un autre', () => {
+  // (leurs places, relevées dans l'app à 320 points de large, un cadre choisi)
+  const w = 274, h = 205.5, knobs = [[224, 64]], l = [[101, 115, 90], [192, 111, 190], [140, 114, 150], [153, 135, 70], [137, 146, 30], [92, 144, 75], [189, 97, 170], [137, 153, 20], [32, 160, 60], [132, 128, 110], [212, 154, 60], [145, 130, 35], [151, 142, 45], [75, 149, 260], [190, 50, 55]].map(([x, y, n]) => tag('à ' + n, x, y, n, 2 * n));
+  apart(l, { w, h, knobs });
+  l.forEach((a, i) => { assert.ok(inRoom(a, w, h, 22), a.id + ' hors de la pièce'); assert.ok(!under(a, knobs[0]), a.id + ' sous la croix'); l.slice(i + 1).forEach((b) => assert.ok(!covers(a, b), a.id + ' et ' + b.id)); });
+});
