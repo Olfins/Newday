@@ -515,7 +515,15 @@ export default {
   'Mobilité dos': 'Мобильность спины',
   'Mobilité hanches': 'Мобильность бёдер',
   'Gainage ou abdos léger (option)': 'Планка или лёгкий пресс (по желанию)',
-  // Compte à rebours des examens
+  // Compte à rebours des examens, et la fenêtre « Modifier l'examen »
+  'Modifier l’examen': 'Изменить экзамен',
+  'Nom de l’examen': 'Название экзамена',
+  'Écris le nom de l’examen.': 'Напиши название экзамена.',
+  'La date ne peut pas être dans le passé.': 'Дата не может быть в прошлом.',
+  'Un examen passé garde sa date.': 'У прошедшего экзамена дата не меняется.',
+  'Vraiment supprimer ?': 'Точно удалить?',
+  'Aujourd’hui · {h} · bonne chance': 'Сегодня · {h} · удачи',
+  'Voir moins': 'Свернуть',
   'Examens à venir': ['Экзамен впереди', 'Экзамены впереди', 'Экзамены впереди'],
   'Jour J': 'Сегодня',
   'jours': ['день', 'дня', 'дней'],

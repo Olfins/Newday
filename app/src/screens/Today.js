@@ -17,7 +17,7 @@ import BackupBanner from '../components/BackupBanner';
 import { dayOrder, rows } from '../layout';
 import { DayHabits, ExamCountdown, GymCard, MoodCard, NowCard, Schedule, TodoCard } from '../components/today';
 
-export default function Today({ S, update, T, wide, openAdd, openGym, openSettings, rem, sync }) {
+export default function Today({ S, update, T, wide, openAdd, openExam, openGym, openSettings, rem, sync }) {
   const [recap, setRecap] = useState(null); // lundi de la semaine dont le bilan est ouvert
   const [yearOpen, setYearOpen] = useState(false); // récap de l'année ouvert
   const k = T;
@@ -55,8 +55,8 @@ export default function Today({ S, update, T, wide, openAdd, openGym, openSettin
   const card = {
     habits: () => <DayHabits S={S} update={update} k={k} />,
     todo: () => <TodoCard S={S} update={update} T={T} rem={rem} />,
-    now: () => <NowCard S={S} T={T} k={k} onAdd={() => openAdd('event')} />,
-    exams: () => <ExamCountdown S={S} T={T} />,
+    now: () => <NowCard S={S} T={T} k={k} onAdd={() => openAdd('event')} onEdit={openExam} />,
+    exams: () => <ExamCountdown S={S} T={T} onEdit={openExam} />,
     review: () => (review ? <RecapInvite S={S} update={update} T={T} mon={review} onOpen={() => setRecap(review)} /> : null),
     gym: () => <GymCard S={S} update={update} T={T} k={k} onOpen={openGym} />,
     mood: () => <MoodCard S={S} update={update} T={T} k={k} />,
@@ -65,8 +65,8 @@ export default function Today({ S, update, T, wide, openAdd, openGym, openSettin
     challenges: () => <ChallengesCard S={S} update={update} T={T} />,
     quote: () => <QuoteCard T={T} />,
     schedule: () => (wide
-      ? <Card><Schedule S={S} update={update} T={T} k={k} onAdd={() => openAdd('event')} /></Card>
-      : <View style={{ padding: 2 }}><Schedule S={S} update={update} T={T} k={k} onAdd={() => openAdd('event')} /></View>),
+      ? <Card><Schedule S={S} update={update} T={T} k={k} onAdd={() => openAdd('event')} onEdit={openExam} /></Card>
+      : <View style={{ padding: 2 }}><Schedule S={S} update={update} T={T} k={k} onAdd={() => openAdd('event')} onEdit={openExam} /></View>),
   };
   const shown = dayOrder(S.lay).filter((c) => !c.hide && (c.id !== 'review' || review));
   const draw = (list) => rows(list).map((r) => (r.length === 2 ? (

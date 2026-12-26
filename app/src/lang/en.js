@@ -515,7 +515,15 @@ export default {
   'Mobilité dos': 'Back mobility',
   'Mobilité hanches': 'Hip mobility',
   'Gainage ou abdos léger (option)': 'Plank or light abs (optional)',
-  // Compte à rebours des examens
+  // Compte à rebours des examens, et la fenêtre « Modifier l'examen »
+  'Modifier l’examen': 'Edit exam',
+  'Nom de l’examen': 'Exam name',
+  'Écris le nom de l’examen.': 'Write the name of the exam.',
+  'La date ne peut pas être dans le passé.': 'The date can’t be in the past.',
+  'Un examen passé garde sa date.': 'A past exam keeps its date.',
+  'Vraiment supprimer ?': 'Really delete?',
+  'Aujourd’hui · {h} · bonne chance': 'Today · {h} · good luck',
+  'Voir moins': 'Show less',
   'Examens à venir': ['Upcoming exam', 'Upcoming exams'],
   'Jour J': 'Today',
   'jours': ['day', 'days'],

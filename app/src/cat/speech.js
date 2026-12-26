@@ -2,6 +2,7 @@
 // tenues, mieux il parle (niveau 0 à 3, voir state.js). Ton toujours doux : ni reproche, ni pression.
 // Son âge (stages.js) lui donne en plus ses phrases à lui (AGED), à son niveau de langage : le chaton joue, le boss dirige.
 // Pour en ajouter : une phrase dans la bonne liste, et sa traduction dans src/lang/ru.js et en.js.
+import { upcoming } from '../exams.js';
 import { liveHabits } from '../pause.js';
 import { careLevel } from './state.js';
 
@@ -70,7 +71,7 @@ export function topicsOf(S, T, st, hour) {
   if (live.length && n === live.length) add('done');
   else if (n) add('some', { n });
   else if (live.length && !off && hour >= 6 && hour < 12) add('start');
-  const exam = (S.x || []).filter((x) => x.d > T && (Date.parse(x.d) - Date.parse(T)) / 864e5 <= 7).sort((a, b) => (a.d < b.d ? -1 : 1))[0];
+  const exam = upcoming(S, T).find((x) => x.d > T && (Date.parse(x.d) - Date.parse(T)) / 864e5 <= 7);
   if (exam && exam.n) add('exam', { x: exam.n });
   const ev = ((S.ev || {})[T] || []).find((e) => e.n);
   if (ev) add('event', { x: ev.n });

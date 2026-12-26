@@ -27,7 +27,7 @@ const starter = () => ({
   t: [], // tâches
   ev: {}, // jour -> événements de l'agenda
   off: {}, // jours off
-  x: [], // examens
+  x: [], // examens (src/exams.js)
   gym: {}, // jour -> heures d'arrivée et de départ à la salle
   ws: [], // séances de salle terminées
 });
@@ -183,11 +183,6 @@ export function removeEvent(s, k, i) {
   if (!s.ev[k]) return;
   s.ev[k].splice(i, 1);
   if (!s.ev[k].length) delete s.ev[k];
-}
-
-export function addExam(s, name, k) {
-  s.x.push({ n: name, d: k });
-  s.x.sort((a, b) => a.d.localeCompare(b.d));
 }
 
 // ---- Salle ----

@@ -7,7 +7,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { addDays, mondayOf, today, weekOf } from './dates';
+import { addDays, daysBetween, iso, mondayOf, today, weekOf } from './dates';
+import { upcoming } from './exams';
 import { t, tn } from './i18n';
 import { has } from './stats';
 import { liveHabits, weekDue } from './pause';
@@ -69,17 +70,21 @@ export function plan(S, cfg, now = Date.now()) {
 
   if (cfg.exams) {
     const end = addDays(T, EXAM_HORIZON);
-    S.x.filter((x) => x.d >= T).forEach((x, xi) => {
+    upcoming(S, T).forEach((x, xi) => {
+      const n = x.s ? x.n + ' · ' + x.s : x.n;
       (cfg.examDays || []).forEach((d) => {
         const k = addDays(x.d, -d);
         if (k < T || k > end) return;
-        const when = at(k, cfg.examTime);
+        // Le jour J, l'examen commence à l'heure du rappel ou plus tôt : le rappel part une heure avant lui.
+        const early = d === 0 && x.s && x.s <= cfg.examTime;
+        const when = early ? at(k, x.s) - 3600000 : at(k, cfg.examTime);
         if (when <= now) return;
+        const left = daysBetween(iso(new Date(when)), x.d); // (juste après minuit, le rappel part la veille : « demain »)
         out.push({
           id: 'x-' + xi + '-' + d + '-' + x.d,
           at: when,
-          title: d === 0 ? t('Examen aujourd’hui') : d === 1 ? t('Examen demain') : tn(d, 'Examen dans {n} jour', 'Examen dans {n} jours'),
-          body: d === 0 ? t('{n} · bonne chance', { n: x.n }) : x.n,
+          title: left === 0 ? t('Examen aujourd’hui') : left === 1 ? t('Examen demain') : tn(left, 'Examen dans {n} jour', 'Examen dans {n} jours'),
+          body: left === 0 ? t('{n} · bonne chance', { n }) : n,
         });
       });
     });
