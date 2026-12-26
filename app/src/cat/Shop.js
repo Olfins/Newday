@@ -230,16 +230,16 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
         {msg ? <Text accessibilityLiveRegion="polite" style={{ color: C.tx, fontSize: 14, fontWeight: '600', marginTop: 12 }}>{msg}</Text> : null}
         {tab === COLL_TAB.id ? <Groups list={groups} value={coll.id} onPick={setColl} style={{ marginTop: 10 }} /> : null}
         {items.length ? null : <Mu style={{ marginTop: 14, lineHeight: 20 }}>{mine ? t('Rien ici pour l’instant. Ce que tu achètes dans la boutique arrive ici.') : t('Tu as déjà tout dans ce rayon.')}</Mu>}
-        {tab === COLL_TAB.id ? (coll.looks ? [coll] : coll.parts).map((c) => { // une vitrine pour toute la collection, ou une par partie (Boss)
-          const parts = (c.parts || [c]).map((p) => [p, items.filter((it) => it.part === p.id)]).filter(([, l]) => l.length), n = parts.reduce((a, [, l]) => a + l.length, 0), gift = c.id === 'miniboss'; // (la tenue offerte reste en vitrine, même une fois à toi)
+        {tab === COLL_TAB.id ? coll.parts.map((c) => { // une vitrine par partie (Boss), ou une seule pour toute la collection
+          const l = c.items.filter((it) => items.includes(it)), n = l.length, alone = coll.parts.length < 2, titled = mine && !alone, gift = c.id === 'miniboss'; // (la tenue offerte reste en vitrine, même une fois à toi)
           if (!n && (mine || !gift)) return null;
-          const titled = mine || !!c.parts, shelves = parts.map(([p, l]) => <View key={p.id} style={{ marginTop: titled ? 14 : 0 }}>{titled ? <Title c={p} g={coll.id} wide /> : null}<Shelf style={{ marginTop: titled ? 6 : 10 }}>{l.map(card)}</Shelf></View>);
-          if (mine) return <View key={c.id}>{shelves}</View>;
-          const out = n > 0 && (open[c.id] ?? !!c.parts);
+          const shelf = <Shelf style={{ marginTop: titled ? 6 : 10 }}>{l.map(card)}</Shelf>;
+          if (mine) return <View key={c.id} style={{ marginTop: titled ? 14 : 0 }}>{titled ? <Title c={c} g={coll.id} wide /> : null}{shelf}</View>;
+          const out = n > 0 && (open[c.id] ?? alone);
           return (
             <View key={c.id} style={{ marginTop: 10 }}>
               <Banner c={c} g={coll.id} n={n} look={look} stage={stage} open={out} onPress={n ? () => setOpen((o) => ({ ...o, [c.id]: !out })) : null} />
-              {out ? shelves : null}
+              {out ? shelf : null}
             </View>
           );
         }) : <Shelf>{items.map(card)}</Shelf>}

@@ -68,6 +68,17 @@ export function fatten(p, name, W) {
   const R = r[0], L = r[1] || [-R[0], R[1], R[2]]; for (let i = 0; i < 3; i++) { p.n[PF.hR + i] += R[i] * W; p.n[PF.hL + i] += L[i] * W; }
   return p;
 }
+// Habillé et tout rond, il ouvre les jambes quand il s'assoit (k : 0 à 1, wear.js) : ses semelles passent de chaque côté de son ventre, au lieu de
+// s'enfoncer dans son haut. De combien de degrés, d'après sa façon de s'asseoir à cet âge (petit, il a les pattes courtes) : par terre, puis sur un
+// siège (on : 1), où ses pieds pendent plus loin devant lui, et où il y a des accoudoirs. Change la pose p.
+const OPEN = { kitSit: [27, 22], curSit: [16, 11], expSit: [11, 0], sit: [8, 0], tallSit: [7, 0] };
+export function opened(p, G, k, on = 0) {
+  const a = OPEN[G.sit] ? OPEN[G.sit][on] * k : 0, c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180), turn = (at, m, x0) => { const x = m * p.n[at] - x0, z = p.n[at + 2]; p.n[at] = m * (x0 + x * c + z * s); p.n[at + 2] = z * c - x * s; };
+  if (a) for (const [n, i, m] of [['L', 3, -1], ['R', 4, 1]]) { turn(PF['f' + n], m, 13.6 * G.hips[0]); turn(PF['k' + n], m, 0); p.q[i] = Q.mul(Q.axis(0, 1, 0, m * a), p.q[i]); }
+  return p;
+}
+// Couché en boule, sa queue passe devant ses pieds : de grosses chaussures (toe : de combien elles dépassent) la repoussent d'autant. Change la pose p.
+export const detour = (p, toe) => { for (const [t, k] of toe ? [['t2', 0.5], ['t3', 1], ['t4', 1]] : []) p.n[PF[t] + 2] += toe * k; return p; };
 export const POSES = { ...AGED, stand: STAND, sit: SIT, desk: DESK, seat: SEAT, sleep: SLEEP, loaf: LOAF, rest: REST, curl: CURL, peek: PEEK, nest: NEST, doze: DOZE, perch: PERCH, crouch: CROUCH, leap: LEAP, tuck: TUCK, alert: ALERT, eat: EAT };
 
 // Assis à sa table, encore petit (k : 0 à 1, desk.big de grow.js) : elle est basse, la pointe de ses pieds part sur les côtés pour tenir dessous.

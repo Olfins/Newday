@@ -7,8 +7,9 @@ import { across, deepen, foot, onFoot, sewSkirt, tailor, unit } from './tailor.j
 
 const { abs, cos, sin, sqrt, max, min, atan2, PI } = Math, RAD = 180 / PI, BUST = 2, ARM = 3, LEG = 4, OUT = -60;
 // À quelle hauteur se ferme ce qui s'ouvre en V : une cravate passe dessous.
-export const SHUT = { veste: 53, costume: 53, croisee: 61, gilet: 65, velours: 57, tweed: 66, blazer: 60, queue: 62, capitaine: 63, miniboss: 58 };
-export const isCoat = (top) => !!SHUT[top] && top !== 'gilet';
+export const SHUT = { veste: 53, costume: 53, croisee: 61, gilet: 65, velours: 57, tweed: 66, blazer: 60, queue: 62, capitaine: 63, miniboss: 58, bowling: 55 };
+const OVER = new Set(['capuche']); // (fermé, mais porté lui aussi par-dessus la jupe)
+export const isCoat = (top) => (!!SHUT[top] && top !== 'gilet') || OVER.has(top);
 const SHOES = new Set(['boucles', 'babies', 'escarpins', 'brogues', 'bottines', 'bicolores', 'mules']), BAGS = new Set(['mallette', 'minaudiere', 'docteur', 'panier']);
 
 // kit : ce que prépare clothes (wear.js).
@@ -36,14 +37,14 @@ export function bossBits(kit) {
     // un pantalon de ville : le pli marqué ; rayé et blanc, un revers en bas
     const cuff = o.cut === 'craie' || o.cut === 'pli', velvet = o.cut === 'pattes', low = (y, z) => y - 9.4 - (o.feet ? 3.4 * ss(3, 10, z) : 0); // il casse sur le soulier, sans le cacher
     cloth((g, x, y, z) => (g === BUST || g === LEG ? min(waist - y, g === LEG || y < 34 ? low(y, z) : 99) : g === ARM ? -2 : OUT), (x, y, z) => 1.5 + 0.8 * ss(20, 10, y) + 0.22 * sin(y * 1.25) * ss(24, 15, y) * ss(11, 15, y) + (cuff && low(y, z) < 4.4 ? 1 : 0) + wave(x, y, z) * 0.6 + (waist - y < 3.8 ? 0.4 : 0), { col: c, c2, pat: o.cut, m: { fuzz: velvet ? 1 : 0.4 } }, { more: cuff ? [4.4, 4.8] : [] });
-    if (!o.top) { const B = builder(); button(B, on(0, waist - 2, 1.6), 1.3, dark(c, 0.35)); w.piece(B, onSpine); }
+    if (kit.bare) { const B = builder(); button(B, on(0, waist - 2, 1.6), 1.3, dark(c, 0.35)); w.piece(B, onSpine); }
     return true;
   }
 
   // ---- Les souliers ----
   function feet() {
     const f = o.feet, F = o.feetC, F2 = o.feetC2; if (!SHOES.has(f)) return false;
-    const open = f === 'babies' || f === 'escarpins', tall = f === 'bottines' ? 21.5 : 12.6, two = f === 'bicolores', sole = 3.2, B = builder(), night = { col: '#1B191F', m: { gloss: 0.35 } }, wax = { boucles: 0.42, babies: 0.56, escarpins: 0.58, brogues: 0.36, bicolores: 0.34, bottines: 0.36, mules: 0 }[f];
+    const open = f === 'babies' || f === 'escarpins', tall = kit.shaft(f === 'bottines' ? 21.5 : 12.6), two = f === 'bicolores', sole = 3.2, B = builder(), night = { col: '#1B191F', m: { gloss: 0.35 } }, wax = { boucles: 0.42, babies: 0.56, escarpins: 0.58, brogues: 0.36, bicolores: 0.34, bottines: 0.36, mules: 0 }[f];
     // ouvert sur le dessus : le bout, les côtés bas, le talon
     const toe = f === 'babies' ? 11 : 8.6, mid = (toe - 3.4) / 2, D = open ? (x, y, z) => min((sqrt(((z - mid) / (toe - mid)) ** 2 + (min(0, y - 12.5) / 6.6) ** 2) - 1) * 5.5, (z > mid ? 15 : 11.6) - y) : f === 'mules' ? (x, y, z) => max(min(z - 5, 15 - y), 4.6 - y) : (x, y) => tall - y;
     if (f === 'bottines') cloth((g, x, y, z) => (g === LEG ? min(tall - y, y - 10.6 + 0.34 * z) : OUT), (x, y) => 2.1 + 0.6 * ss(3, 0, tall - y), { col: F2, c2: dark(F2, 0.2), pat: 'lin', m: { fuzz: 0.4 } }); // la tige, en toile
@@ -53,7 +54,7 @@ export function bossBits(kit) {
       if (f === 'babies') { B.add(ribbon(across(s, 8.3, 1.72, 2.2), 2.5, 1), { col: F, m: { fuzz: 0.1, gloss: 0.5 } }); button(B, foot(s, 8.3, s * 1.0, 3.2), 1.6, '#E9E4DA'); }
       if (f === 'escarpins') { const q = foot(s, 10.8, 0, 2.5); stuck(B, q, () => { for (const e of [-1, 1]) B.add(rbox(4.9, 3.5, 1.2, 0.5), { at: [e * 2.7, 0, 0.1], rot: [0, e * 10, e * 4], ...night }); B.add(rbox(1.9, 4, 1.7, 0.6), { at: [0, 0, 0.4], ...night }); }); }
       if (f === 'brogues' || two) { const lace = { col: two ? '#4A2C1A' : '#3A2116', m: { fuzz: 0.4, glow: 0.3 } }; for (const z of [8, 9.7, 11.3]) B.add(tube(across(s, z, 0.4, 2.2, 5).map((q) => q.p), 0.46, 5), lace); for (const e of [-1, 1]) B.add(tube([[0, 0, 0], [e * 2.4, 1.3, 0.3], [e * 4, -0.2, 0.6], [e * 2.2, -0.9, 0.9], [0, -0.1, 0.4]].map((p) => { const q = foot(s, 7.6, 0, 2.6).p; return [q[0] + p[0], q[1] + p[1], q[2] + p[2]]; }), 0.42, 5), lace); }
-      if (f === 'bottines') for (let i = 0; i < 5; i++) { const y = 19.6 - i * 2.35, a = s * (0.86 - i * 0.03), R = 7.35 + W * 0.5 + 2.2 + 0.4 * ss(18, 21, y) + max(0, 12.6 - y) * 0.3; button(B, { p: [s * 13.8 + R * sin(a), y, 0.4 + R * cos(a)], n: unit([sin(a), 0.1, cos(a)]) }, 1.05, '#2B1A14'); }
+      if (f === 'bottines') for (let i = 0; i < 5; i++) { const y = 19.6 - i * 2.35; if (y > tall - 1.5) continue; const a = s * (0.86 - i * 0.03), R = 7.35 + W * 0.5 + 2.2 + 0.4 * ss(18, 21, y) + max(0, 12.6 - y) * 0.3; button(B, { p: [s * 13.8 + R * sin(a), y, 0.4 + R * cos(a)], n: unit([sin(a), 0.1, cos(a)]) }, 1.05, '#2B1A14'); }
       if (f === 'mules') { stuck(B, foot(s, 15.6, 0, 2.4), () => { const g = { col: GOLD, m: { fuzz: 0.2, gloss: 0.3, glow: 0.3 } }; B.add(ball(1.5, 10, 0.4), { at: [0, -0.8, 0], rot: [90, 0, 0], scale: [1.1, 0.95, 1], ...g }); for (const [x, y] of [[-1.7, 0.9], [-0.6, 1.8], [0.6, 1.8], [1.7, 0.9]]) B.add(ball(0.58, 8, 0.5), { at: [x, y, 0], rot: [90, 0, 0], ...g }); }); B.add(ribbon(across(s, 8.2, 1.5, 2.3), 1.5, 0.8), { col: GOLD, m: { fuzz: 0.4, gloss: 0.2 } }); }
     }
     w.piece(B, onFoot); return true;
@@ -65,7 +66,7 @@ export function bossBits(kit) {
   const shut = SHUT[o.top], T0 = shut ? 1.75 : thick + 0.5; // dans l'ouverture d'une veste, ou par-dessus le reste
   // La cravate et la lavallière servent aussi aux vestes et aux costumes (bossWear.js).
   function tie(B, st, pin = true) {
-    const y1 = shut ? shut - 2.4 : 53; if (!shut) B.add(ribbon(ring(40, (a) => on(a, 86.8 - 2.6 * cos(a), T0 - 0.2)), 3.4, 1, true), st);
+    const y1 = shut ? shut - 2.4 : 53; if (!shut || o.top === 'bowling') B.add(ribbon(ring(40, (a) => on(a, 86.8 - 2.6 * cos(a), T0 - 0.2)), 3.4, 1, true), st);
     B.add(ribbon(Array.from({ length: 13 }, (_, i) => on(0, 83.6 + (y1 - 83.6) * (i / 12), (shut ? T0 + (0.75 - T0) * ss(0.4, 0.95, i / 12) : T0) + 0.35 + 0.5 * sin((PI * i) / 12))), (t) => (!shut && t > 0.86 ? 9.4 * (1 - (t - 0.86) / 0.145) : 4.6 + (shut ? 4 : 5) * t ** 0.8), shut ? 0.9 : 1.3), { ...st, uv: (p) => [p[0], p[1]] });
     B.add(rbox(8.2, 6.6, 4.4, 1.9, [3, 3, 1]), { at: on(0, 85.4, T0 + 0.6).p, def: [(p) => { p[0] *= 1 + 0.055 * p[1]; }], ...st, uv: (p) => [p[0] * 0.8 + 3, p[1] - 1.4] });
     if (pin) { stuck(B, on(0, 73, T0 + 1.9), () => { B.add(rbox(8.4, 0.9, 0.8, 0.35), { ...gold, m: { gloss: 0.75, glow: 0.3 } }); B.add(ball(0.95, 10), { at: [4.2, 0, 0.2], ...gold }); }); }

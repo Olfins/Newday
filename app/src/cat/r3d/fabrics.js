@@ -17,7 +17,10 @@ export const FAMILIES = [
   [34, 49, 50, 51, 57, 60, 62, 64, 67], // la ville et le soir, et les tenues du Mini-boss
   [34, 52, 53, 56, 57, 59, 60, 61, 65, 66], // la campagne
   [34, 35, 57, 58, 63], // le palace, les années folles
-  [89, 90, 91, 92], // la collection Skater
+  // la collection Skater
+  [89, 90, 91, 92, 95], // le t-shirt XXL, les deux denims (le même dessin), les chaussures de skate
+  [90, 94, 98, 100], // le mini t-shirt, le parachute, les plateformes et leurs chaussettes
+  [93, 96, 97, 99], // la chemise de bowling et son débardeur, le sweat, le pantalon de travail
 ];
 const UNI = [0, 20, 21]; // sans dessin : n'importe quel programme convient
 
@@ -164,23 +167,61 @@ const WEAVES = [
       vec2 s = vec2(0.8 * m.x - 0.6 * (p.y + 0.85), p.y - 0.4); float nose = min(length(max(s, 0.0)) + min(max(s.x, s.y), 0.0) - 0.3, max(m.x - 0.4, abs(p.y + 1.2) - 0.6)); dab(alb, ink, min(nose, min(max(abs(lip) - 0.475, l.y), seg(m, vec2(4.7, -1.7), vec2(4.98, -1.0)) - 0.475)), w); }`],
   [[90], `// des rayures égales, autour du bras
     alb = mix(alb, c2, sq(q.y / 5.4, f / 5.4)); alb *= 1.0 + 0.3 * n1;`],
-  [[91], `// le jean délavé : le sergé, l'usure des cuisses et des genoux, des coutures doubles, de grandes poches
-    float a1 = 1.0 - smoothstep(0.14, 0.34, f / 1.3), low = leg || o.y < 38.0 ? 1.0 : 0.0; vec3 worn = alb * 0.35 + vec3(0.42, 0.50, 0.58);
+  [[91, 95], `// le jean délavé (91), et le noir, lavé cent fois, à l'ourlet effiloché (95) : le sergé, l'usure des cuisses et des genoux, des coutures doubles, de grandes poches
+    float a1 = 1.0 - smoothstep(0.14, 0.34, f / 1.3), low = leg || o.y < 38.0 ? 1.0 : 0.0; vec3 worn = alb * 0.35 + (k == 95 ? vec3(0.15, 0.15, 0.165) : vec3(0.42, 0.50, 0.58));
     alb *= 1.0 + 0.7 * n1 + 0.10 * a1 * sin((q.x + q.y) * 4.8); alb = mix(alb, worn, low * smoothstep(13.0, 1.0, abs(o.y - 26.0)) * smoothstep(3.0, 13.0, a.z) * (0.55 + 1.2 * n1));
-    float t = thin(abs(d - 1.9) - 0.35, 0.10, f) * dash(q.x, 1.9, f); if (leg) t = max(t, thin(abs(q.x - 12.2) - 0.45, 0.10, f) * dash(q.y, 1.9, f)); alb *= 1.0 - 0.35 * (leg ? thin(q.x - 13.0, 0.18, f) : 0.0);
+    float t = k == 95 ? 0.0 : thin(abs(d - 1.9) - 0.35, 0.10, f) * dash(q.x, 1.9, f); if (leg) t = max(t, thin(abs(q.x - 12.2) - 0.45, 0.10, f) * dash(q.y, 1.9, f)); alb *= 1.0 - 0.35 * (leg ? thin(q.x - 13.0, 0.18, f) : 0.0);
     if (!leg || o.y > 34.0) { t = max(t, thin(d - 4.0, 0.12, f) * dash(q.x, 1.9, f)); if (front > 0.5) t = max(t, thin(o.x - 2.6 - 2.2 * smoothstep(33.0, 30.0, o.y), 0.12, f) * dash(o.y, 1.9, f) * step(30.5, o.y) * step(o.y, 39.0)); }
-    if (front > 0.5) t = max(t, thin(abs(length(vec2(a.x - 20.5, o.y - 42.0)) - 6.6) - 0.35, 0.10, f) * step(o.y, 39.0)); else { vec2 p = vec2(abs(a.x - 12.0) - 6.0, abs(o.y - 31.0) - 5.2); float b = max(p.x, p.y + 0.2 * abs(a.x - 12.0) * step(o.y, 31.0)); t = max(t, thin(b, 0.13, f) * dash(o.x + o.y, 1.9, f)); alb *= 1.0 - 0.14 * step(b, 0.0); }
-    alb = mix(alb, c2, 0.85 * t);`],
+    if (front > 0.5) { vec3 m = k == 95 ? vec3(min(a.x - 21.0, 0.0), o.y - 36.8 - up, 7.6) : vec3(a.x - 20.5, o.y - 42.0, 6.6); t = max(t, thin(abs(length(m.xy) - m.z) - 0.35, 0.10, f) * step(m.y, k == 95 ? 0.0 : -3.0)); } else { vec2 p = vec2(abs(a.x - 12.0) - 6.0, abs(o.y - 31.0) - 5.2); float b = max(p.x, p.y + 0.2 * abs(a.x - 12.0) * step(o.y, 31.0)); t = max(t, thin(b, 0.13, f) * dash(o.x + o.y, 1.9, f)); alb *= 1.0 - 0.14 * step(b, 0.0); }
+    alb = mix(alb, c2, 0.85 * t); if (k == 95 && o.y < 30.0) { float c = q.x * 3.6 + 0.5 * sin(d * 1.7 + q.x), l = 0.6 + 3.0 * h2(vec2(floor(c), 3.0)) * h2(vec2(floor(c), 5.0)); alb = mix(alb, c2, max(0.75 * smoothstep(0.9, 0.2, d), mix(0.4 * smoothstep(2.4, 0.2, d), 0.85 * smoothstep(0.0, 3.6 * f, 0.5 * (1.0 - d / l) - abs(fract(c) - 0.5)), 1.0 - smoothstep(0.10, 0.30, f)))); }`],
   [[92], `// la chaussure de skate : du daim, une semelle crème et gomme, un bout surpiqué
     float so = 1.0 - smoothstep(4.3 - f, 4.3 + f, o.y), x = abs(a.x - 14.2), cap = a.z - 13.0 - 0.02 * x * x, side = o.y - 7.2 - 0.32 * abs(a.z - 3.0); alb *= 1.0 + 0.55 * (texture(uPaint, q * 0.05).r - 0.5) + 0.4 * n1;
     alb *= 1.0 - 0.13 * step(side, 0.0) * step(cap, 0.0); alb *= 1.0 - 0.5 * max(thin(side, 0.16, f) * step(cap, 0.0), thin(cap, 0.16, f)); alb = mix(alb, vec3(1.0), 0.35 * max(thin(cap - 0.8, 0.10, f), thin(side + 0.8, 0.10, f) * step(cap, 0.0)) * dash(q.x + q.y, 1.6, f));
     alb = mix(alb, mix(c2, vec3(0.84, 0.77, 0.62), smoothstep(1.8 - f, 1.8 + f, o.y)), so); alb *= 1.0 - 0.45 * so * max(thin(o.y - 1.8, 0.16, f), thin(o.y - 3.7, 0.12, f)); if (no.y < -0.6) alb *= 0.72 + 0.28 * smoothstep(0.25, 0.45, abs(fract(o.z / 3.1) - 0.5) * 2.0);`],
+  [[93], `// le pantalon de travail : une grosse toile, des genoux doublés, des coutures triples, des points d'arrêt rouges
+    float a1 = 1.0 - smoothstep(0.2, 0.5, f / 0.9), w = f * 0.9; alb *= 1.0 + 0.45 * n1 + 0.07 * a1 * sin(q.x * 7.0) * sin(o.y * 7.0); float t = thin(abs(d - 1.9) - 0.4, 0.11, f) * dash(q.x, 1.7, f) * step(o.y, 30.0), red = 9.0;
+    if (leg || o.y < 34.0) { vec2 p = vec2(abs(q.x), o.y - 20.6); float b = max(p.x - 9.0, abs(p.y) - 8.2); alb *= 1.0 - 0.05 * step(b, 0.0) - 0.42 * thin(b, 0.17, f); t = max(t, thin(abs(b + 1.15) - 0.42, 0.11, f) * dash(q.x + o.y, 1.7, f)); red = seg(vec2(q.x, p.y), vec2(8.3, 7.0), vec2(8.3, 8.6)) - 0.34; }
+    if (leg) { t = max(t, thin(abs(q.x - 12.4) - 0.7, 0.12, f) * dash(q.y, 1.7, f)); alb *= 1.0 - 0.32 * thin(q.x - 13.5, 0.18, f); }
+    if (!leg || o.y > 34.0) { t = max(t, thin(d - 4.0, 0.12, f) * dash(q.x, 1.7, f)); if (front > 0.5) { t = max(t, thin(o.x - 2.6 - 2.2 * smoothstep(33.0, 30.0, o.y), 0.12, f) * dash(o.y, 1.7, f) * step(30.5, o.y) * step(o.y, 39.0)); alb *= 1.0 - 0.3 * thin(o.x, 0.14, f) * step(31.0, o.y); } }
+    if (front > 0.5) { float b = a.x - 11.6 - 0.62 * (39.0 - o.y), i = step(30.0, o.y) * step(o.y, 39.2); alb *= 1.0 - 0.45 * thin(b, 0.17, f) * i; t = max(t, thin(abs(b + 1.0) - 0.4, 0.11, f) * dash(o.y, 1.7, f) * i); red = min(red, seg(vec2(a.x, o.y), vec2(10.7, 38.4), vec2(12.3, 38.4)) - 0.34); }
+    else { vec2 p = vec2(abs(a.x - 12.0) - 5.8, abs(o.y - 31.4) - 5.0); float b = max(p.x, p.y); t = max(t, thin(abs(b + 0.7) - 0.4, 0.11, f) * dash(o.x + o.y, 1.7, f)); alb *= 1.0 - 0.40 * thin(b, 0.16, f); red = min(red, seg(vec2(abs(a.x - 12.0), o.y), vec2(5.2, 35.2), vec2(5.2, 36.4)) - 0.34); }
+    alb = mix(alb, c2, 0.8 * t); dab(alb, vec3(0.775, 0.063, 0.028), red, w);`],
+  [[94], `// la toile de parachute : une trame fine qui brille un peu, des fronces à la taille et aux chevilles, une grande poche sur le côté
+    vec2 g = abs(fract(q / 1.6) - 0.5); float a1 = 1.0 - smoothstep(0.1, 0.3, f / 1.6), hem = smoothstep(5.4, 1.4, d), t = q.x * 3.1 + 1.6 * sin(q.x * 0.83); alb *= 1.0 + 0.5 * n1 - 0.085 * a1 * max(smoothstep(0.42, 0.46, g.x), smoothstep(0.42, 0.46, g.y));
+    alb *= 1.0 - 0.26 * hem * (0.5 - 0.5 * cos(t)); h.x += 0.9 * hem * sin(t); float u = 0.50 * o.y + 0.17 * q.x + 1.3 * sin(0.16 * q.x - 0.11 * o.y), v = 0.36 * o.y - 0.24 * q.x + 1.1 * sin(0.21 * o.y); h += (1.0 - hem) * (0.8 + 3.0 * n1) * (vec2(0.35, 0.9) * cos(u) * (0.4 + 0.6 * sin(u)) + vec2(-0.6, 0.6) * cos(v) * (0.4 + 0.6 * sin(v))); alb *= 1.0 - 0.34 * thin(d - 3.0, 0.15, f);
+    if (leg || o.y < 34.0) { vec2 p = vec2(q.x - 12.6, o.y - 27.0); float b = max(abs(p.x) - 6.2, abs(p.y) - 5.6), v = abs(p.y - 1.9 + 0.22 * abs(p.x)); alb *= 1.0 - 0.38 * thin(b, 0.17, f) - 0.38 * step(b, 0.0) * thin(v, 0.17, f); alb *= 1.0 + 0.07 * step(b, 0.0) * step(1.9 - 0.22 * abs(p.x), p.y); }
+    if (leg) alb *= 1.0 - 0.28 * thin(q.x + 12.5, 0.15, f); gl = max(gl, 0.26);`],
+  [[96], `// la chemise de bowling : un liseré le long des bords ; dans le dos, un chat roulé en boule dort devant des quilles toutes debout ; devant, une poche
+    float w = f * 0.9; alb *= 1.0 + 0.35 * n1; dab(alb, c2, abs(d - 1.6) - 0.42, w); vec3 ink = vec3(0.026, 0.018, 0.022);
+    if (!arm && front < 0.5) { vec2 p = vec2(o.x, o.y - 61.4 - up) * 1.1; w *= 1.1; alb *= 1.0 - 0.3 * thin(o.y - 79.4 - up + 0.02 * o.x * o.x, 0.17, f) * smoothstep(21.0, 16.0, a.x);
+      for (int i = 0; i < 3; i++) { float s = float(i) - 1.0; vec2 b = p - vec2(s * 8.6, 8.6 - 1.6 * abs(s)); b = mat2(1.0, 0.05 * s, -0.05 * s, 1.0) * b; float r = min((length(b / vec2(3.1, 5.0) + vec2(0.0, 0.62)) - 1.0) * 3.1, min(max(abs(b.x) - 1.35 - 0.05 * (b.y - 3.0) * (b.y - 3.0), abs(b.y - 2.6) - 2.6), length(b - vec2(0.0, 5.7)) - 1.95)); dab(alb, ink, r - 0.6, w); dab(alb, c2, r, w); dab(alb, vec3(0.775, 0.063, 0.028), max(abs(abs(b.y - 2.7) - 0.62) - 0.3, r), w); }
+      vec2 c = p - vec2(0.0, -5.2), m = vec2(abs(c.x), c.y), e = m - vec2(5.0, 7.6); float ball = min(length(c * vec2(0.94, 1.0)) - 8.8, max(max(dot(e, vec2(-0.72, 0.69)), dot(e, vec2(0.97, 0.24))) - 2.2, 1.0 - c.y)); dab(alb, c2, ball - 0.75, w); dab(alb, ink, ball, w);
+      dab(alb, c2, min(max(abs(length(m - vec2(3.6, 1.3)) - 1.9) - 0.34, c.y - 1.0), min(seg(m, vec2(6.0, -1.2), vec2(8.2, -0.6)), seg(m, vec2(6.0, -2.7), vec2(8.0, -3.0))) - 0.24), w); dab(alb, vec3(0.775, 0.063, 0.028), length(m * vec2(0.8, 1.2) + vec2(0.0, 1.6)) - 0.8, w);
+      dab(alb, c2, min(length(vec2(m.x - 1.35, c.y - 6.0)), length(vec2(c.x, c.y - 3.9))) - 0.62, w); }
+    else if (!arm && o.x > 0.0) { vec2 p = vec2(o.x - 13.0, o.y - 62.0); float b = max(abs(p.x) - 4.6, max(-p.y - 5.0 + 0.32 * abs(p.x), p.y - 4.4)); alb *= 1.0 - 0.45 * thin(b, 0.18, f); dab(alb, c2, max(abs(p.y - 3.1) - 0.36, b), w); alb = mix(alb, c2, step(b, 0.0) * paw(p + vec2(0.0, 0.7), 2.3, f)); }`],
+  [[97], `// le débardeur : des côtes fines, un bord
+    ribs(q.x, 1.25, f, alb, h); alb *= 1.0 - 0.35 * thin(d - 2.05, 0.14, f);`],
+  [[98], `// le mini t-shirt : des bords côtelés, une étoile qui a des yeux et des moustaches
+    alb *= 1.0 + 0.35 * n1; float w = f * 0.9; if (d < 2.35 && (arm || o.y < 76.0)) { alb = c2; ribs(q.x, 1.0, f, alb, h); }
+    else if (!arm && front > 0.5) { vec2 p = vec2(o.x, o.y - 68.2), m = vec2(abs(p.x), p.y), s = m, u = vec2(0.809017, -0.587785); vec3 ink = vec3(0.026, 0.018, 0.022);
+      s -= 2.0 * max(dot(u, s), 0.0) * u; s -= 2.0 * max(dot(vec2(-u.x, u.y), s), 0.0) * vec2(-u.x, u.y); s.x = abs(s.x); s.y -= 8.6; vec2 g = 0.54 * vec2(0.587785, 0.809017) - vec2(0.0, 1.0); float star = length(s - g * clamp(dot(s, g) / dot(g, g), 0.0, 8.6)) * sign(s.y * g.x - s.x * g.y) - 1.3; dab(alb, c2, star, w);
+      dab(alb, ink, min(length((m - vec2(2.5, 0.9)) * vec2(1.0, 0.8)) - 0.95, min(seg(m, vec2(5.0, -0.7), vec2(11.4, 0.7)), seg(m, vec2(5.0, -2.2), vec2(10.8, -3.0))) - 0.27), w); dab(alb, vec3(0.86, 0.80, 0.68), length(p - vec2(sign(p.x) * 2.5 + 0.35, 1.45)) - 0.32, w);
+      dab(alb, ink, min(length(m * vec2(0.85, 1.25) + vec2(0.0, 1.5)) - 0.72, max(abs(length(m - vec2(1.1, -1.75)) - 1.1) - 0.24, p.y + 1.75)), w); }`],
+  [[100], `// la montante à plateforme : de la toile, une semelle crème rainurée, un filet vert, des coutures au talon
+    float so = 1.0 - smoothstep(6.3 - f, 6.3 + f, o.y), x = a.x - 14.2, a1 = 1.0 - smoothstep(0.12, 0.3, f); alb *= 1.0 + 0.45 * n1 + 0.09 * a1 * sin(q.x * 9.0) * sin(q.y * 9.0);
+    float t = thin(o.y - 7.7, 0.11, f) * dash(o.x + o.z, 1.5, f); if (front < 0.5) t = max(t, thin(abs(x) - 2.6, 0.11, f) * dash(o.y, 1.5, f)); alb = mix(alb, c2, 0.8 * t * (1.0 - so)); alb *= 1.0 - 0.3 * (1.0 - so) * smoothstep(1.4, 0.0, o.y - 6.3);
+    alb = mix(alb, c2 * (1.0 + 0.2 * n1), so); alb *= 1.0 - 0.42 * so * max(thin(o.y - 1.9, 0.2, f), thin(o.y - 3.5, 0.2, f)); dab(alb, vec3(0.565, 0.760, 0.073), abs(o.y - 5.2) - 0.42, f); if (no.y < -0.6) alb *= 0.72 + 0.28 * smoothstep(0.25, 0.45, abs(fract(o.z / 3.1) - 0.5) * 2.0);`],
+  [[99], `// le molleton du sweat : des côtes en bas et aux poignets, une fermeture à glissière, deux poches
+    if (d < 4.8) { ribs(q.x, 1.7, f, alb, h); alb *= 0.93; } else { float a1 = 1.0 - smoothstep(0.2, 0.6, f); alb *= 1.0 + 0.5 * n1 + 0.10 * a1 * (h2(floor(q * 2.2)) - 0.5); alb *= 1.0 - 0.32 * thin(d - 5.0, 0.18, f); }
+    if (!arm && front > 0.5) { float x = abs(o.x), sl = (a.x - 8.6) * 0.78 + (o.y - 58.8) * 0.62, b = max(max(a.x - 15.4, 2.2 - a.x), max(o.y - 58.8, sl)), i = step(6.0, d); alb *= 1.0 - i * (0.36 * thin(b, 0.18, f) + 0.10 * step(b, 0.0)); alb *= 1.0 - 0.4 * i * step(b, 0.0) * thin(max(sl, o.y - 58.8) + 1.0, 0.10, f) * dash(o.y + o.x, 1.6, f);
+      alb *= 1.0 - 0.30 * (1.0 - smoothstep(1.75 - f, 1.75 + f, x)); float t = 1.0 - smoothstep(0.72 - f, 0.72 + f, x), z = step(0.5, fract(o.y / 1.15 + (o.x > 0.0 ? 0.5 : 0.0))); alb = mix(alb, mix(vec3(0.16), vec3(0.58, 0.60, 0.63), mix(0.6, z, 1.0 - smoothstep(0.2, 0.6, f))), t); gl = max(gl, 0.5 * t); }`],
 ];
 // Le GLSL d'une famille : cloth(), ce qui dessine le tissu, et relief().
-// k : le tissu ; o, no : le point et son sens au repos ; z : la part du bras, de la jambe, l'ourlet (12 : loin), la queue.
+// k : le tissu ; o, no : le point et son sens au repos ; z : la part du bras, de la jambe, l'ourlet (12 : loin), la queue ;
+// up : de combien son dessin monte sur ce chat (sew.js, skin).
 export const fabricGLSL = (f) => `${TOOLS}${FAMILIES[f].some((k) => k > 88) ? PEN : ''}
 void cloth(int k, vec3 o, vec3 no, vec4 z, vec3 c2, inout vec3 alb, inout vec2 h, inout vec2 q, inout float gl) {
-  float f = max(length(fwidth(o)) * 0.7, 0.03), d = z.z * 12.0, s = o.x < 0.0 ? -1.0 : 1.0; bool arm = z.x > 0.5, leg = z.y > 0.5, tail = z.w > 0.5; vec3 a = vec3(o.x * s, o.yz), base = alb; float along = 0.0;
+  float f = max(length(fwidth(o)) * 0.7, 0.03), d = z.z * 12.0, s = o.x < 0.0 ? -1.0 : 1.0; bool arm = z.x > 0.5, leg = z.y > 0.5, tail = z.w > 0.5; vec3 a = vec3(o.x * s, o.yz), base = alb; float along = 0.0, up = q.y;
   if (k < 43 || (k > 48 && k < 69) || k > 88) { // où l'on est : autour du membre (q.x), et le long (q.y)
     if (arm) { vec3 D = vec3(0.6667, -0.7428, 0.0593), e = a - vec3(14.5, 79.0, 0.0); along = dot(e, D); vec3 r = e - D * along; q = vec2(atan(dot(r, vec3(0.7438, 0.6684, 0.0)), r.z) * 8.0, 79.0 - along); }
     else if (leg) q = vec2(atan(a.x - 13.7, a.z) * 8.0, o.y);

@@ -60,6 +60,14 @@ test('dans sa vignette, chaque vêtement se voit en entier, et de près', () => 
     assert.ok(lo > -0.98 && hi < 0.98 && side < 0.98, `${id} est coupé : ${lo.toFixed(2)} à ${hi.toFixed(2)}, côté ${side.toFixed(2)}`); assert.ok(Math.max((hi - lo) / 2, side) > 0.3, `${id} est trop loin : ${(hi - lo).toFixed(2)}, ${side.toFixed(2)}`);
   }
 });
+test('dans sa vignette, un sac est du côté qu’on voit : le chat ne le cache pas', () => {
+  const { field } = buildCat(LOOK), bone = createActor(LOOK).rig.id.x1;
+  for (const k of Object.keys(AISLES[1].cats.find((x) => x.id === 'bag').items)) {
+    if (k === 'none') continue; const s = SHOTS[shotOf('bag:' + k)], a = (s.yaw * Math.PI) / 180, p = (s.pitch * Math.PI) / 180, to = [-Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p)], g = forgeCat(LOOK, 0, itemOf('bag:' + k).wear).worn.geo; let n = 0, seen = 0;
+    for (let i = 0; i < g.pos.length / 3; i += 3) { if (g.skI[i * 4] !== bone) continue; n++; let free = true; for (let d = 2; d < 70 && free; d += 2) free = field(g.pos[i * 3] + to[0] * d, g.pos[i * 3 + 1] + to[1] * d, g.pos[i * 3 + 2] + to[2] * d) > 0; if (free) seen++; } // (de ce point jusqu'à nous, son corps est-il sur le chemin ?)
+    assert.ok(n > 40 && seen / n > 0.8, `${k} : on n’en voit que ${((100 * seen) / n).toFixed(0)} %`);
+  }
+});
 test('à plat aussi (sans 3D), chaque vêtement a son gros plan, qui le montre en entier', () => {
   for (const c of AISLES[1].cats) for (const k of Object.keys(c.items)) {
     if (k === 'none') continue; const id = c.id + ':' + k, f = FLATS[shotOf(id)]; assert.ok(f && f !== FLATS.full, id + ' : son cadrage à plat'); if (!itemOf(id).coll) continue;

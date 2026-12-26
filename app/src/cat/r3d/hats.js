@@ -6,11 +6,12 @@ import { eyeOf } from './catBody.js';
 import { ball, rbox, ss, tube, turned } from './geo.js';
 import { field, hitZ, slope } from './sdf.js';
 import { builder, carve, cone, curve, dark, GOLD, light, plate, RAINBOW, ribbon, ring, ringTube, skull } from './sew.js';
+import { skaterHats } from './skaterBits.js';
 
 const { abs, cos, sin, sqrt, max, min, PI } = Math, RAD = 180 / PI;
 export const HOODS = new Set(['grenouille', 'dino', 'licorne', 'heaume']);
 const FOLD = { pointues: 60, lynx: 60, grandes: 56, rondes: 40, pliees: 22 }; // de combien l'oreille se couche sur le côté
-const LEAN = { canotier: { pointues: 5, lynx: 6, grandes: 15, rondes: 5 }, capitaine: { grandes: 10 } }; // un chapeau à fond plat les écarte un peu : sinon elles en perceraient le dessus
+const LEAN = { canotier: { pointues: 5, lynx: 6, grandes: 15, rondes: 5 }, capitaine: { grandes: 10 }, casque: { pointues: 6, lynx: 6, grandes: 10 } }; // un chapeau à fond plat les écarte un peu : sinon elles en perceraient le dessus
 
 // Ce qu'il a sur la tête et le nez. w : weave ; mount : ce qui se balance ; cover : la peau couverte ; dom : la partie du corps.
 // G : ses proportions (grow.js).
@@ -22,7 +23,7 @@ export function headgear({ body, look, o, W, w, mount, cover, dom, G }) {
   const wool = { fuzz: 0.9 }, felt = { fuzz: 0.8 }, cotton = { fuzz: 0.35 };
   const sway = (x, y, z, k = 90, c = 5, gain = 1) => { mount.x2 = { at: [x, 119.5 + y, z - 1], to: 'head', k, c, gain }; };
 
-  bossHats({ o, B, E, kx, kz, on, cap, sway, room: earsAt(body, G) - 6.5 });
+  bossHats({ o, B, E, kx, kz, on, cap, sway, room: earsAt(body, G) - 6.5 }); skaterHats({ o, B, W, kx, kz, on, body, dom, G });
   if (h === 'bonnet') {
     const c = C || '#A8433A', e = '#EADBC0';
     hat([-12, 0, 0], () => {

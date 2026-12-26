@@ -20,6 +20,8 @@ export const SHOTS = {
   bag: near(100, 60, 150, 8), sacoche: near(100, 52, -40, 8), tote: near(100, 52, -40, 8), suit: near(192, 90, 16, 8),
   // (les collections Boss : une robe en entier, une jupe, un petit chapeau à plume, un collier, un sac porté devant)
   tailleur: near(100, 51, 20, 8), bal: near(112, 45, 20, 8), pois: near(104, 49, 20, 8), plissee: near(68, 38, 24, 10), bibi: near(112, 142, 16, 6), perles: near(78, 80, 16, 8), riviere: near(70, 80, 16, 8),
+  // (Skater : la boîte de sardines, portée devant ; les écouteurs, de plus près qu'une écharpe)
+  sardines: near(92, 56, -34, 8), audio: near(80, 80, 16, 8),
   mallette: near(104, 54, -40, 8), minaudiere: near(92, 56, -40, 8), docteur: near(100, 54, -40, 8), panier: near(100, 54, -40, 8),
   ecrire: desk(-18), pc: desk(28), lire: desk(-16), peindre: desk(-8, 4), jardiner: desk(12), coudre: desk(-24),
   ranger: desk(-20, 0, 1), cubes: desk(-16, 0, 2), plier: desk(-10), maquette: desk(-18, 0, 4), agenda: desk(-14, 0, 7), appel: desk(-12, 0, 6), comptes: desk(-10, 0, 5),
@@ -30,7 +32,7 @@ export const SHOTS = {
 // Le cadre garde sa forme.
 const HEAD = (G) => Math.max(G.head[0], G.head[1]), BUST = (G) => Math.max(G.chest[0], G.chest[1]);
 const NECK = (G) => (HEAD(G) + BUST(G)) / 2, LEGS = (G) => Math.max(G.hips[0], G.hip / BASE.hip), GOWN = (G) => Math.max(BUST(G), LEGS(G));
-const PART = { head: HEAD, eyes: HEAD, ears: HEAD, hat: HEAD, bibi: HEAD, glasses: HEAD, neck: NECK, perles: NECK, riviere: NECK, top: BUST, tailleur: GOWN, bal: GOWN, pois: GOWN, bag: BUST, sacoche: BUST, tote: BUST, mallette: BUST, minaudiere: BUST, docteur: BUST, panier: BUST, legs: LEGS, plissee: LEGS, feet: (G) => G.foot };
+const PART = { head: HEAD, eyes: HEAD, ears: HEAD, hat: HEAD, bibi: HEAD, glasses: HEAD, neck: NECK, perles: NECK, riviere: NECK, audio: NECK, top: BUST, tailleur: GOWN, bal: GOWN, pois: GOWN, bag: BUST, sacoche: BUST, tote: BUST, mallette: BUST, minaudiere: BUST, docteur: BUST, panier: BUST, sardines: BUST, legs: LEGS, plissee: LEGS, feet: (G) => G.foot };
 export function frameOf(name, stage) {
   const s = SHOTS[name], G = growOf(stage), part = PART[name]; if (G === BASE) return s;
   const k = part ? part(G) * G.size : s.cam != null ? riseOf(G, 165, SEATED) / (SEATED + 125) : (1 + G.size) / 2; return { ...s, tall: s.box[1], box: s.box.map((v) => v * k), mid: part ? riseOf(G, s.mid) : s.mid * k, x: (s.x || 0) * k };
@@ -39,8 +41,8 @@ export function frameOf(name, stage) {
 const TOP = [0.93, 0.035, true], ALL = [0.88, 0.06], SKIRT = [1.455, -0.564], GEM = [1.75, -0.43], DRESS = [1.4, -0.4], HELD = [1.4, -0.34];
 export const FLATS = {
   full: [1, 0], head: [1, 0, true], eyes: [1, 0, true], ears: [1, 0, true], tail: [1, 0], sleep: [2.1, -1.1],
-  hat: TOP, bibi: TOP, glasses: TOP, neck: [1.36, -0.04], perles: GEM, riviere: GEM, top: [1.36, -0.09], tailleur: DRESS, bal: DRESS, pois: DRESS, legs: SKIRT, plissee: SKIRT, feet: [1.727, -0.89],
-  suit: ALL, bag: ALL, sacoche: ALL, tote: ALL, mallette: HELD, minaudiere: HELD, docteur: HELD, panier: HELD,
+  hat: TOP, bibi: TOP, glasses: TOP, neck: [1.36, -0.04], perles: GEM, riviere: GEM, audio: GEM, top: [1.36, -0.09], tailleur: DRESS, bal: DRESS, pois: DRESS, legs: SKIRT, plissee: SKIRT, feet: [1.727, -0.89],
+  suit: ALL, bag: ALL, sacoche: ALL, tote: ALL, mallette: HELD, minaudiere: HELD, docteur: HELD, panier: HELD, sardines: HELD,
 };
 // Le cadrage d'un article de la boutique : le sien, sinon celui de son rayon.
 export const shotOf = (id) => { const [c, k] = String(id).split(':'); return SHOTS[k] ? k : SHOTS[c] ? c : 'full'; };

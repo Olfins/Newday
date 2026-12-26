@@ -30,7 +30,7 @@ export function createCat3D(st, o = {}) {
     const { look, weight = 0, wear = null, stage = null } = a, b = JSON.stringify([look.hair, look.ears, look.tail, stage ?? 3]), key = keyOf(a); if (key === who) return false; who = key; G = growOf(stage); u1 = U * G.size;
     const next = makeCat(look, weight, shared, wear, stage, F || undefined); clear(); if (cat) { st.remove(cat); gone = cat; wait = 3; } cat = next; st.add(cat); cat.node.matrixAutoUpdate = true; fur = colorsOf(look).base; care.now = null;
     if (!actor || b !== body) { const was = actor && actor.state; actor = createActor(look, { rand: o.rand, grow: G }); if (was) actor.state.yaw = was.yaw; body = b; }
-    whole = { look, mount: cat.mount, skirt: cat.skirt, stance: cat.stance, fold: cat.fold, twist: cat.twist, weight }; actor.dress(whole); return true;
+    whole = { look, mount: cat.mount, skirt: cat.skirt, stance: cat.stance, toe: cat.toe, open: cat.open, fold: cat.fold, twist: cat.twist, weight }; actor.dress(whole); return true;
   }
 
   // Ses tissus, prêts avant qu'il les porte (F : ce qu'a rendu la forge) : sinon, la page se figerait le temps de les préparer.

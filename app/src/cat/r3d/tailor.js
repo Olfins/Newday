@@ -12,6 +12,17 @@ const DEEP = ['topC', 'topC2', 'legsC', 'legsC2', 'feetC', 'feetC2', 'tie', 'cra
 export function deepen(o) { const r = { ...o }; for (const k of DEEP) if (o[k]) { const v = [1, 3, 5].map((i) => parseInt(o[k].slice(i, i + 2), 16)), l = (0.3 * v[0] + 0.55 * v[1] + 0.15 * v[2]) / 255, t = 1 - 0.36 * ss(0.78, 0.14, l); r[k] = '#' + v.map((q) => Math.round(q * t).toString(16).padStart(2, '0')).join(''); } return r; }
 
 // on : un point autour du buste (sew.js).
+// Ce qui est posé sur un tissu bouge comme lui : les os d'un point, d'après ceux de la peau d'à côté (keep : laquelle compte ; soft : jusqu'où on regarde).
+export function nearSkin(body, keep, soft = 12) {
+  const { pos, skI, skW, bones } = body; let L = null, D = null;
+  return ([x, y, z]) => {
+    if (!L) { L = Array.from({ length: pos.length / 3 }, (_, i) => i).filter((i) => keep(pos[i * 3], pos[i * 3 + 1], i)); D = new Float64Array(L.length); }
+    const sum = {}; let d0 = 1e9, t = 0; for (let m = 0; m < L.length; m++) { const i = L[m] * 3, d = (pos[i] - x) ** 2 + (pos[i + 1] - y) ** 2 + (pos[i + 2] - z) ** 2; D[m] = d; if (d < d0) d0 = d; }
+    for (let m = 0; m < L.length; m++) if (D[m] <= d0 + 5 * soft) { const i = L[m] * 4, q = exp((d0 - D[m]) / soft); t += q; for (let j = i; j < i + 4; j++) if (skW[j]) { const n = bones[skI[j]][0]; sum[n] = (sum[n] || 0) + (q * skW[j]) / 255; } }
+    for (const n in sum) sum[n] /= t; return sum;
+  };
+}
+export const blend = (a, b, k) => { const sum = {}; for (const [S, q] of [[a, 1 - k], [b, k]]) for (const n in S) sum[n] = (sum[n] || 0) + S[n] * q; return sum; }; // (de l'un à l'autre)
 export function tailor(on) {
   // un point du devant, à x du milieu, du côté s
   const at = (s, x, y, off) => { const r = on(0, y).r; return on(s * atan2(x, sqrt(max(1, r * r - x * x))), y, off); };
