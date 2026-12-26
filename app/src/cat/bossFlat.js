@@ -8,6 +8,7 @@ const { abs, cos, sin, min, max, PI } = Math, IVORY = '#F6F2E7', GOLD = '#D9B05A
 // hauteur, demi-largeur en bas, l'ourlet]. « jupe » : la jupe plissée.
 export const BOSS_LONG = { croisee: 1, tailleur: 1, velours: 1, tweed: 1, blazer: 1, queue: 1, capitaine: 1, palace: 1, miniboss: 1, minirobe: 1 };
 const COATS = new Set(['croisee', 'gilet', 'velours', 'tweed', 'blazer', 'capitaine', 'veste', 'costume']), HEMS = { tailleur: [21, -53, 29, -21], bal: [21, -53, 43, -5], pois: [21, -53, 37, -19], folles: [23, -45, 27, -19], palace: [21, -54, 29, -9], minirobe: [21, -53, 36, -15], jupe: [22.6, -48, 32, -21] };
+const OVER = new Set([...COATS, 'bowling', 'capuche'].filter((k) => k !== 'gilet')); // ce qui tombe par-dessus une jupe
 export const skirtOf = (w) => (HEMS[w.top] ? w.top : w.legs === 'jupe' ? 'jupe' : null);
 
 export function bossFlat({ LINE, SH, P, S, soft, sm, mir, mix, body, band, cuff, along }) {
@@ -63,7 +64,7 @@ export function bossFlat({ LINE, SH, P, S, soft, sm, mir, mix, body, band, cuff,
   // ---------- Les jupes : une pièce de plus, devant les jambes ----------
   // sit : assis, elle s'étale sur ses genoux. Rend une partie du corps (draw.js), ou null.
   function skirt(X, { sit = false, cx = 0 } = {}) {
-    const w = X.wear, id = skirtOf(w); if (!id) return null; const pleat = id === 'jupe', coat = pleat && COATS.has(w.top) && w.top !== 'gilet', [a, ya, b, yb] = HEMS[id], bw = X.bw, w0 = a + bw * 1.05, w1 = (sit ? Math.max(36, b + 3) : b) + bw * 1.1, y0 = sit ? (pleat ? -26 : -31) : coat ? -41 : ya + X.W * 0.5, y1 = sit ? Math.max(-9, yb + 2) : yb;
+    const w = X.wear, id = skirtOf(w); if (!id) return null; const pleat = id === 'jupe', coat = pleat && OVER.has(w.top), [a, ya, b, yb] = HEMS[id], bw = X.bw, w0 = a + bw * 1.05, w1 = (sit ? Math.max(36, b + 3) : b) + bw * 1.1, y0 = sit ? (pleat ? -26 : -31) : coat ? -41 : ya + X.W * 0.5, y1 = sit ? Math.max(-9, yb + 2) : yb;
     const c = X.tint(pleat ? w.legsC : id === 'bal' ? w.topC2 : w.topC), c2 = X.tint((pleat ? w.legsC2 : w.topC2) || IVORY), big = id === 'bal' ? 0.9 : id === 'folles' || id === 'palace' ? 0.35 : 0.6, n = { bal: 6, pois: 7, minirobe: 7, folles: 0, palace: 5, tailleur: 5, jupe: 9 }[id], X0 = (s, k) => r1(cx + s * k);
     let d = `M${X0(-1, w0)} ${y0} C${X0(-1, w0 + (w1 - w0) * big)} ${y0 + 4} ${X0(-1, w1)} ${r1(y1 - (y1 - y0) * 0.4)} ${X0(-1, w1)} ${y1} `; if (n) for (let i = 0; i < n; i++) d += `q${r1(w1 / n)} ${id === 'bal' ? 4 : 2.6} ${r1((2 * w1) / n)} 0 `; else for (let i = 0; i < 18; i++) d += `l${r1(w1 / 18)} 2.6 l${r1(w1 / 18)} -2.6 `;
     d += `C${X0(1, w1)} ${r1(y1 - (y1 - y0) * 0.4)} ${X0(1, w0 + (w1 - w0) * big)} ${y0 + 4} ${X0(1, w0)} ${y0}Z`;
@@ -125,9 +126,9 @@ export function bossFlat({ LINE, SH, P, S, soft, sm, mir, mix, body, band, cuff,
   }
 
   // ---------- Derrière lui : une cape, un manteau sur les épaules ----------
-  const hasBack = (w) => !!(w.cape || w.top === 'miniboss' || w.top === 'minirobe');
+  const hasBack = (w, sit) => !sit && !!(w.cape || w.top === 'miniboss' || w.top === 'minirobe'); // (il l'ôte pour s'asseoir)
   function back(X, side) {
-    const w = X.wear; if (!hasBack(w)) return ''; const chief = !w.cape, c = X.tint(chief ? '#171A2E' : w.cape), c2 = X.tint(chief ? '#B08A3E' : w.cape2), e = 20 + X.bw, b = X.bw * 0.5;
+    const w = X.wear; if (!hasBack(w, X.seated)) return ''; const chief = !w.cape, c = X.tint(chief ? '#171A2E' : w.cape), c2 = X.tint(chief ? '#B08A3E' : w.cape2), e = 20 + X.bw, b = X.bw * 0.5;
     // sur la robe, une cape courte : elle s'arrête à la taille
     if (w.top === 'minirobe') { const gold = X.tint(GOLD); if (side) return body([{ d: sm([[6, -93], [-12, -91], [-23 - b, -70], [-31 - b, -46], [-14, -42], [0, -45], [4, -62]]), c, inner: S('M-13 -80 Q-20 -62 -23 -44 M-6 -78 Q-10 -60 -11 -43', lit(c, 0.25), 1.2, 0.7) + S(`M${-33 - b} -47.4 Q-16 -42.6 2 -46.4`, gold, 2.8) }]); const k = sm(mir([[0, -94], [14, -95], [e + 4, -88], [e + 11, -67], [e + 14.6, -45], [e, -42], [0, -44]])); return body([{ d: k, c: c2, inner: S(k, c, 7) + S(k, gold, 2.4) }]); }
     if (side) return body([{ d: sm([[6, -93], [-12, -91], [-24 - X.bw * 0.5, -66], [-36 - X.bw * 0.5, -30], [-42 - X.bw * 0.5, -12], [-22, -9], [-6, -14], [4, -60]]), c, inner: S(`M-14 -80 Q-24 -46 -30 -10 M-8 -76 Q-14 -44 -17 -10`, lit(c, 0.25), 1.2, 0.7) + (chief ? S(`M-43 -13 Q-24 -9 -4 -14`, X.tint(GOLD), 2.4) : '') }]);

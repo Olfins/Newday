@@ -10,14 +10,14 @@ import { isCoat } from './bossBits.js';
 import { BOSS_THICK, BOSS_WAIST, bossWear, GOWNS, TAILS } from './bossWear.js';
 import { ball, rbox, ss, tube } from './geo.js';
 import { headgear, HOODS } from './hats.js';
-import { LOOSE, SKATER_THICK, skaterWear } from './skaterWear.js';
+import { LOOSE, shaftOf, SHOWN, SKATER_THICK, skaterWear } from './skaterWear.js';
 import { BUCKLE, builder, bust, carve, cone, curve, dark, GOLD, heart, light, mixH, onSpine, plate, RAINBOW, ribbon, ring, ringTube, UNDER, weave } from './sew.js';
 
 const { abs, cos, sin, sqrt, max, min, exp, PI } = Math, RAD = 180 / PI;
 
 // ---------- Ce qu'il porte ----------
 export function outfit(w) { const o = dress(w || {}), hat = o.hat && o.hat !== 'none' ? o.hat : null; return { ...o, hat, ears: EARS[hat] || 'show', hood: HOODS.has(hat) }; }
-const NECK = ['scarf', 'bow', 'bell', 'kerchief', 'tie', 'silk', 'cravat', 'pearls', 'gems'], neckOf = (o) => NECK.some((k) => o[k]);
+const NECK = ['scarf', 'bow', 'bell', 'kerchief', 'tie', 'silk', 'cravat', 'pearls', 'gems', 'phones'], neckOf = (o) => NECK.some((k) => o[k]);
 export const wears = (o) => !!(o.hat || o.top || o.legs || o.feet || o.glasses || o.bag || neckOf(o));
 // Ce que ses vêtements font à son poil (voir shapesOf) : habillé, il est couché partout sauf au visage et à la queue ; les oreilles
 // disparaissent sous un bonnet ou une capuche. La règle est la même pour tous les articles, ceux d'aujourd'hui et les prochains.
@@ -56,7 +56,8 @@ export function clothes(body, look, o, W = 0, G = BASE) {
   // tour du ventre, à la hauteur de la patte (PAW), va donc dans ce pli presque jusqu'au bras (edge : à cette part de bras), et y cache toute la
   // peau. Sans manche, il s'arrête plus tôt, et plus bas que l'emmanchure. Si une jupe ou des pans cachent son ourlet, il descend jusqu'à la patte ;
   // mais sous la ceinture d'une jupe, il s'arrête plus tôt et s'amincit (slim) : au repos, la patte est devant la ceinture, pas dans une poche.
-  const PAW = 52, skirt = GOWNS.has(o.top) || (o.legs === 'jupe' && !isCoat(o.top)), tucked = skirt || o.legs === 'jupe' || TAILS.has(o.top); // (une veste se porte sur la jupe)
+  // Un haut court n'a que son propre pli à cacher, au-dessus de son ourlet.
+  const PAW = SHOWN[o.top] === 2 ? 58 : 52, skirt = GOWNS.has(o.top) || (o.legs === 'jupe' && !isCoat(o.top)), tucked = skirt || o.legs === 'jupe' || TAILS.has(o.top); // (une veste se porte sur la jupe)
   const slim = (T) => (skirt ? (x, y, z, d, arm) => T(x, y, z, d, arm) * (1 - 0.85 * ss(60, 54, y) * ss(0.02, 0.1, arm) * ss(0.9, 0.75, arm)) : T);
   function crease(at, d, x, y, z, a, arm) {
     const sleeve = at(ARM, x, y, z, 12) > 0, go = sleeve ? ss(4, 10, a) : ss(14, 20, a), edge = min(sleeve ? 0.84 : 0.6, skirt ? 0.54 + 0.31 * ss(54, 60, y) : 1); if (!go) return d;
@@ -73,7 +74,7 @@ export function clothes(body, look, o, W = 0, G = BASE) {
 
   if (o.tabard) cloth((g, x, y, z) => (g !== BUST || abs(z) < 4 ? OUT : min(12.5 - abs(x), y - 35 - abs(x) * 0.42, 89 - y)), () => 3, { col: o.tabard, c2: GOLD, pat: 'tabard', m: { fuzz: 0.5 } });
   if (o.glove && suit) cloth((g, x, y, z, a) => (g === ARM ? a - 25 : OUT), (x, y, z, d) => 2.2 + 0.9 * ss(6, 2, d), { col: o.glove, m: M });
-  const kit = { body, look, o, W, G, w, on, mount, cloth, hem, waist, thick, wave, bowTie, skirt: null, stance: 0 }, sets = [skaterWear(kit), bossWear(kit)]; // (les collections : skaterWear.js, bossWear.js)
+  const kit = { body, look, o, W, G, w, on, mount, cloth, hem, waist, thick, wave, bowTie, skirt: null, stance: 0, bare: o.top ? SHOWN[o.top] || 0 : 2, neck: neckOf(o), shaft: (tall) => shaftOf(o.cut, tall) }, sets = [skaterWear(kit), bossWear(kit)]; // (les collections : skaterWear.js, bossWear.js)
   const sew = (part, plain) => sets.some((c) => c[part] && c[part]()) || plain(), steps = { feet: () => o.feet && sew('feet', shoes), top: () => o.top && sew('top', top), legs: () => o.legs && !suit && sew('legs', legs) };
   for (const k of LOOSE.has(o.cut) ? ['top', 'legs', 'feet'] : ['feet', 'top', 'legs']) steps[k](); sew('socks', () => {}); // (un pantalon large tombe sur la chaussure ; un autre est dedans)
   sew('neck', neck); if (o.bag) sew('bag', bags); if (suit) extras();
@@ -133,11 +134,11 @@ export function clothes(body, look, o, W = 0, G = BASE) {
     cloth((g, x, y) => (g === BUST || g === LEG ? min(waist - y, g === LEG || y < 34 ? y - end : 99) : OUT),
       (x, y, z) => (short ? 1.4 + 2.3 * ss(33, 18, y) : 1.35 + ss(17, 9, y) + 0.3 * sin(y * 1.25) * ss(21, 12, y)) + wave(x, y, z) * 0.7 + (waist - y < 3.8 ? 0.4 : 0),
       { col: o.legsC, c2: pat === 'jean' ? '#D8B06C' : dark(o.legsC, 0.4), pat, m: { fuzz: pat === 'cotele' ? 0.7 : 0.35 } });
-    if (!o.top) { const B = builder(); B.add(ball(1.5, 8), { at: on(0, waist - 2, 1.5).p, col: pat === 'jean' ? '#B07A3C' : dark(o.legsC, 0.35), m: { gloss: pat === 'jean' ? 0.7 : 0.2, glow: 0.3 } }); w.piece(B, onSpine); }
+    if (kit.bare) { const B = builder(); B.add(ball(1.5, 8), { at: on(0, waist - 2, 1.5).p, col: pat === 'jean' ? '#B07A3C' : dark(o.legsC, 0.35), m: { gloss: pat === 'jean' ? 0.7 : 0.2, glow: 0.3 } }); w.piece(B, onSpine); }
   }
   // ---- Les chaussures : la semelle dépasse un peu ----
   function shoes() {
-    const f = o.feet, F = o.feetC, run2 = f === 'baskets', boot = f === 'bottes', soft = f === 'pattes', tall = boot ? 24.5 : run2 ? 11.5 : 12.5, sole = soft ? 1.4 : 3.2;
+    const f = o.feet, F = o.feetC, run2 = f === 'baskets', boot = f === 'bottes', soft = f === 'pattes', tall = kit.shaft(boot ? 24.5 : run2 ? 11.5 : 12.5), sole = soft ? 1.4 : 3.2;
     cloth((g, x, y) => (g === LEG ? tall - y : OUT), (x, y, z) => (y < sole ? (soft ? 1.9 : 2.5) : boot ? 2 + 1.1 * ss(16, 24, y) : run2 ? 1.6 + 0.7 * ss(8, 16, z) * ss(9, 4, y) : 1.9),
       { col: F, c2: run2 ? '#F4F1EA' : dark(F, 0.42), pat: run2 ? 'basket' : boot ? 'botte' : 'chausson', m: { fuzz: soft ? 0.9 : 0.15, gloss: boot ? (steel ? 0.7 : F === '#E8B62E' ? 0.5 : 0.32) : run2 ? 0.12 : 0 } }, { more: soft ? [] : [tall - sole - 0.35, tall - sole + 0.35], floor: 0.02 });
     const B = builder(), lace = { col: '#FBF7EC', m: { fuzz: 0.4, glow: 0.3 } };

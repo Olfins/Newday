@@ -8,6 +8,7 @@ import { itemOf } from '../src/cat/home.js';
 import { createActor } from '../src/cat/r3d/actor.js';
 import { buildCat } from '../src/cat/r3d/catBody.js';
 import { PATS } from '../src/cat/r3d/geo.js';
+import { STEEL } from '../src/cat/r3d/sew.js';
 import { bareOf, clothes, outfit } from '../src/cat/r3d/wear.js';
 
 const LOOK = lookOf(BASE_LOOK), AT = { x: 0, y: 0, z: 3, moving: false, air: false, pose: 'stand', on: null, face: 0 };
@@ -20,6 +21,10 @@ const girth = (L, y0, y1) => { const l = L.filter((q) => q.p[1] > y0 && q.p[1] <
 test('le jean baggy est vraiment large, de la cuisse au soulier, à tous les poids', () => {
   for (const W of [0, 1.5, 3]) { const old = points(sew(['legs:jean'], { W }), 'jean'), wide = points(sew(['legs:baggy'], { W }), 'delave'); for (const [y0, y1] of [[10, 16], [16, 22], [22, 26]]) { const a = girth(old, y0, y1), b = girth(wide, y0, y1); assert.ok(b > 11.8 && b < 15.5, `poids ${W}, hauteur ${y0} : ${b.toFixed(1)}`); assert.ok(b > a * (W || y0 < 14 ? 1.05 : 1.25), `poids ${W}, hauteur ${y0}, à côté du jean droit : ${a.toFixed(1)}, ${b.toFixed(1)}`); } }
 });
+test('sous un pantalon large, la tige d’une botte s’arrête avant les plis : elle ne les traverse pas', () => {
+  for (const legs of ['legs:baggy', 'legs:travail']) for (const feet of ['feet:bottes', 'feet:bottescuir', 'feet:bottines']) for (const W of [0, 1.5, 3]) { const top = Math.max(...points(sew([legs, feet], { W }), 'botte', 'lin').map((q) => q.p[1])); assert.ok(top < 18.5 && top > 14, `${legs}, ${feet}, poids ${W} : ${top.toFixed(1)}`); }
+  for (const feet of ['feet:bottes', 'feet:bottines']) assert.ok(Math.max(...points(sew(['legs:short', feet]), 'botte', 'lin').map((q) => q.p[1])) > 20, feet + ' : entière sous un short');
+});
 test('il tombe jusqu’au sol derrière, et se pose devant sur la chaussure sans la cacher', () => {
   for (const feet of [[], ['feet:skate'], ['feet:baskets'], ['feet:bottes']]) { const C = sew(['legs:baggy', ...feet]), L = points(C, 'delave'), back = Math.min(...L.filter((q) => q.p[2] < -6).map((q) => q.p[1])), front = Math.min(...L.filter((q) => q.p[2] > 11).map((q) => q.p[1])); assert.ok(back > 0 && back < 4, feet + ' derrière : ' + back.toFixed(1)); assert.ok(front > 9 && front < 16, feet + ' devant : ' + front.toFixed(1)); assert.ok(Math.max(...L.filter((q) => q.p[1] < 16).map((q) => q.p[2])) < 16.5, 'le bout de la chaussure dépasse'); }
 });
@@ -27,15 +32,82 @@ test('il tombe jusqu’au sol derrière, et se pose devant sur la chaussure sans
 const posed = (A, C, L) => { const M = A.rig.skin, g = C.geo, H = M.slice(A.rig.id.hips * 12, A.rig.id.hips * 12 + 12), s2 = H[0] ** 2 + H[4] ** 2 + H[8] ** 2; return L.map(({ i, p, bone }) => { const q = [0, 0, 0]; for (let k = 0; k < 4; k++) { const w = g.skW[i * 4 + k] / 255, b = g.skI[i * 4 + k] * 12; if (w) for (let r = 0; r < 3; r++) q[r] += w * (M[b + r * 4] * p[0] + M[b + r * 4 + 1] * p[1] + M[b + r * 4 + 2] * p[2] + M[b + r * 4 + 3]); } const d = q.map((v, r) => v - H[r * 4 + 3]); return { bone, q: [0, 1, 2].map((k) => (H[k] * d[0] + H[4 + k] * d[1] + H[8 + k] * d[2]) / s2) }; }); };
 // De combien une jambe entre dans l'autre : à la même hauteur et à la même profondeur, le tissu de gauche passe-t-il à droite de celui de droite ?
 const crossed = (Q) => { const cell = new Map(); for (const { bone, q } of Q) { const side = /L$/.test(bone) ? 0 : /R$/.test(bone) ? 1 : 2; if (side > 1) continue; const k = Math.round(q[1] / 3) + ',' + Math.round(q[2] / 3), c = cell.get(k) || [-99, 99]; if (side) c[1] = Math.min(c[1], q[0]); else c[0] = Math.max(c[0], q[0]); cell.set(k, c); } let most = 0; for (const [l, r] of cell.values()) if (l > -99 && r < 99) most = Math.max(most, l - r); return most; };
-test('les deux jambes ne se traversent jamais : debout, en marche, assis, à sa table', () => {
+const WIDE = { baggy: 'delave', travail: 'travail', parachute: 'parachute', shortlong: 'noirci' }; // les bas larges, et leur tissu
+for (const [cut, pat] of Object.entries(WIDE)) test('les deux jambes ne se traversent jamais : debout, en marche, assis, à sa table (' + cut + ')', () => {
   for (const [W, st] of [[0, 3], [3, 3], [0, 0], [3, 0], [3, 6]]) {
-    const C = sew(['legs:baggy', 'feet:skate'], { W, st }), L = points(C, 'delave').filter((q) => /^(thigh|shin|foot)/.test(q.bone));
-    assert.ok(L.length > 400); for (const q of L) if (q.p[1] < 28) assert.ok(/L$/.test(q.bone) ? q.p[0] < -0.2 : q.p[0] > 0.2, `poids ${W}, étape ${st} : un pli passe de l’autre côté (${q.p.map((v) => v.toFixed(1))})`);
+    const C = sew(['legs:' + cut, 'feet:skate'], { W, st }), L = points(C, pat).filter((q) => /^(thigh|shin|foot)/.test(q.bone));
+    assert.ok(L.length > 300); for (const q of L) if (q.p[1] < 28) assert.ok(/L$/.test(q.bone) ? q.p[0] < -0.2 : q.p[0] > 0.2, `poids ${W}, étape ${st} : un pli passe de l’autre côté (${q.p.map((v) => v.toFixed(1))})`);
     for (const [name, c, t0, t1] of [['debout', {}, 20, 40], ['en marche', { moving: true }, 20, 80], ['assis', { pose: 'sit' }, 90, 100], ['à sa table', { pose: 'sit', work: 'ecrire' }, 90, 100]]) { let seed = 7; const A = createActor(LOOK, { rand: () => (seed = (seed * 16807) % 2147483647) / 2147483647, grow: growOf(st) }); A.dress({ ...C, weight: W }); for (let f = 0; f < t1; f++) { A.update(1 / 30, { ...AT, ...c }, {}); if (f < t0 || f % 5) continue; const v = crossed(posed(A, C, L)); assert.ok(v < 0.5, `${name}, poids ${W}, étape ${st} : une jambe entre de ${v.toFixed(1)} dans l’autre`); } }
   }
 });
+const lowest = (L) => Math.min(...L.map((q) => q.p[1])), highest = (L) => Math.max(...L.map((q) => q.p[1]));
+test('le pantalon de travail : droit et large, moins que le baggy, posé sur la chaussure, les genoux doublés', () => {
+  for (const W of [0, 3]) { const jean = points(sew(['legs:jean'], { W }), 'jean'), L = points(sew(['legs:travail'], { W }), 'travail'), big = points(sew(['legs:baggy'], { W }), 'delave'); for (const [y0, y1] of [[10, 16], [16, 22]]) { const [a, b, c] = [jean, L, big].map((q) => girth(q, y0, y1)); assert.ok(b > a + (W ? 0.3 : 0.6) && b < c - 0.5, `poids ${W}, hauteur ${y0} : ${a.toFixed(1)} < ${b.toFixed(1)} < ${c.toFixed(1)}`); } }
+  for (const feet of ['feet:skate', 'feet:baskets', 'feet:bottes', 'feet:plateforme']) { const L = points(sew(['legs:travail', feet]), 'travail'), back = lowest(L.filter((q) => q.p[2] < -6)), front = lowest(L.filter((q) => q.p[2] > 10)); assert.ok(back > 0.6 && back < 6, feet + ' derrière : ' + back.toFixed(1)); assert.ok(front > 8 && front < 17, feet + ' devant : ' + front.toFixed(1)); }
+});
+test('le pantalon parachute : taille haute, gonflé sur toute la jambe, serré à la cheville', () => {
+  for (const W of [0, 1.5, 3]) for (const feet of [[], ['feet:plateforme']]) { const L = points(sew(['legs:parachute', ...feet], { W }), 'parachute'), jean = points(sew(['legs:jean'], { W }), 'jean'), what = `poids ${W} ${feet}`; assert.ok(highest(L) > highest(jean) + (W ? -0.4 : 5), what + ' : taille ' + highest(L).toFixed(1)); if (W) assert.ok(highest(L) < 54.6 - 4 * W, what + ' : sa patte est posée là, sa ceinture passe dessous (' + highest(L).toFixed(1) + ')'); const puff = girth(L, 17, 27); assert.ok(puff > 11.5 && puff < 14.5, what + ' : ' + puff.toFixed(1)); if (feet.length) continue; const tie = girth(L, 9, 12); assert.ok(tie < puff - 2.4, `${what} : ${tie.toFixed(1)} à la cheville, ${puff.toFixed(1)} plus haut`); assert.ok(lowest(L) > 7, 'la patte est libre'); }
+});
+test('le short long : large, sous le genou, plus long que l’autre short ; dessous, la patte est nue', () => {
+  for (const W of [0, 1.5, 3]) { const C = sew(['legs:shortlong'], { W }), L = points(C, 'noirci'), short = points(sew(['legs:short'], { W }), 'pantalon'), low = lowest(L); assert.ok(low > 9.5 && low < 15.5, `poids ${W} : ${low.toFixed(1)}`); assert.ok(low < lowest(short) - 2, 'plus long que l’autre'); assert.ok(girth(L, 14, 22) > 11.6, 'large : ' + girth(L, 14, 22).toFixed(1)); const { pos } = C.body; let bare = 0; for (let i = 0; i < C.hide.length; i++) if (pos[i * 3 + 1] < 11) { bare++; assert.ok(!C.hide[i], 'sa patte se voit'); } assert.ok(bare > 100); }
+});
+// Jusqu'où descend une manche, le long du bras (la patte commence vers 42).
+const sleeve = (L) => Math.max(...L.filter((q) => /^(arm|fore|hand)/.test(q.bone) && Math.abs(q.p[0]) > 24).map(({ p }) => ((Math.abs(p[0]) - 14.5) * 24 + (79 - p[1]) * 26.6) / 35.8));
+const onBust = (L) => L.filter((q) => !/^(arm|fore|hand)/.test(q.bone)), onArm = (L) => L.filter((q) => /^(arm|fore|hand)/.test(q.bone)), tinted = (C, hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), g = C.geo, out = []; for (let i = 0; i < g.pos.length / 3; i++) if (c.every((v, k) => Math.abs(g.col[i * 4 + k] - v) < 2)) out.push([g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2]]); return out; };
+test('le mini t-shirt : court, des manches courtes ; le ventre est à l’air, et la ceinture du bas se voit', () => {
+  for (const W of [0, 1.5, 3]) {
+    const C = sew(['top:mini'], { W }), L = points(C, 'etoile'), low = lowest(onBust(L)), { pos, run, zone, reg } = C.body; let skin = 0; assert.ok(low > 51 && low < 58, `poids ${W} : ${low.toFixed(1)}`); if (!W) assert.ok(sleeve(L) > 11 && sleeve(L) < 25, 'manches : ' + sleeve(L).toFixed(1));
+    for (let i = 0; i < C.hide.length; i++) { const [x, y, z] = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]; if (z > 6 && Math.abs(x) < 12 && y > 42 && y < low - 1) { skin++; assert.ok(!C.hide[i], 'son ventre se voit'); } }
+    assert.ok(skin > 20); if (W) for (let i = 0; i < C.hide.length; i++) { const y = pos[i * 3 + 1], arm = zone[i * 3] / (reg[i * 4] + reg[i * 4 + 1] + reg[i * 4 + 2] + zone[i * 3] + zone[i * 3 + 1] + zone[i * 3 + 2]); if (y > low + 3.4 && y < 64 && run[i] > 20 && arm > 0.05 && arm < 0.55) assert.ok(C.hide[i], `poids ${W} : de la peau dans le pli, à ${y.toFixed(0)}`); }
+  }
+  assert.equal(tinted(sew(['top:tshirt', 'legs:shortlong']), STEEL).length, 0, 'sous un t-shirt, pas de ceinture'); assert.ok(tinted(sew(['top:mini', 'legs:shortlong']), STEEL).length > 200);
+});
+test('la chemise de bowling : ouverte devant sur un débardeur, fermée dans le dos, portée sur la jupe', () => {
+  for (const W of [0, 3]) {
+    const C = sew(['top:bowling'], { W }), shirt = points(C, 'bowling'), under = points(C, 'debardeur'), mid = (L, s) => L.filter((q) => Math.abs(q.p[0]) < 2.5 && s * q.p[2] > 6 && q.p[1] > 42 && q.p[1] < 78).length;
+    assert.equal(mid(shirt, 1), 0, 'ouverte devant'); assert.ok(mid(under, 1) > 20, 'dessous, le débardeur'); assert.ok(mid(shirt, -1) > 20, 'un dos entier'); assert.equal(onArm(under).length, 0, 'sans manches'); if (!W) assert.ok(sleeve(shirt) > 15 && sleeve(shirt) < 26, 'des manches courtes : ' + sleeve(shirt).toFixed(1));
+    const S = sew(['top:bowling', 'legs:plissee'], { W }), low = lowest(points(S, 'bowling')); assert.ok(low < 46, 'par-dessus la jupe : ' + low.toFixed(1));
+  }
+});
+test('le sweat : sa capuche est baissée dans le dos, loin de son visage et de ses oreilles ; un sac à dos la remonte', () => {
+  const hood = (ids, W, st) => { const C = sew(ids, { W, st }), g = C.geo, c = [169, 197, 69], out = []; for (let i = 0; i < g.pos.length / 3; i++) if (g.pat[i * 4 + 3] === 0 && C.names[g.skI[i * 4]] !== 'x1' && c.every((v, k) => Math.abs(g.col[i * 4 + k] - v) < 30) && g.pos[i * 3 + 2] < -9 && g.pos[i * 3 + 1] > 54) out.push([g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2]]); return { C, out }; };
+  for (const [W, st] of [[0, 3], [3, 3], [0, 0], [3, 6]]) {
+    const { C, out } = hood(['top:capuche'], W, st), Y = out.map((p) => p[1]), what = `poids ${W}, étape ${st}`, L = points(C, 'molleton'); assert.ok(out.length > 200, what + ' : ' + out.length); assert.ok(Math.max(...Y) < 95, what + ' : ' + Math.max(...Y).toFixed(1)); assert.ok(Math.min(...Y) < 68, what + ' : elle pend dans le dos'); assert.ok(Math.min(...out.map((p) => p[2])) < -24, 'elle a du volume');
+    for (const [x, y, z] of out) assert.ok(C.body.field(x, y, z) > -1.2 || y < 88, `${what} : la capuche entre dans sa tête (${[x, y, z].map((v) => v.toFixed(0))})`);
+    for (const { p } of L) assert.ok(p[1] < 93, 'le cou est libre'); if (!W) assert.ok(sleeve(L) > 30 && sleeve(L) < 40, 'des manches longues : ' + sleeve(L).toFixed(1));
+    for (const bag of ['bag:dos', 'bag:planche']) { const up = hood(['top:capuche', bag], W, st).out; assert.ok(Math.min(...up.map((p) => p[1])) > Math.min(...Y) + 8, `${what}, ${bag} : la capuche est sous le sac`); }
+  }
+});
+test('les montantes à plateforme : une semelle épaisse, une tige haute ; dedans, de hautes chaussettes rayées', () => {
+  for (const W of [0, 3]) { const C = sew(['feet:plateforme'], { W }), L = points(C, 'plateforme'), low = points(sew(['feet:baskets'], { W }), 'basket'), S = points(C, 'bandes'); assert.ok(highest(L) > highest(low) + 2, 'montantes : ' + highest(L).toFixed(1)); const wide = (Q, y0, y1) => Math.max(...Q.filter((q) => q.p[1] > y0 && q.p[1] < y1).map((q) => q.p[2])); assert.ok(wide(L, 4, 6) > wide(low, 4, 6) + 0.6, 'la semelle dépasse encore à mi-hauteur du pied'); assert.ok(highest(S) > 22 && highest(S) < 28, 'chaussettes : ' + highest(S).toFixed(1)); assert.ok(lowest(S) < highest(L), 'elles entrent dans la chaussure'); }
+  assert.ok(highest(points(sew(['legs:jean', 'feet:plateforme']), 'bandes')) < 14.5, 'sous un pantalon, elles ne dépassent pas');
+});
+// Ce qui se porte sans tissu découpé : ses points, d'après l'os qui les tient.
+const held = (C, ...bones) => { const g = C.geo, out = []; for (let i = 0; i < g.pos.length / 3; i++) if (bones.includes(C.names[g.skI[i * 4]])) out.push([g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2]]); return out; }, box = (P) => [0, 1, 2].map((k) => { const l = P.map((p) => p[k]); return [Math.min(...l), Math.max(...l)]; });
+const FACE = (p) => p[2] > 12 && p[1] > 97 && p[1] < 127; // devant son visage
+test('la planche de skate : en travers du dos, loin de sa queue et de sa tête', () => {
+  for (const [W, st] of [[0, 3], [3, 3], [0, 0], [3, 6]]) { const C = sew(['bag:planche'], { W, st }), P = held(C, 'x1'), [X, Y, Z] = box(P), what = `poids ${W}, étape ${st}`; assert.ok(P.length > 300, what); assert.ok(Z[1] < -8, what + ' : dans le dos'); assert.ok(Math.hypot(X[1] - X[0], Y[1] - Y[0]) > 58, 'une vraie planche'); assert.ok(X[1] - X[0] > 32 && Y[1] - Y[0] > 32, 'en travers'); assert.ok(Y[0] > 40, `${what} : elle touche sa queue (${Y[0].toFixed(1)})`); for (const p of P) assert.ok(C.body.field(...p) > 0.4, `${what} : elle entre dans son corps (${p.map((v) => v.toFixed(0))})`); }
+});
+test('il range sa planche pour manger, pour dormir et sur un siège ; il la garde debout, et assis par terre', () => {
+  // ce qu'il reste d'elle : la taille de son os (1 : entière, 0 : rangée)
+  const left = (c) => { const C = sew(['bag:planche']), A = createActor(LOOK, { rand: () => 0.4, grow: growOf(3) }); A.dress(C); for (let i = 0; i < 90; i++) A.update(1 / 30, { ...AT, ...c }); const M = A.rig.skin, b = A.rig.id.x1 * 12; return Math.hypot(M[b], M[b + 4], M[b + 8]); };
+  for (const [what, c] of [['debout', {}], ['par terre', { pose: 'sit' }]]) assert.ok(left(c) > 0.9, `${what} : ${left(c).toFixed(2)}`);
+  for (const [what, c] of [['manger', { act: 'eat', watch: [0, 0, AT.z + 1] }], ['dormir', { pose: 'sleep' }], ['un siège', { pose: 'sit', on: 'x', seat: { pose: 'seat', x: 0, z: 0, sink: 0.05, soft: 0.6 } }]]) assert.ok(left(c) < 0.05, `${what} : ${left(c).toFixed(2)}`);
+});
+test('le sac boîte de sardines : une boîte de métal à la hanche, posée pour travailler et pour dormir', () => {
+  for (const W of [0, 3]) { const C = sew(['bag:sardines', 'legs:parachute'], { W }), P = held(C, 'x1'), [X, Y, Z] = box(P); assert.ok(P.length > 300); assert.ok(X[0] > 0 && Z[1] > 10, 'sur sa hanche, devant'); assert.ok(X[1] - X[0] > 16 && Y[1] - Y[0] < 24); assert.equal(C.mount.x1.stow, 'lie'); assert.ok(C.mount.x1.desk); assert.ok(tinted(C, '#C3CAD0').length > 200, 'du métal');
+    // sa sangle tient sur une seule épaule, celle du sac : elle ne barre ni le dessin d'un t-shirt, ni celui du dos
+    const S = tinted(C, '#2B2A30'); assert.ok(S.length > 200 && box(S)[1][1] > 84, 'jusque sur l’épaule'); assert.ok(S.every((p) => p[0] > 7), `poids ${W} : la sangle barre sa poitrine (${box(S)[0][0].toFixed(1)})`); }
+});
+test('le casque audio : autour du cou, sous les joues, jamais devant le visage ; il compte comme une pièce du cou', () => {
+  for (const [W, st] of [[0, 3], [3, 3], [0, 0], [3, 6]]) for (const top of [[], ['top:mini'], ['top:capuche'], ['top:xxl']]) { const C = sew(['neck:audio', ...top], { W, st }), P = [...tinted(C, '#E4472F'), ...tinted(C, '#2D2C31')].filter((p) => p[1] > 66), what = `poids ${W}, étape ${st}, ${top}`; assert.ok(P.length > 200, what); assert.ok(!P.some(FACE), what); const [X, Y] = box(P); assert.ok(Y[1] < 98, what + ' : ' + Y[1].toFixed(1)); assert.ok(X[0] < -12 && X[1] > 12, 'une oreillette de chaque côté'); }
+  assert.ok(bareOf(outfit(itemOf('neck:audio').wear)).neck);
+});
+test('le casque de skate : une coque autour du crâne, jamais devant les yeux, deux trous pour les oreilles', () => {
+  for (const [W, st] of [[0, 3], [3, 3], [0, 0], [3, 6]]) { const C = sew(['hat:casque'], { W, st }), P = held(C, 'head'), [X, Y] = box(P), what = `poids ${W}, étape ${st}`; assert.ok(P.length > 400, what); assert.ok(!P.some((p) => p[2] > 16 && Math.abs(p[0]) < 26 && p[1] < 126), what + ' : devant ses yeux'); assert.ok(Y[1] > 150 && Y[1] < 168, what + ' : ' + Y[1].toFixed(1)); assert.ok(X[1] > 33 && X[1] < 50, what + ' : ' + X[1].toFixed(1)); }
+});
 // Tout son habit, en place, dans la pose où l'actrice l'a mis (null : ce qui se balance).
-const placed = (A, C) => { const M = A.rig.skin, g = C.geo; return Array.from({ length: g.pos.length / 3 }, (_, i) => { const q = [0, 0, 0]; let t = 0; for (let k = 0; k < 4; k++) { const w = g.skW[i * 4 + k] / 255, b = g.skI[i * 4 + k] * 12; if (w) { t += w; for (let r = 0; r < 3; r++) q[r] += w * (M[b + r * 4] * g.pos[i * 3] + M[b + r * 4 + 1] * g.pos[i * 3 + 1] + M[b + r * 4 + 2] * g.pos[i * 3 + 2] + M[b + r * 4 + 3]); } } return t < 0.9 ? null : q; }); };
+const placed = (A, C, g = C.geo, least = 0.9) => { const M = A.rig.skin; return Array.from({ length: g.pos.length / 3 }, (_, i) => { const q = [0, 0, 0]; let t = 0; for (let k = 0; k < 4; k++) { const w = g.skW[i * 4 + k] / 255, b = g.skI[i * 4 + k] * 12; if (w) { t += w; for (let r = 0; r < 3; r++) q[r] += w * (M[b + r * 4] * g.pos[i * 3] + M[b + r * 4 + 1] * g.pos[i * 3 + 1] + M[b + r * 4 + 2] * g.pos[i * 3 + 2] + M[b + r * 4 + 3]); } } return t < least ? null : q.map((v) => v / t); }); };
 // Ceux de ces points (Q) qu'on voit, de devant (s : 1) ou de dos (s : -1) : aucun triangle du tissu (T : les rangs de ses points, dans P) ne passe devant eux.
 const seen = (Q, P, T, s) => {
   const cell = new Map(), at = (v) => Math.floor(v / 4); for (const t of T) { const v = t.map((i) => P[i]), X = v.map((p) => at(p[0])), Y = v.map((p) => at(p[1])); for (let x = Math.min(...X); x <= Math.max(...X); x++) for (let y = Math.min(...Y); y <= Math.max(...Y); y++) { const k = x + ',' + y; if (!cell.has(k)) cell.set(k, []); cell.get(k).push(v); } }
@@ -43,12 +115,35 @@ const seen = (Q, P, T, s) => {
 };
 const tris = (C, P, keep) => { const I = C.geo.idx, out = []; for (let i = 0; i < I.length; i += 3) { const t = [I[i], I[i + 1], I[i + 2]]; if (t.every((k) => P[k] && keep(k))) out.push(t); } return out; }, boneOf = (C, i) => C.names[C.geo.skI[i * 4]];
 // Couché en boule, sa patte arrière du dessous est sous lui. Quelle part de son pantalon et de sa chaussure ressort dans son dos ?
+// (Ses autres vêtements la cachent, et sa peau aussi, là où elle est à l'air : au-dessus d'une ceinture, sous un haut court.)
 const LYING = { ...AT, pose: 'sleep' }, back = (ids, W, st) => {
   const C = sew(ids, { W, st }), A = createActor(LOOK, { rand: () => 0.4, grow: growOf(st) }); A.dress({ ...C, weight: W }); for (let i = 0; i < 70; i++) A.update(1 / 30, LYING, { still: true });
-  const P = placed(A, C), L = P.filter((q, i) => q && /^(shin|foot)L/.test(boneOf(C, i))); return seen(L.filter((q) => q[1] > 1.5 && q[2] < -4), P, tris(C, P, (i) => !/^(shin|foot|tail)/.test(boneOf(C, i))), -1).length / L.length;
+  const P = placed(A, C), L = P.filter((q, i) => q && /^(shin|foot)L/.test(boneOf(C, i))); const S = { hide: C.hide, geo: C.body, names: C.names }, F = placed(A, S, C.body), n = P.length, own = (K) => (i) => !/^(shin|foot|tail[^01])/.test(boneOf(K, i));
+  return seen(L.filter((q) => q[1] > 1.5 && q[2] < -4), [...P, ...F], [...tris(C, P, own(C)), ...tris(S, F, own(S)).filter((t) => !t.every((i) => C.hide[i])).map((t) => t.map((i) => i + n))], -1).length / L.length;
 };
 test('couché, ni son genou ni sa chaussure ne ressortent dans son dos, avec tous les pantalons', () => {
-  for (const ids of [['top:xxl', 'legs:baggy', 'feet:skate'], ['top:tshirt', 'legs:jean', 'feet:baskets'], ['top:chemise', 'legs:jean', 'feet:bottes']]) for (const [W, st] of [[0, 3], [3, 3], [0, 5], [3, 5], [0, 6], [2, 6], [3, 6], [1.5, 1]]) { const v = back(ids, W, st); assert.ok(v < 0.001, `${ids.join(' ')}, poids ${W}, étape ${st} : ${(v * 100).toFixed(1)} % ressort`); }
+  for (const ids of [['top:xxl', 'legs:baggy', 'feet:skate'], ['top:mini', 'legs:parachute', 'feet:plateforme'], ['top:bowling', 'legs:travail', 'feet:skate'], ['top:capuche', 'legs:shortlong', 'feet:plateforme'], ['top:tshirt', 'legs:jean', 'feet:baskets'], ['top:chemise', 'legs:jean', 'feet:bottes']]) for (const [W, st] of [[0, 3], [3, 3], [0, 5], [3, 5], [0, 6], [2, 6], [3, 6], [1.5, 1]]) { const v = back(ids, W, st); assert.ok(v < 0.001, `${ids.join(' ')}, poids ${W}, étape ${st} : ${(v * 100).toFixed(1)} % ressort`); }
+});
+// Assis, un Mini-boss croise les pattes : sur un chat rond, son flanc suit son bras. À quelle distance de sa peau sont ses sangles, au pire ?
+const slack = (ids, W, st) => {
+  const C = sew(ids, { W, st }), A = createActor(LOOK, { rand: () => 0.4, grow: growOf(st) }), g = C.geo; A.dress({ ...C, weight: W }); for (let i = 0; i < 70; i++) A.update(1 / 30, { ...AT, pose: 'sit' }, { still: true });
+  const P = placed(A, C, g, 0.4), F = placed(A, C, C.body).filter(Boolean), Q = P.filter((p, i) => p && boneOf(C, i) !== 'x1' && g.col[i * 4] === 43 && g.col[i * 4 + 1] === 42 && g.col[i * 4 + 2] === 48 && g.pos[i * 3 + 1] < 64 && Math.abs(g.pos[i * 3]) > 16 && i % 3 === 0); assert.ok(Q.length > 20, ids.join(' '));
+  let far = 0; for (const p of Q) { let d = 99; for (const q of F) d = Math.min(d, Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])); far = Math.max(far, d); } return far;
+};
+test('sur un chat rond, la sangle d’un sac et les bretelles de la planche suivent son flanc, même les pattes croisées', () => {
+  for (const ids of [['bag:planche'], ['bag:planche', 'top:capuche'], ['bag:sardines', 'top:mini']]) for (const [W, st] of [[0, 3], [2, 6], [3, 6], [3, 3]]) { const d = slack(ids, W, st), most = ids[1] === 'top:capuche' ? 7.2 : 4.8; assert.ok(d < most, `${ids.join(' ')}, poids ${W}, étape ${st} : à ${d.toFixed(1)} de sa peau`); }
+});
+// La ceinture cloutée (sa couleur) et le tissu du short, à la même hauteur.
+const belted = (W) => { const C = sew(['legs:shortlong'], { W }), g = C.geo, L = points(C, 'noirci'), up = highest(L), belt = []; for (let i = 0; i < g.pos.length / 3; i++) if (g.col[i * 4] === 0x26 && g.col[i * 4 + 1] === 0x24 && g.col[i * 4 + 2] === 0x2A) belt.push({ i, p: [0, 1, 2].map((k) => g.pos[i * 3 + k]), bone: '' }); assert.ok(belt.length > 200); return { C, belt, cloth: L.filter((q) => q.p[1] > up - 7) }; };
+test('la ceinture cloutée du short long se voit tout autour, à tous les poids : elle ne s’enfonce pas dans le tissu', () => {
+  for (const W of [0, 1.5, 3]) { const { belt, cloth } = belted(W), low = Math.min(...belt.map((q) => q.p[1])), out = (L) => { const r = Array(24).fill(0); for (const { p } of L) { const k = Math.floor(((Math.atan2(p[0], p[2]) / (2 * Math.PI) + 1) % 1) * 24); if (p[1] > low) r[k] = Math.max(r[k], Math.hypot(p[0], p[2])); } return r; }, A = out(belt), B = out(cloth); A.forEach((r, k) => { if (k !== 11 && k !== 12) assert.ok(r - B[k] > 0.3 && r - B[k] < 3, `poids ${W}, à ${k * 15} degrés : ${(r - B[k]).toFixed(1)}`); }); } // (derrière, sa queue la traverse)
+});
+test('elle bouge avec lui quand il s’assoit, dort ou marche', () => {
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  for (const W of [0, 1.5, 3]) { const { C, belt, cloth } = belted(W); for (const c of [{ pose: 'sit' }, { pose: 'sleep' }, { moving: true }]) { // (chaque point de la ceinture, à côté du même endroit du tissu)
+    const A = createActor(LOOK, { rand: () => 0.4, grow: growOf(3) }); A.dress({ ...C, weight: W }); for (let f = 0; f < 70; f++) A.update(1 / 30, { ...AT, ...c }, {}); const P = posed(A, C, belt), Q = posed(A, C, cloth); let sum = 0;
+    P.forEach((p, k) => { const m = [0, 0, 0]; let t = 0; Q.forEach((q, j) => { const w = Math.exp(-((far(belt[k].p, cloth[j].p) / 2) ** 2)); t += w; for (let e = 0; e < 3; e++) m[e] += w * (q.q[e] - cloth[j].p[e]); }); if (t > 0.05) sum += far(p.q, m.map((v, e) => belt[k].p[e] + v / t)); });
+    assert.ok(sum / P.length < 0.9, `poids ${W}, ${c.pose || 'en marche'} : ${(sum / P.length).toFixed(2)}`); } }
 });
 test('sur un chat très rond, le t-shirt XXL se pose sur le bras : il ne fait pas de poche autour de la patte', () => {
   for (const W of [1.5, 3]) { const C = sew(['top:xxl'], { W }), S = C.body.pos, L = points(C, 'grimace').filter(({ p }) => Math.abs(p[0]) > 33 && p[1] > 44 && p[1] < 57); assert.ok(L.length > 20); for (const { p } of L) { let d = 99; for (let i = 0; i < S.length; i += 3) d = Math.min(d, Math.hypot(S[i] - p[0], S[i + 1] - p[1], S[i + 2] - p[2])); assert.ok(d < 2.4, `poids ${W} : ${d.toFixed(1)} au-dessus de la peau (${p.map((v) => v.toFixed(0))})`); } }

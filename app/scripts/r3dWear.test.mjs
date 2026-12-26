@@ -39,7 +39,7 @@ test('ce qu’un tissu couvre n’est plus dessiné dessous, et rien d’autre n
 });
 test('un chat rond : le pli entre son ventre et sa patte est sous le tissu, et sa patte reste libre', () => {
   // La part du bras va de 0 (le ventre) à 1 (la patte). Entre les deux, sa peau s'étire quand il écarte la patte : elle se verrait.
-  const look = lookOf(BASE_LOOK), skirt = catById('legs').items.plissee.wear, tops = WARDROBE.filter(([n]) => /^(top|suit):/.test(n) && n !== 'top:pois'); assert.ok(tops.length > 30); // (la robe à pois a le dos nu)
+  const look = lookOf(BASE_LOOK), skirt = catById('legs').items.plissee.wear, tops = WARDROBE.filter(([n]) => /^(top|suit):/.test(n) && n !== 'top:pois' && n !== 'top:mini'); assert.ok(tops.length > 30); // (la robe à pois a le dos nu, le mini t-shirt s'arrête au-dessus de la patte : r3dSkater.test.mjs)
   for (const [name, w] of tops) for (const weight of [1.5, 3]) for (const worn of name.startsWith('suit:') ? [w] : [w, { ...w, ...skirt }]) {
     const { o, body: b, r } = dressed(look, weight, worn), belt = GOWNS.has(o.top) || (o.legs === 'jupe' && !isCoat(o.top)), what = name + (worn === w ? '' : ' avec une jupe') + ', poids ' + weight; let open = 0, bare = 0, under = 0;
     for (let i = 0; i < r.hide.length; i++) {

@@ -18,7 +18,7 @@ export const COLLECTIONS = [
     { id: 'costumes', label: 'Costumes entiers', desc: 'De la tête aux pattes, d’un seul coup.', looks: [['suit:opera'], ['suit:folles']] },
     { id: 'miniboss', label: 'Mini-boss', desc: 'La plus belle de toutes. Elle ne se vend pas : elle s’offre.', looks: [['suit:miniboss'], ['suit:minirobe']] },
   ] },
-  { id: 'skater', label: 'Skater', desc: 'Béton tiède, craie sur les murs. On tombe un peu, on recommence beaucoup.', looks: [['top:xxl', 'legs:baggy', 'feet:skate']], parts: SIDES },
+  { id: 'skater', label: 'Skater', desc: 'Béton tiède, craie sur les murs. On tombe un peu, on recommence beaucoup.', looks: [['hat:casque', 'top:xxl', 'legs:baggy', 'feet:skate', 'bag:planche'], ['neck:audio', 'top:mini', 'legs:parachute', 'feet:plateforme', 'bag:sardines']], parts: SIDES },
 ];
 export const CLOTHES = AISLES.find((a) => a.id === 'cat').cats.flatMap((c) => Object.keys(c.items).map((k) => itemOf(c.id + ':' + k)));
 // Les collections avec leurs articles, dans l'ordre des rayons (tête, haut, bas…).

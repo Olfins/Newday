@@ -232,9 +232,10 @@ function topOf(X, hem, cx = 0) {
   return r + S(`M-70 ${hem} H70`, dk, 2.2, 0.75);
 }
 // Le bas, sur le buste : de la taille vers le bas, avec une ceinture.
-function waistOf(X, waist) {
+function waistOf(X, waist, cx = 0) {
   const w = X.wear;
   if (!w.legs || w.legs === 'jupe') return '';
+  const mine = own('waist', X, waist, cx); if (mine != null) return mine;
   const c = X.tint(w.legsC);
   return P(`M-70 ${waist} H70 V20 H-70Z`, c) + (w.suit ? '' : S(`M-70 ${waist + 2} H70`, mix(c, SH, 0.45), 3, 0.8));
 }
@@ -313,7 +314,7 @@ export function catLayers(look, state = {}) {
 // Les oreilles sous chaque chapeau : cachées (hide), pliées sur le côté (fold), par deux trous (holes), libres (show).
 // La couleur d'une capuche quand le costume n'en donne pas.
 const HOOD = { grenouille: '#6FA34A', dino: '#5E9E6E', licorne: '#F4F0EA' };
-export const EARS = { bonnet: 'hide', paille: 'holes', beret: 'fold', bandeau: 'show', couronne: 'show', diplome: 'fold', fleurs: 'show', casquette: 'holes', bob: 'fold', melon: 'holes', hautforme: 'show', antennes: 'show', grenouille: 'hide', dino: 'hide', licorne: 'hide', heaume: 'hide', bulle: 'show', homburg: 'holes', fedora: 'holes', bibi: 'show', detective: 'holes', cloche: 'holes', canotier: 'holes', capeline: 'holes', capitaine: 'holes', aigrette: 'show' };
+export const EARS = { bonnet: 'hide', paille: 'holes', beret: 'fold', bandeau: 'show', couronne: 'show', diplome: 'fold', fleurs: 'show', casquette: 'holes', bob: 'fold', melon: 'holes', hautforme: 'show', antennes: 'show', grenouille: 'hide', dino: 'hide', licorne: 'hide', heaume: 'hide', bulle: 'show', homburg: 'holes', fedora: 'holes', bibi: 'show', detective: 'holes', cloche: 'holes', canotier: 'holes', capeline: 'holes', capitaine: 'holes', aigrette: 'show', casque: 'holes' };
 const HEAD_Y = -14; // la tête est dessinée autour de y = -100, puis remontée sur le buste
 
 // Le bout d'un membre : extrémités foncées du siamois, chaussettes, doigts.
@@ -342,13 +343,15 @@ function torsoMarks(X, cx = 0, k = 1, bk = k) {
 
 // Ce qu'il porte autour du cou : écharpe, nœud papillon ou collier.
 const hasNeck = (w) => w.scarf || w.bow || w.bell || w.kerchief || SETS.some((s) => s.hasNeck && s.hasNeck(w));
-const hasGear = (w, sit) => w.wings || w.pack || w.bag === 'dos' || (!sit && SETS.some((s) => s.hasBack && s.hasBack(w))); // ce qui se porte derrière lui
-function neckOf(X, cx = 0) {
+const hasGear = (w, sit) => w.wings || w.pack || w.bag === 'dos' || SETS.some((s) => s.hasBack && s.hasBack(w, sit)); // ce qui se porte derrière lui
+const neckOf = (X, cx) => (own('hood', X, cx) || '') + neckwear(X, cx); // (une capuche baissée passe dessous)
+function neckwear(X, cx = 0) {
   const { wear, tint, W } = X, mine = own('neck', X, cx); if (mine != null) return mine;
   if (wear.scarf) return scarfOf(X, cx);
   if (wear.kerchief) { const c = tint(wear.kerchief); return move(cx, -13, body([{ d: sm(mir([[0, -72], [18 + W * 2, -77], [21 + W * 2, -72], [10, -64], [0, -52]])), c, inner: [[-8, -68], [6, -66], [0, -60], [-3, -72], [9, -72]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="#F4F1EA"/>`).join('') + S('M-14 -71 Q0 -66 14 -71', mix(c, SH, 0.4), 1, 0.6) }])); }
   const band = (c) => ({ d: sm(mir([[0, -71], [18 + W * 2, -77], [21 + W * 2, -73], [14 + W, -68], [0, -65.4]])), c });
   if (wear.bell) return move(cx, -13, body([band(tint(wear.bell)), { d: blob(0, -62, 5, 5, { lumps: 3, depth: 0 }), c: tint('#D9B05A'), inner: S('M-4.6 -62.6 H4.6 M0 -61 V-57.6', LINE, 1.1, 0.7) + soft(-1.6, -64, 1.8, 1.4, '#FFF6DC', 0.8, 0.2) }]));
+  if (!wear.bow) return '';
   const c = tint(wear.bow);
   return move(cx, -13, body([band(mix(c, SH, 0.2)), ...[-1, 1].map((s) => ({ d: sm([[0, -64.6], [s * 6, -69], [s * 15.6, -72], [s * 17.4, -64.4], [s * 15.6, -57], [s * 6, -60.4]]), c, inner: S(`M${s * 4} -64.6 L${s * 11} -66.4 M${s * 4} -64 L${s * 11} -62`, SH, 1, 0.4) })), { d: blob(0, -64.6, 3.8, 4.4, { lumps: 3, depth: 0 }), c: mix(c, '#FFF0D0', 0.18) }]));
 }
@@ -432,9 +435,11 @@ function front(X, { pose, wave = false, cup = false }) {
     ? [[0, -94], [11 + W * 0.6, -91], [18 + bw * 0.4, -82], [20.5 + bw * 0.75, -69], [23 + bw, -55], [27 + bw * 1.1, -41], [26 + bw, -28], [14 + bw * 0.7, -23], [0, -22.5]]
     : [[0, -94], [11 + W * 0.6, -91], [18 + bw * 0.4, -82], [20 + bw * 0.75, -69], [20.6 + bw * 1.05, -56], [23.4 + bw * 1.15, -44], [22 + bw * 1.05, -34.5 + W * 0.9], [12.5 + bw * 0.7, -29 + W * 1.7], [0, -32 + W * 3]];
   half.forEach((p) => { p[0] = broad(...p); });
-  parts.push({ d: sm(mir(half), { fur: coat * 0.8 }), c: K.base, inner: torsoMarks(X) + waistOf(X, sit ? -36 : -42 + W) + topOf(X, sit ? -36 : -38 + W) + chin(X) }, ...cut('topCut', X, { sit, chin: () => chin(X) }));
-  const pull = LONG[wear.top], skirt = own('skirt', X, { sit }); // une manche longue cache les rayures du bras
+  parts.push({ d: sm(mir(half), { fur: coat * 0.8 }), c: K.base, inner: torsoMarks(X) + waistOf(X, sit ? -36 : -42 + W) + topOf(X, sit ? -36 : -38 + W) + chin(X) });
+  const pull = LONG[wear.top], skirt = own('skirt', X, { sit }), over = cut('topCut', X, { sit, chin: () => chin(X) }), out = own('outer', wear); // une manche longue cache les rayures du bras
+  if (!out) parts.push(...over);
   if (skirt && !sit) parts.push(skirt);
+  if (out) parts.push(...over); // (il tombe par-dessus la jupe)
 
   // Bras : ils naissent dans l'épaule ; le trait ne commence qu'à l'aisselle.
   // (hold : ses bras à lui, selon son étape : les pattes devant lui, une patte levée, une main sur la hanche, les deux…)
@@ -457,18 +462,18 @@ function front(X, { pose, wave = false, cup = false }) {
     const m = tint('#B8554A');
     mug = move(0, -13, S('M6 -55 q7 1 -0.5 7', LINE, 3) + S('M6 -55 q7 1 -0.5 7', m, 1.6) + body([{ d: 'M-6.4 -58 H6.4 L5 -44.5 Q0 -42.4 -5 -44.5 Z', c: m }], { light: [-8, 9] }) + P('M-5.6 -57.6 Q0 -59.6 5.6 -57.6 Q0 -55.6 -5.6 -57.6Z', '#3A2318') + S('M-2 -61 q-2 -3 0 -6 M2.5 -61 q2 -3 0 -7', PAPER, 0.9, 0.5));
   }
-  let back = move(0, dy, outline(parts)), over = move(0, dy, fill(parts) + bagOf(X) + (hasNeck(wear) ? neckOf(X) : '') + mug);
+  let back = move(0, dy, outline(parts)), front = move(0, dy, fill(parts) + bagOf(X) + (hasNeck(wear) ? neckOf(X) : '') + mug);
   if (sit) {
     // Assis : les cuisses rondes de chaque côté, les plantes de pattes vers nous.
     const big = own('knee', wear) || 1, knees = [-1, 1].map((s) => { const x = s * (21 + bw * 0.75); return { d: sm([[-13, -9], [-9, -19], [1, -23], [11, -18], [14, -8], [8, 0.6], [-6, 0.8]].map(([a, y]) => [x + s * a * big, y * big]), { fur: coat * 0.45 }), c: K.base, fade: [x, -24, x - s * 6, -9], inner: tip(X, x, -4, 12) + (wear.legs && wear.legs !== 'jupe' ? P(`M${x - 30} -40 H${x + 30} V6 H${x - 30}Z`, tint(wear.legsC)) + S(`M${x - s * 10} -3 Q${x} -1 ${x + s * 12} -6`, mix(tint(wear.legsC), SH, 0.4), 1.2, 0.5) : '') }; });
     const soles = [-1, 1].map((s) => { const x = s * (17.5 + bw * 0.7); return { d: sm([[x - 9, -7.6], [x - 6.6, -15], [x, -17.6], [x + 6.6, -15], [x + 9, -7.6], [x + 6, 0.4], [x, 1.8], [x - 6, 0.4]]), c: K.base, fade: [x, -21, x, -12], inner: tip(X, x, -7, 11) + soft(x, -5, 4.6, 3.8, '#DE8F88', 0.95, 0.78) + [-5, 0, 5].map((a) => soft(x + a, -11.4 - (a ? 0 : 1.6), 2, 2.2, '#DE8F88', 0.95, 0.78)).join('') + soleOf(X, x) }; });
     const all = [...knees, ...(skirt ? [skirt] : []), ...soles];
-    back += outline(all); over += fill(all, { under: [{ d: sm(mir(half.map(([x, y]) => [x, y + dy]))) }] });
+    back += outline(all); front += fill(all, { under: [{ d: sm(mir(half.map(([x, y]) => [x, y + dy]))) }] });
   }
   const layers = [
     ...(hasGear(wear, sit) ? [{ id: 'gear', back: '', front: move(0, dy, backOf(X)) }] : []),
     { id: 'tail', back: outline(tails), front: fill(tails) + (tails[0].after || '') },
-    { id: 'body', back, front: over },
+    { id: 'body', back, front },
     // Avec une écharpe ou une tasse, la tête garde son contour devant ; sinon le menton se fond dans le cou.
     { id: 'head', back: near ? '' : move(0, HEAD_Y + dy, hp.back + outline(hp.parts)), front: move(0, HEAD_Y + dy, (near ? hp.back + outline(hp.parts) : '') + fill(hp.parts) + hp.face) },
   ];
@@ -637,7 +642,7 @@ function walk(X, step) {
     const far = Y !== X, dim = (c) => (far ? mix(c, SH, 0.24) : c);
     const pants = wear.legs && wear.legs !== 'jupe' ? (() => { const g = along([[H[0], -46], H, N, A], 0, wear.legs === 'short' ? 0.5 : wear.legs === 'knickers' ? 0.72 : 0.94); return (wear.legs === 'knickers' ? band(along([H, N, A], 0.5, 1).d, dim(tint(wear.legsC2)), 24) : '') + band(g.d, dim(tint(wear.legsC)), 30) + cuff(g.end, g.dir, mix(dim(tint(wear.legsC)), SH, 0.35), 2.2); })() : '';
     const shoe = wear.feet ? (() => { const c = dim(tint(wear.feetC)), sole = wear.feet === 'baskets' ? dim(tint('#F4F1EA')) : mix(c, SH, 0.4), up = wear.feet === 'bottes' ? 16 : 6, a = [A[0] - Math.sin((tilt * Math.PI) / 180) * up, A[1] - up]; return band(`M${r1(a[0])} ${r1(a[1])} L${r1(A[0])} ${r1(A[1])} L${r1(toe[0])} ${r1(toe[1] - 3)}`, c, 24, 'round') + band(`M${r1(rot([-8, 9])[0])} ${r1(rot([-8, 9])[1])} L${r1(rot([12, 9])[0])} ${r1(rot([12, 9])[1])}`, sole, 4); })() : '';
-    return [{ d: sm(pts, { fur: coat * 0.4 }), c: Y.K.base, fade: [H[0], -36, H[0], -20], inner: tip(Y, pad[0], pad[1], 12) + (T ? stripe(N[0] - 12, N[1] - 2, N[0] + 2, N[1] - 1, 4, Y.K.mark, 0) + stripe(A[0] - 11, A[1] - 6, A[0] + 1, A[1] - 5, 3.8, Y.K.mark, 0) : '') + S(`M${r1(toe[0])} ${r1(toe[1])} l-.4 -3.2 M${r1(toe[0] - 4)} ${r1(toe[1] + 0.4)} l-.4 -3.2`, LINE, 1, 0.55) + pants + shoe }, ...cut('shoeStep', X, rot, dim), ...cut('stepCut', X, { H, N, A, F, u1, m, u2 }, dim)];
+    return [{ d: sm(pts, { fur: coat * 0.4 }), c: Y.K.base, fade: [H[0], -36, H[0], -20], inner: tip(Y, pad[0], pad[1], 12) + (T ? stripe(N[0] - 12, N[1] - 2, N[0] + 2, N[1] - 1, 4, Y.K.mark, 0) + stripe(A[0] - 11, A[1] - 6, A[0] + 1, A[1] - 5, 3.8, Y.K.mark, 0) : '') + S(`M${r1(toe[0])} ${r1(toe[1])} l-.4 -3.2 M${r1(toe[0] - 4)} ${r1(toe[1] + 0.4)} l-.4 -3.2`, LINE, 1, 0.55) + pants + shoe }, ...cut('shoeStep', X, rot, dim, { N, A }), ...cut('stepCut', X, { H, N, A, F, u1, m, u2 }, dim)];
   };
   const arm = (Y, a, sx) => {
     const g = (v) => (v * Math.PI) / 180, E = [sx + Math.sin(g(a - 6)) * 16, -81 + Math.cos(g(a - 6)) * 16], Hd = [E[0] + Math.sin(g(a + 24)) * 15, E[1] + Math.cos(g(a + 24)) * 15];
@@ -647,8 +652,8 @@ function walk(X, step) {
   };
   const tl = X.tail === 'courte' ? [[-8, -40], [-24 - bw * 0.4, -42], [-33 - bw * 0.4, -50 - sway * 2]] : [[-6, -37], [-24 - bw * 0.5, -29], [-39 - bw * 0.5, -34], [-46 - bw * 0.5, -50], [-43 - bw * 0.5 + sway * 3, -65], [-49 - bw * 0.5 + sway * 6, -78]];
   const tails = [tailPart(X, tl)], far = [...arm(FX, sway * 26, 9), ...leg(FX, step + 0.5, 4)], thigh = leg(X, step, 0), arms = arm(X, -sway * 26, -3);
-  const main = [{ d: sm([[2, -95], [12, -90], [18 + bw * 0.5, -78], [20 + bw * 0.95, -62], [21.5 + bw * 1.15, -47], [18 + bw * 0.9, -35 + W], [6, -30 + W * 1.6], [-8 - bw * 0.3, -31 + W], [-16.5 - bw * 0.6, -39], [-16.5 - bw * 0.55, -52], [-14 - bw * 0.35, -68], [-12, -82], [-6, -92]], { fur: coat * 0.8 }), c: K.base, inner: move(2, 0, torsoMarks(X, 9.5, 0.86, 0.56)) + waistOf(X, -43 + W) + topOf(X, -40 + W, 9) + chin(X, 4) }, ...cut('topCut', X, { side: true, cx: 9, chin: () => chin(X, 4) })], skirt = own('skirt', X, { cx: 2 });
-  if (skirt) main.push(skirt);
+  const main = [{ d: sm([[2, -95], [12, -90], [18 + bw * 0.5, -78], [20 + bw * 0.95, -62], [21.5 + bw * 1.15, -47], [18 + bw * 0.9, -35 + W], [6, -30 + W * 1.6], [-8 - bw * 0.3, -31 + W], [-16.5 - bw * 0.6, -39], [-16.5 - bw * 0.55, -52], [-14 - bw * 0.35, -68], [-12, -82], [-6, -92]], { fur: coat * 0.8 }), c: K.base, inner: move(2, 0, torsoMarks(X, 9.5, 0.86, 0.56)) + waistOf(X, -43 + W, 9) + topOf(X, -40 + W, 9) + chin(X, 4) }], over = cut('topCut', X, { side: true, cx: 9, chin: () => chin(X, 4) }), out = own('outer', wear), skirt = own('skirt', X, { cx: 2 });
+  main.push(...(out ? [] : over), ...(skirt ? [skirt] : []), ...(out ? over : []));
   const hp = headParts({ ...X, turn: 5 }), hx = 4, scarf = !!hasNeck(wear);
   return [
     ...(hasGear(wear) ? [{ id: 'gear', back: '', front: move(0, bob, backOf(X, 1)) }] : []),

@@ -43,7 +43,7 @@ export function createActor(look, o = {}) {
   // Ce qu'il porte et pèse : { mount, skirt, stance, fold, twist } (wear.js), weight. Son geste en cours continue.
   function dress({ mount = {}, skirt = null, stance = 0, fold = 0, twist = 0, weight = 0 } = {}) { W = weight; wide = stance; S.own = Math.min(S.own, G.own === 'poise' ? (S.posed > RARE ? 0.7 : 99) : 9); worn = skirt ? { ...mount, skirt: SWISH } : mount; rig.mount(mount, { fold, twist }, skirt); for (const k of Object.keys(hang)) delete hang[k]; for (const k of Object.keys(worn)) hang[k] = { f: 0, fv: 0, s: 0, sv: 0, k: 1, kv: 0, w: k === 'skirt' ? 0 : 1, p: null, v: [0, 0, 0], a: [0, 0, 0], out: k === 'skirt' ? [0, 0, 0] : [0, 0, 1, 1] }; }
   // Ce qui se balance : chaque pièce traîne derrière son geste, puis revient. Le sac et le casque se rangent quand il s'installe
-  // (stow : « lie », couché ; « seat », sur un siège aussi ; « sit », une cape : dès qu'il s'assoit ou se penche pour manger ; desk : aussi à sa table).
+  // (stow : « lie », couché ; « seat », sur un siège aussi ; « back », une planche : et quand il se penche pour manger, elle toucherait sa tête ; « sit », une cape : dès qu'il s'assoit ou se penche pour manger ; desk : aussi à sa table).
   function swing(dt, c, y, lying, onSeat, air, sitting) {
     const sway = {}; if (dt <= 0) { for (const k of Object.keys(hang)) sway[k] = hang[k].out; return sway; }
     for (const k of Object.keys(hang)) {
@@ -52,7 +52,7 @@ export function createActor(look, o = {}) {
       h.p = p; if (jump) { h.v = [0, 0, 0]; h.a = [0, 0, 0]; }
       const lx = h.a[0] * cy - h.a[2] * sy, lz = h.a[0] * sy + h.a[2] * cy, T = rig.turn[m.to], lean = (Math.atan2(T[7], T[4]) * 180) / PI, g = (m.gain || 0) * 0.063, eq = m.fall ? clamp(-lean, 0, 30) : g > 0 && k !== 'x1' && k !== 'skirt' ? clamp(-lean, -70, 0) : 0; // (une cape tombe droit quand il bombe le torse ; penché, elle reste sur son dos)
       [h.f, h.fv] = spring(h.f, h.fv, eq + clamp(g * (lz + 0.22 * h.a[1]), -34, 34), m.k || 80, m.c || 6, dt); [h.s, h.sv] = spring(h.s, h.sv, clamp(-g * lx, -30, 30), m.k || 80, m.c || 6, dt);
-      const away = (m.stow && lying) || (m.stow === 'seat' && onSeat) || (m.stow === 'sit' && (onSeat || sitting || lean > 38)) || (m.desk && c.work); [h.k, h.kv] = spring(h.k, h.kv, away ? 0 : 1, away ? 320 : 190, away ? 34 : 15, dt); if (away && h.k < 0.03) { h.k = 0; h.kv = 0; }
+      const away = (m.stow && lying) || (m.stow === 'seat' && onSeat) || (m.stow === 'back' && (onSeat || lean > 38)) || (m.stow === 'sit' && (onSeat || sitting || lean > 38)) || (m.desk && c.work); [h.k, h.kv] = spring(h.k, h.kv, away ? 0 : 1, away ? 320 : 190, away ? 34 : 15, dt); if (away && h.k < 0.03) { h.k = 0; h.kv = 0; }
       if (m.flap) { const fast = air ? 1 : S.walk > 0.2 ? 0.45 : 0.06; h.ph = (h.ph || 0) + dt * (air ? 62 : 24) * (0.4 + fast); h.w += (1 - 0.42 * fast * (0.5 + 0.5 * Math.sin(h.ph)) - (onSeat || lying ? 0.45 : 0) - h.w) * near(dt, 40); }
       if (k === 'skirt') { h.w += (clamp(Math.abs(S.yv) * 2.4, 0, 15) + clamp(-0.08 * h.v[1], 0, 16) - h.w) * near(dt, 12); h.out = [h.f, h.s, h.w]; } // (elle s'ouvre quand il tourne, et quand il retombe)
       else h.out = [h.f, h.s, Math.max(0, h.k), h.w]; sway[k] = h.out;

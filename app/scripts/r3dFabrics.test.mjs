@@ -23,6 +23,10 @@ test('chaque vêtement est rangé par famille : aucun triangle perdu, chacun ave
     assert.equal(at, idx.length, id); assert.equal(new Set(groups.map((x) => x.f)).size, groups.length, id);
   }
 });
+test('la collection Skater ne ralentit personne : un seul programme par article et par tenue exposée, guère plus long que les autres', () => {
+  const n = (g) => splitFabrics(g.idx, g.pat).groups, long = (f) => fabricGLSL(f).length, most = 1.06 * Math.max(...FAMILIES.map((ids, f) => (ids.some((k) => k > 88) ? 0 : long(f)))), skater = CLOTHES.filter((id) => itemOf(id).coll === 'skater'); assert.equal(skater.length, 14);
+  for (const ids of [...skater.map((id) => [id]), ...GROUPS.find((g) => g.id === 'skater').looks]) { const G = n(sewn(wearing(ids))); assert.equal(G.length, 1, ids.join(', ')); assert.ok(long(G[0].f) < most, `${ids.join(', ')} : ${long(G[0].f)} signes, contre ${most.toFixed(0)}`); }
+});
 test('une tenue de tous les jours demande un seul programme ; une tenue de collection, deux au plus', () => {
   const n = (g) => splitFabrics(g.idx, g.pat).groups.length; assert.equal(n(of('top:rouge', 'legs:jean')), 1); assert.equal(n(of('hat:melon', 'bag:tote')), 1, 'tout uni');
   for (const c of GROUPS.flatMap((g) => (g.looks ? [g] : g.parts))) for (const ids of c.looks) assert.ok(n(sewn(wearing(ids))) <= 2, c.id + ' : ' + ids.join(', ')); for (const id of CLOTHES) assert.ok(n(of(id)) <= 2, id);

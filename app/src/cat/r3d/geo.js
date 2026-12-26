@@ -159,7 +159,7 @@ export const PATS = {
   abeille: 37, grenouille: 38, dinosaure: 39, licorne: 40, chevalier: 41, astronaute: 42, cotes: 43, maille2: 44, echarpe: 45, pan: 46, pois: 47, eponge: 48,
   // Les tissus des collections Boss : sur le corps (49 à 68), ou à plat, sur une pièce qui a ses propres repères (le même, plus 20 : « …2 »).
   ...Object.fromEntries(['craie', 'perdrix', 'velours', 'chevrons', 'poule', 'lin', 'pois', 'tartan', 'satin', 'matelasse', 'cachemire', 'club', 'losanges', 'galon', 'perles', 'pattes', 'bicolore', 'brogue', 'ecaille', 'pli'].flatMap((k, i) => [[k === 'pois' ? 'pois1' : k, 49 + i], [k + '2', 69 + i]])),
-  grimace: 89, bandes: 90, delave: 91, skate: 92, // ceux de la collection Skater
+  grimace: 89, bandes: 90, delave: 91, skate: 92, travail: 93, parachute: 94, noirci: 95, bowling: 96, debardeur: 97, etoile: 98, molleton: 99, plateforme: 100, // ceux de la collection Skater
 };
 export function builder() {
   const store = () => ({ pos: [], nor: [], col: [], mat: [], uv: [], pat: [], idx: [] }), W = store(), G = store(); let stack = [], seed = 0;
