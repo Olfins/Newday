@@ -94,7 +94,8 @@ export function TimeWheel({ value, onChange }) {
 }
 
 // ---------- Calendrier d'un mois ----------
-export function MonthCalendar({ value, onChange, T }) {
+// min : le premier jour qu'on peut choisir ; les jours d'avant sont éteints.
+export function MonthCalendar({ value, onChange, T, min }) {
   const [cm, setCm] = useState(value.slice(0, 7));
   const [Y, M] = cm.split('-').map(Number);
   const first = new Date(Y, M - 1, 1);
@@ -107,29 +108,33 @@ export function MonthCalendar({ value, onChange, T }) {
       <Row style={{ justifyContent: 'space-between' }}>
         <Text style={{ color: C.tx, fontSize: 16, fontWeight: '600' }}>{cap(first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }))}</Text>
         <Row style={{ gap: 4 }}>
-          <Icon label="‹" onPress={() => shift(-1)} a11y={t('Mois précédent')} />
-          <Icon label="›" onPress={() => shift(1)} a11y={t('Mois suivant')} />
+          <Icon label="‹" onPress={() => shift(-1)} a11y={t('Mois précédent')} style={{ width: 40, height: 40, marginVertical: -4 }} />
+          <Icon label="›" onPress={() => shift(1)} a11y={t('Mois suivant')} style={{ width: 40, height: 40, marginVertical: -4 }} />
         </Row>
       </Row>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
+      {/* (deux points de plus de chaque côté : sur un petit téléphone aussi, une case fait 40 points de large) */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8, marginHorizontal: -2 }}>
         {letters().map((l, i) => (
           <Text key={'l' + i} style={{ width: '14.2857%', textAlign: 'center', color: C.mu, fontSize: 12, fontWeight: '600', marginBottom: 4 }}>{l}</Text>
         ))}
         {cells.map((k, i) => {
           if (!k) return <View key={'e' + i} style={{ width: '14.2857%', height: 40 }} />;
-          const sel = k === value, isT = k === T;
+          const sel = k === value, isT = k === T, no = !!min && k < min;
           return (
-            <View key={k} style={{ width: '14.2857%', height: 40, alignItems: 'center', justifyContent: 'center' }}>
-              <Pressable
-                onPress={() => onChange(k)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: sel }}
-                accessibilityLabel={fmt(k, { weekday: 'long', day: 'numeric', month: 'long' })}
-                style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: sel ? C.pri : 'transparent' }}
-              >
-                <Text style={{ fontSize: 17, fontWeight: sel || isT ? '700' : '400', color: sel ? C.onPri : isT ? C.acc : C.tx }}>{+k.slice(8)}</Text>
-              </Pressable>
-            </View>
+            // Toute la case se touche, pas seulement le rond.
+            <Pressable
+              key={k}
+              onPress={() => onChange(k)}
+              disabled={no}
+              accessibilityRole="button"
+              accessibilityState={{ selected: sel, disabled: no }}
+              accessibilityLabel={fmt(k, { weekday: 'long', day: 'numeric', month: 'long' })}
+              style={{ width: '14.2857%', height: 40, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: sel ? C.pri : 'transparent' }}>
+                <Text style={{ fontSize: 17, fontWeight: sel || isT ? '700' : '400', color: sel ? C.onPri : isT ? C.acc : no ? C.mu : C.tx, opacity: no ? 0.45 : 1 }}>{+k.slice(8)}</Text>
+              </View>
+            </Pressable>
           );
         })}
       </View>
@@ -138,20 +143,26 @@ export function MonthCalendar({ value, onChange, T }) {
 }
 
 // ---------- Champs qui ouvrent la roue ou le calendrier ----------
-// Une ligne "Libellé ........ valeur" ; un toucher ouvre le sélecteur juste en dessous.
+// Une ligne "Libellé ........ valeur" ; un toucher ouvre le sélecteur juste en dessous. Sans onPress, la valeur se lit seulement.
 function FieldRow({ label, valueText, open, onPress, onClear, placeholder }) {
+  const text = { fontSize: 15, fontWeight: '600' };
   return (
-    <Row style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
+    <Row style={{ paddingVertical: 6, minHeight: 53, borderBottomWidth: 1, borderBottomColor: C.line }}>
       <Text style={{ flex: 1, color: C.tx, fontSize: 15 }}>{label}</Text>
-      {onClear && valueText ? <Icon label="✕" onPress={onClear} a11y={t('Effacer {x}', { x: label })} style={{ width: 26, height: 26 }} /> : null}
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={label + ' : ' + (valueText || placeholder)}
-        style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, backgroundColor: open ? C.accSoft : C.card2 }}
-      >
-        <Text style={{ fontSize: 15, fontWeight: '600', color: valueText ? (open ? C.acc : C.tx) : C.mu }}>{valueText || placeholder}</Text>
-      </Pressable>
+      {onClear && valueText ? <Icon label="✕" onPress={onClear} a11y={t('Effacer {x}', { x: label })} style={{ width: 40, height: 40, marginHorizontal: -7 }} /> : null}
+      {onPress ? (
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: !!open }}
+          accessibilityLabel={label + ' : ' + (valueText || placeholder)}
+          style={{ minHeight: 40, justifyContent: 'center' }}
+        >
+          <View style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, backgroundColor: open ? C.accSoft : C.card2 }}>
+            <Text style={[text, { color: valueText ? (open ? C.acc : C.tx) : C.mu }]}>{valueText || placeholder}</Text>
+          </View>
+        </Pressable>
+      ) : <Text style={[text, { color: C.mu }]}>{valueText}</Text>}
     </Row>
   );
 }
@@ -172,11 +183,12 @@ export function TimeField({ label, value, onChange, open, onToggle, optional, fa
   );
 }
 
-export function DateField({ label, value, onChange, open, onToggle, T }) {
+// min : le premier jour qu'on peut choisir. locked : la date se lit, mais ne change pas.
+export function DateField({ label, value, onChange, open, onToggle, T, min, locked }) {
   return (
     <View>
-      <FieldRow label={label} valueText={cap(fmt(value, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))} open={open} onPress={onToggle} />
-      {open ? <MonthCalendar value={value} T={T} onChange={(k) => { onChange(k); onToggle(); }} /> : null}
+      <FieldRow label={label} valueText={cap(fmt(value, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))} open={open} onPress={locked ? null : onToggle} />
+      {open && !locked ? <MonthCalendar value={value} T={T} min={min} onChange={(k) => { onChange(k); onToggle(); }} /> : null}
     </View>
   );
 }

@@ -1,9 +1,11 @@
 // Fenêtre qui s'ouvre avec le bouton + : ajouter une tâche, un événement, un examen ou une habitude.
 import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, TYPES } from '../theme';
 import { DateField, TimeField, nextHour, plusHour } from './pickers';
-import { addEvent, addExam, addHabit } from '../store';
+import { addEvent, addHabit } from '../store';
+import { addExam } from '../exams';
 import { newTask } from '../tasks';
 import { Btn, Field, Mu, Row } from './ui';
 import { t } from '../i18n';
@@ -17,6 +19,7 @@ const KINDS = [
 ];
 
 export default function QuickAdd({ visible, onClose, update, k, T, initial = 'todo' }) {
+  const insets = useSafeAreaInsets();
   const [kind, setKind] = useState(initial);
   const [name, setName] = useState('');
   const [ty, setTy] = useState('cours');
@@ -41,7 +44,7 @@ export default function QuickAdd({ visible, onClose, update, k, T, initial = 'to
       if (!cat) return setErr(t('Choisis une catégorie.'));
       update((s) => addHabit(s, n, cat));
     }
-    else if (kind === 'exam') update((s) => addExam(s, n, kd));
+    else if (kind === 'exam') update((s) => addExam(s, n, kd, t1));
     else {
       if (t1 && t2 && t2 <= t1) return setErr(t('La fin doit être après le début.'));
       update((s) => addEvent(s, kd, { t: n, s: t1, e: t1 ? t2 : '', ty }, weekly));
@@ -51,11 +54,11 @@ export default function QuickAdd({ visible, onClose, update, k, T, initial = 'to
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', paddingTop: insets.top + 12 }}>
         <Pressable onPress={onClose} accessibilityLabel={t('Fermer')} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)' }} />
         <View style={{
           backgroundColor: C.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, borderColor: C.accLine,
-          padding: 20, paddingBottom: 34, width: '100%', maxWidth: 560, alignSelf: 'center',
+          padding: 20, paddingBottom: 34, width: '100%', maxWidth: 560, maxHeight: '100%', alignSelf: 'center', // (petit écran : c'est le milieu qui défile)
         }}>
           <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: C.line, alignSelf: 'center', marginBottom: 14 }} />
           <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, fontWeight: '500' }}>{t('Ajouter')}</Text>
@@ -68,7 +71,7 @@ export default function QuickAdd({ visible, onClose, update, k, T, initial = 'to
               </Pressable>
             ))}
           </View>
-          <ScrollView style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+          <ScrollView style={{ maxHeight: 520, flexShrink: 1 }} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
           <Field
             value={name}
             onChangeText={setName}
@@ -88,15 +91,12 @@ export default function QuickAdd({ visible, onClose, update, k, T, initial = 'to
           {kind === 'event' || kind === 'exam' ? (
             <View style={{ marginTop: 8 }}>
               <DateField label={t('Date')} value={kd} onChange={setKd} open={open === 'date'} onToggle={() => toggle('date')} T={T} />
-              {kind === 'event' ? (
-                <>
-                  <TimeField label={t('Début')} value={t1} optional fallback={nextHour()}
-                    onChange={(v) => { setT1(v); if (!v) setT2(''); }} open={open === 'start'} onToggle={() => toggle('start')} />
-                  {t1 ? (
-                    <TimeField label={t('Fin')} value={t2} optional fallback={plusHour(t1)}
-                      onChange={setT2} open={open === 'end'} onToggle={() => toggle('end')} />
-                  ) : null}
-                </>
+              {/* Un examen a une heure, facultative, et pas de fin. */}
+              <TimeField label={kind === 'exam' ? t('Heure') : t('Début')} value={t1} optional fallback={kind === 'exam' ? '09:00' : nextHour()}
+                onChange={(v) => { setT1(v); if (!v) setT2(''); }} open={open === 'start'} onToggle={() => toggle('start')} />
+              {t1 && kind === 'event' ? (
+                <TimeField label={t('Fin')} value={t2} optional fallback={plusHour(t1)}
+                  onChange={setT2} open={open === 'end'} onToggle={() => toggle('end')} />
               ) : null}
             </View>
           ) : null}

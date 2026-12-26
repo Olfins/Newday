@@ -143,7 +143,9 @@ export function TypeLegend({ style }) {
 
 // Bouton ✕ qui supprime en deux temps : le premier toucher le change en « Supprimer » (rouge),
 // le deuxième supprime. Sans deuxième toucher, il redevient ✕ au bout de 4 secondes.
-export function DeleteBtn({ title, onDelete, style }) {
+// (la zone à toucher fait 40 points, mais n'en occupe que 32 dans la ligne)
+// wide : dans une fenêtre, le même en toutes lettres : « Supprimer », puis « Vraiment supprimer ? » sur fond rouge.
+export function DeleteBtn({ title, onDelete, style, wide }) {
   const [ask, setAsk] = React.useState(false);
   React.useEffect(() => {
     if (!ask) return;
@@ -151,11 +153,20 @@ export function DeleteBtn({ title, onDelete, style }) {
     return () => clearTimeout(id);
   }, [ask]);
   const a11y = t('Supprimer {x}', { x: title });
-  if (!ask) return <Icon label="✕" onPress={() => setAsk(true)} a11y={a11y} style={style} />;
+  if (wide) return (
+    <Pressable onPress={ask ? onDelete : () => setAsk(true)} accessibilityRole="button" accessibilityLabel={ask ? t('Vraiment supprimer ?') : a11y}
+      style={({ pressed }) => [s.btn, { minHeight: 44, borderColor: 'transparent', backgroundColor: ask ? C.red : 'transparent' }, pressed && { opacity: 0.7 }, style]}>
+      {/* (encre foncée sur le rouge : 5,5:1 au moins dans les quatre designs ; du blanc ne donnait que 2,8:1) */}
+      <Text style={[s.btnTx, { color: ask ? '#1A0605' : C.red }]}>{ask ? t('Vraiment supprimer ?') : t('Supprimer')}</Text>
+    </Pressable>
+  );
+  if (!ask) return <Icon label="✕" onPress={() => setAsk(true)} a11y={a11y} style={[{ width: 40, height: 40, margin: -4 }, style]} />;
   return (
     <Pressable onPress={onDelete} accessibilityRole="button" accessibilityLabel={a11y} hitSlop={8}
-      style={({ pressed }) => ({ minHeight: 32, paddingHorizontal: 12, borderRadius: 10, justifyContent: 'center', backgroundColor: C.red, opacity: pressed ? 0.7 : 1 })}>
-      <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600' }}>{t('Supprimer')}</Text>
+      style={({ pressed }) => ({ minHeight: 40, marginVertical: -4, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+      <View style={{ minHeight: 32, paddingHorizontal: 12, borderRadius: 10, justifyContent: 'center', backgroundColor: C.red }}>
+        <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600' }}>{t('Supprimer')}</Text>
+      </View>
     </Pressable>
   );
 }

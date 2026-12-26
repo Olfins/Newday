@@ -6,11 +6,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { C, TYPES } from '../theme';
 import { addDays, cap, daysBetween, duration, fmt, hm, letter, letters, minutes, mondayOf, toDate, weekOf } from '../dates';
 import { t, tn } from '../i18n';
+import { dayItems, removeExam, upcoming } from '../exams';
 import { has, visibleTodos } from '../stats';
 import { gymCheckIn, gymCheckOut, gymDone, gymReset, removeEvent, setMood, toggleHabit } from '../store';
 import { AddRow, Btn, Card, DeleteBtn, H, Icon, Mu, Row, TypeMark } from './ui';
 import { MoodPicker } from './bits';
-import { BellIcon, CheckIcon, DumbbellIcon, MoodIcon, MOOD_LABELS, UmbrellaIcon } from './icons';
+import { BellIcon, CheckIcon, ChevronIcon, DumbbellIcon, MoodIcon, MOOD_LABELS, PencilIcon, UmbrellaIcon } from './icons';
+import { ExamTouch } from './ExamSheet';
 import { isPaused, liveHabits } from '../pause';
 import HabitName from './HabitName';
 import { CategoryIcon } from './CategoryPicker';
@@ -378,14 +380,10 @@ export function TodoCard({ S, update, T, rem }) {
 }
 
 // ---------- Événements du jour, triés, avec la ligne "maintenant" ----------
-function dayItems(S, k) {
-  const ev = (S.ev[k] || []).map((e, i) => ({ ...e, i })).sort((a, b) => (a.s || '').localeCompare(b.s || ''));
-  const ex = S.x.map((x, i) => ({ x, i })).filter((o) => o.x.d === k);
-  return { ev, ex };
-}
+// (l'ordre vient de src/exams.js : un examen qui a une heure se lit comme un événement)
 
-// Carte mise en avant : ce qui se passe maintenant, sinon le prochain événement.
-export function NowCard({ S, T, k, onAdd }) {
+// Carte mise en avant : ce qui se passe maintenant, sinon le prochain événement ou examen. onEdit(x) : toucher un examen le modifie.
+export function NowCard({ S, T, k, onAdd, onEdit }) {
   const { ev, ex } = dayItems(S, k);
   const now = hm(new Date());
   const timed = ev.filter((e) => e.s);
@@ -404,7 +402,7 @@ export function NowCard({ S, T, k, onAdd }) {
     if (cur) label = cur.s ? t('Premier · à {h}', { h: cur.s }) : t('Toute la journée');
   }
   if (!cur && ex.length) return (
-    <Hero label={t('Examen')} title={ex[0].x.n} sub={t('Examen ce jour-là · bonne chance')} />
+    <Hero label={t('Examen')} title={ex[0].n} sub={t('Examen ce jour-là · bonne chance')} x={ex[0]} onEdit={onEdit} />
   );
   if (!cur && finished) return (
     <Hero label={t('Journée terminée')} title={t('Plus rien de prévu')} sub={tn(ev.length, '{n} événement aujourd’hui. Bonne soirée.', '{n} événements aujourd’hui. Bonne soirée.')} />
@@ -422,17 +420,23 @@ export function NowCard({ S, T, k, onAdd }) {
       title={cur.t}
       sub={(cur.s ? cur.s + (cur.e ? '–' + cur.e : '') : t('Journée')) + (duration(cur.s, cur.e) ? ' · ' + duration(cur.s, cur.e) : '') + ' · ' + t(ty.label)}
       pct={pct}
+      x={cur.x}
+      onEdit={onEdit}
     />
   );
 }
 
-function Hero({ label, title, sub, pct, action }) {
+// x : l'examen annoncé, s'il s'agit d'un examen ; toute la carte se touche alors pour le modifier.
+function Hero({ label, title, sub, pct, action, x, onEdit }) {
+  const Box = x ? Pressable : View;
+  const touch = x ? { onPress: () => onEdit(x), accessibilityRole: 'button', accessibilityLabel: [label, title, sub].join(', ') + '. ' + t('Modifier l’examen') } : null;
   return (
-    <View style={{ borderRadius: C.radius, overflow: 'hidden', backgroundColor: C.card, borderWidth: 1, borderColor: C.heroLine }}>
+    <Box {...touch} style={{ borderRadius: C.radius, overflow: 'hidden', backgroundColor: C.card, borderWidth: 1, borderColor: C.heroLine }}>
       <View style={{ padding: 20 }}>
         <Row style={{ gap: 6 }}>
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.acc }} />
-          <Text style={{ color: C.acc, fontSize: 11, fontWeight: '600' }}>{label}</Text>
+          <Text style={{ flex: 1, color: C.acc, fontSize: 11, fontWeight: '600' }}>{label}</Text>
+          {x ? <PencilIcon /> : null}
         </Row>
         <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '500', marginTop: 8, letterSpacing: -0.4 }}>{title}</Text>
         <Text style={{ color: C.mu, fontSize: 13, marginTop: 4 }}>{sub}</Text>
@@ -443,20 +447,28 @@ function Hero({ label, title, sub, pct, action }) {
         ) : null}
         {action ? <Btn label={t('Ajouter un événement')} onPress={action} style={{ alignSelf: 'flex-start', marginTop: 14 }} /> : null}
       </View>
-    </View>
+    </Box>
   );
 }
 
 // Compte à rebours des examens : le prochain en grand (nombre de jours restants),
 // puis les suivants avec leurs jours restants. N'apparaît que s'il reste des examens à venir.
-export function ExamCountdown({ S, T }) {
-  const next = S.x.filter((x) => x.d >= T).sort((a, b) => a.d.localeCompare(b.d));
+// Chacun se touche pour être modifié ; au-delà de trois suivants, la ligne « + 2 autres examens » montre le reste.
+export function ExamCountdown({ S, T, onEdit }) {
+  const [all, setAll] = useState(false);
+  const next = upcoming(S, T);
   if (!next.length) return null;
   const [first, ...rest] = next;
   const n = daysBetween(T, first.d);
-  const when = (k) => cap(fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }));
+  // « Lundi 11 janvier · 09:00 ». Sur un petit écran, la ligne se coupe après le jour de la semaine, jamais juste avant l'heure.
+  const when = (x) => {
+    const [w, ...r] = (cap(fmt(x.d, { weekday: 'long', day: 'numeric', month: 'long' })) + (x.s ? ' · ' + x.s : '')).split(' ');
+    return w + ' ' + r.join('\u00a0');
+  };
   const left = (d) => (d === 0 ? t('aujourd’hui') : d === 1 ? t('demain') : tn(d, 'dans {n} jour', 'dans {n} jours'));
-  const shown = rest.slice(0, 3);
+  // Le jour même : « bonne chance », jusqu'à l'heure de l'examen.
+  const day = n > 0 ? when(first) : !first.s ? t('Aujourd’hui · bonne chance') : first.s > hm(new Date()) ? t('Aujourd’hui · {h} · bonne chance', { h: first.s }) : t('Aujourd’hui') + ' · ' + first.s;
+  const shown = all ? rest : rest.slice(0, 3);
   return (
     <Card style={{ padding: 18 }}>
       <Row style={{ gap: 6 }}>
@@ -465,10 +477,10 @@ export function ExamCountdown({ S, T }) {
           {tn(next.length, 'Examen à venir', 'Examens à venir')}
         </Text>
       </Row>
-      <Row style={{ gap: 16, marginTop: 10, alignItems: 'center' }}>
+      <ExamTouch x={first} onEdit={onEdit} said={[first.n, day, n ? left(n) : null]} style={{ gap: 16, marginTop: 10 }}>
         <View style={{ alignItems: 'center', minWidth: 64 }}>
           {n === 0 ? (
-            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 30, fontWeight: '500' }}>{t('Jour J')}</Text>
+            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: t('Jour J').length > 6 ? 24 : 30, fontWeight: '500' }}>{t('Jour J')}</Text>
           ) : (
             <>
               <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 44, fontWeight: '500', letterSpacing: -1, lineHeight: 48 }}>{n}</Text>
@@ -478,24 +490,26 @@ export function ExamCountdown({ S, T }) {
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '500' }} numberOfLines={2}>{first.n}</Text>
-          <Text style={{ color: C.mu, fontSize: 13, marginTop: 3 }}>
-            {n === 0 ? t('Aujourd’hui · bonne chance') : when(first.d)}
-          </Text>
+          <Text style={{ color: C.mu, fontSize: 13, marginTop: 3 }}>{day}</Text>
         </View>
-      </Row>
+      </ExamTouch>
       {shown.length ? (
-        <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: C.line }}>
+        <View style={{ marginTop: 12, paddingTop: 4, borderTopWidth: 1, borderTopColor: C.line }}>
           {shown.map((x, i) => (
-            <Row key={x.d + x.n + i} style={{ justifyContent: 'space-between', gap: 10, paddingTop: 9 }}>
+            <ExamTouch key={x.d + x.n + i} x={x} onEdit={onEdit} said={[x.n, when(x), left(daysBetween(T, x.d))]} style={{ paddingVertical: 5 }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: C.tx, fontSize: 14, fontWeight: '500' }} numberOfLines={1}>{x.n}</Text>
-                <Text style={{ color: C.mu, fontSize: 12 }}>{when(x.d)}</Text>
+                <Text style={{ color: C.mu, fontSize: 12 }}>{when(x)}</Text>
               </View>
               <Text style={{ color: C.tx, fontSize: 13, fontWeight: '600' }}>{left(daysBetween(T, x.d))}</Text>
-            </Row>
+            </ExamTouch>
           ))}
-          {rest.length > shown.length ? (
-            <Mu style={{ marginTop: 8 }}>{tn(rest.length - shown.length, '+ {n} autre examen', '+ {n} autres examens')}</Mu>
+          {rest.length > 3 ? (
+            <Pressable onPress={() => setAll(!all)} accessibilityRole="button" accessibilityState={{ expanded: all }}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, minHeight: 40, paddingRight: 12, marginBottom: -10, opacity: pressed ? 0.7 : 1 })}>
+              <Mu>{all ? t('Voir moins') : tn(rest.length - 3, '+ {n} autre examen', '+ {n} autres examens')}</Mu>
+              <View style={all ? { transform: [{ rotate: '180deg' }] } : null}><ChevronIcon size={14} color={C.mu} /></View>
+            </Pressable>
           ) : null}
         </View>
       ) : null}
@@ -503,8 +517,8 @@ export function ExamCountdown({ S, T }) {
   );
 }
 
-// Programme de la journée, façon agenda : heures à gauche, ligne colorée "maintenant".
-export function Schedule({ S, update, T, k, onAdd }) {
+// Programme de la journée, façon agenda : heures à gauche, ligne colorée "maintenant". Un examen sans heure est à la fin du jour.
+export function Schedule({ S, update, T, k, onAdd, onEdit }) {
   const { ev, ex } = dayItems(S, k);
   const now = hm(new Date());
   const booked = ev.reduce((a, e) => a + (e.s && e.e ? Math.max(0, minutes(e.e) - minutes(e.s)) : 0), 0);
@@ -517,6 +531,7 @@ export function Schedule({ S, update, T, k, onAdd }) {
     rows.push({ e });
   });
   if (!lineDone && ev.length) rows.push({ line: true });
+  ex.forEach((x) => rows.push({ e: { t: x.n, ty: 'ex', x } }));
   return (
     <View>
       <Row style={{ justifyContent: 'space-between', marginBottom: 4 }}>
@@ -525,10 +540,6 @@ export function Schedule({ S, update, T, k, onAdd }) {
       </Row>
       <Mu>{tn(ev.length + ex.length, '{n} prévu', '{n} prévus')}{bookedTx}</Mu>
       <View style={{ marginTop: 8 }}>
-        {ex.map((o) => (
-          <ScheduleRow key={'x' + o.i} start={t('Examen')} title={o.x.n} ty="ex" meta={t('Examen')}
-            onDelete={() => update((s) => s.x.splice(o.i, 1))} />
-        ))}
         {rows.map((r, n) =>
           r.line ? (
             <Row key={'now' + n} style={{ gap: 8, marginVertical: 6 }}>
@@ -538,14 +549,16 @@ export function Schedule({ S, update, T, k, onAdd }) {
             </Row>
           ) : (
             <ScheduleRow
-              key={r.e.i}
-              start={r.e.s || t('Journée')}
+              key={r.e.x ? 'x' + n + r.e.x.d + r.e.s + r.e.t : r.e.i}
+              start={r.e.s || (r.e.x ? t('Examen') : t('Journée'))}
               end={r.e.e}
               title={r.e.t}
               ty={r.e.ty || 'au'}
               meta={[duration(r.e.s, r.e.e), t((TYPES.find((x) => x.id === (r.e.ty || 'au')) || {}).label)].filter(Boolean).join(' · ')}
               past={k < T || (k === T && (r.e.e || r.e.s) && (r.e.e || r.e.s) <= now)}
-              onDelete={() => update((s) => removeEvent(s, k, r.e.i))}
+              onDelete={() => update((s) => (r.e.x ? removeExam(s, r.e.x) : removeEvent(s, k, r.e.i)))}
+              x={r.e.x}
+              onEdit={onEdit}
             />
           )
         )}
@@ -555,12 +568,13 @@ export function Schedule({ S, update, T, k, onAdd }) {
   );
 }
 
-function ScheduleRow({ start, end, title, ty, meta, past, onDelete }) {
-  return (
-    // Passé : le texte passe en gris (au lieu d'une ligne à moitié transparente, dont le texte gris tombait à 2,6:1 de contraste).
-    <Row style={{ paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.line, gap: 14, alignItems: 'flex-start' }}>
+// x : l'examen de cette ligne, s'il s'agit d'un examen ; elle se touche alors pour le modifier.
+function ScheduleRow({ start, end, title, ty, meta, past, onDelete, x, onEdit }) {
+  const what = (
+    <>
       <View style={{ width: 54 }}>
-        <Text style={{ color: past ? C.mu : C.tx, fontWeight: '600', fontSize: 15 }}>{start}</Text>
+        {/* (un mot un peu plus large que la colonne, « Экзамен » par exemple, prend sur l'espace d'à côté au lieu de se couper) */}
+        <Text style={{ color: past ? C.mu : C.tx, fontWeight: '600', fontSize: 15, marginRight: -12 }}>{start}</Text>
         {end ? <Text style={{ color: C.mu, fontSize: 12 }}>{end}</Text> : null}
       </View>
       <View style={{ flex: 1 }}>
@@ -570,6 +584,15 @@ function ScheduleRow({ start, end, title, ty, meta, past, onDelete }) {
           <Text style={{ color: C.mu, fontSize: 12 }}>{meta}</Text>
         </Row>
       </View>
+    </>
+  );
+  return (
+    // Passé : le texte passe en gris (au lieu d'une ligne à moitié transparente, dont le texte gris tombait à 2,6:1 de contraste).
+    <Row style={{ paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.line, gap: 14, alignItems: 'flex-start' }}>
+      {x ? (
+        <ExamTouch x={x} onEdit={onEdit} said={[title, x.s, x.s ? t('Examen') : null]} pencil={{ height: 32, justifyContent: 'center' }}
+          style={{ flex: 1, gap: 14, alignItems: 'flex-start', paddingVertical: 11, marginVertical: -11 }}>{what}</ExamTouch>
+      ) : what}
       <DeleteBtn title={title} onDelete={onDelete} />
     </Row>
   );

@@ -24,6 +24,7 @@ import Week from './src/screens/Week';
 import Calendar from './src/screens/Calendar';
 import Bonsai from './src/screens/Bonsai';
 import QuickAdd from './src/components/QuickAdd';
+import ExamSheet from './src/components/ExamSheet';
 import GymModule from './src/gym/GymModule';
 import Creator from './src/cat/Creator';
 import Guide from './src/cat/Guide';
@@ -73,6 +74,7 @@ function Main() {
   const T = DEMO ? DEMO_TODAY : today();
   const [cd, setCd] = useState(T); // jour sélectionné
   const [add, setAdd] = useState(null); // type d'ajout ouvert avec le bouton +
+  const [exam, setExam] = useState(null); // examen ouvert dans « Modifier l'examen »
   const [gym, setGym] = useState(false); // module Salle ouvert
   // Au lancement, l'une après l'autre : la visite, la création du chat, l'enveloppe des fêtes, puis le tri des habitudes.
   const [toured, setToured] = useState(false);
@@ -162,13 +164,13 @@ function Main() {
   // Pas encore de chat : l'écran « Crée ton chat ». (le changer ensuite se paie dans la boutique : screens/Bonsai.js)
   const firstCat = !cat && !opened && (creator || (toured && !later.cat && !DEMO));
   // Il vient de changer d'âge : ça se fête, une seule fois, et jamais par-dessus une autre fenêtre (cat/parties.js).
-  const party = toured && !DEMO && !opened && !firstCat && !guide && !add && !gym && !settings ? partyOf(S, growthOf(S).st) : 0;
+  const party = toured && !DEMO && !opened && !firstCat && !guide && !add && !exam && !gym && !settings ? partyOf(S, growthOf(S).st) : 0;
   // Juste après l'adoption : l'explication du suivi, une fois.
   const guideOn = !!cat && !opened && (guide || (toured && !DEMO && !S.cat.guided && !party));
   // Le cadeau des fêtes (fetes.js), une seule fois par personne : son enveloppe passe après tout cela. Avec la synchro, elle attend la
   // première vérification (le cadeau a pu être pris sur un autre appareil), et ne s'affiche jamais par-dessus un conflit.
   const giftWait = !DEMO && !later.gift && giftDue(S, T);
-  const gift = opened || (giftWait && toured && !firstCat && !guideOn && !party && !add && !gym && !settings && sync.checked && !sync.conflict);
+  const gift = opened || (giftWait && toured && !firstCat && !guideOn && !party && !add && !exam && !gym && !settings && sync.checked && !sync.conflict);
   const current = TABS.find((x) => x.id === tab);
   const Screen = current.screen;
   const pick = (id) => setTab(id);
@@ -220,7 +222,7 @@ function Main() {
         </View>
         {/* Conflit de synchro : visible sur tous les onglets jusqu'au choix. */}
         <Conflict sync={sync} />
-        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openGym={() => setGym(true)} openSettings={() => setSettings('day')} openCreator={() => setCreator(true)} openGuide={() => setGuide(true)} rem={rem} />
+        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openExam={setExam} openGym={() => setGym(true)} openSettings={() => setSettings('day')} openCreator={() => setCreator(true)} openGuide={() => setGuide(true)} rem={rem} />
       </ScrollView>
 
       {/* « Noël » : les gros flocons et les cristaux tombent devant les cartes, mais derrière la barre d'onglets. */}
@@ -268,6 +270,7 @@ function Main() {
       <Settings visible={!!settings} focus={settings} onClose={() => setSettings(false)} S={S} update={update} replace={replace} T={T} sync={sync} rem={rem} agenda={agenda}
         theme={C.name} lang={lang} onPalette={choosePalette} onLang={chooseLang} />
       <QuickAdd visible={!!add} initial={add || 'todo'} onClose={() => setAdd(null)} update={update} k={addDay} T={T} />
+      <ExamSheet exam={exam} onClose={() => setExam(null)} S={S} update={update} T={T} />
     </View>
   );
 }

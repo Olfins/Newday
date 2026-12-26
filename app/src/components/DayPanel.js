@@ -3,6 +3,7 @@ import React from 'react';
 import { View, Text } from 'react-native';
 import { C, accA } from '../theme';
 import { cap, fmt } from '../dates';
+import { dayItems } from '../exams';
 import { nh, pc } from '../stats';
 import { liveHabits } from '../pause';
 import { setMood, toggleHabit, toggleOff } from '../store';
@@ -13,12 +14,11 @@ import { t, tn } from '../i18n';
 
 const mins = (s) => +s.slice(0, 2) * 60 + +s.slice(3, 5);
 
-export default function DayPanel({ S, update, T, k, onBack }) {
+export default function DayPanel({ S, update, T, k, onBack, openExam }) {
   const future = k > T;
   const m = S.m[k] || 0;
   const done = S.t.filter((t) => t.x && t.d === k).length;
-  const events = S.ev[k] || [];
-  const nx = S.x.filter((x) => x.d === k).length;
+  const { ev, ex } = dayItems(S, k);
 
   return (
     <Card hero>
@@ -31,13 +31,13 @@ export default function DayPanel({ S, update, T, k, onBack }) {
           <Text style={{ color: C.pri, fontSize: 28, fontWeight: '600' }}>{m ? m + '/5' : '—'}</Text>
           <Mu>{t('{a}/{b} habitudes', { a: nh(S, k), b: liveHabits(S, k).length })}</Mu>
           <Mu>{tn(done, '{n} tâche terminée', '{n} tâches terminées')}</Mu>
-          <Mu>{tn(events.length + nx, '{n} rendez-vous', '{n} rendez-vous')}</Mu>
+          <Mu>{tn(ev.length + ex.length, '{n} rendez-vous', '{n} rendez-vous')}</Mu>
         </View>
       </Row>
 
       {/* Ligne du temps de 6h à minuit */}
       <View style={{ height: 10, borderRadius: 5, backgroundColor: C.track, marginTop: 16, overflow: 'hidden' }}>
-        {events.filter((e) => e.s).map((e, i) => {
+        {ev.filter((e) => e.s).map((e, i) => {
           const a = Math.max(mins(e.s), 360), b = e.e ? Math.min(mins(e.e), 1440) : a + 30;
           return (
             <View key={i} style={{
@@ -66,7 +66,7 @@ export default function DayPanel({ S, update, T, k, onBack }) {
           <Mu style={{ fontSize: 12, marginTop: 4 }}>{w.ex.filter((x) => x.done).map((x) => t(x.n) + (x.kg ? ' (' + x.kg + ' ' + t('kg') + ')' : '')).join(' · ')}</Mu>
         </View>
       ))}
-      <EventsBlock S={S} update={update} k={k} T={T} />
+      <EventsBlock S={S} update={update} k={k} T={T} onEdit={openExam} />
     </Card>
   );
 }
