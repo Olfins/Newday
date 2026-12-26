@@ -47,7 +47,7 @@ export function skaterWear(kit) {
     bowling() { // une chemise à manches courtes, ouverte sur un débardeur ; son col se couche sur les épaules, un liseré suit chaque bord
       const gap = (y) => 4.4 + 3.4 * ss(62, 88, y) + 1.4 * ss(60, 40, y), B = builder(), { at, line, button } = tailor(on), st = { col: light(c, 0.05), m: { fuzz: 0.35 } }, low = o.legs === 'jupe' ? 45 : o.legs ? waist - 1 : hem + 1.4;
       const shirt = (x, y, z) => min(neck(x, y, z, 3), y - hem, z > 0 ? (abs(x) - gap(y)) * 0.95 : 99);
-      cloth((g, x, y, z, a) => (g === ARM ? min(19 - a, 60) : g === HEAD ? min(nape(x, y, z), shirt(x, y, z)) : g < BUST || g > LEG ? OUT : shirt(x, y, z)), (x, y, z, d, arm) => tuck(x, y, d, arm) * (T + wave(x, y, z) + (o.legs ? 0.9 * ss(52, 44, y) * (1 - arm) : 0) + 0.4 * ss(6, 0, d) + (arm > 0.5 ? 1.5 * ss(9, 1, d) : 0.7 * ss(50, 38, y))), { col: c, c2, pat: 'bowling', m: { fuzz: 0.35 }, shift: 1.5 * W }); // (sur un chat rond, sa queue commence plus haut : le dessin remonte)
+      cloth((g, x, y, z, a) => (g === ARM ? min(19 - a, 60) : g === HEAD ? min(nape(x, y, z), shirt(x, y, z)) : g < BUST || g > LEG ? OUT : shirt(x, y, z)), (x, y, z, d, arm) => tuck(x, y, d, arm) * (T + wave(x, y, z) + (o.legs ? 0.9 * ss(52, 44, y) * (1 - arm) : 0) + 0.4 * ss(6, 0, d) + (arm > 0.5 ? 1.5 * ss(9, 1, d) : 0.7 * ss(50, 38, y))), { col: c, c2, pat: 'bowling', m: { fuzz: 0.35 }, shift: 2 * W }); // (sur un chat rond, sa queue commence plus haut : le dessin remonte)
       cloth((g, x, y, z) => (g !== BUST || z < 0 ? OUT : min(neck(x, y, z, 11), (gap(y) + 4 - abs(x)) * 0.95, y - low)), () => 0.95, { col: c2, c2: dark(c2, 0.3), pat: 'debardeur', m: { fuzz: 0.5 } }, { more: [1.9, 2.2] });
       for (const s of [-1, 1]) {
         const col = (u, v) => { const a = 0.52 + (PI - 0.52) * u, tip = Math.exp(-((u / 0.18) ** 2)); return on(s * (a + 0.2 * v * tip), 90 - 1.8 * cos(a) - (6.2 + 1.4 * tip) * v, T + 0.7 + 1.5 * sin(PI * min(1, v * 1.1))); };
@@ -88,24 +88,24 @@ export function skaterWear(kit) {
   // quels angles, en cosinus, et de combien le premier pli s'écarte de la chaussure). Ses pieds s'écartent un peu (stance) : les deux jambes ne se touchent jamais.
   // CUT, sa coupe : slim, de combien la jambe est plus étroite que celle du baggy ; toe, de combien elle s'avance devant (sur une grosse languette) ; fold, la force
   // des plis qui s'empilent en bas (0 : aucun, la jambe est d'une pièce jusqu'à son ourlet, ouverte) ; low, l'ourlet derrière ; raw : un short, coupé net.
-  const PUFFY = new Set(['skate', 'plateforme']), fat = PUFFY.has(o.feet), boot = o.feet === 'bottes' || o.feet === 'bottines', CUT = ({ baggy: { pat: 'delave', slim: 0, toe: 0, fold: 2.1, low: 2.1 }, travail: { pat: 'travail', slim: fat ? 0.8 : boot ? max(0.8, 2.2 - 0.5 * W) : 2.2, toe: fat ? 2 : 0.4, fold: 0, low: 3.3 }, bermuda: { pat: 'noirci', slim: 0.5, toe: 0, fold: 0, low: fat ? 17.6 : 14.2, raw: true } })[o.cut] || { slim: 0, toe: 0 };
-  const AXIS = 13.7, ZERO = 0.3, round2 = (x, z) => atan2(abs(x) - AXIS, z - ZERO), girth = (a) => 13.3 - CUT.slim + CUT.toe * max(0, cos(a)) ** 2 + 1.5 * max(0, sin(a)) ** 1.5 + 0.9 * max(0, -cos(a)) - 0.8 * max(0, -sin(a)) ** 2;
+  const PUFFY = new Set(['skate', 'plateforme']), fat = PUFFY.has(o.feet), boot = o.feet === 'bottes' || o.feet === 'bottines', CUT = ({ baggy: { pat: 'delave', slim: 0, toe: 0, soon: fat ? 0.4 : 0, fold: 2.1, low: 2.1 }, travail: { pat: 'travail', slim: fat ? 0.8 : boot ? max(0.8, 1.7 - 0.35 * W) : o.feet ? 1.8 : 2.2, toe: fat ? 2 : 0.4, ...(o.feet && { inn: 0.5, soon: 0.4 }), fold: 0, low: 3.3 }, bermuda: { pat: 'noirci', slim: 0.5, toe: 0, fold: 0, low: fat ? 17.6 : 14.2, raw: true } })[o.cut] || { slim: 0, toe: 0 }, { inn = 0, soon = 0 } = CUT;
+  const AXIS = 13.7, ZERO = 0.3, round2 = (x, z) => atan2(abs(x) - AXIS, z - ZERO), girth = (a) => 13.3 - CUT.slim + CUT.toe * max(0, cos(a)) ** 2 + 1.5 * max(0, sin(a)) ** 1.5 + 0.9 * max(0, -cos(a)) - (0.8 - inn) * max(0, -sin(a)) ** 2;
   const ripple = (a, y, s) => 0.4 * sin(y * 0.95 + a * 1.5 + s) * ss(30, 20, y);
   // l'épaisseur du haut des jambes, des hanches (ajustées) aux genoux (au large)
   const wide = (x, y, z) => { const a = round2(x, z), k = ss(39, 27, y), full = max(1.6, girth(a) - hypot(abs(x) - AXIS, z - ZERO) + ripple(a, y, sign(x))); return 1.5 + 1.1 * ss(41, 34, y) * (1 - k) + (full - 1.5) * k; };
   // Aux hanches, il s'écarte de la peau tout droit ; plus bas, autour de la jambe : l'entrejambe reste fermé.
   const around = (x, y, z, n) => { const k = ss(39, 32, y) * ss(1, 4, abs(x)), dx = x - sign(x) * AXIS, dz = z - ZERO, r = hypot(dx, dz) || 1; return unit([n[0] + (dx / r - n[0]) * k, n[1] * (1 - k), n[2] + (dz / r - n[2]) * k]); };
-  const REST = { skate: [o.cut === 'travail' ? 16.6 : 14, 0, 0.88, 1.8] }, [rise, side, flat, lift] = o.feet ? REST[o.feet] || [11.4, 0.1, 0.8, 0.8] : [9.3, 0.45, 0.95, 0], low = (c) => (CUT.raw ? CUT.low : CUT.low + (rise + 2.1 - CUT.low) * ss(side, flat, c)); // (low : la hauteur de l'ourlet)
+  const REST = { skate: [o.cut === 'travail' ? 16.6 : 14, 0, 0.88, 1.8] }, [rise, side, flat, lift] = o.feet ? REST[o.feet] || [11.4, 0.1, 0.8, 0.8] : [9.3, 0.45, 0.95, 0], low = (a) => (CUT.raw ? CUT.low : CUT.low + (rise + 2.1 - CUT.low) * ss(side - soon * max(0, -sin(a)), flat, cos(a))); // (low : la hauteur de l'ourlet)
   // Les plis : en haut ils suivent le tibia, l'ourlet repose sur le pied.
-  const onHem = (lip) => (x, y, z) => { const h = low(cos(round2(x, z))), k = ss(0, 0.9, (y - h) / (lip(x, z) - h)), n = x < 0 ? 'L' : 'R'; return [['shin' + n, k], ['foot' + n, 1 - k]]; };
+  const onHem = (lip) => (x, y, z) => { const h = low(round2(x, z)), k = ss(0, 0.9, (y - h) / (lip(x, z) - h)), n = x < 0 ? 'L' : 'R'; return [['shin' + n, k], ['foot' + n, 1 - k]]; };
   const onSkin = (x, y, z) => { const n = x < 0 ? 'L' : 'R', k = ss(24, 16, y), f = ss(11, 4.5, y); return [['thigh' + n, 1 - k], ['shin' + n, k * (1 - f)], ['foot' + n, k * f]]; }; // (comme sa peau, à cette hauteur)
   const onKnee = (x, y) => { const k = ss(24, 16, y), n = x < 0 ? 'L' : 'R'; return [['shin' + n, k], ['thigh' + n, 1 - k]]; }; // (il plie au genou, comme sa peau)
   function loose() {
-    const st = { col: o.legsC, c2: o.legsC2, pat: CUT.pat, m: { fuzz: 0.4 }, shift: CUT.raw ? waist - 40 : 0 }, lip = (x, z) => { const a = round2(x, z); if (!CUT.fold) return low(cos(a)); return 16.6 + 1.9 * cos(a) + lift * max(0, cos(a)) ** 1.5 + 0.5 * sin(3 * a + (x < 0 ? 0 : 2)); };
+    const st = { col: o.legsC, c2: o.legsC2, pat: CUT.pat, m: { fuzz: 0.4 }, shift: CUT.raw ? waist - 40 : 0 }, lip = (x, z) => { const a = round2(x, z); if (!CUT.fold) return low(a); return 16.6 + 1.9 * cos(a) + lift * max(0, cos(a)) ** 1.5 + 0.5 * sin(3 * a + (x < 0 ? 0 : 2)); };
     cloth((g, x, y, z) => (g === BUST || g === LEG ? min(waist - y, g === LEG || y < 34 ? y - lip(x, z) : 99) : OUT), (x, y, z) => wide(x, y, z) + (waist - y < 3.8 ? 0.4 : 0) + wave(x, y, z) * 0.5, st, CUT.fold ? { hem: false, way: around } : { way: around, open: 30 });
     const B = builder(); if (CUT.fold) { for (const s of [-1, 1]) { B.add(stack(s, lip), { ...st, uv: (p, q) => q }); B.add(stack(s, lip, true), { ...st, col: dark(o.legsC, 0.4), uv: (p, q) => q, m: { ...st.m, glow: 0.3 } }); } w.piece(B, onHem(lip), null, true); }
     else { // (l'intérieur de la jambe)
-      for (const s of [-1, 1]) B.add(grid(40, 4, (u, v) => { const a = u * 2 * PI, h = low(cos(a)), r = girth(a) + ripple(a, h, s) - 0.9 * min(1, v * 3); return [s * (AXIS + r * sin(a)), h + 8 * v, ZERO + r * cos(a)]; }, { closeU: true, flip: s > 0 }), { col: dark(o.legsC, 0.4), m: { ...st.m, glow: 0.3 } }); w.piece(B, onSkin);
+      for (const s of [-1, 1]) B.add(grid(40, 4, (u, v) => { const a = u * 2 * PI, h = low(a), r = girth(a) + ripple(a, h, s) - 0.35 - 0.55 * min(1, v * 3); return [s * (AXIS + r * sin(a)), h + 0.2 + 7.8 * v, ZERO + r * cos(a)]; }, { closeU: true, flip: s > 0 }), { col: dark(o.legsC, 0.4), m: { ...st.m, glow: 0.3 } }); w.piece(B, onSkin);
     }
     if (CUT.raw) { // les fils de l'ourlet
       const F = builder(); for (const s of [-1, 1]) for (let i = 0; i < 26; i++) { const a = (i + 0.7 * sin(i * 7.3 + s)) * 0.2417, l = 0.9 + 1.5 * abs(sin(i * 3.7 + s)), r = girth(a) + 0.3, d = 0.5 * sin(i * 2.9); F.add(tube([[0, 0.5, 0], [d * 0.4, -l * 0.5, 0.15], [d, -l, 0]], (t) => 0.2 - 0.1 * t, 4), { at: [s * (AXIS + r * sin(a)), CUT.low, ZERO + r * cos(a)], rot: [0, (s * a * 180) / PI, 0], col: o.legsC2, m: { fuzz: 0.4, glow: 0.3 } }); } w.piece(F, onKnee);
@@ -156,11 +156,11 @@ export function skaterWear(kit) {
   function stack(s, lip, inside = false) {
     const n = 40, out = inside ? 0 : 20, inn = inside ? 6 : 2, top = (a) => lip(s * (AXIS + 6 * sin(a)), ZERO + 6 * cos(a)) + 2.4;
     const g = grid(n, out + inn, (u, v) => {
-      const a = u * 2 * PI, i = round(v * (out + inn)), t = inside ? 1 : min(1, i / out), up = max(0, i - out) / inn, h = low(cos(a)), y = top(a) + (h - top(a)) * t;
+      const a = u * 2 * PI, i = round(v * (out + inn)), t = inside ? 1 : min(1, i / out), up = max(0, i - out) / inn, h = low(a), y = top(a) + (h - top(a)) * t;
       const fold = abs(sin(PI * ((top(a) - y) / 4.7 + 0.16 * sin(2 * a + s)))) ** 0.8, r = max(girth(a) - 1.4 + CUT.fold * fold * ss(0, 0.14, t) * ss(0.4, 5, y - h), boot ? 10.8 + 0.68 * W : 0) - (inside ? 0.7 + 0.4 * up : 0.7 * up), hem = inside ? (top(a) + 1 - h) * up : -0.3 * sin(PI * up); // (près de l'ourlet, il tombe droit)
       return [s * (AXIS + r * sin(a)), y + hem + 0.5 * sin(3 * a + s) * ss(0.2, 0.6, t) * (1 - ss(0.8, 1, t)), ZERO + r * cos(a)];
     }, { closeU: true, flip: inside ? s < 0 : s > 0 });
-    for (let j = 0; j <= out + inn; j++) for (let i = 0; i < n; i++) { const a = (i / n) * 2 * PI; g.UV[(j * n + i) * 2 + 1] = inside ? 4 : max(1, min(12, (top(a) - low(cos(a))) * (1 - j / out))); }
+    for (let j = 0; j <= out + inn; j++) for (let i = 0; i < n; i++) { const a = (i / n) * 2 * PI; g.UV[(j * n + i) * 2 + 1] = inside ? 4 : max(1, min(12, (top(a) - low(a)) * (1 - j / out))); }
     return g;
   }
   const legs = () => (LOOSE.has(o.cut) ? loose() : o.cut === 'parachute' ? parachute() : false);

@@ -45,6 +45,24 @@ test('le pantalon de travail : droit et large, moins que le baggy, posé sur la 
   for (const W of [0, 3]) { const jean = points(sew(['legs:jean'], { W }), 'jean'), L = points(sew(['legs:travail'], { W }), 'travail'), big = points(sew(['legs:baggy'], { W }), 'delave'); for (const [y0, y1] of [[10, 16], [16, 22]]) { const [a, b, c] = [jean, L, big].map((q) => girth(q, y0, y1)); assert.ok(b > a + (W ? 0.3 : 0.6) && b < c - 0.5, `poids ${W}, hauteur ${y0} : ${a.toFixed(1)} < ${b.toFixed(1)} < ${c.toFixed(1)}`); } }
   for (const feet of ['feet:skate', 'feet:baskets', 'feet:bottes', 'feet:plateforme']) { const L = points(sew(['legs:travail', feet]), 'travail'), back = lowest(L.filter((q) => q.p[2] < -6)), front = lowest(L.filter((q) => q.p[2] > 10)); assert.ok(back > 0.6 && back < 6, feet + ' derrière : ' + back.toFixed(1)); assert.ok(front > 8 && front < 17, feet + ' devant : ' + front.toFixed(1)); }
 });
+// La surface d'un tissu autour d'une jambe (s) : à quelle distance de son axe, tous les 2 degrés et tous les quarts d'unité (-1 : rien).
+const around = ({ geo: g }, s, ...pats) => {
+  const F = new Float32Array(180 * 76).fill(-1), K = pats.map((k) => PATS[k]), turn = (v) => v - 180 * Math.round(v / 180);
+  for (let t = 0; t < g.idx.length; t += 3) {
+    const v = [0, 1, 2].map((k) => g.idx[t + k]); if (v.some((i) => !K.includes(g.pat[i * 4 + 3]) || g.pos[i * 3] * s < 0 || g.pos[i * 3 + 1] > 19)) continue;
+    const [p, q, r] = v.map((i) => { const x = s * g.pos[i * 3] - 13.7, z = g.pos[i * 3 + 2] - 0.3; return [Math.atan2(x, z) * 28.65, g.pos[i * 3 + 1] * 4, Math.hypot(x, z)]; }); if (Math.min(p[2], q[2], r[2]) < 5) continue;
+    const a = [turn(q[0] - p[0]), q[1] - p[1]], b = [turn(r[0] - p[0]), r[1] - p[1]], D = a[0] * b[1] - b[0] * a[1], [x0, y0] = [0, 1].map((k) => p[k] + Math.min(0, a[k], b[k])), [x1, y1] = [0, 1].map((k) => p[k] + Math.max(0, a[k], b[k])); if (Math.abs(D) < 1e-6) continue;
+    for (let i = Math.ceil(x0); i <= x1; i++) for (let j = Math.max(0, Math.ceil(y0)); j <= Math.min(75, y1); j++) { const u = ((i - p[0]) * b[1] - b[0] * (j - p[1])) / D, w = (a[0] * (j - p[1]) - (i - p[0]) * a[1]) / D, c = ((i + 360) % 180) * 76 + j; if (u >= 0 && w >= 0 && u + w <= 1) F[c] = Math.max(F[c], p[2] + u * (q[2] - p[2]) + w * (r[2] - p[2])); }
+  }
+  return F;
+};
+test('au bas du pantalon de travail, la chaussure reste dedans : l’ourlet la coupe d’un trait net', () => {
+  for (const [feet, ...pats] of [['skate', 'skate'], ['plateforme', 'plateforme'], ['baskets', 'basket'], ['bottes', 'botte'], ['bottines', 'botte', 'lin'], ['brogues', 'brogue'], ['escarpins', 'botte'], ['chaussons', 'chausson']]) for (const W of [0, 1.5, 3]) {
+    const C = sew(['legs:travail', 'feet:' + feet], { W }); for (const s of [-1, 1]) { const cloth = around(C, s, 'travail'), shoe = around(C, s, ...pats); let most = 0, n = 0; for (let c = 0; c < cloth.length; c++) if (cloth[c] > 0 && shoe[c] > 0) { n++; most = Math.max(most, shoe[c] - cloth[c]); } assert.ok(n > 200, feet + ' : ' + n + ' points comparés'); assert.ok(most < 0.12, `${feet}, poids ${W} : elle ressort de ${most.toFixed(2)}`); }
+  }
+  // le jean baggy, plissé, se pose aussi sur les grosses semelles : la pointe de son ourlet, entre les deux pieds, ne passe pas dedans (de -110 à -60 degrés, sous 6 de haut)
+  for (const feet of ['skate', 'plateforme']) for (const W of [0, 1.5, 3]) { const C = sew(['legs:baggy', 'feet:' + feet], { W }); for (const s of [-1, 1]) { const cloth = around(C, s, 'delave'), shoe = around(C, s, feet); let most = 0; for (let i = 125; i <= 150; i++) for (let j = 0; j < 24; j++) { const c = i * 76 + j; if (cloth[c] > 0 && shoe[c] > 0) most = Math.max(most, shoe[c] - cloth[c]); } assert.ok(most < 0.7, `baggy et ${feet}, poids ${W} : la semelle ressort de ${most.toFixed(2)}`); } }
+});
 test('le pantalon parachute : taille haute, gonflé sur toute la jambe, serré à la cheville', () => {
   for (const W of [0, 1.5, 3]) for (const feet of [[], ['feet:plateforme']]) { const L = points(sew(['legs:parachute', ...feet], { W }), 'parachute'), jean = points(sew(['legs:jean'], { W }), 'jean'), what = `poids ${W} ${feet}`; assert.ok(highest(L) > highest(jean) + (W ? -0.4 : 5), what + ' : taille ' + highest(L).toFixed(1)); if (W) assert.ok(highest(L) < 54.6 - 4 * W, what + ' : sa patte est posée là, sa ceinture passe dessous (' + highest(L).toFixed(1) + ')'); const puff = girth(L, 17, 27); assert.ok(puff > 11.5 && puff < 14.5, what + ' : ' + puff.toFixed(1)); if (feet.length) continue; const tie = girth(L, 9, 12); assert.ok(tie < puff - 2.4, `${what} : ${tie.toFixed(1)} à la cheville, ${puff.toFixed(1)} plus haut`); assert.ok(lowest(L) > 7, 'la patte est libre'); }
 });
