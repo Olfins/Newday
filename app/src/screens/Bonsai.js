@@ -77,7 +77,7 @@ export default function Bonsai({ S, update, T, wide, openCreator, openGuide }) {
         </Mu>
         <H style={{ marginTop: 14 }}>{t('Les pièces')}</H>
         <Mu style={{ lineHeight: 20 }}>
-          {t('Chaque habitude cochée rapporte {h} pièces, et {all} de plus si tu fais toutes tes habitudes du jour. Une tâche faite : {t}. Un rendez-vous ou un cours passé : {ev}. Une séance de salle : {w} Un pomodoro terminé : {p}.', GAIN)}{'\n'}
+          {t('Chaque habitude cochée rapporte {h} pièces, et {all} de plus si tu fais toutes tes habitudes du jour. Une tâche faite : {t}. Un rendez-vous ou un cours passé : {ev}. Une séance de salle : {w}. Un pomodoro terminé : {p} pour 15 minutes, {p25} pour 25, {p50} pour 50.', GAIN)}{'\n'}
           {t('Tu peux aussi cocher un jour oublié dans l’onglet Semaine : les pièces tombent pareil. Décocher les retire.')}
         </Mu>
         {S.cat ? <Btn label={t('Revoir l’explication')} onPress={openGuide} style={{ marginTop: 14, alignSelf: 'flex-start' }} /> : null}

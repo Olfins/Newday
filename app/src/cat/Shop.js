@@ -257,7 +257,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
             </View>
           );
         }) : <Shelf>{items.map(card)}</Shelf>}
-        {mine ? null : <Mu style={{ fontSize: 12, marginTop: 12, lineHeight: 18 }}>{t('Habitude cochée +{h} · Toutes les habitudes du jour +{all} · Tâche faite +{t} · Rendez-vous ou cours passé +{ev} · Séance de salle +{w} · Examen passé +{x} · Pomodoro +{p}', GAIN)}</Mu>}
+        {mine ? null : <Mu style={{ fontSize: 12, marginTop: 12, lineHeight: 18 }}>{t('Habitude cochée +{h} · Toutes les habitudes du jour +{all} · Tâche faite +{t} · Rendez-vous ou cours passé +{ev} · Séance de salle +{w} · Examen passé +{x} · Pomodoro de 15, 25 ou 50 min +{p}, +{p25}, +{p50}', GAIN)}</Mu>}
       </> : null}
     </Card>
   );

@@ -9,6 +9,7 @@ import { Btn, Card, H, Mu, Row } from '../components/ui';
 import { t, tn } from '../i18n';
 import { ageOf } from '../cat/stages';
 import { nextWork } from '../cat/work';
+import { addPomo } from './coins';
 import { growthOf } from './growth';
 
 export const PRESETS = [
@@ -61,8 +62,7 @@ export function advance(s, now, T) {
   const p = ensure(s);
   if (p.ph === 'idle' || p.paused || p.end > now) return;
   if (p.ph === 'work') {
-    p.days = p.days || {};
-    p.days[T] = (p.days[T] || 0) + 1;
+    addPomo(s, T, p.w);
     startBreak(s, now);
   } else stopPomo(s);
 }
