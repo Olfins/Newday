@@ -86,8 +86,9 @@ export function skaterWear(kit) {
   // Un tuyau par jambe, autour d'un axe (a : 0 devant, PI / 2 dehors). Jusqu'au tibia, il est découpé dans sa peau et s'en écarte jusqu'à girth ;
   // plus bas, il retombe en plis (stack) : par terre derrière ; devant, sur ce qu'il a au pied (REST : de combien l'ourlet y monte, entre
   // quels angles, en cosinus, et de combien le premier pli s'écarte de la chaussure). Ses pieds s'écartent un peu (stance) : les deux jambes ne se touchent jamais.
-  // CUT, sa coupe : slim, de combien la jambe est plus étroite que celle du baggy ; toe, de combien elle s'avance devant (sur une grosse languette) ; fold, la force
-  // des plis qui s'empilent en bas (0 : aucun, la jambe est d'une pièce jusqu'à son ourlet, ouverte) ; low, l'ourlet derrière ; raw : un short, coupé net.
+  // CUT, sa coupe : slim, de combien la jambe est plus étroite que celle du baggy ; toe, de combien elle s'avance devant (sur une grosse languette) ;
+  // entre les deux pieds, inn, de combien elle est moins resserrée, et soon, de combien l'ourlet y remonte plus tôt (la chaussure reste dedans) ; fold, la force des
+  // plis qui s'empilent en bas (0 : aucun, la jambe est d'une pièce jusqu'à son ourlet, ouverte) ; low, l'ourlet derrière ; raw : un short, coupé net.
   const PUFFY = new Set(['skate', 'plateforme']), fat = PUFFY.has(o.feet), boot = o.feet === 'bottes' || o.feet === 'bottines', CUT = ({ baggy: { pat: 'delave', slim: 0, toe: 0, soon: fat ? 0.4 : 0, fold: 2.1, low: 2.1 }, travail: { pat: 'travail', slim: fat ? 0.8 : boot ? max(0.8, 1.7 - 0.35 * W) : o.feet ? 1.8 : 2.2, toe: fat ? 2 : 0.4, ...(o.feet && { inn: 0.5, soon: 0.4 }), fold: 0, low: 3.3 }, bermuda: { pat: 'noirci', slim: 0.5, toe: 0, fold: 0, low: fat ? 17.6 : 14.2, raw: true } })[o.cut] || { slim: 0, toe: 0 }, { inn = 0, soon = 0 } = CUT;
   const AXIS = 13.7, ZERO = 0.3, round2 = (x, z) => atan2(abs(x) - AXIS, z - ZERO), girth = (a) => 13.3 - CUT.slim + CUT.toe * max(0, cos(a)) ** 2 + 1.5 * max(0, sin(a)) ** 1.5 + 0.9 * max(0, -cos(a)) - (0.8 - inn) * max(0, -sin(a)) ** 2;
   const ripple = (a, y, s) => 0.4 * sin(y * 0.95 + a * 1.5 + s) * ss(30, 20, y);
