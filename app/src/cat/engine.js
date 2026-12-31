@@ -78,19 +78,20 @@ function nearThin(poly, sx, sy) {
 
 // L : la pièce (free.js layoutOf) ; opt : { cat: { x, z } (sa place), onSave(L, mine), onEvent(e), pick(sx, sy, slop) (ce qui
 // est dessiné sous le doigt, { id } ou null : la pièce en volume répond d'après ses vraies formes), square (la pièce en
-// images : quatre vues peintes, donc quatre positions), rug() (le motif du tapis principal) }.
+// images : quatre vues peintes, donc quatre positions), rug() (le motif du tapis principal), pal (un deuxième chat), visit (chez un
+// ami : on ne touche que les chats, et rien ne s'enregistre, même si on lui donne onSave) }.
 // Le calme (secondes) avant d'enregistrer la pièce.
 const SAVE = 1;
 export function createEngine(L, opt = {}) {
   const main = () => (opt.rug && opt.rug()) || 'damier', rugsOf = (at) => new Map(pileOf(ranked(at), main()).map(({ id, p }) => [id, { ...p }]));
   const items = Object.entries(L.at).filter(([id]) => !isRug(id)).map(([id, pose]) => ({ id, pose }));
-  const world = createWorld(items, { cat: opt.cat || null });
+  const world = createWorld(items, { cat: opt.cat || null, pal: opt.pal || null });
   const st = {
     rugs: rugsOf(L.at), // les tapis posés, de celui du dessous à celui du dessus
     wall: Object.fromEntries(Object.entries(L.wall || {}).map(([id, p]) => [id, { ...p }])),
     win: { ...L.win }, mute: !!L.mute,
   };
-  let sel = null, press = null, drag = null, spin = null, ring = null, dirty = false, mine = false, calm = 0, checked = false, now = 0, rev = 0, cached = null, catPose = null, unstuck = 0;
+  let sel = null, press = null, drag = null, spin = null, ring = null, dirty = false, mine = false, calm = 0, checked = false, now = 0, rev = 0, cached = null, catPose = null, palPose = null, unstuck = 0;
   // dirty : la pièce n'est plus comme on l'a enregistrée ; mine : c'est l'utilisateur qui l'a changée (sinon, le chat a poussé
   // quelque chose en passant : on le garde, mais ce n'est pas une modification à synchroniser).
   const mark = () => { dirty = true; mine = true; rev++; };
@@ -111,9 +112,9 @@ export function createEngine(L, opt = {}) {
   const lay = (id, p) => { st.rugs.set(id, placeRug(p, id)); mark(); };
   // L'ordre de la scène (du fond vers nous), recalculé seulement quand quelque chose a bougé.
   function order() {
-    const key = rev + ':' + (catPose ? [catPose.x, catPose.y, catPose.z, catPose.pose, catPose.on].join() : '');
+    const key = rev + ':' + [catPose, palPose].map((c) => (c ? [c.x, c.y, c.z, c.pose, c.on].join() : '')).join(':');
     if (cached && cached.key === key) return cached.list;
-    const list = depthOrder(entriesOf(visPoses(), catPose));
+    const list = depthOrder(entriesOf(visPoses(), catPose, palPose));
     cached = { key, list };
     return list;
   }
@@ -133,7 +134,9 @@ export function createEngine(L, opt = {}) {
   // ---- Ce qui est sous le doigt ----
   function hitAt(sx, sy, slop = 6) {
     const e = opt.pick ? opt.pick(sx, sy, slop) : pickAt(order(), sx, sy, slop);
-    if (e) return e.id === 'cat' ? { kind: 'cat' } : { kind: 'piece', id: e.id };
+    if (e && (e.id === 'cat' || e.id === 'pal')) return e.id === 'pal' ? { kind: 'cat', pal: true } : { kind: 'cat' };
+    if (opt.visit) return null;
+    if (e) return { kind: 'piece', id: e.id };
     for (const [id, q] of Object.entries(st.wall)) if (inside(picPoly(id, q), sx, sy)) return { kind: 'pic', id };
     if (inside(winPoly(st.win), sx, sy)) return { kind: 'win', id: 'win' };
     // celui du dessus d'abord ; toucher encore celui qui est choisi donne celui qu'il cache
@@ -462,6 +465,7 @@ export function createEngine(L, opt = {}) {
       if (f.lift || f.vl) busy = true;
     }
     if (opt.cat && opt.cat.step) { const c = opt.cat.step(real, api); if (c) catPose = c; }
+    if (opt.pal && opt.pal.step) { const c = opt.pal.step(real, api); if (c) palPose = c; }
     const mv = world.moving();
     if (mv.length || busy) rev++;
     if (mv.some((id) => id !== held)) dirty = true;
@@ -477,6 +481,7 @@ export function createEngine(L, opt = {}) {
     return events;
   }
   function save() {
+    if (opt.visit) { dirty = false; mine = false; return; }
     const by = mine || !!drag || !!spin; // (ce qu'on tient encore, ou ce qui finit de tourner, vient de lui aussi)
     calm = 0; checked = false; unstuck = 0; dirty = false; mine = false;
     if (opt.onSave) opt.onSave(layout(), by);
@@ -499,7 +504,7 @@ export function createEngine(L, opt = {}) {
     pile, rug: (id = 'rug') => st.rugs.get(id) || null, full, restRug: () => restRug(Object.fromEntries(st.rugs)), wall: () => st.wall, win: () => st.win,
     selected: () => sel, select: (id) => { sel = id; rev++; },
     dragging: () => (drag ? { kind: drag.kind, id: drag.id, sx: drag.sx, sy: drag.sy } : null),
-    rev: () => rev, setCat: (c) => { catPose = c; }, cat: () => catPose,
+    rev: () => rev, setCat: (c) => { catPose = c; }, cat: () => catPose, pal: () => palPose, visit: !!opt.visit,
     setMute: (m) => { st.mute = !!m; mark(); },
     // enregistrer tout de suite ce qui ne l'est pas encore (on quitte la pièce, l'app passe en arrière-plan)
     flush: () => { if (dirty) save(); },

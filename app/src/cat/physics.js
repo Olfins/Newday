@@ -39,7 +39,7 @@ export const solverMass = (m) => 1 + 3 * Math.log(1 + m); // le solveur n'aime p
 // Devant, la pièce s'arrête où l'écran s'arrête (les coins avant sont hors champ) : un pan coupé de chaque côté.
 const CORNER = [[-6.047, 0], [-6.55, 0.661], [-7.6, 0.661], [-7.6, -1], [-6.047, -1]];
 
-// items : [{ id, pose: { x, z, a, y } }]. opt.cat : la place du chat { x, z }.
+// items : [{ id, pose: { x, z, a, y } }]. opt.cat : la place du chat { x, z } ; opt.pal : celle d'un deuxième chat, en visite.
 export function createWorld(items = [], opt = {}) {
   Settings.maxPolygonVertices = 12;
   const world = new World({ gravity: new Vec2(0, 0) });
@@ -92,19 +92,22 @@ export function createWorld(items = [], opt = {}) {
   const poseOf = (B) => { const p = B.body.getPosition(); return { x: p.x, z: p.y, a: B.body.getAngle(), y: B.y }; };
 
   // ---- Le chat : un corps léger, qui pousse les petits objets ; les meubles, il les contourne (cat.js) ----
-  const cat = { x: 0, z: 2, y: 0, h: 1.6, air: false, vx: 0, vz: 0, body: null, on: null };
-  if (opt.cat) {
-    cat.x = opt.cat.x; cat.z = opt.cat.z;
+  // (deux chats : chacun le sien ; ils se contournent, sauf pendant une scène à deux : close)
+  const cats = [opt.cat, opt.pal].filter((p, i) => !i || p).map((at) => {
+    const cat = { x: 0, z: 2, y: 0, h: 1.6, air: false, vx: 0, vz: 0, body: null, on: null, close: false }; if (!at) return cat;
+    cat.x = at.x; cat.z = at.z;
     cat.body = world.createBody({ type: 'dynamic', position: new Vec2(cat.x, cat.z), fixedRotation: true, allowSleep: true });
-    cat.body.createFixture({ shape: new Circle(0.5), density: solverMass(4) / (Math.PI * 0.25), friction: 0.2, userData: { cat: true } });
-  }
+    cat.body.createFixture({ shape: new Circle(0.5), density: solverMass(4) / (Math.PI * 0.25), friction: 0.2, userData: { cat } });
+    return cat;
+  });
 
   // Ce qui se touche : en hauteur aussi, et selon les règles du geste et du chat.
   world.on('pre-solve', (c) => {
     const ua = c.getFixtureA().getUserData(), ub = c.getFixtureB().getUserData();
-    if (!ua || !ub || ua.wall || ub.wall) { if ((ua && ua.cat) || (ub && ub.cat)) { if (cat.air) c.setEnabled(false); } return; }
+    if (!ua || !ub || ua.wall || ub.wall) { const cat = (ua && ua.cat) || (ub && ub.cat); if (cat && cat.air) c.setEnabled(false); return; }
+    if (ua.cat && ub.cat) { if ([ua.cat, ub.cat].some((q) => q.air || q.close) || Math.abs(ua.cat.y - ub.cat.y) > 0.5) c.setEnabled(false); return; }
     if (ua.cat || ub.cat) {
-      const o = ua.cat ? ub : ua, ob = o.b;
+      const cat = ua.cat || ub.cat, o = ua.cat ? ub : ua, ob = o.b;
       // (ni ce qui le porte : dans son panier, il est plus bas que le bord, et ne le pousse pas pour autant)
       if (cat.air || ob.mass > 8 || ob.held || ob.id === cat.on || ob.y + o.y0 >= cat.y + cat.h - 0.02 || cat.y >= ob.y + o.y1 - 0.05) c.setEnabled(false);
       return;
@@ -320,7 +323,7 @@ export function createWorld(items = [], opt = {}) {
     }
     return [pose.x - p.x, pose.z - p.y];
   }
-  function steerCat(h) {
+  function steerCat(cat, h) {
     if (!cat.body) return;
     const body = cat.body;
     if (cat.air) { body.setTransform(new Vec2(cat.x, cat.z), 0); body.setLinearVelocity(new Vec2(0, 0)); return; }
@@ -406,7 +409,7 @@ export function createWorld(items = [], opt = {}) {
     for (let i = 0; i < SUB; i++) {
       ride(R, h);
       if (held) steer(h, (SUB - i) * h);
-      steerCat(h);
+      for (const q of cats) steerCat(q, h);
       world.step(h, 10, 8);
       if (held) crushGuard();
       for (const B of list.values()) {
@@ -420,7 +423,7 @@ export function createWorld(items = [], opt = {}) {
       const p = B.body.getPosition();
       if (!Number.isFinite(p.x + p.y + B.y)) { B.body.setTransform(new Vec2(0, 3), 0); B.body.setLinearVelocity(new Vec2(0, 0)); B.y = 0; B.vy = 0; }
     }
-    if (cat.body && !cat.air) { const p = cat.body.getPosition(); cat.x = p.x; cat.z = p.y; }
+    for (const cat of cats) if (cat.body && !cat.air) { const p = cat.body.getPosition(); cat.x = p.x; cat.z = p.y; }
     return events;
   }
 
@@ -529,20 +532,23 @@ export function createWorld(items = [], opt = {}) {
     onTop: (id) => { const B = list.get(id); return B ? [...list.values()].filter((O) => dependsOn(O, B)).map((O) => O.id) : []; },
     grab, drive, hop, turn, release, held: () => (held ? held.id : null), touching: () => !!held && touching(held),
     target: () => target,
-    step, unstick, moving, awake: () => moving().length > 0 || (cat.body && cat.body.isAwake() && !cat.air && Math.hypot(cat.vx, cat.vz) > 0), version: () => version,
+    step, unstick, moving, awake: () => moving().length > 0 || cats.some((cat) => cat.body && cat.body.isAwake() && !cat.air && Math.hypot(cat.vx, cat.vz) > 0), version: () => version,
     surfaceAt,
     // une place libre pour id près de near, sans rien chevaucher (voir free.js)
     freeSpot: (id, near, a, o) => findSpot(Object.fromEntries([...list.values()].map((B) => [B.id, poseOf(B)])), id, near, a, o),
-    cat: {
-      get: () => ({ x: cat.x, z: cat.z, y: cat.y }),
-      set(x, z) { cat.x = x; cat.z = z; if (cat.body) { cat.body.setTransform(new Vec2(x, z), 0); cat.body.setLinearVelocity(new Vec2(0, 0)); } },
-      drive(vx, vz) { cat.vx = vx; cat.vz = vz; },
-      lift(y, h) { cat.y = y; if (h) cat.h = h; },
-      air(on) { cat.air = !!on; if (cat.body && on) cat.body.setLinearVelocity(new Vec2(0, 0)); },
-      on(id) { cat.on = id || null; }, // ce qui le porte
-    },
+    cat: reins(cats[0]), pal: cats[1] ? reins(cats[1]) : null,
   };
 }
+// Ce que catSim.js fait du corps de son chat.
+const reins = (cat) => ({
+  get: () => ({ x: cat.x, z: cat.z, y: cat.y }),
+  set(x, z) { cat.x = x; cat.z = z; if (cat.body) { cat.body.setTransform(new Vec2(x, z), 0); cat.body.setLinearVelocity(new Vec2(0, 0)); } },
+  drive(vx, vz) { cat.vx = vx; cat.vz = vz; },
+  lift(y, h) { cat.y = y; if (h) cat.h = h; },
+  air(on) { cat.air = !!on; if (cat.body && on) cat.body.setLinearVelocity(new Vec2(0, 0)); },
+  on(id) { cat.on = id || null; }, // ce qui le porte
+  close(on) { cat.close = !!on; }, // l'autre chat ne le gêne plus (ils se blottissent)
+});
 const boxOf = (P) => { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const q of P) for (const [x, z] of q.poly) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } return [x0, x1, z0, z1]; };
 const polyArea = (p) => Math.abs(p.reduce((a, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return a + x * v - u * y; }, 0)) / 2;
 const clean = (p) => ({ x: num(p.x, 0), z: num(p.z, 3), a: num(p.a, 0), y: p.y == null ? undefined : num(p.y, 0) });

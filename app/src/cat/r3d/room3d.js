@@ -143,10 +143,13 @@ export function createRoom3D(canvas, opt = {}) {
   const ring = createRing(st, shared); // autour de ce qu'on fait tourner
   // ---- Le chat (cat3d.js), et où on voit sa tête sur le dessin ----
   const cat = createCat3D(st, { rand: opt.rand }), { signs } = cat;
+  // Un deuxième chat, le temps d'une visite (env.pal : { c, env }) ; il emporte sa pelote. Rien de tout cela n'existe dans ma pièce de tous les jours.
+  let pal = null; const catsOf = () => (pal ? [cat, pal] : [cat]);
+  function setPal(who) { if (!who) { if (pal) pal.dispose(); pal = null; return false; } if (!pal) pal = createCat3D(st, { rand: opt.rand, props: { pelote: (sh) => makePiece(SHAPES['floor:laine'](), sh, { tint: '#C4523E', line: 0.9 }) } }); return pal.set(who, mill && (mill.take(mill.catName(who)) || undefined)); }
   function setCat(who) { const F = mill && mill.take(mill.catName(who)); if (!cat.set(who, F)) return false; for (const t of tufts) t.m.u.uTint.value.set(...linOf(cat.fur())); return true; }
   const fit = (who) => cat.fit(mill && mill.peek(mill.catName(who))); // sa nouvelle tenue, prête à être portée sans figer la page
   const faceAt = () => { if (!cat.seen()) return null; const [x, y, z] = cat.atHead([0, 122, 6]), k = F / (z + D), [sx, sy] = pr(x, y, z); return { x: sx, y: sy, r: 40 * U * cat.grow().size * cat.grow().head[0] * k }; };
-  const headAt = () => (cat.seen() ? pr(...cat.atHead([0, cat.crown(), 0])) : null);
+  const headAt = (two) => { const o = two ? pal : cat; return o && o.seen() ? pr(...o.atHead([0, o.crown(), 0])) : null; };
 
   const tufts = []; let tuftT = 0;
   // Des boules de poils par terre, quand il n'a plus été brossé : deux, là où il n'y a pas de meuble.
@@ -177,6 +180,8 @@ export function createRoom3D(canvas, opt = {}) {
     cases = shareOut(cases, all, dt);
     return { all, on: cases.map((c) => { const l = c && all.find((o) => o.id === c.id); return l ? { ...l, k: l.force * lampK * c.k, on: lampK > 0.01 } : { p: [0, 0, 0], lin: [0, 0, 0], k: 0, up: 1, down: 1, side: 0, range: 1, on: lampK > 0.01 }; }) };
   }
+  // Le coussin où l'autre chat s'est installé (jamais le même que le premier : duo.js).
+  const dentOf = (a, c) => { const t = c.on && things.get(c.on); if (!t || !a.dent) return; const P = t.at; if (!P) return; const ca = Math.cos(P.a), sa = Math.sin(P.a), wx = a.dent.x - P.x, wz = -(a.dent.z - P.z); t.m.u.uDent.value.set(wx * ca - wz * sa, wx * sa + wz * ca, a.dent.depth, a.dent.r); t.dented = true; };
   const shrink = (x, y, z, a, q) => { M.makeRotationY(a); M.scale(V.set(q, q, q)); M.setPosition(x, y, z); return M; };
   // Une image : dt, le moteur, ce que fait le chat (c), et ce qui l'entoure (env : voir actor.js).
   function frame(dt, E, c, env = {}) {
@@ -202,18 +207,21 @@ export function createRoom3D(canvas, opt = {}) {
     const bulb = 0.55 + 0.6 * (e0 ? e0.lampAuto : 0); fixed.garland.u.uGlow.value.set(1.0 * bulb, 0.72 * bulb, 0.36 * bulb); shared.uBulb.value.set(0.060, 0.036, 0.015).multiplyScalar(bulb * 0.9);
     if (fixed.view) fixed.view.u.uMix.value.set(...env2.view);
     // le chat
+    const lift = (q) => (q.on ? (things.get(q.on) || {}).up || 0 : q.air ? 0 : ground(q.x, q.z)), eye = [0, EYE - 1.2, -6], dim = env2.expo > 1.2, two = pal && pal.has() && env.pal ? env.pal : null;
     if (cat.has() && c) {
-      const a = cat.step(dt, c, { eye: [0, EYE - 1.2, -6], ...env }, { lift: c.on ? (things.get(c.on) || {}).up || 0 : c.air ? 0 : ground(c.x, c.z), dim: env2.expo > 1.2 });
-      for (const t of things.values()) { const d = t.m.u.uDent.value; if (a.dent && c && (c.on === t.id || t.dented)) { const P = E.world.pose(t.id); if (P) { const ca = Math.cos(P.a), sa = Math.sin(P.a), wx = a.dent.x - P.x, wz = -(a.dent.z - P.z); d.set(wx * ca - wz * sa, wx * sa + wz * ca, a.dent.depth, a.dent.r); t.dented = true; } } else if (t.dented) { d.set(0, 0, 0, 1); t.dented = false; } }
-      cat.finish(dt, c, env); litter(E, dt);
+      const a = cat.step(dt, c, { eye, ...env }, { lift: lift(c), dim });
+      if (two) dentOf(pal.step(dt, two.c, { eye, ...two.env }, { lift: lift(two.c), dim }), two.c);
+      for (const t of things.values()) { const d = t.m.u.uDent.value; if (two && two.c.on === t.id) continue; if (a.dent && c && (c.on === t.id || t.dented)) { const P = E.world.pose(t.id); if (P) { const ca = Math.cos(P.a), sa = Math.sin(P.a), wx = a.dent.x - P.x, wz = -(a.dent.z - P.z); d.set(wx * ca - wz * sa, wx * sa + wz * ca, a.dent.depth, a.dent.r); t.dented = true; } } else if (t.dented) { d.set(0, 0, 0, 1); t.dented = false; } }
+      cat.finish(dt, c, env); litter(E, dt); if (two) { pal.finish(dt, two.c, two.env); for (const s of env.pops ? env.pops() : []) signs.spawn(s.k, s.at, s.o); }
     } else cat.hide();
+    if (pal) { if (!two) pal.hide(); pal.signs.step(dt); }
     signs.step(dt); st.render(time, true);
     return cat.last();
   }
   // Ce qui est sous le point (sx, sy) du dessin : { id } ('cat' : le chat), ou null. (engine.js : opt.pick)
   function pick(E, sx, sy, slop) {
     const list = []; for (const t of things.values()) { const v = E.viewOf(t.id), sh = shapeOf(t.id); if (!v || !sh) continue; if (!t.touch) t.touch = [t.shape, t.shape.glass].filter(Boolean).map((g) => touchable(g.pos, g.idx)); list.push({ id: t.id, pose: v.pose, shapes: t.touch, small: !!sh.carry && sh.h < 1.2, prisms: E.world.prisms(t.id) }); }
-    const a = cat.actor(); return pickIn(list, cat.seen() ? catBalls(a.rig.at, a.rig.turn, cat.last(), cat.grow()) : null, sx, sy, slop);
+    const balls = (o) => { const a = o && o.actor(); return o && o.seen() ? catBalls(a.rig.at, a.rig.turn, o.last(), o.grow()) : null; }; return pickIn(list, balls(cat), sx, sy, slop, balls(pal));
   }
   // Une autre pièce prend la toile (l'essayage, puis l'accueil) : ce qui n'y est pas sort d'un coup, rien ne tourne ni ne
   // glisse depuis la pièce d'avant, et le chat est déjà installé.
@@ -223,7 +231,7 @@ export function createRoom3D(canvas, opt = {}) {
     for (const t of things.values()) { t.a = null; t.spin = 0; }
     for (const [id, t] of [...frames]) if (!wall[id]) { frames.delete(id); if (SHAPES[id]) { gone(t); continue; } if (t.obj.u.uPic && t.obj.u.uPic.value) t.obj.u.uPic.value.dispose(); forget(t.obj); }
     for (const r of rugs.values()) { r.a = null; r.spin = 0; } win = null; cases = []; ring.clear(); cat.forget(); signs.clear();
-    cat.settle(c, env);
+    cat.settle(c, env); if (pal && env.pal) { pal.forget(); pal.signs.clear(); pal.settle(env.pal.c, env.pal.env); }
   }
   // Une image seule (le guide) : la pièce figée à une heure donnée. La pièce vivante reprend ensuite où elle en était.
   function picture(E, c, { hour: h = 13, w, height, dpr = 2, env = {} }) {
@@ -237,7 +245,7 @@ export function createRoom3D(canvas, opt = {}) {
   const api = {
     // tout préparer d'avance, un meuble à la fois (la page reste vivante), puis la carte graphique ; la première image vient ensuite, d'un coup
     async ready(E, calm) { if (mill) await Promise.all(E.pile().map(({ id, kind }) => (rugs.has(id) || rolled.has(kind) ? null : mill.askRug(kind)))); if (mill) await Promise.all(E.world.ids().map((id) => (SHAPES[id] && !things.has(id) && !parked.has(id) ? mill.askPiece(id).then(() => (calm ? null : ensure(id))) : null))); let t0 = performance.now(); for (const id of E.world.ids()) { ensure(id); if (performance.now() - t0 > 12) { await (calm || breath)(); t0 = performance.now(); } } for (const f of [buildFixed, () => setRugs(E, 0), () => setFrames(E.wall())]) { await (calm || breath)(); f(); } await (calm || breath)(); return st.warm(); },
-    stage: st, frame, pick, adopt, picture, headAt, faceAt, resize: st.resize, setCat, fit, setState: cat.setState,
+    stage: st, frame, pick, adopt, picture, headAt, faceAt, resize: st.resize, setCat, setPal, pal: () => pal, main: cat, fit, setState: cat.setState,
     // le paysage derrière la vitre : ce qu'il y faut de jour, de crépuscule et de nuit [j, c, n] (la page le peint)
     view: () => (st.env() ? st.env().view : [1, 0, 0]),
     // construire d'avance ce qui va sans doute entrer (la vignette qu'on touche)
@@ -248,8 +256,8 @@ export function createRoom3D(canvas, opt = {}) {
     // la maison : { wall, rug, duvet, land, tint } (home.js, homeOf) ; seul ce qui change est refait
     setHome(h) { const a = home; home = { ...home, ...h }; if (a.land !== home.land) setLand(); if (a.wall !== home.wall) setWall(); if (a.duvet !== home.duvet) setDuvet(); for (const t of things.values()) dye(t, !win); for (const r of [...rugs.values(), ...rolled.values()]) if (r.wool) dye(r, !win || !r.node); },
     setLevel: (n) => st.setLevel(n), // une autre finesse (le téléphone peine, ou souffle)
-    busy: () => leaving.length > 0 || ring.busy() || signs.lively() || !!(cat.actor() && cat.actor().state.act) || [...things.values(), ...rugs.values()].some((t) => t && (t.spin || t.hue)),
-    dispose() { for (const id of [...things.keys()]) drop(id); leaving.forEach(free3); for (const t of [...parked.values(), ...hooked.values()]) free3(t); parked.clear(); hooked.clear(); for (const t of frames.values()) forget(t.obj); for (const r of [...rugs.values(), ...rolled.values()]) burn(r); cat.dispose(); for (const t of tufts) forget(t.obj); for (const f of [...Object.values(fixed), ...plants]) if (f && f.parts) forget(f); ring.dispose(); st.dispose(); },
+    busy: () => leaving.length > 0 || ring.busy() || signs.lively() || catsOf().some((o) => o.actor() && o.actor().state.act) || !!(pal && pal.signs.lively()) || [...things.values(), ...rugs.values()].some((t) => t && (t.spin || t.hue)),
+    dispose() { for (const id of [...things.keys()]) drop(id); leaving.forEach(free3); for (const t of [...parked.values(), ...hooked.values()]) free3(t); parked.clear(); hooked.clear(); for (const t of frames.values()) forget(t.obj); for (const r of [...rugs.values(), ...rolled.values()]) burn(r); for (const o of catsOf()) o.dispose(); for (const t of tufts) forget(t.obj); for (const f of [...Object.values(fixed), ...plants]) if (f && f.parts) forget(f); ring.dispose(); st.dispose(); },
   };
   shared.uBulb = { value: new THREE.Vector3() };
   setDuvet();

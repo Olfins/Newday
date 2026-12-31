@@ -1,5 +1,5 @@
 rules_version = '2';
-// Newday, liste d'amis : qui a le droit de lire et d'écrire quoi. Tout ce qui n'est pas écrit ici est interdit.
+// Newday, liste d'amis et visites : qui a le droit de lire et d'écrire quoi. Tout ce qui n'est pas écrit ici est interdit.
 service cloud.firestore {
   match /databases/{database}/documents {
     function moi() { return request.auth.uid; }
@@ -26,7 +26,18 @@ service cloud.firestore {
       allow create: if connecte() && uid == moi() && profilOk(request.resource.data);
       allow update: if connecte() && uid == moi() && profilOk(request.resource.data)
         && (request.resource.data.code == resource.data.code || !existsAfter(doc('codes', resource.data.code)));
-      allow delete: if connecte() && uid == moi() && !existsAfter(doc('codes', resource.data.code));
+      allow delete: if connecte() && uid == moi() && !existsAfter(doc('codes', resource.data.code)) && !existsAfter(doc('maisons', uid));
+    }
+
+    // Ma maison : elle n'existe que si je l'ai ouverte. Lue par moi et mes amis acceptés, écrite par moi seul ; elle part avec le profil.
+    match /maisons/{uid} {
+      allow get: if connecte() && (uid == moi() || amis(uid, moi()));
+      allow create, update: if connecte() && uid == moi() && maisonOk(request.resource.data) && existsAfter(doc('profils', uid));
+      allow delete: if connecte() && uid == moi();
+      function maisonOk(d) {
+        return d.keys().hasOnly(['v', 'piece', 'maj']) && d.keys().hasAll(['v', 'piece', 'maj'])
+          && d.v is int && d.piece is string && d.piece.size() <= 12000 && d.maj == request.time;
+      }
     }
 
     // Les codes amis : il faut connaître le code exact, la liste ne se lit pas. Un seul code par personne.

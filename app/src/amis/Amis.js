@@ -1,5 +1,5 @@
 // La page « Amis », en plein écran comme les Réglages : créer son profil, donner son code, répondre aux demandes, voir les chats
-// de ses amis. Les échanges sont dans useAmis.js ; ici, seulement ce qu'on voit.
+// de ses amis, et aller chez eux (Visite.js, qui n'arrive qu'à ce moment-là). Les échanges sont dans useAmis.js ; ici, seulement ce qu'on voit.
 import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { GenieSheet, Rise } from '../components/fx';
 import { NAME_MAX } from '../cat/catalog';
 import { codeFrom, showCode, typing } from './code';
 import { FRIENDS_MAX } from './config';
+import { loadVisite } from './charge';
 import { byDate, byName } from './liste';
 import { MyCode, Portrait, Said, stageName, TALL, Tap } from './parts';
 import { chatVu, cleanNom, vu } from './profil';
@@ -20,9 +21,12 @@ const whenOf = (ms) => new Date(ms).toLocaleString(locale(), { day: 'numeric', m
 const nameOf = (nom) => nom || t('Quelqu’un');
 const errText = (e) => (e ? t(ERR[e] || ERR.server) : '');
 
-export default function Amis({ amis, visible, onClose, cat, openCreator }) {
-  const insets = useSafeAreaInsets(), [who, setWho] = useState(null);
-  useEffect(() => { amis.setOpen(visible); if (!visible) setWho(null); }, [visible]);
+let Visite = null; // son code, une fois arrivé
+export default function Amis({ amis, visible, onClose, cat, openCreator, S }) {
+  const insets = useSafeAreaInsets(), [who, setWho] = useState(null), [at, setAt] = useState(null), [word, setWord] = useState(''); // at : l'ami chez qui on est ; word : un mot au retour
+  useEffect(() => { amis.setOpen(visible); if (!visible) { setWho(null); setAt(null); setWord(''); } }, [visible]);
+  // Partir en visite : son écran arrive d'abord ; sans internet et jamais venu, on le dit dans la fiche.
+  const go = async (a) => { try { Visite = Visite || (await loadVisite()); setWord(''); setWho(null); setAt(a); return true; } catch (e) { return false; } };
   const p = amis.phase, body = !visible ? null
     : p === 'ok' ? <Home amis={amis} onFriend={setWho} />
       : p === 'erasing' ? <Wait title={t('Ton profil se supprime…')} text={amis.err ? errText(amis.err) + ' ' + t('La suppression reprendra toute seule.') : t('Tout ce qui est en ligne est effacé. Tes habitudes et ton chat restent ici.')} />
@@ -30,17 +34,20 @@ export default function Amis({ amis, visible, onClose, cat, openCreator }) {
           : p === 'wait' || p === 'making' ? <Making amis={amis} />
             : <Create amis={amis} cat={cat} openCreator={openCreator} lost={p === 'absent'} />;
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose} aria-label={t('Amis')}>
+    <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => (at ? setAt(null) : onClose())} aria-label={t('Amis')}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
+        {at && Visite ? <Visite amis={amis} a={at} S={S} onLeave={(x) => { setAt(null); setWord(x || ''); }} /> : <>
         <Row style={{ paddingHorizontal: 16, paddingVertical: 10, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
           <Text accessibilityRole="header" style={{ flex: 1, fontFamily: C.serif, color: C.tx, fontSize: 30, fontWeight: C.titleW }}>{t('Amis')}</Text>
           <Btn label={t('OK')} a11y={t('Fermer')} active onPress={onClose} style={{ minHeight: 40, paddingVertical: 8, paddingHorizontal: 14 }} />
         </Row>
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 4, paddingBottom: 40 + insets.bottom, gap: 14, width: '100%', maxWidth: 640, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+          {word ? <Said text={word} style={{ marginTop: 0, textAlign: 'center' }} /> : null}
           {body}
         </ScrollView>
+        </>}
       </KeyboardAvoidingView>
-      <FriendSheet amis={amis} who={who} onClose={() => setWho(null)} bottom={24 + insets.bottom} />
+      <FriendSheet amis={amis} who={who} onVisit={go} onClose={() => setWho(null)} bottom={24 + insets.bottom} />
     </Modal>
   );
 }
@@ -65,9 +72,11 @@ function Making({ amis }) {
 }
 
 // ---------- Sans profil ----------
-const SHARED = ['Ton prénom', 'Ton chat et sa tenue', 'Son étape'], NEVER = ['Tes habitudes et tes séries', 'Ton agenda et tes examens', 'Tes humeurs et ta salle', 'Tes pièces et tes achats'];
+const SHARED = ['Ton prénom', 'Ton chat et sa tenue', 'Son étape', 'Ta maison, si tu l’ouvres'], NEVER = ['Tes habitudes et tes séries', 'Ton agenda et tes examens', 'Tes humeurs et ta salle', 'Tes pièces de monnaie et les prix', 'Tes objets rangés'];
+const HOUSE = 'Ils pourront te rendre visite : tes murs, tes meubles, tes objets installés et leurs couleurs. Jamais ce qui est rangé, ni les prix, ni tes pièces de monnaie.';
+const Dot = ({ on }) => <View style={{ width: 46, height: 28, borderRadius: 14, padding: 3, alignItems: on ? 'flex-end' : 'flex-start', backgroundColor: on ? C.pri : C.field, borderWidth: 1, borderColor: on ? C.pri : C.line }}><View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: on ? C.bg : C.mu }} /></View>;
 function Create({ amis, cat, openCreator, lost }) {
-  const [nom, setNom] = useState(amis.nom), good = !!cleanNom(nom), { width } = useWindowDimensions(), narrow = width < 380;
+  const [nom, setNom] = useState(amis.nom), [house, setHouse] = useState(false), good = !!cleanNom(nom), { width } = useWindowDimensions(), narrow = width < 380;
   const Col = ({ title, items }) => (
     <View style={{ flex: narrow ? undefined : 1, padding: 12, borderRadius: 14, backgroundColor: C.rowBg }}>
       <Text style={{ color: C.tx, fontSize: 14, fontWeight: '600', marginBottom: 6 }}>{title}</Text>
@@ -97,13 +106,18 @@ function Create({ amis, cat, openCreator, lost }) {
         <Mu style={[{ textAlign: 'center', marginTop: 6, fontSize: 14, lineHeight: 21 }, EVEN]}>{t('Donne ton code, reçois le leur, et retrouve tous vos chats au même endroit.')}</Mu>
         {amis.kept ? <Mu style={{ textAlign: 'center', marginTop: 10, color: C.hi }}>{t('Le code de ton ami est gardé : {c}.', { c: showCode(amis.kept) })}</Mu> : null}
         <Text nativeID="amis-nom" style={{ color: C.tx, fontSize: 14, fontWeight: '600', marginTop: 18 }}>{t('Ton prénom')}</Text>
-        <Field value={nom} onChangeText={setNom} maxLength={NAME_MAX} placeholder={t('Celui que tes amis connaissent')} accessibilityLabel={t('Ton prénom')} autoComplete="given-name" returnKeyType="done" onSubmitEditing={() => good && amis.create(nom)} style={{ marginTop: 6, fontSize: 16, minHeight: 46 }} />
+        <Field value={nom} onChangeText={setNom} maxLength={NAME_MAX} placeholder={t('Celui que tes amis connaissent')} accessibilityLabel={t('Ton prénom')} autoComplete="given-name" returnKeyType="done" onSubmitEditing={() => good && amis.create(nom, house)} style={{ marginTop: 6, fontSize: 16, minHeight: 46 }} />
         <View style={{ flexDirection: narrow ? 'column' : 'row', gap: 8, marginTop: 14 }}>
           {Col({ title: t('Tes amis verront'), items: SHARED })}
           {Col({ title: t('Jamais partagé'), items: NEVER })}
         </View>
         <Mu style={{ marginTop: 10 }}>{t('Chez eux, ton chat est toujours en forme.')}</Mu>
-        <Btn label={t('Créer mon profil')} active disabled={!good} onPress={() => amis.create(nom)} style={{ marginTop: 16, minHeight: 48 }} textStyle={{ fontSize: 16 }} />
+        {/* un choix à part, fermé au départ */}
+        <Tap role="switch" aria-checked={house} onPress={() => setHouse(!house)} label={t('Ouvrir aussi ma maison') + '. ' + t(HOUSE)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: house ? C.pri : C.line }}>
+          <View style={{ flex: 1, minWidth: 0 }}><Text style={{ color: C.tx, fontSize: 15, lineHeight: 20, fontWeight: '600' }}>{t('Ouvrir aussi ma maison')}</Text><Mu style={{ marginTop: 2 }}>{t(HOUSE)}</Mu></View>
+          <Dot on={house} />
+        </Tap>
+        <Btn label={t('Créer mon profil')} active disabled={!good} onPress={() => amis.create(nom, house)} style={{ marginTop: 16, minHeight: 48 }} textStyle={{ fontSize: 16 }} />
         <Mu style={{ marginTop: 10, fontSize: 12, lineHeight: 17, textAlign: 'center' }}>{t('Ton profil est gardé en ligne chez Firebase (Google). Tu peux le supprimer quand tu veux.')}</Mu>
       </Card>
     </>
@@ -151,11 +165,24 @@ function Home({ amis, onFriend }) {
           </View>
         </Card>
       ) : null}
+      {amis.ouverte === false ? <OpenHouse amis={amis} /> : null}
       {amis.code ? <MyCode code={amis.code} /> : null}
       <AddFriend amis={amis} />
       {n ? null : <Btn label={amis.busy === 'refresh' ? t('Un instant…') : t('Actualiser')} ghost disabled={!!amis.busy} onPress={amis.refresh} style={[TALL, { alignSelf: 'center' }]} textStyle={{ fontSize: 13 }} />}
       <Manage amis={amis} />
     </>
+  );
+}
+
+// Ma maison est fermée : rien n'en est parti, et rien n'en part avant un appui.
+function OpenHouse({ amis }) {
+  return (
+    <Card>
+      <H>{t('Ouvre ta maison à tes amis')}</H>
+      <Mu>{t(HOUSE)}</Mu>
+      <Btn label={amis.busy === 'house' ? t('Un instant…') : t('Ouvrir ma maison')} active disabled={!!amis.busy} onPress={amis.openHouse} style={[TALL, { marginTop: 12 }]} />
+      <Mu style={{ marginTop: 8, fontSize: 12, lineHeight: 17 }}>{t('Tu peux la fermer quand tu veux, dans « Gérer mon profil ».')}</Mu>
+    </Card>
   );
 }
 
@@ -225,15 +252,17 @@ function Manage({ amis }) {
       </Row>
       <Said text={said} />
       <View style={{ height: 8 }} />
+      {amis.ouverte ? <Sure label={t('Fermer ma maison')} title={t('Fermer ta maison ?')} text={t('Elle est effacée en ligne tout de suite. Tes amis restent dans ta liste, et tu peux la rouvrir quand tu veux.')} ok={t('Fermer')} busy={busy} onOk={async () => { if (await amis.closeHouse()) setSaid(t('Ta maison est fermée.')); }} /> : null}
       <Sure label={t('Changer mon code')} title={t('Changer ton code ?')} text={t('L’ancien ne marchera plus. Tes amis restent dans ta liste.')} ok={t('Changer')} busy={busy} onOk={async () => { if (await amis.recode()) setSaid(t('Ton nouveau code est prêt.')); }} />
-      <Sure danger label={t('Supprimer mon profil')} title={t('Supprimer ton profil d’ami ?')} text={t('Ton prénom, ton chat, ton code et tes amitiés sont effacés en ligne, pour toi et pour tes amis. Tes habitudes, tes pièces et ton chat restent sur ton appareil.')} ok={t('Supprimer')} busy={busy} onOk={async () => { amis.erase(); }} />
+      <Sure danger label={t('Supprimer mon profil')} title={t('Supprimer ton profil d’ami ?')} text={t('Ton prénom, ton chat, ta maison, ton code et tes amitiés sont effacés en ligne, pour toi et pour tes amis. Tes habitudes, tes pièces et ton chat restent sur ton appareil.')} ok={t('Supprimer')} busy={busy} onOk={async () => { amis.erase(); }} />
     </Card>
   );
 }
 
 // ---------- La fiche d'un ami ----------
-function FriendSheet({ amis, who, onClose, bottom }) {
-  const a = who && amis.amis.find((x) => x.uid === who), [last, setLast] = useState(null), [ask, setAsk] = useState(false);
+function FriendSheet({ amis, who, onClose, onVisit, bottom }) {
+  const a = who && amis.amis.find((x) => x.uid === who), [last, setLast] = useState(null), [ask, setAsk] = useState(false), [going, setGoing] = useState(''); // going : on y va ; lost : son écran n'arrive pas
+  useEffect(() => { setGoing(''); }, [who]);
   useEffect(() => { if (a) setLast(a); else if (who) onClose(); if (!who) setAsk(false); }, [a, who]);
   const v = vu(a || last), x = nameOf(v.nom);
   return (
@@ -242,20 +271,21 @@ function FriendSheet({ amis, who, onClose, bottom }) {
         <Portrait chat={v.chat} size={210} live label={v.chat && v.chat.nom ? t('{c}, le chat de {x}', { c: v.chat.nom, x }) : undefined} />
         <Text accessibilityRole="header" style={{ color: C.tx, fontFamily: C.serif, fontWeight: C.titleW, fontSize: 26, lineHeight: 32, textAlign: 'center', marginTop: 14 }}>{x}</Text>
         {v.chat ? <Mu style={{ textAlign: 'center', fontSize: 15, lineHeight: 22 }}>{v.chat.nom ? t('Avec {c}, {e}', { c: v.chat.nom, e: stageName(v.chat).toLowerCase() }) : stageName(v.chat)}</Mu> : <Mu style={{ textAlign: 'center' }}>{t('Pas encore de chat')}</Mu>}
-        <Said text={errText(amis.err)} style={{ textAlign: 'center' }} />
+        <Said text={going === 'lost' ? errText('offline') : errText(amis.err)} style={{ textAlign: 'center' }} />
+        {ask || !a ? null : <Btn label={going === 'yes' ? t('Un instant…') : t('Visiter')} a11y={t('Visiter la maison : {x}', { x })} active disabled={going === 'yes'} onPress={async () => { setGoing('yes'); if (!(await onVisit(a))) setGoing('lost'); }} style={{ marginTop: 18, minHeight: 50 }} textStyle={{ fontSize: 17 }} />}
         {ask ? (
           <View style={{ marginTop: 16, padding: 14, borderRadius: 14, backgroundColor: C.field }}>
             <Text style={{ color: C.tx, fontSize: 15, fontWeight: '600' }}>{t('Retirer {x} de tes amis ?', { x })}</Text>
-            <Mu style={{ marginTop: 4 }}>{t('Vous ne verrez plus vos chats. Pour vous retrouver, il faudra une nouvelle demande.')}</Mu>
+            <Mu style={{ marginTop: 4 }}>{t('Vous ne verrez plus vos chats ni vos maisons. Pour vous retrouver, il faudra une nouvelle demande.')}</Mu>
             <Row style={{ marginTop: 12 }}>
               <Btn label={t('Annuler')} ghost onPress={() => setAsk(false)} style={[TALL, { flex: 1 }]} />
               <Btn label={amis.busy ? t('Un instant…') : t('Retirer')} disabled={!!amis.busy} onPress={() => amis.remove(who).then((ok) => ok && onClose())} style={[TALL, { flex: 1, backgroundColor: C.red, borderColor: C.red }]} textStyle={{ color: '#1A0605' }} />
             </Row>
           </View>
         ) : (
-          <Row style={{ marginTop: 18 }}>
-            <Btn label={t('Retirer de mes amis')} ghost onPress={() => setAsk(true)} style={[TALL, { flex: 1, borderColor: 'transparent' }]} textStyle={{ color: C.red }} />
-            <Btn label={t('Fermer')} active onPress={onClose} style={[TALL, { flex: 1 }]} />
+          <Row style={{ marginTop: 10 }}>
+            <Btn label={t('Retirer de mes amis')} ghost onPress={() => setAsk(true)} style={[TALL, { flex: 1, borderColor: 'transparent' }]} textStyle={{ color: C.mu, fontSize: 14 }} />
+            <Btn label={t('Fermer')} ghost onPress={onClose} style={[TALL, { flex: 1 }]} />
           </Row>
         )}
       </ScrollView>

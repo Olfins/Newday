@@ -39,10 +39,10 @@ export function take(me) {
   return h;
 }
 export function leave(me) { if (owner !== me) return; owner = null; if (it) it.canvas.remove(); }
-// Préparer des formes à l'avance, sans rien dessiner : { ids (les meubles), cat ({ look, weight, wear }), rugs (les motifs des tapis) }. Tenue
+// Préparer des formes à l'avance, sans rien dessiner : { ids (les meubles), cat ({ look, weight, wear }), pal (un deuxième, en visite), rugs (les motifs des tapis) }. Tenue
 // quand tout est prêt. Avant la toile, le décor aussi (ce qui est là dans toutes les pièces).
 const base = () => [mill.askBrush(), ...['skirting', 'windowFrame', 'curtains', 'garland'].map((k) => mill.askDecor(k)), ...PLANTS.map((p) => mill.askDecor('hanging', p[2]))];
-export const cook = ({ ids = [], cat = null, rugs = [] }) => Promise.all([cat ? mill.askCat(cat) : null, ...(it ? [] : base()), ...rugs.filter((k) => !(it && it.R.owns('rug:' + k))).map(mill.askRug), ...ids.filter((id) => SHAPES[id] && !(it && it.R.owns(id))).map(mill.askPiece)]);
+export const cook = ({ ids = [], cat = null, pal = null, rugs = [] }) => Promise.all([cat ? mill.askCat(cat, pal) : null, pal ? mill.askCat(pal, cat) : null, ...(it ? [] : base()), ...rugs.filter((k) => !(it && it.R.owns('rug:' + k))).map(mill.askRug), ...ids.filter((id) => SHAPES[id] && !(it && it.R.owns(id))).map(mill.askPiece)]);
 export { open };
 export const mine = (me) => !!it && owner === me, free = () => !owner;
 
@@ -61,3 +61,5 @@ export function picture(E, c, o, dress) {
 export const known = () => it;
 // Le chat sur les autres écrans (Cat.web.js) : une autre petite scène, à part.
 export { inside, show } from './studio.js';
+// Une visite chez un ami (Visite.js) : elle partage les gestes et les mesures du chat ; ici, elle n'alourdit pas le lancement de l'app.
+export { createDuo } from '../duo.js';

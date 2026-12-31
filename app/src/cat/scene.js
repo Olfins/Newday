@@ -31,9 +31,9 @@ function screenBox(prisms, m = 10) {
   return [b[0] - m, b[1] - m, b[2] + m, b[3] + m];
 }
 
-// Les entrées de la scène. at : { id: pose } (free.js, les tapis à part) ; cat : { x, y, z, pose } ou null.
+// Les entrées de la scène. at : { id: pose } (free.js, les tapis à part) ; cat : { x, y, z, pose } ou null ; pal : un deuxième chat, en visite.
 const made = new Map();
-export function entriesOf(at, cat) {
+export function entriesOf(at, first, pal) {
   const out = [];
   for (const [id, pose] of Object.entries(at || {})) {
     if (isRug(id)) continue;
@@ -50,10 +50,10 @@ export function entriesOf(at, cat) {
     }
     made.set(id, { pose: { x: pose.x, z: pose.z, a: pose.a, y: pose.y }, list: out.slice(at0) });
   }
-  if (cat) {
+  for (const [key, cat] of [['cat', first], ['pal', pal]]) if (cat) {
     // sur un canapé vu de côté ou de dos : sa place à l'image, et le canapé devant lui (under)
     const seat = cat.on && at && at[cat.on] ? seatOn(cat.on, at[cat.on], cat.z) : null, z = seat ? seat.z : cat.z;
-    out.push({ ...entry('cat', 'cat', 'cat', [catPrism({ ...cat, z })], { x: cat.x, z, a: 0, y: cat.y || 0 }), under: seat ? cat.on : null });
+    out.push({ ...entry(key, key, 'cat', [catPrism({ ...cat, z })], { x: cat.x, z, a: 0, y: cat.y || 0 }), under: seat ? cat.on : null });
   }
   return out;
 }
@@ -157,7 +157,7 @@ const nearer = (a, b) => (dist(a) < dist(b) ? 1 : -1);
 // Les votes entre deux meubles qui n'ont pas bougé sont gardés (quand seul le chat marche, on ne refait que les siens).
 const memo = new Map(), same = (p, q) => p.x === q.x && p.z === q.z && p.a === q.a && p.y === q.y;
 function kept(a, b) {
-  if (a.id === 'cat' || b.id === 'cat') return vote(a, b);
+  if (a.id === 'cat' || b.id === 'cat' || a.id === 'pal' || b.id === 'pal') return vote(a, b);
   let row = memo.get(a.key);
   if (!row) memo.set(a.key, (row = new Map()));
   const m = row.get(b.key);
