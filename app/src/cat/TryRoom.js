@@ -15,6 +15,7 @@ import './lands';
 import { viewSvg } from './views';
 import { AISLES, hasItem, homeOf, itemOf, wearOf } from './home';
 import { layoutOf, ownedPieces } from './free';
+import { rugIdOf } from './rugs';
 import { billOf, buyable, cartOf, changed, DECOR, draftOf, lineOf, pay } from './cart';
 import Fitting, { Face, priceWords, STAGE_BG, useFrame, useGuard, useTill } from './Fitting';
 import ItemPic from './ItemPic';
@@ -24,7 +25,7 @@ import Room from './Room';
 
 const web = Platform.OS === 'web';
 const CATS = AISLES[0].cats; // le rayon de l'appartement : les meubles, les objets, puis le décor
-const isDecor = (it) => DECOR.includes(it.cat.id);
+const isDecor = (it) => it.cat.id !== 'rug' && DECOR.includes(it.cat.id); // (les tapis se posent, eux aussi)
 
 // Les vignettes : les articles (ItemPic.js), et les paysages, faits une fois.
 const lands = new Map();
@@ -89,6 +90,7 @@ export default function TryRoom({ S, update, T, start, onClose }) {
   const [sheet, setSheet] = useState(null); // 'cart' (la liste), 'recap' (avant de payer), 'leave' (quitter ?)
   const [err, setErr] = useState(null);
 
+  const moved = useCallback(() => { setErr(null); bump(); }, [bump]); // (ce qu'on vient de lui dire ne vaut plus)
   const purse = useCallback((s) => wallet(s, T), [T]);
   const draftNow = () => ({ L: api.current ? api.current.layout() : first.L, set, tint });
   const draft = draftNow(), bill = billOf(S, draft, purse, day);
@@ -100,19 +102,20 @@ export default function TryRoom({ S, update, T, start, onClose }) {
   // le prix d'un meuble à l'essai ({ price, was } ; rien : il est à toi) ; la pièce en fait de petites étiquettes
   const trial = useCallback((id) => { const it = itemOf(id); return buyable(it) && !hasItem(S, id) ? lineOf(it, day) : null; }, [S.lib]);
 
+  // Son nom dans la pièce : le sien, sauf pour le tapis principal (rugs.js).
+  const inRoom = useCallback((it) => (it.cat.id === 'rug' ? rugIdOf(it.k, first.home.rug) : it.id), []);
   // Un article du catalogue : un meuble entre dans la pièce (sur une place libre) ; le décor change d'un coup.
   const add = useCallback((it, k) => {
     const A = api.current;
     if (!A || !it) return;
     if (isDecor(it)) {
       setSet((x) => ({ ...x, [it.cat.id]: it.k }));
-      if (it.cat.id === 'rug' && !A.has('rug')) A.bringIn('rug');
       announce(t('{x} : à l’essai.', { x: t(it.label) }));
-    } else if (A.has(it.id)) {
-      A.select(it.id);
+    } else if (A.has(inRoom(it))) {
+      A.select(inRoom(it));
       announce(t('{x} est déjà dans la pièce.', { x: t(it.label) }));
-    } else if (A.bringIn(it.id)) {
-      A.select(it.id);
+    } else if (A.bringIn(inRoom(it))) {
+      A.select(inRoom(it));
       if (k) setTint((x) => ({ ...x, [it.id]: k }));
     }
     bump();
@@ -160,7 +163,7 @@ export default function TryRoom({ S, update, T, start, onClose }) {
   const items = Object.keys(group.items).map((k) => itemOf(group.id + ':' + k)).filter((it) => it && (buyable(it) || it.ch || hasItem(S, it.id)));
   const stateOf = (it) => {
     if (isDecor(it)) return set[it.cat.id] === it.k ? (hasItem(S, it.id) ? 'chosen' : 'trial') : null;
-    if (!(draft.L.at[it.id] || draft.L.wall[it.id])) return null;
+    if (!(draft.L.at[inRoom(it)] || draft.L.wall[it.id])) return null;
     return hasItem(S, it.id) ? 'room' : 'trial';
   };
   const grabs = useRef(new Map());
@@ -172,13 +175,13 @@ export default function TryRoom({ S, update, T, start, onClose }) {
   const cards = items.map((it) => {
     const st = stateOf(it), mine = hasItem(S, it.id);
     return <Card key={it.id} id={it.id} T={day} tint={tint[it.id]} phase={phase} owned={mine} state={st} w={cardW} desc={withDesc} duvet={set.duvet}
-      grab={!isDecor(it) && !st ? grabOf(it.id) : null} onTap={tapOf(it.id)} />;
+      grab={!isDecor(it) && !st ? grabOf(inRoom(it)) : null} onTap={tapOf(it.id)} />;
   });
 
   return (
     <Fitting frame={frame} title={t('Essayer dans ma pièce')} stageW={roomW} cats={CATS} tab={tab} onTab={setTab} cards={cards} bill={bill} dirty={dirty} err={err}
-      stage={<Room home={home} L={first.L} phase={phase} cat={catLook} owned={owned} api={api} trial={trial} onChange={bump} onSave={bump}
-        onTint={(id, k) => { setTint((x) => ({ ...x, [id]: k })); bump(); }} onNote={(m) => announce(m)} />}
+      stage={<Room home={home} L={first.L} phase={phase} cat={catLook} owned={owned} api={api} trial={trial} onChange={moved} onSave={bump}
+        onTint={(id, k) => { setTint((x) => ({ ...x, [id]: k })); bump(); }} onNote={(m, no) => { announce(m); if (no) setErr(m); }} />}
       words={{
         hint: t('Touche un article, ou glisse-le dans la pièce.'), free: t('Rien à payer : ta pièce est réaménagée.'),
         recap: t('Ta pièce sera enregistrée exactement comme tu l’as disposée. Ce que tu en as retiré reste à toi, rangé.'),

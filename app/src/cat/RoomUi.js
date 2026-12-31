@@ -8,6 +8,7 @@ import { coinXml } from '../components/Coin';
 import { TOOL } from './edge';
 import { isPic } from './free';
 import { itemOf, TINTS } from './home';
+import { isRug, kindOf, labelOf } from './rugs';
 import ItemPic from './ItemPic';
 
 const web = Platform.OS === 'web';
@@ -15,7 +16,8 @@ export const TURN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44"
 export const CROSS = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44" style="display:block"><circle cx="22" cy="22" r="15" fill="#C8382E" stroke="#F6EEDC" stroke-width="2"/><path d="M17 17l10 10M27 17l-10 10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
 const SOUND = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#F6EEDC"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="#F6EEDC" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const MUTED = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#F6EEDC" fill-opacity=".6"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke="#F6EEDC" stroke-width="1.8" stroke-linecap="round"/></svg>';
-export const nameOf = (id) => (itemOf(id) ? itemOf(id).label : id === 'rug' ? 'Le tapis' : 'Un cadre');
+// main : le motif du tapis principal (home.rug)
+export const nameOf = (id, main) => (isRug(id) ? labelOf(id, main) : itemOf(id) ? itemOf(id).label : 'Un cadre');
 export const colorsFor = (id) => { const it = id && itemOf(id); return (it && it.tints && TINTS[it.tints]) || null; };
 
 // Tourner et retirer : de vrais boutons, que la pièce place autour de ce qui est choisi (edge.js). Un appui sur tourner : un
@@ -75,7 +77,7 @@ export function Tray({ trayRef, fns, E, home, stored: saved, owned }) {
     <View ref={trayRef} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 58, marginTop: 8, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, gap: 8, backgroundColor: '#22392F' }}>
       {stored.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 6, alignItems: 'center' }}>
-          {stored.map((id) => <Thumb key={id} id={id} pic={id === 'rug' ? 'rug:' + home.rug : id} tint={(home.tint || {})[id]} duvet={home.duvet} fns={fns} />)}
+          {stored.map((id) => <Thumb key={id} id={id} main={home.rug} pic={isRug(id) ? 'rug:' + kindOf(id, home.rug) : id} tint={(home.tint || {})[id]} duvet={home.duvet} fns={fns} />)}
         </ScrollView>
       ) : (
         <Text style={{ flex: 1, color: 'rgba(246,238,220,0.75)', fontSize: 13 }}>{t(E.square ? 'Fais glisser un meuble du doigt pour le déplacer ; touche-le pour le tourner ou le retirer.' : 'Fais glisser un meuble pour le déplacer. Pour le tourner : deux doigts, ou fais glisser son bouton rond (un appui : un quart de tour).')}</Text>
@@ -85,8 +87,8 @@ export function Tray({ trayRef, fns, E, home, stored: saved, owned }) {
   );
 }
 // Une vignette des affaires : touche pour la sortir ; sur le web, glisse-la vers la pièce.
-const Thumb = React.memo(function Thumb({ id, pic: file, tint, duvet, fns }) {
-  const label = t('Placer {x}', { x: t(nameOf(id)) }), pic = <ItemPic id={file} tint={tint} duvet={duvet} />;
+const Thumb = React.memo(function Thumb({ id, main, pic: file, tint, duvet, fns }) {
+  const label = t('Placer {x}', { x: t(nameOf(id, main)) }), pic = <ItemPic id={file} tint={tint} duvet={duvet} />;
   if (web) {
     const grab = (ev) => fns.current.fromTray(id)(ev);
     return (

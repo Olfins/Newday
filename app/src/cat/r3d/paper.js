@@ -8,7 +8,7 @@ const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return '#' + p.map((v, 
 const dk = (c, t) => mix(c, '#1A1210', t), lt = (c, t) => mix(c, '#FFF8EA', t);
 const rand = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
-function texture(source, { repeat = false, aniso = 8 } = {}) {
+export function texture(source, { repeat = false, aniso = 8 } = {}) {
   const t = source instanceof HTMLCanvasElement ? new THREE.CanvasTexture(source) : new THREE.DataTexture(source.data, source.width, source.height, THREE.RGBAFormat);
   t.colorSpace = THREE.NoColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t;
 }

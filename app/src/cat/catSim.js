@@ -3,6 +3,7 @@
 // reste jamais coincé : s'il n'avance plus, il cherche un autre chemin, puis il saute. Module pur
 // (testé dans scripts/catSim.test.mjs). Le moteur (engine.js) l'appelle à chaque image : step(dt, engine).
 import { inRoom } from './free.js';
+import { isRug, restRug } from './rugs.js';
 import { goalAt, stillGoal, PUSHABLE } from './routine.js';
 export { goalAt };
 import { distPoly, inPoly, prismsAt, shapeOf, topUnder } from './shapes.js';
@@ -22,7 +23,7 @@ const cxz = (c) => [cellX(c % NX), cellZ((c / NX) | 0)];
 export function blockers(at, held, goal) {
   const out = [];
   for (const [id, pose] of Object.entries(at)) {
-    if (id === 'rug') continue;
+    if (isRug(id)) continue;
     const sh = shapeOf(id);
     if (!sh || (sh.mass <= PUSHABLE && !sh.tall && id !== held && id !== goal)) continue;
     if ((pose.y || 0) > 0.5 && id !== held) continue; // posé sur un meuble : le meuble suffit
@@ -100,7 +101,7 @@ function pathTo(g, F, s, t, start) {
 // Là où il se tient sans bouger (boutique, guide) : son but du moment, dégagé des meubles s'il est au sol.
 // hour : à cette heure-là (sa place en ouvrant la pièce), sinon selon la phase du jour.
 export function stillPose(L, phase, hour) {
-  const ctx = { at: L.at, rug: L.at.rug, win: L.win }, goal = hour == null ? stillGoal(ctx, phase) : goalAt(hour, ctx);
+  const ctx = { at: L.at, rug: restRug(L.at), win: L.win }, goal = hour == null ? stillGoal(ctx, phase) : goalAt(hour, ctx);
   if (goal.y > 0.01) return { ...goal, moving: false, left: false };
   const g = gridOf(L.at), c = g[toCell(goal.x, goal.z)] ? nearestFree(g, goal.x, goal.z) : -1;
   if (c >= 0) { const [x, z] = cxz(c); return { ...goal, x, z, moving: false, left: false }; }
@@ -121,7 +122,7 @@ export function createCat(o = {}) {
   const there = () => mode === 'idle' && !!goal && me.on === (goal.on || null) && !me.moving;
   const out = () => ({ x: me.x, y: me.y + hop, z: me.z, pose: me.pose, left: me.left, moving: me.moving, on: me.on, air: mode === 'jump', jump: leap(), face: rise ? rise.face : there() ? (goal.act && goal.watch ? Math.atan2(goal.watch[0] - me.x, me.z - goal.watch[2]) : goal.face) : undefined, seat: rise ? rise.seat : there() && me.on ? goal.seat || null : null, watch: !rise && there() ? goal.watch || null : null, act: !rise && there() ? goal.act || null : null, waking: !!rise, ...(rise ? { do: 'wake' } : goal ? { do: me.moving || mode === 'jump' ? 'walk' : goal.do, cup: !me.moving && goal.cup && mode === 'idle', wave: !me.moving && goal.wave, work: mode === 'idle' && atGoal() ? goal.work : null, behind: goal.behind, desk: goal.desk, item: goal.item } : {}) });
 
-  const ctxOf = (E) => { const at = E.world.poses(), h = E.world.held(); if (h) delete at[h]; return { at, rug: E.rug(), win: E.win() }; };
+  const ctxOf = (E) => { const at = E.world.poses(), h = E.world.held(); if (h) delete at[h]; return { at, rug: E.restRug(), win: E.win() }; };
   // La grille, refaite au plus deux fois par seconde (ou tout de suite si on le demande).
   function grid(E, fresh) {
     if (!fresh && gridCache && clock - gridCache.t < 0.5) return gridCache.g;

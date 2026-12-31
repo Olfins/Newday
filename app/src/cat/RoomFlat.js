@@ -17,6 +17,7 @@ import { colorsOf } from './catalog';
 import { tallOf } from './draw';
 import { isPic, PICS } from './free';
 import Life from './Life';
+import { pileOf } from './rugs';
 import { ambient, catScale, glassBox, picArt, pieceArt, rugArt, shellSvg, windowArt } from './roomArt';
 import { Bubble, EdgeTools, Sound, Tools, Tray } from './RoomUi';
 import { depthOrder, entriesOf } from './scene';
@@ -80,12 +81,11 @@ export default function RoomFlat(P0) {
   const still0 = useMemo(() => {
     if (live) return null;
     const c = cat ? stillPose(L, phase) : null, at = { ...L.at };
-    delete at.rug;
     const order = depthOrder(entriesOf(at, c));
     return { order, cat: c, view: (id) => (L.at[id] ? { pose: L.at[id], sway: 0, squash: 0 } : null) };
   }, [live, Ljson, phase, !!cat]);
-  const src = live ? { order: () => E.order(), view: (id) => E.viewOf(id), rug: () => E.rug(), wall: () => E.wall(), win: () => E.win(), cat: () => E.cat() }
-    : { order: () => still0.order, view: still0.view, rug: () => L.at.rug || null, wall: () => L.wall, win: () => L.win, cat: () => still0.cat };
+  const src = live ? { order: () => E.order(), view: (id) => E.viewOf(id), rugs: () => E.pile(), wall: () => E.wall(), win: () => E.win(), cat: () => E.cat() }
+    : { order: () => still0.order, view: still0.view, rugs: () => pileOf(L.at, home.rug), wall: () => L.wall, win: () => L.win, cat: () => still0.cat };
 
   // ---- Les dessins fixes ----
   const tints = JSON.stringify(home.tint || {});
@@ -167,11 +167,11 @@ export default function RoomFlat(P0) {
     return pending;
   }
 
-  // Le tapis, les cadres, la fenêtre (et le paysage derrière), redessinés quand ils bougent.
+  // Les tapis, les cadres, la fenêtre (et le paysage derrière), redessinés quand ils bougent.
   function drawWall() {
-    const X = extra.current, P = props.current, rug = src.rug(), wall = src.wall(), win = src.win();
-    const rk = rug ? JSON.stringify([rug.x, rug.z, rug.a]) + P.home.rug : '';
-    if (X.rug !== rk) { X.rug = rk; X.rugSvg = rug ? full(rugArt(P.home.rug, rug, P.phase).inner) : ''; }
+    const X = extra.current, P = props.current, rugs = src.rugs(), wall = src.wall(), win = src.win();
+    const rk = JSON.stringify(rugs.map(({ id, kind, p }) => [kind, p.x, p.z, p.a, P.home.tint[id]]));
+    if (X.rug !== rk) { X.rug = rk; X.rugSvg = rugs.length ? full(rugs.map(({ id, kind, p }) => rugArt(kind, p, P.phase, P.home.tint[id]).inner).join('')) : ''; }
     setNode('rug', X.rugSvg);
     const wk = JSON.stringify(wall);
     if (X.wall !== wk) { X.wall = wk; X.wallSvg = full(Object.entries(wall).filter(([id]) => isPic(id) && PICS[id]).map(([id, at]) => picArt(id, at, P.phase).inner).join('')); }

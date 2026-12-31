@@ -3,13 +3,14 @@
 //
 // Données : s.lib.free = { v: 1, at: { id: [x, z, a, y] }, wall: { id: [mur, u, v] }, win: [u, v], mute }
 //   at : ce qui est posé au sol ou sur un meuble (x, z : le centre ; a : l'angle ; y : la hauteur de sa base) ;
-//        'rug' est le tapis (son motif reste dans s.lib.set.rug).
+//        'rug' est le tapis principal (son motif reste dans s.lib.set.rug), 'rug:…' les autres (rugs.js : y est leur rang).
 //   wall : les cadres accrochés (mur 'l', 'b' ou 'r' ; u le long du mur, v la hauteur du centre), jamais dans at.
 //   win : la fenêtre, sur le mur du fond (u : le milieu, v : le bas de la vitre).
 // Ce qui est possédé et absent de at (ou de wall) est rangé. L'ancienne pièce (s.lib.room, par zones) n'est
 // jamais modifiée : la première fois, elle est reprise telle quelle (voir migrate) ; revenir en arrière la retrouve.
 import { BAYS, frame, PLACES, WIN as WIN0 } from './places.js';
 import { hasItem, homeOf, itemOf, specOf } from './home.js';
+import { countRugs, isRug, kindOf, MAX_RUGS, pileOf, ranked, rugIdOf, rugSpot } from './rugs.js';
 import { footAt, prismsAt, shapeOf, topUnder } from './shapes.js';
 import { PAINTED } from './views4.js';
 import { overlaps, pushOut } from './geom.js';
@@ -92,11 +93,12 @@ export function hang(L, id) {
 }
 
 // ---- Ce qui se pose ----
-export const placeable = (id) => id === 'rug' || isPic(id) || (!!itemOf(id) && PLACE_CATS.includes(itemOf(id).cat.id) && !!shapeOf(id));
-// Tout ce qu'on a et qui peut aller dans la pièce : le lit offert, les achats, le tapis, les cadres offerts.
+export const placeable = (id) => id === 'rug' || (isRug(id) && !!itemOf(id)) || isPic(id) || (!!itemOf(id) && PLACE_CATS.includes(itemOf(id).cat.id) && !!shapeOf(id));
+// Tout ce qu'on a et qui peut aller dans la pièce : le lit offert, les achats, les tapis (le principal, sous le nom 'rug', n'y est
+// qu'une fois ; le damier offert aussi), les cadres offerts.
 export function ownedPieces(S) {
-  const own = Object.keys((S.lib && S.lib.own) || {}).filter((id) => hasItem(S, id));
-  return [...new Set(['bed:bois', ...own, 'rug', ...Object.keys(PICS).filter(isGift)])].filter(placeable);
+  const main = homeOf(S || {}).rug, own = Object.keys((S.lib && S.lib.own) || {}).filter((id) => hasItem(S, id) && id !== 'rug:' + main);
+  return [...new Set(['bed:bois', ...own, 'rug', ...(main === 'damier' ? [] : ['rug:damier']), ...Object.keys(PICS).filter(isGift)])].filter(placeable);
 }
 
 // La pièce en images (RoomFlat.js) n'a que quatre vues de ces meubles : lâchés, ils y vont au quart de tour le plus proche.
@@ -111,10 +113,18 @@ export function layoutOf(S) {
   const own = new Set(ownedPieces(S)), wall = {};
   let at = {};
   Object.entries(f.at || {}).forEach(([id, p]) => { if (own.has(id) && !isPic(id) && poseOk(p)) at[id] = { x: p[0], z: p[1], a: p[2] || 0, y: p[3] || 0 }; });
+  oneEach(at, homeOf(S).rug);
   if (snagged(at)) at = untangle(raised(at)); // rien ne se chevauche
   Object.entries(f.wall || {}).forEach(([id, p]) => { if (own.has(id) && isPic(id) && Array.isArray(p) && ['l', 'b', 'r'].includes(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2])) wall[id] = { w: p[0], u: p[1], v: p[2] }; });
   const win = Array.isArray(f.win) && Number.isFinite(f.win[0]) && Number.isFinite(f.win[1]) ? { u: f.win[0], v: f.win[1] } : { u: 0, v: WIN0.y0 };
   return hungUp({ at, wall, win, mute: !!f.mute }, Object.keys(f.at || {}).filter((id) => own.has(id)));
+}
+// Les tapis lus des données : jamais deux fois le même (le motif du principal a pu changer sur un appareil resté à l'ancienne version),
+// quatre au plus (ceux du dessus d'abord), et leurs rangs sans trou.
+function oneEach(at, main) {
+  if (at['rug:' + main]) { if (!at.rug) at.rug = at['rug:' + main]; delete at['rug:' + main]; }
+  pileOf(at, main).slice(0, -MAX_RUGS).forEach(({ id }) => delete at[id]);
+  Object.assign(at, ranked(at));
 }
 // Une photo posée au sol ou sur un meuble, du temps où c'était un objet : elle s'accroche au mur.
 function hungUp(L, ids) {
@@ -154,7 +164,7 @@ export function migrate(S) {
 const zoneFace = (zone) => { const m = /^(back|left|right|free):/.exec(zone); return m ? m[1] : (PLACES.appart.zones[zone] || {}).face || 'free'; };
 
 // ---- Rien ne se chevauche ----
-const solidsOf = (at, skip) => Object.entries(at).filter(([id]) => id !== skip && id !== 'rug').map(([id, p]) => ({ id, p, sh: shapeOf(id) })).filter((o) => o.sh);
+const solidsOf = (at, skip) => Object.entries(at).filter(([id]) => id !== skip && !isRug(id)).map(([id, p]) => ({ id, p, sh: shapeOf(id) })).filter((o) => o.sh);
 // Une pièce rangée quand les volumes étaient ceux des dessins plats : deux choses s'y chevauchent-elles vraiment ?
 // (Le moteur laisse un léger contact ; au-delà, on les écarte ici, tout droit, au lieu de les laisser se bousculer.)
 const SNAG = 0.08;
@@ -166,7 +176,7 @@ function snagged(at) {
 // Un objet posé là où un meuble a maintenant un oreiller ou un accoudoir : il se retrouve dessus, pas dedans.
 function raised(at0) {
   const at = { ...at0 };
-  for (const [id, p] of Object.entries(at)) { if (id === 'rug' || !(p.y > 0.05)) continue; const t = topUnder(solidsOf(at, id).filter((o) => o.sh.kind === 'model').flatMap((o) => prismsAt(o.sh, at[o.id])), p.x, p.z, p.y + 0.9); if (t && t.y > p.y + 0.03) at[id] = { ...p, y: t.y }; }
+  for (const [id, p] of Object.entries(at)) { if (isRug(id) || !(p.y > 0.05)) continue; const t = topUnder(solidsOf(at, id).filter((o) => o.sh.kind === 'model').flatMap((o) => prismsAt(o.sh, at[o.id])), p.x, p.z, p.y + 0.9); if (t && t.y > p.y + 0.03) at[id] = { ...p, y: t.y }; }
   return at;
 }
 // Les articles qui se chevauchent sont écartés (le plus léger bouge), puis gardés dans la pièce.
@@ -241,7 +251,7 @@ export function findSpot(at, id, near = { x: 0, z: 2.6 }, a = 0, o = {}) {
 // Ce qui ne tient plus sur rien descend sur ce qui est dessous (ou au sol).
 export function settle(at0) {
   const at = Object.fromEntries(Object.entries(at0).map(([id, p]) => [id, { ...p }]));
-  const ids = Object.keys(at).filter((id) => id !== 'rug' && at[id].y > 0.001).sort((a, b) => at[a].y - at[b].y);
+  const ids = Object.keys(at).filter((id) => !isRug(id) && at[id].y > 0.001).sort((a, b) => at[a].y - at[b].y);
   for (const id of ids) {
     const under = solidsOf(at, id).filter((o) => (at[o.id].y || 0) < at[id].y).flatMap((o) => prismsAt(o.sh, at[o.id]));
     const t = topUnder(under, at[id].x, at[id].z, at[id].y + 0.01);
@@ -249,19 +259,21 @@ export function settle(at0) {
   }
   return at;
 }
-// Le tapis glissé : son centre, gardé pour qu'il reste entier dans la pièce.
-export function placeRug(p) {
-  const sh = shapeOf('rug'), q = keepIn(sh, p);
+// Un tapis glissé : son centre, gardé pour qu'il reste entier dans la pièce.
+export function placeRug(p, id = 'rug') {
+  const sh = shapeOf(id), q = keepIn(sh, p);
   return q ? keepIn(sh, q) || q : p;
 }
 
 // ---- Ce qui est rangé ----
 export const storedOf = (S, L) => ownedPieces(S).filter((id) => !(isPic(id) ? L.wall[id] : L.at[id]));
+// Un tapis arrive : au-dessus des autres (null : il y en a déjà quatre). main : le motif du tapis principal.
+function unroll(at, id, main) { return countRugs(at) >= MAX_RUGS ? null : placeRug({ ...rugSpot(at, kindOf(id, main), main), a: 0, y: countRugs(at) }, id); }
 // La boutique : la pièce avec un article de plus, posé sur une place libre (rien n'est enregistré).
 export function tryLayout(L, id) {
   if (!placeable(id) || L.at[id] || L.wall[id]) return L;
   if (isPic(id)) { const q = hang(L, id); return q ? { ...L, wall: { ...L.wall, [id]: q } } : L; }
-  const p = findSpot(L.at, id, { x: 0, z: 2.6 });
+  const p = isRug(id) ? unroll(L.at, id) : findSpot(L.at, id, { x: 0, z: 2.6 });
   return p ? { ...L, at: { ...L.at, [id]: p } } : L;
 }
 
@@ -274,16 +286,16 @@ export function bringIn(s, id, near) {
   if (!placeable(id) || !ownedPieces(s).includes(id)) return null;
   const L = layoutOf(s);
   if (isPic(id)) { if (!L.wall[id]) { const q = hang(L, id); if (!q) return null; L.wall[id] = q; } saveLayout(s, L); return L.wall[id]; }
-  if (!L.at[id]) { const p = findSpot(L.at, id, near || { x: 0, z: 2.6 }); if (!p) return null; L.at[id] = p; }
+  if (!L.at[id]) { const p = isRug(id) ? unroll(L.at, id, homeOf(s).rug) : findSpot(L.at, id, near || { x: 0, z: 2.6 }); if (!p) return null; L.at[id] = p; }
   saveLayout(s, L);
   return L.at[id];
 }
-// Le tapis revient au milieu de la pièce (il passe sous les meubles : il a toujours sa place).
-export function layRug(s) { const L = layoutOf(s); if (!L.at.rug) { L.at.rug = { x: 0, z: 2.775, a: 0, y: 0 }; saveLayout(s, L); } return L.at.rug; }
+// Le nom sous lequel ce tapis (son motif) est dans la pièce : 'rug' si c'est le principal.
+export const laidAs = (S, kind) => rugIdOf(kind, homeOf(S).rug);
 // Ranger : il reste à toi. Ce qui était posé dessus reste dans la pièce (il tombe au sol).
 export function putAwayPiece(s, id) {
   const L = layoutOf(s);
-  if (isPic(id)) delete L.wall[id]; else { delete L.at[id]; L.at = settle(L.at); }
+  if (isPic(id)) delete L.wall[id]; else { delete L.at[id]; L.at = ranked(settle(L.at)); }
   saveLayout(s, L);
   return true;
 }

@@ -5,12 +5,13 @@ import '../src/cat/lands.js';
 import { createEngine } from '../src/cat/engine.js';
 import { isPic, PICS } from '../src/cat/free.js';
 import { DUVETS, itemOf, TINTS, WALLS } from '../src/cat/home.js';
-import { picFrame, rugShape } from '../src/cat/r3d/decor.js';
+import { picFrame } from '../src/cat/r3d/decor.js';
 import { linOf } from '../src/cat/r3d/light.js';
-import { drawn, makePiece, makeRug } from '../src/cat/r3d/matter.js';
-import { picTexture, rugTexture } from '../src/cat/r3d/paper.js';
+import { drawn, makePiece } from '../src/cat/r3d/matter.js';
+import { picTexture } from '../src/cat/r3d/paper.js';
 import { ART, LIGHTS, SHAPES } from '../src/cat/r3d/pieces.js';
 import { createRoom3D } from '../src/cat/r3d/room3d.js';
+import { rug3D } from '../src/cat/r3d/rug3d.js';
 import { createStage } from '../src/cat/r3d/stage.js';
 import { SHEETS, SHOT_H, SHOT_W } from '../src/cat/sheets.js';
 
@@ -27,7 +28,7 @@ const kindOf = (id) => (isPic(id) ? 'pic' : id.split(':')[0]);
 // Un article, à une couleur : { cv, box } (la toile, et le rectangle dessiné).
 function draw(id, o) {
   const s = stage(), c = kindOf(id), shared = s.shared, piece = o.piece || id; let m;
-  if (c === 'rug') { const kind = id.slice(4), sh = rugShape(kind); m = makeRug(sh, shared, rugTexture(kind)); }
+  if (c === 'rug') { m = rug3D(id.slice(4), shared); if (o.tint) m.u.uTint.value.set(...linOf(o.tint)); }
   else if (c === 'pic') { const p = PICS[id]; m = makePiece(picFrame(p.w, p.h, p.wood), shared, { pic: picTexture(id, p), line: 0.9 }); }
   else m = makePiece(SHAPES[piece](), shared, { tint: o.tint || '#8E3F36', line: /^(obj|floor):/.test(piece) ? 0.9 : 1.1, lift: /^(obj|floor):/.test(piece) ? 0.045 : 0.12, pic: ART[piece] ? drawn(...ART[piece]) : null, ...(LIGHTS[piece] ? { glowY: LIGHTS[piece].glowY } : {}) });
   duvetOf(shared, o.duvet); const L = LIGHTS[piece]; if (L) { const q = linOf(L.c); m.u.uGlow.value.set(q[0] * 0.75, q[1] * 0.8, q[2] * 0.88); }

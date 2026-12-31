@@ -11,7 +11,8 @@ import { priceOf, wasOf } from '../fetes.js';
 import { catById, hasItem, itemOf, TINTS } from './home.js';
 import { isGift, isPic, placeable, serialize } from './free.js';
 
-// Le décor : il ne se pose pas, il change l'aspect de la pièce (un seul de chaque à la fois).
+// Le décor : il ne se pose pas, il change l'aspect de la pièce (un seul de chaque à la fois). Pour les tapis, c'est le motif du
+// principal ; ceux qu'on ajoute se posent, et se paient, comme un meuble (rugs.js).
 export const DECOR = ['wall', 'rug', 'duvet', 'land'];
 // Ce qui s'achète : un prix, et pas un défi à gagner.
 export const buyable = (it) => !!it && it.price > 0 && !it.ch;

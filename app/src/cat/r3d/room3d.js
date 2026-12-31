@@ -3,7 +3,8 @@
 // la physique et la journée du chat restent ailleurs. Une unité de la pièce = une unité de la scène ; z change de sens.
 import * as THREE from 'three';
 import { PICS, WIN } from '../free.js';
-import { DUVETS, itemOf, TINTS, WALLS } from '../home.js';
+import { DUVETS, itemOf, RUGS, TINTS, WALLS } from '../home.js';
+import { floorAt, isRug, kindOf } from '../rugs.js';
 import { distPoly, shapeOf } from '../shapes.js';
 import { CX, D, EYE, F, HY, pr, wallPt } from '../view.js';
 import { painted, paintedParts, viewSvg } from '../views.js';
@@ -11,15 +12,16 @@ import { U } from './actor.js';
 import { createCat3D } from './cat3d.js';
 import * as DECOR from './decor.js';
 import { linOf } from './light.js';
-import { drawn, makeCloth, makePiece, makeRug, makeShell, makeView } from './matter.js';
-import { picTexture, rugTexture, wallPaper } from './paper.js';
+import { drawn, makeCloth, makePiece, makeShell, makeView } from './matter.js';
+import { picTexture, wallPaper } from './paper.js';
+import { freeRug, restOn, rug3D } from './rug3d.js';
 import { catBalls, pickIn, touchable } from './pick.js';
 import { ART, LIGHTS, SHAPES } from './pieces.js';
 import { furball } from './props.js';
 import { createRing } from './ring.js';
 import { createStage, QUALITY } from './stage.js';
 
-const RUG_H = 0.045; export const PLANTS = [[-5.85, 0.9, 11], [5.9, 0.85, 23]]; // les plantes suspendues : x, z, leur graine
+const RUG_H = 0.045; /* un tapis simple */ export const PLANTS = [[-5.85, 0.9, 11], [5.9, 0.85, 23]]; // les plantes suspendues : x, z, leur graine
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const hexMix = (a, b, t) => { const p = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16)), q = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16)); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
 const MOTIFS = { fleurs: 1, carreaux: 2, etoiles: 3 };
@@ -102,18 +104,28 @@ export function createRoom3D(canvas, opt = {}) {
     if (Math.abs(e) < 0.002 && Math.abs(t.av) < 0.02) { t.spin = 0; t.a = a; }
     return Math.min(1, Math.abs(e) / 1.2);
   }
-  // ---- Le tapis, choisi dans la boutique ----
-  let rug = null;
-  function setRug(r, dt) {
-    if (rug && (!r || rug.kind !== home.rug)) { rug.tex.dispose(); forget(rug); rug = null; } if (!r) return;
-    if (!rug) { const sh = deco('rugShape', home.rug), tex = rugTexture(home.rug); for (let i = 1; i < sh.pos.length; i += 3) sh.pos[i] *= RUG_H / 0.075; rug = { ...single(makeRug(sh, shared, tex)), tex, kind: home.rug }; st.add(rug, { order: 1 }); }
-    rug.node.position.set(r.x, 0, -r.z); spin(rug, r.a || 0, dt); rug.node.rotation.y = rug.a; rug.at = r; st.choose(rug, chosen === 'rug');
+  // ---- Les tapis, de celui du dessous à celui du dessus ----
+  const rugs = new Map(), rolled = new Map(), RE = Math.hypot(6.6, 4.3); let laid = [], rush = false; // rolled : rangés, prêts à ressortir ; rush : l'image n'attend pas (picture)
+  const burn = (r) => { freeRug(r); forget(r); };
+  function roll(id) { const r = rugs.get(id); rugs.delete(id); st.remove(r); r.a = null; r.spin = 0; rolled.set(r.kind, r); if (rolled.size > 4) { const [k, o] = rolled.entries().next().value; rolled.delete(k); burn(o); } }
+  function unroll(id, kind) {
+    let r = rolled.get(kind); if (r) rolled.delete(kind);
+    else { const n = mill && mill.rugName(kind); if (mill && !rush && !mill.has(n)) { mill.askRug(kind).then(changed); return null; } r = rug3D(kind, shared, (mill && mill.take(n)) || undefined); r.id = 'rug:' + kind; r.m = r; r.wool = !!TINTS[RUGS[kind].tints]; } // (en attendant sa laine, la pièce reste vive)
+    st.add(r, { order: 1 }); rugs.set(id, r); if (r.wool) dye(r, true); return r;
   }
-  // La hauteur du sol sous un point : le tapis a une épaisseur (celui de jute est ovale).
-  function ground(x, z) {
-    const r = rug && rug.at; if (!r) return 0; const c = Math.cos(r.a || 0), s = Math.sin(r.a || 0), dx = x - r.x, dz = z - r.z, u = dx * c + dz * s, t = dx * s - dz * c;
-    const e = rug.kind === 'jute' ? (1 - Math.hypot(u / 2.9, t / 1.925)) * 2.2 : Math.min(2.9 - Math.abs(u), 1.925 - Math.abs(t)); return RUG_H * clamp(e / 0.12, 0, 1);
+  function setRugs(E, dt) {
+    const pile = E.pile(), want = new Map(pile.map((x) => [x.id, x.kind])); for (const [id, r] of [...rugs]) if (want.get(id) !== r.kind) roll(id);
+    laid = [];
+    for (const { id, kind, p } of pile) {
+      const r = rugs.get(id) || unroll(id, kind); if (!r) continue;
+      r.node.position.set(p.x, 0, -p.z); spin(r, p.a || 0, dt); r.node.rotation.y = r.a; if (r.hue) dyeing(r, dt); st.choose(r, chosen === id);
+      restOn(r, laid.filter((o) => Math.hypot(o.p.x - p.x, o.p.z - p.z) < RE + 0.5).map((o) => ({ r: o.r, ...o.p }))); laid.push({ id, kind, r, p: { x: p.x, z: p.z, a: r.a } });
+    }
   }
+  // La hauteur du sol sous un point : les tapis ont une épaisseur, et s'ajoutent.
+  const ground = (x, z) => (laid.length ? floorAt(laid, x, z) : 0);
+  // Un petit objet posé par terre monte avec eux (sur un seul tapis simple, il s'y enfonce à peine, comme toujours).
+  function perch(t, P, dt) { const want = tiny(t.id) && (P.y || 0) < 0.02 ? Math.max(0, ground(P.x, P.z) - RUG_H) : 0; t.up = t.up == null || !dt ? want : t.up + (want - t.up) * Math.min(1, dt * 18); return t.up; }
   // ---- Les tableaux, accrochés à leur mur ----
   const FACE = { b: 0, l: Math.PI / 2, r: -Math.PI / 2 };
   function setFrames(wall) {
@@ -162,16 +174,17 @@ export function createRoom3D(canvas, opt = {}) {
     buildFixed();
     time += dt; const w = E.win(); chosen = E.selected(); if (!win || win.u !== w.u || win.v !== w.v) placeWindow(w);
     const ids = new Set(E.world.ids()); for (const id of [...things.keys()]) if (!ids.has(id)) drop(id, true);
+    setRugs(E, dt);
     // la place de chacun : la sienne, plus son balancement autour du doigt et son petit écrasement
     for (const id of ids) {
       const t = ensure(id); if (!t) continue; const v = E.viewOf(id), P = v.pose, sq = clamp((v.squash || 0) + (t.hue ? dyeing(t, dt) : 0), -0.12, 0.12);
-      const up = spin(t, P.a || 0, dt); M.makeRotationY(t.a); M.scale(V.set(1 - sq * 0.4, 1 + sq * 0.75, 1 - sq * 0.4)); M.setPosition(P.x, (P.y || 0) + 0.16 * up, -P.z); t.at = P;
+      const up = spin(t, P.a || 0, dt); M.makeRotationY(t.a); M.scale(V.set(1 - sq * 0.4, 1 + sq * 0.75, 1 - sq * 0.4)); M.setPosition(P.x, (P.y || 0) + 0.16 * up + perch(t, P, dt), -P.z); t.at = P;
       if (v.sway && v.pivot) { const k = F / (P.z + D), px = (v.pivot[0] - CX) / k, py = EYE - (v.pivot[1] - HY) / k; M2.makeTranslation(px, py, -P.z).multiply(M3.makeRotationZ(-v.sway)).multiply(M3.makeTranslation(-px, -py, P.z)); M.premultiply(M2); }
       t.node.matrix.copy(M); t.node.matrixWorldNeedsUpdate = true;
       st.choose(t.obj, id === chosen);
     }
     for (let i = leaving.length - 1; i >= 0; i--) { const t = leaving[i]; t.k += dt / 0.2; if (t.k >= 1) { leaving.splice(i, 1); gone(t); continue; } t.node.matrixAutoUpdate = false; const q = 1 - t.k * t.k, P = t.wallAt; t.node.matrix.copy(P ? shrink(P.x, P.y, P.z, t.a, q) : shrink(t.at.x, (t.at.y || 0) + 0.5 * t.k, -t.at.z, t.a, q)); t.node.matrixWorldNeedsUpdate = true; }
-    setRug(E.rug(), dt); setFrames(E.wall()); ring.set(E.ring(), dt);
+    setFrames(E.wall()); ring.set(E.ring(), dt);
     plants.forEach((o, i) => { o.node.rotation.set(0.012 * Math.sin(time * 0.5 + i), 0.05 * Math.sin(time * 0.23 + 2 * i), 0.014 * Math.sin(time * 0.62 + 1.7 * i)); });
     const envL = lampMode === 'auto' ? null : lampMode ? 1 : 0, e0 = st.env(), want = envL == null ? (e0 ? e0.lampAuto : 0) : envL; if (Math.abs(want - lampK) > 0.003) lampK += (want - lampK) * Math.min(1, dt * 9); else lampK = want;
     const lamps = lampList(E), env2 = st.setLight({ hour, wall: wallC(), win: { u: w.u, v: w.v, w: WIN.pane[0], h: WIN.pane[1] }, lamps });
@@ -180,7 +193,7 @@ export function createRoom3D(canvas, opt = {}) {
     if (fixed.view) fixed.view.u.uMix.value.set(...env2.view);
     // le chat
     if (cat.has() && c) {
-      const a = cat.step(dt, c, { eye: [0, EYE - 1.2, -6], ...env }, { lift: c.on || c.air ? 0 : ground(c.x, c.z), dim: env2.expo > 1.2 });
+      const a = cat.step(dt, c, { eye: [0, EYE - 1.2, -6], ...env }, { lift: c.on ? (things.get(c.on) || {}).up || 0 : c.air ? 0 : ground(c.x, c.z), dim: env2.expo > 1.2 });
       for (const t of things.values()) { const d = t.m.u.uDent.value; if (a.dent && c && (c.on === t.id || t.dented)) { const P = E.world.pose(t.id); if (P) { const ca = Math.cos(P.a), sa = Math.sin(P.a), wx = a.dent.x - P.x, wz = -(a.dent.z - P.z); d.set(wx * ca - wz * sa, wx * sa + wz * ca, a.dent.depth, a.dent.r); t.dented = true; } } else if (t.dented) { d.set(0, 0, 0, 1); t.dented = false; } }
       cat.finish(dt, c, env); litter(E, dt);
     } else cat.hide();
@@ -199,34 +212,34 @@ export function createRoom3D(canvas, opt = {}) {
     for (const t of leaving.splice(0)) gone(t);
     for (const t of things.values()) { t.a = null; t.spin = 0; }
     for (const [id, t] of [...frames]) if (!wall[id]) { frames.delete(id); if (t.obj.u.uPic && t.obj.u.uPic.value) t.obj.u.uPic.value.dispose(); forget(t.obj); }
-    if (rug) { rug.a = null; rug.spin = 0; } win = null; ring.clear(); cat.forget(); signs.clear();
+    for (const r of rugs.values()) { r.a = null; r.spin = 0; } win = null; ring.clear(); cat.forget(); signs.clear();
     cat.settle(c, env);
   }
   // Une image seule (le guide) : la pièce figée à une heure donnée. La pièce vivante reprend ensuite où elle en était.
   function picture(E, c, { hour: h = 13, w, height, dpr = 2, env = {} }) {
     const was = { time, hour, lampMode, lampK, size: st.size() }, back = cat.understudy(() => 0.37);
-    hour = h; lampMode = 'auto'; st.resize(w, height, dpr); adopt(E, c, env); st.setLight({ hour, wall: wallC(), win: { u: 0, v: 2.75, w: WIN.pane[0], h: WIN.pane[1] }, lamps: [] }); lampK = st.env().lampAuto; frame(1 / 60, E, c, { ...env, still: true });
+    hour = h; lampMode = 'auto'; rush = true; st.resize(w, height, dpr); adopt(E, c, env); st.setLight({ hour, wall: wallC(), win: { u: 0, v: 2.75, w: WIN.pane[0], h: WIN.pane[1] }, lamps: [] }); lampK = st.env().lampAuto; frame(1 / 60, E, c, { ...env, still: true });
     const out = document.createElement('canvas'); out.width = canvas.width; out.height = canvas.height; out.getContext('2d').drawImage(canvas, 0, 0);
-    back(); ({ time, hour, lampMode, lampK } = was); st.resize(...was.size); win = null; signs.clear(); for (const t of things.values()) { t.a = null; t.spin = 0; } if (rug) { rug.a = null; rug.spin = 0; }
+    back(); ({ time, hour, lampMode, lampK } = was); st.resize(...was.size); rush = false; win = null; signs.clear(); for (const t of [...things.values(), ...rugs.values()]) { t.a = null; t.spin = 0; }
     return out;
   }
   const breath = () => new Promise((r) => setTimeout(r, 0));
   const api = {
     // tout préparer d'avance, un meuble à la fois (la page reste vivante), puis la carte graphique ; la première image vient ensuite, d'un coup
-    async ready(E, calm) { if (mill) await Promise.all(E.world.ids().map((id) => (SHAPES[id] && !things.has(id) && !parked.has(id) ? mill.askPiece(id).then(() => (calm ? null : ensure(id))) : null))); let t0 = performance.now(); for (const id of E.world.ids()) { ensure(id); if (performance.now() - t0 > 12) { await (calm || breath)(); t0 = performance.now(); } } for (const f of [buildFixed, () => setRug(E.rug(), 0), () => setFrames(E.wall())]) { await (calm || breath)(); f(); } await (calm || breath)(); return st.warm(); },
+    async ready(E, calm) { if (mill) await Promise.all(E.pile().map(({ id, kind }) => (rugs.has(id) || rolled.has(kind) ? null : mill.askRug(kind)))); if (mill) await Promise.all(E.world.ids().map((id) => (SHAPES[id] && !things.has(id) && !parked.has(id) ? mill.askPiece(id).then(() => (calm ? null : ensure(id))) : null))); let t0 = performance.now(); for (const id of E.world.ids()) { ensure(id); if (performance.now() - t0 > 12) { await (calm || breath)(); t0 = performance.now(); } } for (const f of [buildFixed, () => setRugs(E, 0), () => setFrames(E.wall())]) { await (calm || breath)(); f(); } await (calm || breath)(); return st.warm(); },
     stage: st, frame, pick, adopt, picture, headAt, faceAt, resize: st.resize, setCat, fit, setState: cat.setState,
     // le paysage derrière la vitre : ce qu'il y faut de jour, de crépuscule et de nuit [j, c, n] (la page le peint)
     view: () => (st.env() ? st.env().view : [1, 0, 0]),
     // construire d'avance ce qui va sans doute entrer (la vignette qu'on touche)
-    prepare: (id) => { const due = () => SHAPES[id] && !things.has(id) && !parked.has(id), go = () => { if (due()) parked.set(id, make(id)); }; if (!due()) return; if (mill) mill.askPiece(id).then(go); else go(); },
-    owns: (id) => things.has(id) || parked.has(id), wears: cat.wears,
+    prepare: (id) => { if (isRug(id)) { const k = kindOf(id, home.rug); if (mill && !api.owns('rug:' + k)) mill.askRug(k); return; } const due = () => SHAPES[id] && !things.has(id) && !parked.has(id), go = () => { if (due()) parked.set(id, make(id)); }; if (!due()) return; if (mill) mill.askPiece(id).then(go); else go(); },
+    owns: (id) => things.has(id) || parked.has(id) || (isRug(id) && (rolled.has(id.slice(4)) || [...rugs.values()].some((r) => r.kind === id.slice(4)))), wears: cat.wears,
     actor: cat.actor, QUALITY, pet: cat.pet, cheer: cat.cheer, dust, hello: () => { const a = cat.actor(); if (a) a.play('hello'); },
     setHour: (h) => { hour = ((h % 24) + 24) % 24; }, hour: () => hour, setLamp: (m) => { lampMode = m; }, lampOn: () => lampK > 0.5, lampNow: () => { const e = st.env(); lampK = lampMode === 'auto' ? (e ? e.lampAuto : 0) : lampMode ? 1 : 0; },
     // la maison : { wall, rug, duvet, land, tint } (home.js, homeOf) ; seul ce qui change est refait
-    setHome(h) { const a = home; home = { ...home, ...h }; if (a.land !== home.land) setLand(); if (a.wall !== home.wall) setWall(); if (a.duvet !== home.duvet) setDuvet(); for (const t of things.values()) dye(t, !win); },
+    setHome(h) { const a = home; home = { ...home, ...h }; if (a.land !== home.land) setLand(); if (a.wall !== home.wall) setWall(); if (a.duvet !== home.duvet) setDuvet(); for (const t of things.values()) dye(t, !win); for (const r of [...rugs.values(), ...rolled.values()]) if (r.wool) dye(r, !win || !r.node); },
     setLevel: (n) => st.setLevel(n), // une autre finesse (le téléphone peine, ou souffle)
-    busy: () => leaving.length > 0 || ring.busy() || signs.lively() || !!(cat.actor() && cat.actor().state.act) || [...things.values(), rug].some((t) => t && (t.spin || t.hue)),
-    dispose() { for (const id of [...things.keys()]) drop(id); leaving.forEach(free3); for (const t of parked.values()) free3(t); parked.clear(); for (const t of frames.values()) forget(t.obj); if (rug) forget(rug); cat.dispose(); for (const t of tufts) forget(t.obj); for (const f of [...Object.values(fixed), ...plants]) if (f && f.parts) forget(f); ring.dispose(); st.dispose(); },
+    busy: () => leaving.length > 0 || ring.busy() || signs.lively() || !!(cat.actor() && cat.actor().state.act) || [...things.values(), ...rugs.values()].some((t) => t && (t.spin || t.hue)),
+    dispose() { for (const id of [...things.keys()]) drop(id); leaving.forEach(free3); for (const t of parked.values()) free3(t); parked.clear(); for (const t of frames.values()) forget(t.obj); for (const r of [...rugs.values(), ...rolled.values()]) burn(r); cat.dispose(); for (const t of tufts) forget(t.obj); for (const f of [...Object.values(fixed), ...plants]) if (f && f.parts) forget(f); ring.dispose(); st.dispose(); },
   };
   shared.uBulb = { value: new THREE.Vector3() };
   setDuvet();

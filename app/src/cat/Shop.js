@@ -29,7 +29,8 @@ import { catOf, lookOf } from './catalog';
 import { AISLES, catById, hasItem, homeOf, install, isFree, itemOf, setTint, TINTS, tryHome, wearOf } from './home';
 import { COLL_TAB, GROUPS } from './collections';
 import { Banner, Groups, Title } from './CollShelf';
-import { bringIn, isGift, layoutOf, layRug, PICS, putAwayPiece } from './free';
+import { bringIn, isGift, laidAs, layoutOf, PICS, putAwayPiece } from './free';
+import { countRugs, MAX_RUGS } from './rugs';
 import { buyable } from './cart';
 import ItemPic from './ItemPic';
 import { FETE_LOGO, OUTFIT_LOGO, ROOM_LOGO } from './logos';
@@ -86,8 +87,8 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
 
   const reset = () => { setTrying(null); setMsg(null); };
   const pick = (a, id) => { setAisle(a); setTab(id); reset(); };
-  const placed = (it) => it.cat.place || it.cat.top;
-  const isOn = (it) => (it.cat.id === 'rug' ? home.rug === it.k && !!L.at.rug : placed(it) ? !!(L.at[it.id] || L.wall[it.id]) : home[it.cat.id] === it.k);
+  const rug = (it) => it.cat.id === 'rug', placed = (it) => it.cat.place || it.cat.top || rug(it), idIn = (it) => (rug(it) ? laidAs(S, it.k) : it.id); // (idIn : son nom dans la pièce)
+  const isOn = (it) => (placed(it) ? !!(L.at[idIn(it)] || L.wall[it.id]) : home[it.cat.id] === it.k);
   const tryOn = (it) => { setMsg(null); if (!mine) { if (onTry) onTry({ aisle, id: it.id, tab, coll: coll0 }); return; } if (!clothes) { if (!isOn(it)) act(it, 'install'); return; } setTrying(trying && trying.id === it.id ? null : { id: it.id }); };
   // Une couleur : retenue si le meuble est déjà à toi ; sinon, il s'essaie dans la pièce dans cette couleur.
   const pickTint = (it, k) => {
@@ -95,18 +96,18 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
     setTrying({ id: it.id, tint: k }); update((s) => setTint(s, it.id, k));
   };
   // Poser (un meuble, un objet) : il arrive dans la pièce sur une place libre ; le reste s'installe.
-  const put = (s, it) => { if (placed(it)) return bringIn(s, it.id); if (it.cat.id === 'rug') layRug(s); return install(s, it.id); };
+  const put = (s, it) => (placed(it) ? bringIn(s, idIn(it)) : install(s, it.id));
   const act = (it, kind) => {
     if (kind === 'try') { tryOn(it); return; }
     reset();
     if (flush) flush();
     if (kind === 'install') {
       // pas de place libre : on le dit
-      if (placed(it) && !bringIn(JSON.parse(JSON.stringify(S)), it.id)) { const m = t('Pas de place libre pour {x}.', { x: t(it.label) }); setMsg(m); announce(m); return; }
+      if (placed(it) && !bringIn(JSON.parse(JSON.stringify(S)), idIn(it))) { const m = rug(it) && countRugs(L.at) >= MAX_RUGS ? t('Quatre tapis à la fois, c’est le maximum. Range-en un pour sortir celui-ci.') : t('Pas de place libre pour {x}.', { x: t(it.label) }); setMsg(m); announce(m); return; }
       update((s) => put(s, it));
     }
     // Retirer : un meuble ou un objet retourne dans tes affaires (la place reste vide) ; un vêtement s'enlève.
-    if (kind === 'remove') update((s) => (placed(it) ? putAwayPiece(s, it.id) : it.cat.id === 'rug' ? putAwayPiece(s, 'rug') : install(s, it.cat.id + ':none')));
+    if (kind === 'remove') update((s) => (placed(it) ? putAwayPiece(s, idIn(it)) : install(s, it.cat.id + ':none')));
   };
 
   // Une carte : la vignette, le nom, la phrase, le prix (ou comment le gagner), et son bouton.
@@ -118,7 +119,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
     const chName = it.ch ? t(challengeOf(it.ch).name) : null;
     const won = it.stage ? t('Offerte au Mini-boss') : chName ? (has ? t('Gagné avec « {x} »', { x: chName }) : t('À gagner avec le défi « {x} »', { x: chName })) : null;
     const onLabel = clothes ? t('Porté') : t('Installé'), still = mine && !clothes ? on : on && !placed(it);
-    const removable = st.kind === 'installed' && (placed(it) || it.cat.id === 'rug' || (clothes && it.k !== 'none'));
+    const removable = st.kind === 'installed' && (placed(it) || (clothes && it.k !== 'none'));
     const label = removable ? (!clothes ? t('Retirer') : t('Enlever')) : {
       installed: onLabel, install: it.k === 'none' ? t('Enlever') : clothes ? t('Porter') : placed(it) ? t('Placer') : t('Installer'), locked: t('Défi'),
       try: t('Essayer'),

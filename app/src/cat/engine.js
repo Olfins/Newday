@@ -5,12 +5,13 @@
 // point près et se pose là où on le lâche. Il tourne comme on veut : saisi par son bouton (rotStart, puis move et up), à
 // deux doigts ou à la molette (twist) ; un appui (turn) : le quart de tour suivant. Le moteur (physics.js) fait le reste :
 // rien ne passe au travers, ce qui est léger est poussé, ce qui est posé dessus suit ou tombe. Un objet qu'on porte passe
-// au-dessus des meubles et se pose sur celui qu'on vise. Le tapis glisse sous les meubles ; les cadres et la fenêtre glissent sur les murs.
+// au-dessus des meubles et se pose sur celui qu'on vise. Les tapis glissent sous les meubles, le dernier touché au-dessus des autres ; les cadres et la fenêtre glissent sur les murs.
 // Les petits effets (soulever, balancer, rebondir, s'écraser un peu) ne touchent que l'image.
 import { createWorld, G } from './physics.js';
 import { hang, PICS, placePic, placeRug, placeWindow, squared, WIN } from './free.js';
+import { isRug, kindOf, laidPoly, MAX_RUGS, pileOf, ranked, restRug, rugSpot, rugUnder } from './rugs.js';
 import { depthOrder, entriesOf, pickAt } from './scene.js';
-import { RUG, shapeOf } from './shapes.js';
+import { shapeOf } from './shapes.js';
 import { CX, D, EYE, F, HY, k, onPlane, onWall, pr, wallPt, XW } from './view.js';
 
 export const LIFT = 0.18; // un meuble saisi se soulève un peu (à l'écran)
@@ -59,23 +60,33 @@ export function rayEntry(prisms, sx, sy) {
   return best;
 }
 
-// Les cadres, la fenêtre et le tapis, à l'écran (pour le toucher).
+// Les cadres, la fenêtre et les tapis, à l'écran (pour le toucher).
 export const picPoly = (id, q) => { const p = PICS[id]; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => pr(...wallPt(q.w, q.u + (i * p.w) / 2, q.v + (j * p.h) / 2))); };
 const winPoly = (win) => [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([i, j]) => pr(...wallPt('b', win.u + i * (WIN.w / 2 + 0.25), win.v - 0.3 + j * (WIN.h + 0.5))));
 // Le rayon de la base d'un objet (pour le poser juste devant un flanc).
 const baseR = (id) => { const sh = shapeOf(id); return sh ? Math.max(0.15, ...sh.prisms.filter((q) => q.y0 < 0.05).flatMap((q) => q.poly.map(([u, t]) => Math.hypot(u, t)))) : 0.3; };
-export const rugPoly = (r) => { const c = Math.cos(r.a || 0), s = Math.sin(r.a || 0); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const u = (i * RUG.w) / 2, t = (j * RUG.d) / 2; return [r.x + u * c + t * s, r.z + u * s - t * c]; }); };
+const onFloor = (poly) => poly.map(([x, z]) => pr(x, 0, z));
+// Un tapis à l'écran : son vrai contour.
+export const rugPoly = (kind, p) => onFloor(laidPoly(kind, p));
+// Un petit tapis vu de loin est plus fin qu'un doigt : s'il n'y a rien d'autre dessous, on lui laisse un peu de marge (au plus slim).
+const THIN = 60, SLIM = 14;
+function nearThin(poly, sx, sy) {
+  const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const mx = clamp((THIN - (x1 - x0)) / 2, 0, SLIM), my = clamp((THIN - (y1 - y0)) / 2, 0, SLIM); if (!mx && !my) return false;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, kx = 1 + (2 * mx) / (x1 - x0), ky = 1 + (2 * my) / (y1 - y0); return inside(poly, cx + (sx - cx) / kx, cy + (sy - cy) / ky);
+}
 
 // L : la pièce (free.js layoutOf) ; opt : { cat: { x, z } (sa place), onSave(L, mine), onEvent(e), pick(sx, sy, slop) (ce qui
 // est dessiné sous le doigt, { id } ou null : la pièce en volume répond d'après ses vraies formes), square (la pièce en
-// images : quatre vues peintes, donc quatre positions) }.
+// images : quatre vues peintes, donc quatre positions), rug() (le motif du tapis principal) }.
 // Le calme (secondes) avant d'enregistrer la pièce.
 const SAVE = 1;
 export function createEngine(L, opt = {}) {
-  const items = Object.entries(L.at).filter(([id]) => id !== 'rug').map(([id, pose]) => ({ id, pose }));
+  const main = () => (opt.rug && opt.rug()) || 'damier', rugsOf = (at) => new Map(pileOf(ranked(at), main()).map(({ id, p }) => [id, { ...p }]));
+  const items = Object.entries(L.at).filter(([id]) => !isRug(id)).map(([id, pose]) => ({ id, pose }));
   const world = createWorld(items, { cat: opt.cat || null });
   const st = {
-    rug: L.at.rug ? { ...L.at.rug } : null,
+    rugs: rugsOf(L.at), // les tapis posés, de celui du dessous à celui du dessus
     wall: Object.fromEntries(Object.entries(L.wall || {}).map(([id, p]) => [id, { ...p }])),
     win: { ...L.win }, mute: !!L.mute,
   };
@@ -91,9 +102,13 @@ export function createEngine(L, opt = {}) {
   function layout() {
     const at = world.poses();
     for (const p of Object.values(at)) if (Math.abs(p.a) > Math.PI) p.a = wrapA(p.a); // (après plusieurs tours)
-    if (st.rug) at.rug = { ...st.rug };
+    let n = 0; for (const [id, p] of st.rugs) at[id] = { ...p, y: n++ };
     return { at, wall: Object.fromEntries(Object.entries(st.wall).map(([id, p]) => [id, { ...p }])), win: { ...st.win }, mute: st.mute };
   }
+  const pile = () => { let n = 0; return [...st.rugs].map(([id, p]) => ({ id, i: n++, kind: kindOf(id, main()), p })); };
+  // Un tapis passe au-dessus des autres (le dernier touché) ; il bouge. Vrai si l'ordre a changé.
+  function raise(id) { const p = st.rugs.get(id), top = [...st.rugs.keys()].at(-1); if (!p || top === id) return false; st.rugs.delete(id); st.rugs.set(id, p); mark(); return true; }
+  const lay = (id, p) => { st.rugs.set(id, placeRug(p, id)); mark(); };
   // L'ordre de la scène (du fond vers nous), recalculé seulement quand quelque chose a bougé.
   function order() {
     const key = rev + ':' + (catPose ? [catPose.x, catPose.y, catPose.z, catPose.pose, catPose.on].join() : '');
@@ -121,8 +136,9 @@ export function createEngine(L, opt = {}) {
     if (e) return e.id === 'cat' ? { kind: 'cat' } : { kind: 'piece', id: e.id };
     for (const [id, q] of Object.entries(st.wall)) if (inside(picPoly(id, q), sx, sy)) return { kind: 'pic', id };
     if (inside(winPoly(st.win), sx, sy)) return { kind: 'win', id: 'win' };
-    if (st.rug && inside(rugPoly(st.rug).map(([x, z]) => pr(x, 0, z)), sx, sy)) return { kind: 'rug', id: 'rug' };
-    return null;
+    // celui du dessus d'abord ; toucher encore celui qui est choisi donne celui qu'il cache
+    const under = (after) => rugUnder(pile(), (poly) => inside(onFloor(poly), sx, sy), after) || rugUnder(pile(), (poly) => nearThin(onFloor(poly), sx, sy)), id = under(null);
+    return id ? { kind: 'rug', id, next: id === sel ? under(id) : id } : null;
   }
   // Le dessus visible sous (vx, vy), sans compter skip ni ce qui est posé dessus : { x, z, y }.
   function surfaceUnder(vx, vy, skip) {
@@ -160,7 +176,8 @@ export function createEngine(L, opt = {}) {
     if (was) { end(o); return { drop: was.id || was.kind }; }
     if (tap === undefined) return {};
     if (!tap || tap.kind === 'cat') { sel = null; rev++; return { tap }; }
-    sel = tap.kind === 'win' ? null : tap.id;
+    sel = tap.kind === 'win' ? null : tap.next || tap.id;
+    if (tap.kind === 'rug') raise(sel);
     rev++;
     return { tap };
   }
@@ -184,10 +201,10 @@ export function createEngine(L, opt = {}) {
       }
       emit({ type: 'grab', id, v: sh.mass });
     } else if (h.kind === 'rug') {
-      const q = planeAt(sx, sy, 0);
-      drag = { kind: 'rug', id: 'rug', ox: st.rug.x - q[0], oz: st.rug.z - q[1] };
-      sel = 'rug';
-      emit({ type: 'grab', id: 'rug', v: 3 });
+      const q = planeAt(sx, sy, 0), id = h.id, p = st.rugs.get(id); if (!p) return;
+      raise(id); drag = { kind: 'rug', id, ox: p.x - q[0], oz: p.z - q[1] };
+      sel = id;
+      emit({ type: 'grab', id, v: 3 });
     } else if (h.kind === 'pic') {
       const q = st.wall[h.id], w = q.w, p = onWall(w, sx, sy);
       sel = h.id;
@@ -216,7 +233,7 @@ export function createEngine(L, opt = {}) {
       const s = surfaceUnder(sx + g.dx, sy + g.dy, g.id), P = world.pose(g.id), t = { x: s.x, z: s.z, y: s.y + HOVER };
       if (!((Math.hypot(t.x - P.x, t.z - P.z) > 0.8 || Math.abs(t.y - P.y) > 0.25) && world.hop(t))) world.drive(t);
     }
-    else if (g.kind === 'rug') { const q = planeAt(sx, sy, 0); st.rug = placeRug({ ...st.rug, x: q[0] + g.ox, z: q[1] + g.oz }); mark(); }
+    else if (g.kind === 'rug') { const q = planeAt(sx, sy, 0); lay(g.id, { ...st.rugs.get(g.id), x: q[0] + g.ox, z: q[1] + g.oz }); }
     else if (g.kind === 'pic') {
       // il passe d'un mur à l'autre : sur le mur que montre le doigt
       const w = wallUnder(sx, sy, g.w);
@@ -232,7 +249,7 @@ export function createEngine(L, opt = {}) {
     const g = drag;
     drag = null;
     if (!o.tray && settle(g)) { emit({ type: 'drop', id: g.id }); rev++; return; }
-    if (g.kind === 'piece' || g.kind === 'carry' || (g.kind === 'rot' && g.id !== 'rug')) {
+    if (g.kind === 'piece' || g.kind === 'carry' || (g.kind === 'rot' && !isRug(g.id))) {
       world.release(g.a);
       if (o.tray) { putAway(g.id); return; }
       emit({ type: 'drop', id: g.id });
@@ -252,7 +269,7 @@ export function createEngine(L, opt = {}) {
     if (!id || drag) return false;
     if (spin) endSpin();
     const next = (a, n) => wrapA((Math.floor(((a || 0) + 0.1) / QUARTER) + n) * QUARTER);
-    if (id === 'rug') { if (!st.rug) return false; st.rug = placeRug({ ...st.rug, a: next(st.rug.a, 1) }); }
+    if (isRug(id)) { const p = st.rugs.get(id); if (!p) return false; raise(id); lay(id, { ...p, a: next(p.a, 1) }); }
     else {
       const P = world.pose(id);
       if (!P || ![1, 2, 3, 4].some((n) => Math.abs(wrapA(next(P.a, n) - P.a)) > 0.01 && world.turn(id, next(P.a, n)))) return false;
@@ -263,7 +280,7 @@ export function createEngine(L, opt = {}) {
     emit({ type: 'drop', id });
     return true;
   }
-  const poseNow = (id) => (id === 'rug' ? st.rug : id && !PICS[id] ? world.pose(id) : null);
+  const poseNow = (id) => (!id || PICS[id] ? null : isRug(id) ? st.rugs.get(id) || null : world.pose(id));
   // Le doigt est sur le bouton « tourner » : g, son cercle ({ id, x, y, z, r } : edge.js) et sa direction th ; null : il l'a quitté.
   function knob(g) { ring = g ? { ...g } : null; rev++; }
   // Le cercle à l'image : le bouton y glisse avec le meuble (th) ; mark : le cran le plus proche (il y en a un à chaque quart
@@ -278,27 +295,27 @@ export function createEngine(L, opt = {}) {
     const P = poseNow(id);
     if (opt.square || drag || !P) return false;
     if (spin) endSpin();
-    if (id !== 'rug' && !world.grab(id)) return false;
+    if (isRug(id)) raise(id); else if (!world.grab(id)) return false;
     const q = planeAt(sx, sy, P.y || 0);
     press = null; sel = id;
     drag = { ...held(id, P), last: Math.atan2(q[1] - P.z, q[0] - P.x), sx, sy };
-    emit({ type: 'grab', id, v: id === 'rug' ? 3 : shapeOf(id).mass }); rev++;
+    emit({ type: 'grab', id, v: isRug(id) ? 3 : shapeOf(id).mass }); rev++;
     return true;
   }
   // Tenu pour tourner sur place : son angle de départ, sa place, et l'angle que demande le doigt (raw : sans l'aimant).
   function held(id, P) {
-    const f = id !== 'rug' && fxOf(id);
+    const f = !isRug(id) && fxOf(id);
     if (f) { f.ax = null; f.vx = 0; if (shapeOf(id).carry) world.drive({ y: P.y + RAISE, free: true }); }
     return { kind: 'rot', id, a0: P.a || 0, raw: P.a || 0, at: { x: P.x, y: P.y || 0, z: P.z }, snap: Math.abs(wrapA(P.a - quarterOf(P.a || 0))) < 1e-3 };
   }
   // Tourner de da ce qu'on tient (g) : l'aimant le cale aux quarts de tour, avec un petit bruit.
   function turnBy(g, da) {
-    if (g.raw == null) { const P = g.kind === 'rug' ? st.rug : world.target(); g.raw = P.a || 0; g.snap = Math.abs(g.raw - quarterOf(g.raw)) < 1e-3; }
+    if (g.raw == null) { const P = isRug(g.id) ? st.rugs.get(g.id) : world.target(); g.raw = P.a || 0; g.snap = Math.abs(g.raw - quarterOf(g.raw)) < 1e-3; }
     g.raw += da;
     const a = magnet(g.raw), snap = Math.abs(a - quarterOf(a)) < 1e-6;
     if (snap && !g.snap) emit({ type: 'tick', id: g.id });
     g.snap = snap; g.a = a;
-    if (g.id === 'rug') { st.rug = placeRug({ ...st.rug, ...(g.at ? { x: g.at.x, z: g.at.z } : {}), a: wrapA(a) }); mark(); }
+    if (isRug(g.id)) lay(g.id, { ...st.rugs.get(g.id), ...(g.at ? { x: g.at.x, z: g.at.z } : {}), a: wrapA(a) });
     else if (g.kind === 'rot') world.drive({ a, x: g.at.x, z: g.at.z, free: true });
     else world.drive({ a, firm: true });
     rev++;
@@ -312,7 +329,7 @@ export function createEngine(L, opt = {}) {
     if (drag) { if (!['piece', 'carry', 'rug'].includes(drag.kind)) return false; turnBy(drag, -da); return true; }
     const P = poseNow(id);
     if (!P) return false;
-    if (!spin || spin.id !== id || !spin.hand) { if (spin) endSpin(); if (id !== 'rug' && !world.grab(id)) return false; spin = { ...held(id, P), hand: true }; sel = id; }
+    if (!spin || spin.id !== id || !spin.hand) { if (spin) endSpin(); if (isRug(id)) raise(id); else if (!world.grab(id)) return false; spin = { ...held(id, P), hand: true }; sel = id; }
     turnBy(spin, -da);
     spin.until = now + 0.35;
     return true;
@@ -321,7 +338,7 @@ export function createEngine(L, opt = {}) {
   // meuble alors qu'on ne faisait que le glisser, il reprend l'orientation qu'on lui avait donnée ; en images, il va jusqu'au
   // quart de tour le plus proche.
   function settle(g) {
-    const P = g.id && g.id !== 'rug' && world.pose(g.id);
+    const P = g.id && !isRug(g.id) && world.pose(g.id);
     if (!P) return false;
     const a = opt.square ? squared(g.id, P.a) : g.raw == null ? world.target().a : magnet(g.raw);
     if (Math.abs(wrapA(a - P.a)) < 1e-3) return false;
@@ -329,17 +346,17 @@ export function createEngine(L, opt = {}) {
     world.drive({ a, ...(g.at || { x: P.x, z: P.z }), y: undefined, free: true });
     return true;
   }
-  function endSpin() { if (!spin) return; const s = spin; spin = null; if (s.id !== 'rug') world.release(s.a); mark(); if (s.hand) emit({ type: 'drop', id: s.id }); }
+  function endSpin() { if (!spin) return; const s = spin; spin = null; if (!isRug(s.id)) world.release(s.a); mark(); if (s.hand) emit({ type: 'drop', id: s.id }); }
 
   // ---- Entrer, sortir ----
   // Un article arrive dans la pièce : près du point (sx, sy) de l'écran s'il est donné, sinon au milieu ;
   // o.drag : on le tient déjà (glissé depuis les affaires).
   function bringIn(id, sx, sy, o = {}) {
-    if (id === 'rug') {
-      const q = sx == null ? [-0.75, 2.775] : planeAt(sx, sy, 0);
-      st.rug = placeRug({ x: q[0], z: q[1], a: 0, y: 0 });
-      mark();
-      if (o.drag) begin({ kind: 'rug' }, sx, sy);
+    if (isRug(id)) {
+      if (st.rugs.has(id) || full(id)) return false;
+      const q = sx == null ? rugSpot(layout().at, kindOf(id, main()), main()) : (([x, z]) => ({ x, z }))(planeAt(sx, sy, 0));
+      lay(id, { ...q, a: 0, y: 0 });
+      if (o.drag) begin({ kind: 'rug', id }, sx, sy); else sel = id;
       emit({ type: 'bring', id });
       return true;
     }
@@ -373,10 +390,12 @@ export function createEngine(L, opt = {}) {
     }
     return true;
   }
+  // Trop de tapis pour en ajouter un : il faut d'abord en ranger un.
+  const full = (id) => isRug(id) && !st.rugs.has(id) && st.rugs.size >= MAX_RUGS;
   function putAway(id) {
     if (drag && drag.id === id) { drag = null; world.release(); }
     if (spin && spin.id === id) endSpin();
-    if (id === 'rug') st.rug = null;
+    if (isRug(id)) { if (!st.rugs.delete(id)) return false; }
     else if (PICS[id]) delete st.wall[id];
     else { if (!world.has(id)) return false; world.remove(id); fx.delete(id); }
     if (sel === id) sel = null;
@@ -389,14 +408,14 @@ export function createEngine(L, opt = {}) {
   function sync(L2) {
     if (drag) return;
     if (spin) endSpin();
-    const want = Object.entries(L2.at).filter(([id]) => id !== 'rug');
+    const want = Object.entries(L2.at).filter(([id]) => !isRug(id));
     for (const id of world.ids()) if (!L2.at[id]) { world.remove(id); fx.delete(id); }
     for (const [id, p] of want) {
       const q = world.pose(id);
       if (!q) world.add(id, p);
       else if (Math.abs(q.x - p.x) + Math.abs(q.z - p.z) + Math.abs(wrapA(q.a - p.a)) + Math.abs(q.y - p.y) > 0.01) { world.remove(id); world.add(id, p); }
     }
-    st.rug = L2.at.rug ? { ...L2.at.rug } : null;
+    st.rugs = rugsOf(L2.at); if (isRug(sel || '') && !st.rugs.has(sel)) sel = null;
     st.wall = Object.fromEntries(Object.entries(L2.wall || {}).map(([id, p]) => [id, { ...p }]));
     st.win = { ...L2.win }; st.mute = !!L2.mute;
     rev++;
@@ -477,7 +496,7 @@ export function createEngine(L, opt = {}) {
 
   const api = {
     world, layout, order, hitAt, down, move, up, cancel, turn, rotStart, twist, knob, ring: ringNow, square: !!opt.square, bringIn, putAway, sync, step, awake, viewOf, surfaceUnder,
-    rug: () => st.rug, wall: () => st.wall, win: () => st.win,
+    pile, rug: (id = 'rug') => st.rugs.get(id) || null, full, restRug: () => restRug(Object.fromEntries(st.rugs)), wall: () => st.wall, win: () => st.win,
     selected: () => sel, select: (id) => { sel = id; rev++; },
     dragging: () => (drag ? { kind: drag.kind, id: drag.id, sx: drag.sx, sy: drag.sy } : null),
     rev: () => rev, setCat: (c) => { catPose = c; }, cat: () => catPose,

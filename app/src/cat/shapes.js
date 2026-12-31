@@ -7,6 +7,7 @@
 // t vers son avant ; à l'angle 0 il est tourné vers nous (voir worldOf).
 import { MODELS } from './models.js';
 import { itemOf } from './home.js';
+import { contour } from './rugForms.js';
 
 // ---- Les poids (kg, pour le ressenti) et ce qui se porte à la main ----
 const MASS = {
@@ -58,8 +59,9 @@ const BILL = {
     aquarium: { mass: 8, mu: 0.6, parts: [[0.5, 0.3, 0, 0.72]] },
   },
 };
-// Le tapis : à plat, sans choc (tout passe dessus).
+// Un tapis : à plat, sans choc (tout passe dessus). RUG : la taille du tapis principal, la même pour les quatre premiers.
 export const RUG = { w: 5.8, d: 3.85 };
+const rugShape = (id, { w, d, form }) => ({ id, kind: 'rug', cat: 'rug', prisms: [], parts: [], w, d, edge: contour(form, w, d), h: 0.02, mass: 0, mu: 1, bounce: 0, carry: false, fixed: false, cu: 0, ct: 0 });
 
 export const ellipse = (rx, rz, n = 10, dx = 0, dz = 0) => Array.from({ length: n }, (_, i) => { const a = (i * 2 * Math.PI) / n; return [dx + Math.cos(a) * rx, dz + Math.sin(a) * rz]; });
 const rect = (u0, u1, t0, t1) => [[u0, t0], [u1, t0], [u1, t1], [u0, t1]];
@@ -124,7 +126,8 @@ export function shapeOf(id) {
   if (cache.has(id)) return cache.get(id);
   const it = id === 'rug' ? null : itemOf(id);
   let sh = null;
-  if (id === 'rug') sh = { id, kind: 'rug', cat: 'rug', prisms: [], parts: [], w: RUG.w, d: RUG.d, h: 0.02, mass: 0, mu: 1, bounce: 0, carry: false, fixed: false, cu: 0, ct: 0 };
+  if (id === 'rug') sh = rugShape(id, { ...RUG, form: 'droit' });
+  else if (it && it.cat.id === 'rug') sh = rugShape(id, it);
   else if (it && MODELS[it.cat.id] && MODELS[it.cat.id][it.k]) sh = modelShape(it);
   else if (it && BILL[it.cat.id] && BILL[it.cat.id][it.k]) sh = billShape(it, BILL[it.cat.id][it.k]);
   cache.set(id, sh);
@@ -175,7 +178,7 @@ export function prismsAt(sh, pose) {
 }
 // L'emprise au sol (enveloppe convexe de tous les prismes) d'un article posé.
 export function footAt(sh, pose) {
-  if (sh.kind === 'rug') { const { c, s } = axes(pose.a || 0), hw = sh.w / 2, hd = sh.d / 2; return [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([u, t]) => [pose.x + u * c + t * s, pose.z + u * s - t * c]); }
+  if (sh.kind === 'rug') return sh.edge.map(([u, t]) => worldOf(pose, u, t));
   return hull(prismsAt(sh, pose).flatMap((p) => p.poly));
 }
 // Le dessus le plus haut sous le point (x, z) parmi ces prismes, sans dépasser yMax : { y, prism } ou null.

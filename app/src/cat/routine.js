@@ -9,6 +9,7 @@
 import { itemOf } from './home.js';
 import { SURF } from './models.js';
 import { seatsOf } from './r3d/seats.js';
+import { isRug } from './rugForms.js';
 import { distPoly, inPoly, prismsAt, shapeOf, topUnder, worldOf } from './shapes.js';
 import { D, EYE, XW } from './view.js';
 
@@ -34,13 +35,13 @@ const RUG0 = { x: -0.75, z: 2.775 };
 // Une place par terre où il ne tient pas : contre un mur, ou contre un autre meuble (self : celui où il s'installe) ; ce qu'il peut
 // pousser ne le gêne pas.
 export const PUSHABLE = 2.6; // ce qui pèse moins, il le pousse en passant
-const taken = (at, x, z, self) => Math.abs(x) > XW - 0.55 || z > 7.5 || z < 0.5 || Object.entries(at || {}).some(([id, P]) => { const sh = id === self || id === 'rug' || (P.y || 0) > 0.5 ? null : shapeOf(id); return !!sh && (sh.mass > PUSHABLE || sh.tall) && prismsAt(sh, P).some((p) => distPoly(p.poly, x, z) < 0.55); });
+const taken = (at, x, z, self) => Math.abs(x) > XW - 0.55 || z > 7.5 || z < 0.5 || Object.entries(at || {}).some(([id, P]) => { const sh = id === self || isRug(id) || (P.y || 0) > 0.5 ? null : shapeOf(id); return !!sh && (sh.mass > PUSHABLE || sh.tall) && prismsAt(sh, P).some((p) => distPoly(p.poly, x, z) < 0.55); });
 // Une place prise : un objet posé à cette hauteur, à moins d'un corps de chat de (x, z). Il ne s'y installe pas : il
 // pousserait l'objet contre le dossier, le meuble avec, puis croirait qu'on bouge le meuble sous lui et s'en irait.
 const ROOMY = 0.5;
 export function crowded(at, x, z, y, self) {
   for (const [id, P] of Object.entries(at || {})) {
-    if (id === self || id === 'rug' || !((P.y || 0) > 0.01) || Math.abs((P.y || 0) - y) > 0.3) continue;
+    if (id === self || isRug(id) || !((P.y || 0) > 0.01) || Math.abs((P.y || 0) - y) > 0.3) continue;
     const sh = shapeOf(id);
     if (sh && prismsAt(sh, P).some((p) => distPoly(p.poly, x, z) < ROOMY)) return true;
   }
@@ -53,7 +54,7 @@ export function crowded(at, x, z, y, self) {
 export function anchorsOf(at) {
   const out = {};
   for (const [id, pose] of Object.entries(at || {})) {
-    if (id === 'rug') continue;
+    if (isRug(id)) continue;
     const it = itemOf(id), sh = shapeOf(id);
     if (!it || !sh) continue;
     const cat = it.cat.id, P = prismsAt(sh, pose), y0 = pose.y || 0;
