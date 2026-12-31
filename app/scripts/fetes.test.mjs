@@ -183,10 +183,13 @@ const BASE = {
 // Les articles arrivés depuis, à leur prix de base.
 const SINCE = {
   rug: { dunes: 340, natte: 260, jardin: 210, galet: 140, cadre: 360, halo: 290, galerie: 190, lune: 110, vague: 380, soleil: 230, dormeur: 240, patte: 90 },
+  obj: { gres: 110, papier: 170, fruits: 80, equilibre: 200, torsade: 90, plateau: 130, serrelivres: 140, penseur: 480, champignon: 160, bougies: 60, tulipes: 90 },
+  sol: { olivier: 240, tresse: 160, plaids: 130, arc: 450, vasenoir: 180, paravent: 290, lanterne: 120 },
+  mur: { tenture: 190, assiettes: 150, miroir: 240, applique: 160, affiche: 90, etagere: 220 },
 };
 const COUNT = Object.values(SINCE).reduce((n, l) => n + Object.keys(l).length, 0);
 test('les nouveaux articles sont au prix convenu, et à moitié prix pendant la promo', () => {
-  for (const [c, l] of Object.entries(SINCE)) for (const [k, n] of Object.entries(l)) { const it = itemOf(c + ':' + k); assert.equal(it.price, n, it.id); assert.equal(priceOf(it, J5), n / 2, it.id); assert.equal(priceOf(it, J6), n, it.id); assert.equal(BASE[c][k], undefined, it.id); }
+  for (const [c, l] of Object.entries(SINCE)) for (const [k, n] of Object.entries(l)) { const it = itemOf(c + ':' + k); assert.equal(it.price, n, it.id); assert.equal(priceOf(it, J5), n / 2, it.id); assert.equal(priceOf(it, J6), n, it.id); assert.equal((BASE[c] || {})[k], undefined, it.id); }
 });
 test('les prix de base n’ont pas bougé : l’article garde le sien, même pendant la promo', () => {
   const lines = Object.entries(BASE).flatMap(([c, l]) => Object.entries(l).map(([k, n]) => [c + ':' + k, n]));

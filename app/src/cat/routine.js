@@ -10,7 +10,7 @@ import { itemOf } from './home.js';
 import { SURF } from './models.js';
 import { seatsOf } from './r3d/seats.js';
 import { isRug } from './rugForms.js';
-import { distPoly, inPoly, prismsAt, shapeOf, topUnder, worldOf } from './shapes.js';
+import { distPoly, inPoly, OVERHEAD, prismsAt, shapeOf, topUnder, worldOf } from './shapes.js';
 import { D, EYE, XW } from './view.js';
 
 // [heure de début, activité]. La dernière ligne commencée l'emporte.
@@ -28,6 +28,7 @@ const NEAR = {
   laine: { pose: 'sit', dx: 1.24, dz: 0.1 },
   lampadaire: { pose: 'sit', dx: 0.95, dz: 0.1 },
   plante: { pose: 'sit', dx: 1.05, dz: 0.1 },
+  tresse: { pose: 'sit', on: 'sit' }, // (le pouf tressé, home.js : c'est de la déco, mais il n'a pas lu l'étiquette)
 };
 const ORDER = Object.keys(NEAR);
 const RUG0 = { x: -0.75, z: 2.775 };
@@ -35,7 +36,7 @@ const RUG0 = { x: -0.75, z: 2.775 };
 // Une place par terre où il ne tient pas : contre un mur, ou contre un autre meuble (self : celui où il s'installe) ; ce qu'il peut
 // pousser ne le gêne pas.
 export const PUSHABLE = 2.6; // ce qui pèse moins, il le pousse en passant
-const taken = (at, x, z, self) => Math.abs(x) > XW - 0.55 || z > 7.5 || z < 0.5 || Object.entries(at || {}).some(([id, P]) => { const sh = id === self || isRug(id) || (P.y || 0) > 0.5 ? null : shapeOf(id); return !!sh && (sh.mass > PUSHABLE || sh.tall) && prismsAt(sh, P).some((p) => distPoly(p.poly, x, z) < 0.55); });
+const taken = (at, x, z, self) => Math.abs(x) > XW - 0.55 || z > 7.5 || z < 0.5 || Object.entries(at || {}).some(([id, P]) => { const sh = id === self || isRug(id) || (P.y || 0) > 0.5 ? null : shapeOf(id); return !!sh && (sh.mass > PUSHABLE || sh.tall) && prismsAt(sh, P).some((p) => p.y0 < OVERHEAD && distPoly(p.poly, x, z) < 0.55); });
 // Une place prise : un objet posé à cette hauteur, à moins d'un corps de chat de (x, z). Il ne s'y installe pas : il
 // pousserait l'objet contre le dossier, le meuble avec, puis croirait qu'on bouge le meuble sous lui et s'en irait.
 const ROOMY = 0.5;
@@ -80,7 +81,7 @@ export function anchorsOf(at) {
 const spot = (p, extra) => ({ x: p[0], y: p[1], z: p[2], ...extra });
 // s'installer à cette place (r3d/seats.js) de cet article
 const place = (a, p, extra) => ({ x: p.x, y: p.y, z: p.z, on: a.id, face: p.face, foot: p.foot, seat: p, ...extra });
-const floorItems = (A) => Object.values(A).filter((a) => a.cat === 'floor' && NEAR[a.k] && !(a.pose.y > 0.01) && !a.full).sort((a, b) => ORDER.indexOf(a.k) - ORDER.indexOf(b.k) || (a.id < b.id ? -1 : 1));
+const floorItems = (A) => Object.values(A).filter((a) => (a.cat === 'floor' || a.id === 'sol:tresse') && NEAR[a.k] && !(a.pose.y > 0.01) && !a.full).sort((a, b) => ORDER.indexOf(a.k) - ORDER.indexOf(b.k) || (a.id < b.id ? -1 : 1));
 // le premier (par son nom) de cette sorte, posé au sol, qui a cette place (key) libre
 const first = (A, cat, key) => Object.values(A).filter((a) => a.cat === cat && !(a.pose.y > 0.01) && (!key || a[key])).sort((a, b) => (a.id < b.id ? -1 : 1))[0];
 const rugSpot = (ctx) => (ctx.rug ? { x: ctx.rug.x, y: 0, z: ctx.rug.z } : { x: RUG0.x, y: 0, z: RUG0.z });

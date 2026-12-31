@@ -7,13 +7,13 @@ import { rrect } from './tables.js';
 const METAL = { gloss: 0.75 }, WAX = { gloss: 0.32 }, ENAMEL = { gloss: 0.55 }, FELT = { fuzz: 0.8 }, CLAY = { fuzz: 0.18 };
 const SISAL = '#CDB183', SAGE = '#74836A', POT = '#B0603C', CREAM = '#E6D3AF', DARK = '#6A4431';
 const ROPE = { col: SISAL, pat: 'corde', m: { fuzz: 0.4 } };
-const circle = (r, n = 24, y = 0, rz = r) => Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI; return [r * Math.sin(a), y, rz * Math.cos(a)]; });
+export const circle = (r, n = 24, y = 0, rz = r) => Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI; return [r * Math.sin(a), y, rz * Math.cos(a)]; });
 const face = (r, n = 24, z = 0) => Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI; return [-r * Math.sin(a), r * Math.cos(a), z]; });
 // Un hasard toujours pareil : chaque objet a la même allure à chaque fois.
-const rand = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-const egg = (B, r, at, o) => B.add(ball(r[0], o.seg || 14), { at, ...o, scale: [1, r[1] / r[0], r[2] / r[0]] });
+export const rand = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+export const egg = (B, r, at, o) => B.add(ball(r[0], o.seg || 14), { at, ...o, scale: [1, r[1] / r[0], r[2] / r[0]] });
 // Une plaque ronde ou ovale, à plat.
-const disc = (r, h, e = 0.02, seg = 30) => lathe(drum(r, h, Math.min(e, h * 0.45)), seg);
+export const disc = (r, h, e = 0.02, seg = 30) => lathe(drum(r, h, Math.min(e, h * 0.45)), seg);
 // Un pot de terre cuite, sa collerette, sa terre.
 export function pot(B, r0, r1, h) { B.add(lathe([[0, 0], [r0 * 0.94, 0], [r0, 0.02], [r1 * 0.93, h * 0.68], [r1, h * 0.7], [r1 * 1.02, h * 0.74], [r1 * 1.02, h * 0.96], [r1 * 0.97, h], [r1 * 0.88, h], [r1 * 0.86, h * 0.88]], 26), { col: POT, m: CLAY }); B.add(lathe([[0.001, h * 0.9], [r1 * 0.5, h * 0.9], [r1 * 0.87, h * 0.87]].reverse().map(([r, y]) => [r, y]).reverse(), 18), { col: '#4A3022', m: { fuzz: 0.6 }, scale: [1, 1, 1] }); B.add(lathe([[r1 * 0.88, h * 0.86], [r1 * 0.45, h * 0.915], [0, h * 0.92]], 18), { col: '#4A3022', m: { fuzz: 0.6 } }); }
 

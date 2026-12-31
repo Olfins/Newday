@@ -15,6 +15,7 @@ import { linOf } from './light.js';
 import { drawn, makeCloth, makePiece, makeShell, makeView } from './matter.js';
 import { picTexture, wallPaper } from './paper.js';
 import { freeRug, restOn, rug3D } from './rug3d.js';
+import { shareOut } from './lamps.js';
 import { catBalls, pickIn, touchable } from './pick.js';
 import { ART, LIGHTS, SHAPES } from './pieces.js';
 import { furball } from './props.js';
@@ -27,7 +28,7 @@ const hexMix = (a, b, t) => { const p = [1, 3, 5].map((i) => parseInt(a.slice(i,
 const MOTIFS = { fleurs: 1, carreaux: 2, etoiles: 3 };
 // La couleur d'un meuble : celle qu'on a choisie, sinon la première de son nuancier.
 export const tintHex = (id, key) => { const set = TINTS[(itemOf(id) || {}).tints]; return set ? (set[key] || Object.values(set)[0]).c : '#8E3F36'; };
-const tiny = (id) => id.startsWith('obj:') || id.startsWith('floor:');
+const tiny = (id) => /^(obj|floor|sol|mur):/.test(id);
 
 // Une image (peinte, ou du dessin SVG) en texture.
 function landTexture(src, w, h, done) {
@@ -76,7 +77,7 @@ export function createRoom3D(canvas, opt = {}) {
 
   // ---- Les meubles et les objets ----
   function make(id) {
-    const L = LIGHTS[id] || null, shape = (mill && mill.take(id)) || SHAPES[id](), m = makePiece(shape, shared, { tint: tintHex(id, (home.tint || {})[id]), line: tiny(id) ? 0.9 : 1.1, lift: tiny(id) ? 0.045 : 0.12, pic: ART[id] ? drawn(...ART[id]) : null, ...(L ? { glowY: L.glowY } : {}) });
+    const L = LIGHTS[id] || null, shape = (mill && mill.take(id)) || SHAPES[id](), m = makePiece(shape, shared, { tint: tintHex(id, (home.tint || {})[id]), line: tiny(id) ? 0.9 : 1.1, lift: PICS[id] ? 0 : tiny(id) ? 0.045 : 0.12, pic: ART[id] ? drawn(...ART[id]) : null, ...(L ? { glowY: L.glowY } : {}) });
     return { id, obj: single(m), node: null, m, shape, light: L, touch: null };
   }
   function ensure(id) {
@@ -93,7 +94,7 @@ export function createRoom3D(canvas, opt = {}) {
   function park(t) { st.remove(t.obj); t.node = null; parked.set(t.id, t); if (parked.size > PARK) { const o = parked.values().next().value; parked.delete(o.id); free3(o); } }
   const leaving = []; // ce qu'on vient de ranger : il se referme en un clin d'œil
   const free3 = (t) => { if (t.m.u.uPic && t.m.u.uPic.value) t.m.u.uPic.value.dispose(); forget(t.obj); };
-  const gone = (t) => { if (things.has(t.id) || !t.m || !SHAPES[t.id]) free3(t); else park(t); };
+  const gone = (t) => { if (PICS[t.id] && SHAPES[t.id]) { if (frames.has(t.id)) { free3(t); return; } st.remove(t.obj); t.node = null; const o = hooked.get(t.id); if (o && o !== t) free3(o); hooked.set(t.id, t); return; } if (things.has(t.id) || !t.m || !SHAPES[t.id]) free3(t); else park(t); };
   function drop(id, soft) { const t = things.get(id); if (!t) return; things.delete(id); if (soft && t.at) { t.k = 0; leaving.push(t); poof(t); } else gone(t); }
   function poof(t) { const sh = shapeOf(t.id), w = Math.min(1.5, (sh && sh.w ? sh.w : 1.2) / 2), n = tiny(t.id) ? 4 : 8, y = (t.at.y || 0) + 0.35; for (let i = 0; i < n; i++) { const q = (i / n) * 6.28 + 0.5, c = Math.cos(q), s = Math.sin(q); signs.spawn('dust', [t.at.x + c * w * 0.6, y + 0.35 * w * (1 + s), t.at.z - 0.25], { v: [c * 1.1 * w, s * 0.7 * w, -0.2], s: (tiny(t.id) ? 0.7 : 1.15) * (0.8 + 0.3 * (i % 3)), d: 0.02 * (i % 3) }); } }
   // Son sens à l'image : il suit la physique, mais un quart de tour se fait en un tiers de seconde, avec un peu d'élan.
@@ -127,12 +128,15 @@ export function createRoom3D(canvas, opt = {}) {
   // Un petit objet posé par terre monte avec eux (sur un seul tapis simple, il s'y enfonce à peine, comme toujours).
   function perch(t, P, dt) { const want = tiny(t.id) && (P.y || 0) < 0.02 ? Math.max(0, ground(P.x, P.z) - RUG_H) : 0; t.up = t.up == null || !dt ? want : t.up + (want - t.up) * Math.min(1, dt * 18); return t.up; }
   // ---- Les tableaux, accrochés à leur mur ----
-  const FACE = { b: 0, l: Math.PI / 2, r: -Math.PI / 2 };
+  const FACE = { b: 0, l: Math.PI / 2, r: -Math.PI / 2 }, hooked = new Map(); // hooked : décrochés, prêts à être raccrochés
   function setFrames(wall) {
-    for (const [id, t] of frames) if (!wall[id]) { frames.delete(id); t.m = t.obj; t.a = t.node.rotation.y; t.k = 0; t.wallAt = t.node.position.clone(); leaving.push(t); }
+    for (const [id, t] of frames) if (!wall[id]) { frames.delete(id); t.m = t.m || t.obj; t.a = t.node.rotation.y; t.k = 0; t.wallAt = t.node.position.clone(); leaving.push(t); }
     for (const [id, q] of Object.entries(wall)) {
       const p = PICS[id]; if (!p) continue; let t = frames.get(id);
-      if (!t) { const obj = single(makePiece(deco('picFrame', p.w, p.h, p.wood), shared, { pic: picTexture(id, p), line: 0.9 })); t = { id, obj, node: st.add(obj) }; frames.set(id, t); }
+      if (!t) { // (la déco murale a sa forme à elle ; elle arrive dès que le moulin l'a faite)
+        if (SHAPES[id]) { t = hooked.get(id); if (t) hooked.delete(id); else if (mill && !rush && !mill.has(id)) { mill.askPiece(id).then(changed); continue; } else t = make(id); t.node = st.add(t.obj); t.k = 0; t.wallAt = null; }
+        else { const obj = single(makePiece(deco('picFrame', p.w, p.h, p.wood), shared, { pic: picTexture(id, p), line: 0.9 })); t = { id, obj, node: st.add(obj) }; }
+        frames.set(id, t); }
       const [x, y, z] = wallPt(q.w, q.u, q.v); t.node.position.set(x, y, -z); t.node.rotation.y = FACE[q.w]; st.choose(t.obj, id === chosen);
     }
   }
@@ -160,13 +164,18 @@ export function createRoom3D(canvas, opt = {}) {
     const n = Math.round(clamp(5 + (x1 - x0 + z1 - z0) * 1.4, 6, 13)), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, x = x0 + (x1 - x0) * u, front = i % 3 !== 2, z = front ? z0 - 0.05 : cz; const xx = front ? x : i % 2 ? x0 - 0.05 : x1 + 0.05; signs.spawn('dust', [xx, (P.y || 0) + 0.09, z], { v: [(xx - cx) * 0.55 * force, 0.1, front ? -0.45 * force : 0], s: (0.7 + 0.5 * ((i * 5) % 3) / 2) * clamp(0.6 + force * 0.5, 0.6, 1.3) }); }
   }
 
-  function lampList(E) {
-    const out = [];
-    for (const t of things.values()) if (t.light) {
-      const L = t.light, v = E.viewOf(t.id), P = v ? v.pose : { x: 0, y: 0, z: 0, a: 0 }, c = Math.cos(P.a), s = Math.sin(P.a), [x, y, z] = L.at;
-      const p = [P.x + x * c + z * s, (P.y || 0) + y, -P.z - x * s + z * c]; out.push({ p, lin: linOf(L.c), k: L.k * lampK, up: L.up, down: L.down, side: L.side, range: L.range, on: lampK > 0.01, obj: t.obj, t });
+  // ---- Les lampes ----
+  // La carte graphique en éclaire LAMPS à la fois. S'il y en a plus, ce sont les plus fortes (lamps.js), chacune dans sa case ; les autres
+  // gardent leur abat-jour lumineux. Une lampe qui prend ou rend sa case le fait en douceur.
+  let cases = [];
+  function lampList(E, dt) {
+    const all = [], wall = E.wall();
+    for (const t of [...things.values(), ...frames.values()]) if (t.light && !t.light.flame) {
+      const L = t.light, q = wall[t.id], v = q ? null : E.viewOf(t.id), [x, y, z] = L.at; let P = v ? v.pose : { x: 0, y: 0, z: 0, a: 0 }; if (q) { const [X, Y, Z] = wallPt(q.w, q.u, q.v); P = { x: X, y: Y, z: Z, a: FACE[q.w] }; }
+      const c = Math.cos(P.a), s = Math.sin(P.a), p = [P.x + x * c + z * s, (P.y || 0) + y, -P.z - x * s + z * c]; all.push({ id: t.id, p, lin: linOf(L.c), force: L.k, up: L.up, down: L.down, side: L.side, range: L.range, obj: t.obj, t });
     }
-    return out;
+    cases = shareOut(cases, all, dt);
+    return { all, on: cases.map((c) => { const l = c && all.find((o) => o.id === c.id); return l ? { ...l, k: l.force * lampK * c.k, on: lampK > 0.01 } : { p: [0, 0, 0], lin: [0, 0, 0], k: 0, up: 1, down: 1, side: 0, range: 1, on: lampK > 0.01 }; }) };
   }
   const shrink = (x, y, z, a, q) => { M.makeRotationY(a); M.scale(V.set(q, q, q)); M.setPosition(x, y, z); return M; };
   // Une image : dt, le moteur, ce que fait le chat (c), et ce qui l'entoure (env : voir actor.js).
@@ -187,8 +196,9 @@ export function createRoom3D(canvas, opt = {}) {
     setFrames(E.wall()); ring.set(E.ring(), dt);
     plants.forEach((o, i) => { o.node.rotation.set(0.012 * Math.sin(time * 0.5 + i), 0.05 * Math.sin(time * 0.23 + 2 * i), 0.014 * Math.sin(time * 0.62 + 1.7 * i)); });
     const envL = lampMode === 'auto' ? null : lampMode ? 1 : 0, e0 = st.env(), want = envL == null ? (e0 ? e0.lampAuto : 0) : envL; if (Math.abs(want - lampK) > 0.003) lampK += (want - lampK) * Math.min(1, dt * 9); else lampK = want;
-    const lamps = lampList(E), env2 = st.setLight({ hour, wall: wallC(), win: { u: w.u, v: w.v, w: WIN.pane[0], h: WIN.pane[1] }, lamps });
+    const { all: lamps, on } = lampList(E, dt), env2 = st.setLight({ hour, wall: wallC(), win: { u: w.u, v: w.v, w: WIN.pane[0], h: WIN.pane[1] }, lamps: on });
     for (const l of lamps) { const g = 1.15 * lampK * (1 + 0.012 * Math.sin(time * 13)); l.t.m.u.uGlow.value.set(l.lin[0] * g * 1.15, l.lin[1] * g * 1.2, l.lin[2] * g * 1.35); }
+    for (const t of [...things.values(), ...frames.values()]) if (t.light && t.light.flame) { const c = linOf(t.light.c), g = (0.62 + 0.55 * lampK) * (env.still ? 1 : 1 + 0.05 * Math.sin(time * 9) + 0.035 * Math.sin(time * 14.3 + 1)); t.m.u.uGlow.value.set(c[0] * g * 1.15, c[1] * g * 1.2, c[2] * g * 1.35); } // (une bougie brille, le jour aussi)
     const bulb = 0.55 + 0.6 * (e0 ? e0.lampAuto : 0); fixed.garland.u.uGlow.value.set(1.0 * bulb, 0.72 * bulb, 0.36 * bulb); shared.uBulb.value.set(0.060, 0.036, 0.015).multiplyScalar(bulb * 0.9);
     if (fixed.view) fixed.view.u.uMix.value.set(...env2.view);
     // le chat
@@ -211,8 +221,8 @@ export function createRoom3D(canvas, opt = {}) {
     const ids = new Set(E.world.ids()), wall = E.wall(); for (const id of [...things.keys()]) if (!ids.has(id)) drop(id);
     for (const t of leaving.splice(0)) gone(t);
     for (const t of things.values()) { t.a = null; t.spin = 0; }
-    for (const [id, t] of [...frames]) if (!wall[id]) { frames.delete(id); if (t.obj.u.uPic && t.obj.u.uPic.value) t.obj.u.uPic.value.dispose(); forget(t.obj); }
-    for (const r of rugs.values()) { r.a = null; r.spin = 0; } win = null; ring.clear(); cat.forget(); signs.clear();
+    for (const [id, t] of [...frames]) if (!wall[id]) { frames.delete(id); if (SHAPES[id]) { gone(t); continue; } if (t.obj.u.uPic && t.obj.u.uPic.value) t.obj.u.uPic.value.dispose(); forget(t.obj); }
+    for (const r of rugs.values()) { r.a = null; r.spin = 0; } win = null; cases = []; ring.clear(); cat.forget(); signs.clear();
     cat.settle(c, env);
   }
   // Une image seule (le guide) : la pièce figée à une heure donnée. La pièce vivante reprend ensuite où elle en était.
@@ -231,15 +241,15 @@ export function createRoom3D(canvas, opt = {}) {
     // le paysage derrière la vitre : ce qu'il y faut de jour, de crépuscule et de nuit [j, c, n] (la page le peint)
     view: () => (st.env() ? st.env().view : [1, 0, 0]),
     // construire d'avance ce qui va sans doute entrer (la vignette qu'on touche)
-    prepare: (id) => { if (isRug(id)) { const k = kindOf(id, home.rug); if (mill && !api.owns('rug:' + k)) mill.askRug(k); return; } const due = () => SHAPES[id] && !things.has(id) && !parked.has(id), go = () => { if (due()) parked.set(id, make(id)); }; if (!due()) return; if (mill) mill.askPiece(id).then(go); else go(); },
-    owns: (id) => things.has(id) || parked.has(id) || (isRug(id) && (rolled.has(id.slice(4)) || [...rugs.values()].some((r) => r.kind === id.slice(4)))), wears: cat.wears,
+    prepare: (id) => { if (PICS[id]) { if (mill && SHAPES[id] && !api.owns(id)) mill.askPiece(id); return; } if (isRug(id)) { const k = kindOf(id, home.rug); if (mill && !api.owns('rug:' + k)) mill.askRug(k); return; } const due = () => SHAPES[id] && !things.has(id) && !parked.has(id), go = () => { if (due()) parked.set(id, make(id)); }; if (!due()) return; if (mill) mill.askPiece(id).then(go); else go(); },
+    owns: (id) => things.has(id) || parked.has(id) || frames.has(id) || hooked.has(id) || (isRug(id) && (rolled.has(id.slice(4)) || [...rugs.values()].some((r) => r.kind === id.slice(4)))), wears: cat.wears,
     actor: cat.actor, QUALITY, pet: cat.pet, cheer: cat.cheer, dust, hello: () => { const a = cat.actor(); if (a) a.play('hello'); },
     setHour: (h) => { hour = ((h % 24) + 24) % 24; }, hour: () => hour, setLamp: (m) => { lampMode = m; }, lampOn: () => lampK > 0.5, lampNow: () => { const e = st.env(); lampK = lampMode === 'auto' ? (e ? e.lampAuto : 0) : lampMode ? 1 : 0; },
     // la maison : { wall, rug, duvet, land, tint } (home.js, homeOf) ; seul ce qui change est refait
     setHome(h) { const a = home; home = { ...home, ...h }; if (a.land !== home.land) setLand(); if (a.wall !== home.wall) setWall(); if (a.duvet !== home.duvet) setDuvet(); for (const t of things.values()) dye(t, !win); for (const r of [...rugs.values(), ...rolled.values()]) if (r.wool) dye(r, !win || !r.node); },
     setLevel: (n) => st.setLevel(n), // une autre finesse (le téléphone peine, ou souffle)
     busy: () => leaving.length > 0 || ring.busy() || signs.lively() || !!(cat.actor() && cat.actor().state.act) || [...things.values(), ...rugs.values()].some((t) => t && (t.spin || t.hue)),
-    dispose() { for (const id of [...things.keys()]) drop(id); leaving.forEach(free3); for (const t of parked.values()) free3(t); parked.clear(); for (const t of frames.values()) forget(t.obj); for (const r of [...rugs.values(), ...rolled.values()]) burn(r); cat.dispose(); for (const t of tufts) forget(t.obj); for (const f of [...Object.values(fixed), ...plants]) if (f && f.parts) forget(f); ring.dispose(); st.dispose(); },
+    dispose() { for (const id of [...things.keys()]) drop(id); leaving.forEach(free3); for (const t of [...parked.values(), ...hooked.values()]) free3(t); parked.clear(); hooked.clear(); for (const t of frames.values()) forget(t.obj); for (const r of [...rugs.values(), ...rolled.values()]) burn(r); cat.dispose(); for (const t of tufts) forget(t.obj); for (const f of [...Object.values(fixed), ...plants]) if (f && f.parts) forget(f); ring.dispose(); st.dispose(); },
   };
   shared.uBulb = { value: new THREE.Vector3() };
   setDuvet();

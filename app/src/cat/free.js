@@ -19,11 +19,12 @@ import { XW } from './view.js';
 export const ROOM = { x0: -6.55, x1: 6.55, z0: 0, z1: 7.95 };
 // Devant, la pièce s'arrête où l'écran s'arrête : les coins avant sont coupés.
 export const inRoom = (x, z, m = 0) => x >= ROOM.x0 + m && x <= ROOM.x1 - m && z >= ROOM.z0 + m && z <= ROOM.z1 - m && Math.abs(x) <= 6.047 + (z / 0.661) * 0.503 - m * 1.2;
-const PLACE_CATS = ['bed', 'sofa', 'table', 'store', 'floor', 'obj'];
+const PLACE_CATS = ['bed', 'sofa', 'table', 'store', 'floor', 'obj', 'sol'];
 
 // ---- Les cadres et la fenêtre ----
 // Ce qui s'accroche aux murs : w × h, ses couleurs, et la place où il arrive (at : le mur, u, v). Les cinq « pic: » sont
-// offerts à tout le monde ; la photo encadrée s'achète (home.js) et s'accroche comme eux.
+// offerts à tout le monde ; la photo encadrée et la déco murale s'achètent (home.js) et s'accrochent comme eux. low : ce qui dépasse
+// du mur ne descend pas plus bas (ce qui est posé devant, ou le chat en haut de son arbre, ne passe pas au travers).
 export const PICS = {
   'pic:1': { w: 0.8, h: 1.5, c: '#EBCB9A', d: '#B4583F', at: ['l', 5.4, 7.05] },
   'pic:2': { w: 0.8, h: 1.5, c: '#8FB4C4', d: '#5C7F6C', at: ['l', 6.5, 5.95] },
@@ -31,6 +32,12 @@ export const PICS = {
   'pic:4': { w: 0.9, h: 1.4, c: '#F0C68E', d: '#3F6350', at: ['r', 3.95, 7.2] },
   'pic:5': { w: 0.9, h: 1.4, c: '#E9CE96', d: '#A9503F', at: ['r', 5.75, 7.1] },
   'obj:cadre': { w: 1.6, h: 2, c: '#E6D5AF', d: '#D8842F', wood: '#A9782F', at: ['b', 4.7, 6.4] },
+  'mur:tenture': { w: 1.9, h: 2.7, at: ['b', -4.6, 5.9] },
+  'mur:assiettes': { w: 2, h: 1.95, at: ['b', 4.6, 6.2] },
+  'mur:miroir': { w: 1.42, h: 2.44, at: ['b', 4.5, 5.6] },
+  'mur:applique': { w: 0.8, h: 0.8, low: 3.6, at: ['b', -3.5, 6] },
+  'mur:affiche': { w: 1.7, h: 2.3, at: ['b', -4.7, 5.8] },
+  'mur:etagere': { w: 2.36, h: 1.26, low: 3.7, at: ['b', 4.7, 5.3] },
 };
 export const isPic = (id) => Object.hasOwn(PICS, id);
 export const isGift = (id) => isPic(id) && id.startsWith('pic:');
@@ -41,11 +48,11 @@ export const WIN = { w: 3.45, h: 5.3, deep: 1.15, bar: 0.1, rod: 0.52, out: 0.94
 // La place que prend la fenêtre sur le mur, rideaux, tringle et appui compris : des cadres sont accrochés tout autour, elle ne change pas.
 const SIDE = 2.8;
 export const winRect = ({ u, v }) => [u - SIDE, u + SIDE, v - 0.5, v + 6.15];
-const picRect = (id, { u, v }) => { const p = PICS[id]; return [u - p.w / 2 - 0.12, u + p.w / 2 + 0.12, v - p.h / 2 - 0.12, v + p.h / 2 + 0.12]; };
+export const picRect = (id, { u, v }) => { const p = PICS[id]; return [u - p.w / 2 - 0.12, u + p.w / 2 + 0.12, v - p.h / 2 - 0.12, v + p.h / 2 + 0.12]; };
 // Les limites d'un mur pour le centre d'un cadre (le bord avant des murs de côté est hors champ ; plus bas que le dossier
 // d'un canapé, il aurait l'air posé par terre).
-export function wallBounds(w, pw, ph) {
-  const v = [1.9 + ph / 2, 9.5 - ph / 2];
+export function wallBounds(w, pw, ph, low = 1.9) {
+  const v = [low + ph / 2, 9.5 - ph / 2];
   if (w === 'b') return { u: [-XW + 0.15 + pw / 2, XW - 0.15 - pw / 2], v };
   return { u: [1.4 + pw / 2, 7.9 - pw / 2], v };
 }
@@ -74,7 +81,7 @@ export function placeWindow(L, u, v) {
 // Un cadre glissé sur un mur, en (u, v) : la place la plus proche, dans le mur, sans chevaucher la fenêtre ni un autre cadre.
 export function placePic(L, id, w, u, v) {
   const p = PICS[id], others = [...(w === 'b' && L.win ? [winRect(L.win)] : []), ...Object.entries(L.wall || {}).filter(([o, q]) => o !== id && q.w === w).map(([o, q]) => picRect(o, q))];
-  const at = slideOut({ u, v }, (q) => picRect(id, q), wallBounds(w, p.w, p.h), others);
+  const at = slideOut({ u, v }, (q) => picRect(id, q), wallBounds(w, p.w, p.h, p.low), others);
   return at && { w, ...at };
 }
 // Où un cadre s'accroche en arrivant : à sa place, ou juste à côté si elle est prise ; sinon au bout de mur libre le plus
@@ -227,7 +234,8 @@ export function keepIn(sh, p) {
 // o.from : il arrive d'en haut, lâché de cette hauteur ; il tombera sur ce qui est dessous (le sol, ou le dessus
 // d'un meuble). La place est libre si rien n'est sur son chemin ni là où il se pose, et s'il y tient tout entier
 // (au bord, il basculerait et tomberait ailleurs).
-export function findSpot(at, id, near = { x: 0, z: 2.6 }, a = 0, o = {}) {
+export const HERE = { x: 0, z: 2.6 }, arrival = (id) => { const { by } = itemOf(id) || {}; return by ? { x: by[0], z: by[1] } : HERE; }; // où il arrive, sans qu'on dise où
+export function findSpot(at, id, near = arrival(id), a = 0, o = {}) {
   const sh = shapeOf(id);
   if (!sh) return null;
   const others = solidsOf(at, id).flatMap((q) => prismsAt(q.sh, at[q.id])), from = o.from || 0;
@@ -273,7 +281,7 @@ function unroll(at, id, main) { return countRugs(at) >= MAX_RUGS ? null : placeR
 export function tryLayout(L, id) {
   if (!placeable(id) || L.at[id] || L.wall[id]) return L;
   if (isPic(id)) { const q = hang(L, id); return q ? { ...L, wall: { ...L.wall, [id]: q } } : L; }
-  const p = isRug(id) ? unroll(L.at, id) : findSpot(L.at, id, { x: 0, z: 2.6 });
+  const p = isRug(id) ? unroll(L.at, id) : findSpot(L.at, id);
   return p ? { ...L, at: { ...L.at, [id]: p } } : L;
 }
 
@@ -286,7 +294,7 @@ export function bringIn(s, id, near) {
   if (!placeable(id) || !ownedPieces(s).includes(id)) return null;
   const L = layoutOf(s);
   if (isPic(id)) { if (!L.wall[id]) { const q = hang(L, id); if (!q) return null; L.wall[id] = q; } saveLayout(s, L); return L.wall[id]; }
-  if (!L.at[id]) { const p = isRug(id) ? unroll(L.at, id, homeOf(s).rug) : findSpot(L.at, id, near || { x: 0, z: 2.6 }); if (!p) return null; L.at[id] = p; }
+  if (!L.at[id]) { const p = isRug(id) ? unroll(L.at, id, homeOf(s).rug) : findSpot(L.at, id, near); if (!p) return null; L.at[id] = p; }
   saveLayout(s, L);
   return L.at[id];
 }

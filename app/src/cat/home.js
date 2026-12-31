@@ -80,6 +80,36 @@ export const THINGS = {
   boule: { label: 'Boule à neige', price: 300, desc: 'Un chat minuscule sous la neige.' },
   maneki: { label: 'Chat porte-bonheur', rare: true, price: 480, desc: 'Sa patte dorée attire la chance.' },
   aquarium: { label: 'Aquarium', rare: true, price: 650, desc: 'Un poisson rouge. Le spectacle du jour.' },
+  gres: { label: 'Vase en grès et ses branches', price: 110, desc: 'De l’eucalyptus. Interdit de le goûter, même un peu.' },
+  papier: { label: 'Lampe de papier', price: 170, desc: 'Une petite lune, avec un interrupteur.' },
+  fruits: { label: 'Coupe de fruits', price: 80, desc: 'Cinq fruits par jour. Lui préfère les regarder rouler.' },
+  equilibre: { label: 'Lampe Équilibre', price: 200, desc: 'Tout tient. Ne respire pas trop fort.' },
+  torsade: { label: 'Vase torsadé', price: 90, desc: 'Des plumes de pampa. Aucun oiseau n’a été dérangé.' },
+  plateau: { label: 'Plateau de travertin', price: 130, desc: 'Pour poser ses affaires avec élégance.' },
+  serrelivres: { label: 'Serre-livres chats', price: 140, desc: 'Ils poussent. Pour une fois, rien ne tombe.' },
+  penseur: { label: 'Le Penseur', rare: true, price: 480, desc: 'Du bronze. Il se demande où est passée la gamelle.' },
+  champignon: { label: 'Lampe champignon', price: 160, desc: 'Elle pousse mieux la nuit.' },
+  bougies: { label: 'Bougies torsadées', price: 60, desc: 'Elles brillent. Les moustaches gardent leurs distances.' },
+  tulipes: { label: 'Vase aux tulipes', price: 90, desc: 'Sept tulipes, et zéro miette de pétale. Pour l’instant.' },
+};
+// Ce qui se pose au sol, pour le plaisir des yeux. by : où il arrive (un grand, à côté de la fenêtre, jamais devant).
+export const GROUND = {
+  olivier: { label: 'Olivier en pot', price: 240, w: 1.7, d: 1.5, tall: true, by: [4.6, 6.6], desc: 'Un coin de Provence. Les cigales sont en option.' },
+  tresse: { label: 'Pouf tressé', price: 160, w: 1.5, d: 1.5, desc: 'Pour les pieds. Lui n’a pas lu l’étiquette.' },
+  plaids: { label: 'Panier à plaids', price: 130, w: 1.3, d: 1.2, desc: 'Trois plaids roulés, et un déjà volé.' },
+  arc: { label: 'Lampadaire arc', rare: true, price: 450, w: 3.1, d: 1, tall: true, by: [4.5, 6.9], desc: 'Il se penche pour mieux t’écouter.' },
+  vasenoir: { label: 'Grand vase noir', price: 180, w: 1, d: 0.95, tall: true, by: [-5.6, 7], desc: 'Des magnolias, et beaucoup de mystère.' },
+  paravent: { label: 'Paravent bas', price: 290, w: 2.9, d: 0.6, by: [4.4, 6.9], desc: 'La cachette parfaite, sauf pour les oreilles.' },
+  lanterne: { label: 'Lanterne à bougie', price: 120, w: 0.7, d: 0.7, desc: 'Une petite flamme, bien à l’abri des queues.' },
+};
+// Ce qui s'accroche aux murs : leur taille et leur place sont dans free.js (PICS), avec les cadres.
+export const HANGINGS = {
+  tenture: { label: 'Tenture tissée', price: 190, desc: 'Des franges tout en bas. À portée de griffe, donc.' },
+  assiettes: { label: 'Assiettes décoratives', price: 150, desc: 'Cinq assiettes, et toujours rien à manger.' },
+  miroir: { label: 'Miroir ondulé', price: 240, desc: 'Le chat d’en face est superbe. Il le sait.' },
+  applique: { label: 'Applique d’albâtre', price: 160, desc: 'Une lumière douce, comme un pot de miel.' },
+  affiche: { label: 'Grande affiche', price: 90, desc: 'De l’art moderne. Avec un chat, évidemment.' },
+  etagere: { label: 'Étagère garnie', price: 220, desc: 'Des livres, une plante, et un chat qui ne pousse rien.' },
 };
 // Le linge du lit : il va sur n'importe quel lit.
 export const DUVETS = {
@@ -303,6 +333,8 @@ export const AISLES = [
     { id: 'store', label: 'Commodes', items: STORES, place: true },
     { id: 'floor', label: 'Pour le chat', items: FURNITURE, place: true },
     { id: 'obj', label: 'Objets', items: THINGS, top: true },
+    { id: 'sol', label: 'Déco au sol', items: GROUND, place: true },
+    { id: 'mur', label: 'Déco murale', items: HANGINGS, top: true },
     { id: 'duvet', label: 'Linge de lit', items: DUVETS, base: 'bleu' },
     { id: 'rug', label: 'Tapis', items: RUGS, base: 'damier' },
     { id: 'wall', label: 'Murs', items: WALLS, base: 'base' },
