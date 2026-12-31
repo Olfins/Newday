@@ -61,3 +61,5 @@ export function picture(E, c, o, dress) {
 export const known = () => it;
 // Le chat sur les autres écrans (Cat.web.js) : une autre petite scène, à part.
 export { inside, show } from './studio.js';
+// Une visite chez un ami (Visite.js) : elle partage les gestes et les mesures du chat ; ici, elle n'alourdit pas le lancement de l'app.
+export { createDuo } from '../duo.js';

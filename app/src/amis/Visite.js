@@ -2,8 +2,8 @@
 // chez moi. Ce n'est pas du direct : c'est sa maison comme il l'a laissée. Cet écran n'arrive que quand on fait une visite (charge.js).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, Text, View } from 'react-native';
-import { createDuo } from '../cat/duo';
 import { layoutOf } from '../cat/free';
+import { here } from '../cat/lazy3d';
 import { phaseNow } from '../bonsai/Window';
 import Room from '../cat/Room';
 import { hourNow } from '../cat/useRoom';
@@ -49,7 +49,7 @@ export default function Visite({ amis, a, S, onLeave }) {
   useEffect(() => () => Object.values(timers.current).forEach(clearTimeout), []);
   const speak = (i, text) => { if (!text) return; lastSaid.current = text; setTalk({ i, text }); later('talk', () => setTalk(null), TALK); };
   const hostIs = cats.findIndex((c) => c.host), guestIs = cats.findIndex((c) => !c.host), told = useRef({ lead: 0 });
-  const visit = (flat) => createDuo({
+  const visit = (flat) => here().createDuo({
     cats, flat, calm: isCalm(), hour: hourNow, seen: amis.scenes(),
     on: {
       arrive: () => { const i = hostIs >= 0 ? hostIs : guestIs; later('hi', () => speak(i, pickSay(i === hostIs ? SAYS.host : SAYS.guest, '', Math.random)), 900); if (cats.length > 1 && Math.random() < 0.6) later('hi2', () => speak(guestIs, pickSay(SAYS.guest, '', Math.random)), 900 + TALK + 300); },
@@ -91,7 +91,7 @@ export default function Visite({ amis, a, S, onLeave }) {
               ))}
             </View> : null}
             {got && got.old ? <Said text={t('Pas de connexion : voici sa maison comme à ta dernière visite.')} style={{ textAlign: 'center', color: C.mu }} /> : null}
-            <Mu style={{ marginTop: 14, textAlign: 'center' }}>{t('Te voilà chez {x}, à l’improviste. Ce n’est pas en direct : ce que font les chats ici ne se voit que sur ton écran.', { x })}</Mu>
+            {cats.length ? <Mu style={{ marginTop: 14, textAlign: 'center' }}>{t('Te voilà chez {x}, à l’improviste. Ce n’est pas en direct : ce que font les chats ici ne se voit que sur ton écran.', { x })}</Mu> : null}
           </View>
         </>
       )}
