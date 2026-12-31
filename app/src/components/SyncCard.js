@@ -116,6 +116,7 @@ export function Conflict({ sync, inCard }) {
       <Mu style={{ marginTop: 4 }}>
         {t('En ligne : {a}, modifiées le {d}.', { a: tn(days(r), '{n} jour suivi', '{n} jours suivis'), d: r.u ? when(r.u) : '—' })}
       </Mu>
+      {sync.two ? <Mu style={{ marginTop: 8, color: C.tx }}>{t('Chaque appareil a aussi son profil d’ami. Celui que tu ne gardes pas sera supprimé en ligne, avec ses amis.')}</Mu> : null}
       <Row style={{ marginTop: 10 }}>
         <Btn label={t('Garder cet appareil')} ghost onPress={() => sync.resolve('here')} style={{ flex: 1 }} />
         <Btn label={t('Prendre les données en ligne')} active onPress={() => sync.resolve('there')} style={{ flex: 1 }} />

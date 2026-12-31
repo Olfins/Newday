@@ -10,8 +10,9 @@ self.addEventListener('install', (e) => {
     await c.addAll(['/Newday/', '/Newday/manifest.webmanifest', '/Newday/icon-192.png']);
     const html = await (await c.match('/Newday/')).text();
     const now = new Set([...html.matchAll(/src="(\/Newday\/_expo\/[^"]+)"/g)].map((m) => m[1]));
-    // (un morceau peut en nommer d'autres ; la pièce en images, pour les rares appareils sans carte graphique, n'est gardée que si elle sert)
-    for (const u of now) if (!u.includes('/RoomFlat-')) { if (!(await c.match(u))) await c.add(u); for (const p of await partsOf(c, u)) now.add(p); }
+    // (un morceau peut en nommer d'autres ; la pièce en images, pour les rares appareils sans carte graphique, et les échanges de la
+    // liste d'amis, pour qui a créé son profil, ne sont gardés que s'ils servent)
+    for (const u of now) if (!u.includes('/RoomFlat-') && !u.includes('/nuage-')) { if (!(await c.match(u))) await c.add(u); for (const p of await partsOf(c, u)) now.add(p); }
     // Le code des anciennes versions s'en va, sauf celui de la précédente : une page encore ouverte peut s'en servir.
     const code = (await c.keys()).map((r) => new URL(r.url).pathname).filter((p) => p.includes('/_expo/') && !now.has(p));
     const prev = code.filter((p) => p.includes('/index-')).pop(), keep = new Set(prev ? [prev] : []);

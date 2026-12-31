@@ -12,6 +12,7 @@
     "expo-linear-gradient": "~58.0.4",
     "expo-notifications": "~58.1.10",
     "expo-status-bar": "~58.0.6",
+    "firebase": "^13.5.1",
     "planck": "^1.5.1",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
@@ -28,7 +29,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "site": "expo export --platform web && node scripts/site.js",
-    "test": "node --test scripts/*.test.mjs"
+    "test": "node --test scripts/*.test.mjs",
+    "test:regles": "npx --yes firebase-tools@14.27.0 emulators:exec --config ../firebase/firebase.json --project demo-newday --only auth,firestore \"node --test scripts/regles.mjs\""
   },
   "private": true
 }
