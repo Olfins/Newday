@@ -1,0 +1,70 @@
+rules_version = '2';
+// Newday, liste d'amis : qui a le droit de lire et d'écrire quoi. Tout ce qui n'est pas écrit ici est interdit.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function moi() { return request.auth.uid; }
+    function connecte() { return request.auth != null; }
+    function doc(coll, id) { return /databases/$(database)/documents/$(coll)/$(id); }
+    function paire(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function amis(a, b) { return exists(doc('amities', paire(a, b))); }
+    // Le prénom et le chat : les seules informations qu'on partage.
+    function nomOk(n) { return n is string && n.size() >= 1 && n.size() <= 40; }
+    function chatOk(c) {
+      return c == null || (c is map && c.keys().hasOnly(['nom', 'look', 'tenue', 'etape']) && c.keys().hasAll(['nom', 'look', 'tenue', 'etape'])
+        && c.nom is string && c.nom.size() <= 40 && c.look is string && c.look.size() <= 600
+        && c.tenue is string && c.tenue.size() <= 600 && c.etape is int && c.etape >= 0 && c.etape <= 20);
+    }
+    function profilOk(d) {
+      return d.keys().hasOnly(['v', 'nom', 'code', 'chat', 'maj']) && d.keys().hasAll(['v', 'nom', 'code', 'chat', 'maj'])
+        && d.v is int && nomOk(d.nom) && chatOk(d.chat) && d.maj == request.time
+        && getAfter(doc('codes', d.code)).data.uid == moi();
+    }
+
+    // Mon profil : lu par moi et mes amis acceptés, écrit par moi seul.
+    match /profils/{uid} {
+      allow get: if connecte() && (uid == moi() || amis(uid, moi()));
+      allow create: if connecte() && uid == moi() && profilOk(request.resource.data);
+      allow update: if connecte() && uid == moi() && profilOk(request.resource.data)
+        && (request.resource.data.code == resource.data.code || !existsAfter(doc('codes', resource.data.code)));
+      allow delete: if connecte() && uid == moi() && !existsAfter(doc('codes', resource.data.code));
+    }
+
+    // Les codes amis : il faut connaître le code exact, la liste ne se lit pas. Un seul code par personne.
+    match /codes/{code} {
+      allow get: if connecte();
+      allow create: if connecte() && code.matches('^[A-HJKMNP-Z2-9]{8}$')
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == moi()
+        && getAfter(doc('profils', moi())).data.code == code;
+      allow delete: if connecte() && resource.data.uid == moi()
+        && (!existsAfter(doc('profils', moi())) || getAfter(doc('profils', moi())).data.code != code);
+    }
+
+    // Les demandes, « de_vers » : il faut le code actuel de la personne.
+    match /demandes/{id} {
+      allow read: if connecte() && (resource.data.de == moi() || resource.data.vers == moi());
+      allow create: if connecte() && demandeOk(id, request.resource.data);
+      allow delete: if connecte() && (resource.data.de == moi() || resource.data.vers == moi());
+      function demandeOk(id, d) {
+        return d.keys().hasOnly(['de', 'vers', 'code', 'nom', 'chat', 'le']) && d.keys().hasAll(['de', 'vers', 'code', 'nom', 'chat', 'le'])
+          && d.de == moi() && d.vers is string && d.vers != moi() && id == d.de + '_' + d.vers
+          && nomOk(d.nom) && chatOk(d.chat) && d.le == request.time
+          && get(doc('codes', d.code)).data.uid == d.vers
+          && exists(doc('profils', moi())) && !amis(d.de, d.vers);
+      }
+    }
+
+    // Les amitiés : créées seulement par la personne qui a reçu la demande, qui disparaît en même temps. Chacun peut arrêter.
+    match /amities/{id} {
+      allow read: if connecte() && moi() in resource.data.membres;
+      allow create: if connecte() && amitieOk(id, request.resource.data);
+      allow delete: if connecte() && moi() in resource.data.membres;
+      function amitieOk(id, d) {
+        let autre = d.membres[0] == moi() ? d.membres[1] : d.membres[0];
+        return d.keys().hasOnly(['membres', 'le']) && d.le == request.time
+          && d.membres is list && d.membres.size() == 2 && moi() in d.membres && d.membres[0] < d.membres[1]
+          && id == d.membres[0] + '_' + d.membres[1]
+          && exists(doc('demandes', autre + '_' + moi())) && !existsAfter(doc('demandes', autre + '_' + moi()));
+      }
+    }
+  }
+}

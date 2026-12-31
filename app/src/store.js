@@ -10,6 +10,7 @@ import { withIds } from './tasks';
 import { isCategory, migrateCategories } from './cat/categories';
 import { moveHome, needsMove } from './cat/home';
 import { stampOf } from './synclink';
+import { restored } from './amis/identite';
 
 export const KEY = 'lockin.v1';
 
@@ -102,11 +103,11 @@ export function useStore() {
     });
   }, []);
 
-  // replace(n) : restaure une sauvegarde (elle devient la version la plus récente).
+  // replace(n) : restaure une sauvegarde (elle devient la version la plus récente). Le profil d'ami de l'appareil, s'il existe, reste.
   // replace(n, true) : données venues de la synchronisation, on garde leur heure.
   const replace = useCallback((n, keepStamp) => {
     setS((prev) => {
-      const m = keepStamp ? n : { ...n, u: stampOf(prev && prev.u, Date.now()) };
+      const m = keepStamp ? n : { ...restored(n, prev), u: stampOf(prev && prev.u, Date.now()) };
       write(m);
       return m;
     });

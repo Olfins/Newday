@@ -11,9 +11,9 @@ function world({ files, kept, stores = ['newday-v1'] }) {
   const fetch = async (r, o = {}) => { const { pathname, search } = new URL(urlOf(r)); asked.push({ url: pathname + search, cache: o.cache }); if (!files) throw new TypeError('hors ligne'); const body = files[pathname.replace(AT, '')]; return new Response(body ?? 'absent', { status: body == null ? 404 : 200 }); };
   const cache = {
     match: async (r) => (store.has(urlOf(r)) ? new Response(store.get(urlOf(r))) : undefined), put: async (r, res) => { store.set(urlOf(r), await res.text()); },
-    add: async (r) => { const res = await fetch(r); if (!res.ok) throw new TypeError('absent'); await cache.put(r, res); }, keys: async () => [...store.keys()].map((url) => ({ url })), delete: async (r) => store.delete(urlOf(r)),
+    add: async (r) => { const res = await fetch(r); if (!res.ok) throw new TypeError('absent'); await cache.put(r, res); }, keys: async () => [...store.keys()].map((url) => ({ url })), delete: async (r) => store.delete(urlOf(r)), addAll: async (a) => { for (const r of a) await cache.add(r); },
   };
-  const self = { addEventListener: (k, f) => { on[k] = f; }, location: { origin: SITE }, clients: { claim: async () => {} }, registration: {} }, names = new Set(stores);
+  const self = { addEventListener: (k, f) => { on[k] = f; }, location: { origin: SITE }, clients: { claim: async () => {} }, registration: {}, skipWaiting: async () => {} }, names = new Set(stores);
   vm.runInNewContext(code, { self, caches: { open: async () => cache, match: cache.match, keys: async () => [...names], delete: async (k) => names.delete(k) }, fetch, URL, Response });
   const send = async (kind, e) => { const waits = []; let answer; on[kind]({ ...e, waitUntil: (p) => waits.push(p), respondWith: (p) => { answer = p; } }); const r = answer && await (await answer).text(); await Promise.all(waits); return r; };
   return { asked, send, names, list: () => [...store.keys()].map((u) => u.replace(SITE, '')).sort(), read: (u) => store.get(urlOf(u)) };
@@ -52,4 +52,11 @@ test('un paysage gardé n’est jamais remplacé sous la même adresse (une page
 test('à la mise à jour, l’ancienne photo de la pièce s’en va avec les vieilles réserves ; celle de l’app reste', async () => {
   const w = world({ files: FILES, kept: OLD, stores: ['newday-v0', 'newday-v1', 'newday-piece'] }); await w.send('activate', {});
   assert.deepEqual([...w.names], ['newday-v1']); assert.deepEqual(w.list(), Object.keys(OLD).sort(), 'ce qui sert sans internet n’a pas bougé');
+});
+
+test('à l’installation, les échanges de la liste d’amis ne sont pas gardés d’avance : ils ne servent qu’à qui a créé son profil', async () => {
+  const js = (n) => '/Newday/_expo/static/js/web/' + n + '.js', w = world({ kept: {}, files: { '/Newday/': '<script src="' + js('index-2') + '"></script>', '/Newday/manifest.webmanifest': '{}', '/Newday/icon-192.png': 'image',
+    [js('index-2')]: [js('host-2'), js('nuage-2'), js('RoomFlat-2')].join(' '), [js('host-2')]: 'la pièce', [js('nuage-2')]: 'Firebase', [js('RoomFlat-2')]: 'les images' } });
+  await w.send('install', {}); assert.deepEqual(w.list().filter((u) => u.includes('_expo')), [js('host-2'), js('index-2')]); assert.ok(!w.asked.some((a) => a.url.includes('nuage')));
+  await w.send('fetch', { request: { url: 'https://olfins.github.io' + js('nuage-2'), method: 'GET', mode: 'no-cors' } }); assert.equal(w.read(js('nuage-2')), 'Firebase', 'chargé une fois, il reste pour les jours sans internet');
 });

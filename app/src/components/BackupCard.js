@@ -40,7 +40,7 @@ export default function BackupCard({ S, replace }) {
   };
   const saveIt = async () => {
     const j = JSON.stringify(S);
-    if (!web) { setPaste(true); setTxt(j); try { await Clipboard.setStringAsync(j); setMsg(t('Sauvegarde copiée.')); saved(); } catch (e) {} return; }
+    if (!web) { setPaste(true); copyIt(); return; }
     try {
       const r = await saveFile(j);
       if (r === 'shared') { setMsg(t('Sauvegarde prête. Garde-la dans Fichiers, Notes ou un mail.')); saved(); }
@@ -55,10 +55,9 @@ export default function BackupCard({ S, replace }) {
     } catch (e) { setMsg(t('Fichier illisible.')); }
   };
   const copyIt = async () => {
-    const j = JSON.stringify(S);
-    setTxt(j);
-    try { await Clipboard.setStringAsync(j); setMsg(t('Sauvegarde copiée. Colle-la dans une note ou un mail pour la garder.')); saved(); }
-    catch (e) { setMsg(t('Sélectionne et copie le texte ci-dessus.')); }
+    // Le texte ne s'affiche pas : il contient l'accès au profil d'ami. S'il faut le copier à la main, on le montre sans cet accès.
+    try { await Clipboard.setStringAsync(JSON.stringify(S)); setTxt(''); setMsg(t('Sauvegarde copiée. Colle-la dans une note ou un mail pour la garder.')); saved(); }
+    catch (e) { const { amis, ...rest } = S; setTxt(JSON.stringify(rest)); setMsg(t('Sélectionne et copie le texte ci-dessus.') + (amis && amis.id ? ' ' + t('Il ne contient pas ton profil d’ami.') : '')); }
   };
   const days = pending ? Object.keys(pending.d || {}).length : 0;
 
@@ -66,6 +65,7 @@ export default function BackupCard({ S, replace }) {
     <Card>
       <H>{t('Sauvegarde')}</H>
       <Mu>{t('Tes données restent sur cet appareil. Garde une copie pour ne rien perdre, ou pour passer de Safari à l’app sur l’écran d’accueil.')}</Mu>
+      <Mu style={{ marginTop: 6 }}>{t('Garde ce fichier pour toi : il donne accès à tout, même à ton profil d’ami.')}</Mu>
       {last !== null ? <Mu style={{ marginTop: 6 }}>{lastLine(last)}</Mu> : null}
       <Row style={{ marginTop: 10 }}>
         <Btn label={t('Sauvegarder')} active onPress={saveIt} style={{ flex: 1 }} />

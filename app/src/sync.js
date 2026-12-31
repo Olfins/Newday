@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { normalize } from './store';
 import { syncLink, tokenFrom } from './synclink';
+import { carry, settle, twoAccounts } from './amis/identite';
 
 export const SYNC_KEY = 'newday.sync';
 const FILE = 'newday.json';
@@ -101,7 +102,8 @@ async function createGist(token, S) {
 const writeGist = (token, id, S) => api(token, '/gists/' + id, { method: 'PATCH', body: body(S) });
 
 // Le crochet utilisé par l'app. replace(n, true) remplace les données sans changer S.u.
-export function useSync(S, replace) {
+// onLost(compte) : un conflit a laissé un profil d'ami de côté (amis/identite.js).
+export function useSync(S, replace, onLost) {
   const [cfg, setCfg] = useState(null); // { token, gist, base, at } ou null si la synchro est éteinte
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState('idle'); // idle | busy | error
@@ -140,10 +142,14 @@ export function useSync(S, replace) {
     await writeGist(c.token, c.gist, local);
     save({ ...c, base: local.u || 0, at: Date.now() });
   };
-  // Prend les données de l'autre appareil.
-  const pull = (c, remote) => {
-    replace(normalize(remote), true);
+  // Prend les données de l'autre appareil. Le profil d'ami n'y est pas toujours (un appareil resté sur l'ancienne version l'ignore) :
+  // on garde alors le nôtre, et on renvoie le tout, daté juste après.
+  const pull = async (c, remote, chosen) => {
+    const n = normalize(remote), k = chosen ? chosen(n, sRef.current) : carry(n, sRef.current);
+    const m = k === n ? n : { ...k, u: Math.max(Date.now(), (remote.u || 0) + 1) };
+    replace(m, true);
     save({ ...c, base: remote.u || 0, at: Date.now() });
+    if (m !== n) await push(cfgRef.current, m);
   };
 
   const sync = useCallback(async () => {
@@ -157,7 +163,7 @@ export function useSync(S, replace) {
       const lu = local.u || 0, ru = remote.u || 0, base = c.base || 0;
       if (lu === ru) save({ ...c, base: lu, at: Date.now() });
       else if (lu > base && ru > base) setConflict(remote);
-      else if (ru > base) pull(c, remote);
+      else if (ru > base) await pull(c, remote);
       else await push(c, local);
       setStatus('idle');
       setErr('');
@@ -197,8 +203,8 @@ export function useSync(S, replace) {
         const c = { token, gist: id, base: 0, at: 0 };
         save(c);
         const remote = await readGist(token, id);
-        if (hasData(local)) setConflict(remote);
-        else pull(c, remote);
+        if (hasData(local) || twoAccounts(local, remote)) setConflict(remote);
+        else await pull(c, remote);
       } else {
         const first = { ...local, u: local.u || Date.now() };
         const gist = await createGist(token, first);
@@ -222,11 +228,15 @@ export function useSync(S, replace) {
     busy.current = true;
     setStatus('busy');
     try {
-      if (which === 'there') pull(c, remote);
+      // Si chaque côté a son profil d'ami, celui des données choisies reste ; l'autre sera supprimé en ligne.
+      let lost = null;
+      const pick = (keep, drop) => { const r = settle(keep, drop); lost = r.lost; return r.data; };
+      if (which === 'there') await pull(c, remote, pick).finally(() => { if (lost && onLost) onLost(lost); });
       else {
         // On date la version gardée après celle de l'autre appareil, pour qu'elle passe devant.
-        const local = { ...sRef.current, u: Math.max(Date.now(), (remote.u || 0) + 1) };
+        const local = { ...pick(sRef.current, remote), u: Math.max(Date.now(), (remote.u || 0) + 1) };
         replace(local, true);
+        if (lost && onLost) onLost(lost);
         await push(c, local);
       }
       setStatus('idle');
@@ -279,8 +289,10 @@ export function useSync(S, replace) {
     status,
     err,
     at: cfg && cfg.at,
+    base: (cfg && cfg.base) || 0, // S.u de la dernière version échangée : la même que S.u, les deux côtés sont pareils
     link: cfg && cfg.token ? syncLink(siteBase(), cfg.token) : null, // pour « Ajouter un appareil »
     conflict,
+    two: !!conflict && twoAccounts(S, conflict), // chaque côté a son profil d'ami : celui qu'on ne garde pas sera supprimé
     checked,
     connect,
     sync,

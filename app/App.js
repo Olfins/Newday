@@ -9,7 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { C, DEFAULT_THEME, setTheme, THEME_KEY } from './src/theme';
 import Settings from './src/components/Settings';
 import Intro from './src/components/Intro';
-import { getLang, LANG_KEY, setLang, t } from './src/i18n';
+import { getLang, LANG_KEY, setLang, t, tn } from './src/i18n';
 import { Metal, restyle } from './src/components/ui';
 import { Morph, Pop, Swap, openScreen } from './src/components/fx';
 import { noteTouch } from './src/motion';
@@ -19,7 +19,9 @@ import { DEMO_TODAY, useDemoStore } from './src/demoYear';
 import { useSync } from './src/sync';
 import { Conflict } from './src/components/SyncCard';
 import { useReminders } from './src/reminders';
-import { askPersist } from './src/backup';
+import { askPersist, iosNotInstalled } from './src/backup';
+import { useAmis } from './src/amis/useAmis';
+import Amis, { LinkHere } from './src/amis/Amis';
 import { useAgenda } from './src/agenda';
 import Today from './src/screens/Today';
 import Week from './src/screens/Week';
@@ -68,7 +70,10 @@ function Main() {
   const real = useStore();
   const demo = useDemoStore(DEMO);
   const { S, update, replace } = DEMO ? demo : real;
-  const sync = useSync(DEMO ? null : S, replace); // synchro entre appareils (Gist GitHub), si elle est activée
+  const lose = useRef(null); // (un conflit de synchro peut laisser un profil d'ami de côté)
+  const sync = useSync(DEMO ? null : S, replace, (a) => lose.current && lose.current(a)); // synchro entre appareils (Gist GitHub), si elle est activée
+  const amis = useAmis(S, update, sync, DEMO); // la liste d'amis (src/amis), pour qui a créé son profil
+  lose.current = amis.lose;
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const wide = width >= 860; // tablette ou ordinateur : deux colonnes
@@ -84,6 +89,8 @@ function Main() {
   const [creator, setCreator] = useState(false); // « Crée ton chat », rouvert à la main après « Plus tard »
   const [guide, setGuide] = useState(false); // l'explication du suivi, rouverte à la main
   const [opened, setOpened] = useState(false); // l'enveloppe des fêtes : ouverte, et sa carte encore à l'écran
+  const [amisPage, setAmisPage] = useState(false); // la page Amis ouverte
+  const [amisNext, setAmisNext] = useState(false); // à ouvrir dès qu'il n'y a plus d'autre fenêtre (le lien d'un ami, ou après la création du chat)
   // Design choisi (Prestige, Chrome, Cognac ou Noël), mémorisé sur l'appareil.
   const [theme, setThemeName] = useState(null);
   const [settings, setSettings] = useState(false); // page Réglages ouverte (true, ou 'day' pour commencer par l'écran Jour)
@@ -160,19 +167,26 @@ function Main() {
   // Agenda par abonnement : relu au démarrage et au retour sur l'app.
   const agenda = useAgenda(S, update);
 
+  // Le lien d'un ami remplit le champ, rien de plus. Sur iPhone, dans un Newday vide, le code reste à l'écran : l'app de l'écran
+  // d'accueil a ses propres données (LinkHere).
+  const linkHere = !!amis.link && amis.on && !amis.has && !catOf(S) && iosNotInstalled();
+  useEffect(() => { if (!amis.on || !amis.link || linkHere) return; amis.keepLink(amis.link); setAmisNext(true); }, [amis.on, amis.link, linkHere]);
+
   if (!S || !theme || !lang) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
 
   const cat = catOf(S);
   // Pas encore de chat : l'écran « Crée ton chat ». (le changer ensuite se paie dans la boutique : screens/Bonsai.js)
   const firstCat = !cat && !opened && (creator || (toured && !later.cat && !DEMO));
   // Il vient de changer d'âge : ça se fête, une seule fois, et jamais par-dessus une autre fenêtre (cat/parties.js).
-  const party = toured && !DEMO && !opened && !firstCat && !guide && !add && !exam && !gym && !settings ? partyOf(S, growthOf(S).st) : 0;
+  const party = toured && !DEMO && !opened && !firstCat && !guide && !add && !exam && !gym && !settings && !amisPage ? partyOf(S, growthOf(S).st) : 0;
   // Juste après l'adoption : l'explication du suivi, une fois.
   const guideOn = !!cat && !opened && (guide || (toured && !DEMO && !S.cat.guided && !party));
   // Le cadeau des fêtes (fetes.js), une seule fois par personne : son enveloppe passe après tout cela. Avec la synchro, elle attend la
   // première vérification (le cadeau a pu être pris sur un autre appareil), et ne s'affiche jamais par-dessus un conflit.
   const giftWait = !DEMO && !later.gift && giftDue(S, T);
-  const gift = opened || (giftWait && toured && !firstCat && !guideOn && !party && !add && !exam && !gym && !settings && sync.checked && !sync.conflict);
+  const gift = opened || (giftWait && toured && !firstCat && !guideOn && !party && !add && !exam && !gym && !settings && !amisPage && sync.checked && !sync.conflict);
+  const amisOn = amisPage || (amisNext && toured && !!cat && !firstCat && !guideOn && !party && !gift && !giftWait && !add && !exam && !gym && !settings);
+  if (amisOn && amisNext) { setAmisNext(false); setAmisPage(true); }
   const current = TABS.find((x) => x.id === tab);
   const Screen = current.screen;
   const pick = (id) => { openScreen(id); setTab(id); };
@@ -225,7 +239,7 @@ function Main() {
         </View>
         {/* Conflit de synchro : visible sur tous les onglets jusqu'au choix. */}
         <Conflict sync={sync} />
-        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openExam={setExam} openGym={() => setGym(true)} openSettings={() => setSettings('day')} openCreator={() => setCreator(true)} openGuide={() => setGuide(true)} rem={rem} />
+        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openExam={setExam} openGym={() => setGym(true)} openSettings={() => setSettings('day')} openCreator={() => setCreator(true)} openGuide={() => setGuide(true)} rem={rem} amis={amis} openAmis={() => setAmisPage(true)} />
       </ScrollView>
 
       {/* « Noël » : les gros flocons et les cristaux tombent devant les cartes, mais derrière la barre d'onglets. */}
@@ -240,17 +254,17 @@ function Main() {
             {/* « Noël » : de la neige posée sur la barre. */}
             {C.snow ? <TabSnow /> : null}
             {TABS.map((tb) => {
-              const on = tb.id === tab;
+              const on = tb.id === tab, asks = tb.id === 'tree' ? amis.recues.length : 0; // (une demande d'ami attend : un point sur l'onglet Chat)
               return (
                 <Pressable
                   key={tb.id}
                   onPress={() => pick(tb.id)}
                   accessibilityRole="tab"
-                  accessibilityLabel={t(tb.label)}
+                  accessibilityLabel={asks ? t(tb.label) + ', ' + tn(asks, '{n} demande d’ami', '{n} demandes d’amis') : t(tb.label)}
                   accessibilityState={{ selected: on }}
                   style={{ flex: 1, minHeight: 48, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <Pop on={on}><tb.Icon size={21} color={on ? C.hi : C.tabOff} /></Pop>
+                  <Pop on={on}><tb.Icon size={21} color={on ? C.hi : C.tabOff} />{asks ? <View style={{ position: 'absolute', top: -2, right: -5, width: 9, height: 9, borderRadius: 5, backgroundColor: C.pri, borderWidth: 1.5, borderColor: C.sheet }} /> : null}</Pop>
                   {/* Nom de l'onglet sous l'icône, comme sur iPhone. */}
                   <Text numberOfLines={1} maxFontSizeMultiplier={1.4}
                     style={{ marginTop: 2, fontSize: 11, fontWeight: on ? '600' : '500', color: on ? C.hi : C.tabOff }}>{t(tb.label)}</Text>
@@ -263,7 +277,7 @@ function Main() {
 
       <GymModule visible={gym} onClose={() => setGym(false)} S={S} update={update} T={T} />
       {rain && !opened ? <CoinRain key={rain.id} amount={rain.n} label={rain.label} onDone={() => setRain(null)} /> : null}
-      <Intro S={S} onReady={() => setToured(true)} />
+      {linkHere ? null : <Intro S={S} onReady={() => setToured(true)} />}
       {firstCat ? <Creator S={S} update={update} T={T} onClose={() => { setCreator(false); setLater((l) => ({ ...l, cat: true })); }} /> : null}
       <Guide visible={guideOn} S={S} cat={cat} onDone={() => { setGuide(false); if (!S.cat.guided) update((s) => { s.cat.guided = 1; }); }} />
       <Party S={S} T={T} a={party} onDone={(a) => update((s) => celebrated(s, a))} />
@@ -272,6 +286,8 @@ function Main() {
       <SortHabits S={S} update={update} visible={toured && !firstCat && !party && !guideOn && !giftWait && !gift && !(rain && rain.why === 'gift') && !!S.sortHabits && !later.sort} onLater={() => setLater((l) => ({ ...l, sort: true }))} />
       <Settings visible={!!settings} focus={settings} onClose={() => setSettings(false)} S={S} update={update} replace={replace} T={T} sync={sync} rem={rem} agenda={agenda}
         theme={C.name} lang={lang} onPalette={choosePalette} onLang={chooseLang} />
+      {amis.on ? <Amis amis={amis} visible={amisOn} onClose={() => setAmisPage(false)} cat={cat} openCreator={() => { setAmisPage(false); setCreator(true); setAmisNext(true); }} /> : null}
+      {linkHere ? <LinkHere code={amis.link} onStart={() => { amis.keepLink(amis.link); setAmisNext(true); }} /> : null}
       <QuickAdd visible={!!add} initial={add || 'todo'} onClose={() => setAdd(null)} update={update} k={addDay} T={T} />
       <ExamSheet exam={exam} onClose={() => setExam(null)} S={S} update={update} T={T} />
     </View>
