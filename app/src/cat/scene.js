@@ -8,6 +8,7 @@
 // côte à côte : un plan debout) ; celui qui est du côté de l'œil passe devant. Chaque paire de volumes vote, avec
 // le poids de ce qu'elle recouvre à l'écran (une table glissée sous le bord d'une couette reste devant le lit).
 import { centroid, separator } from './geom.js';
+import { isRug } from './rugForms.js';
 import { hull as hullOf, prismsAt, shapeOf } from './shapes.js';
 import { seatOn } from './views4.js';
 import { CX, D, EYE, F, HY, k, pr } from './view.js';
@@ -30,12 +31,12 @@ function screenBox(prisms, m = 10) {
   return [b[0] - m, b[1] - m, b[2] + m, b[3] + m];
 }
 
-// Les entrées de la scène. at : { id: pose } (free.js, sans le tapis) ; cat : { x, y, z, pose } ou null.
+// Les entrées de la scène. at : { id: pose } (free.js, les tapis à part) ; cat : { x, y, z, pose } ou null.
 const made = new Map();
 export function entriesOf(at, cat) {
   const out = [];
   for (const [id, pose] of Object.entries(at || {})) {
-    if (id === 'rug') continue;
+    if (isRug(id)) continue;
     const was = made.get(id);
     if (was && same(was.pose, pose)) { out.push(...was.list); continue; }
     const sh = shapeOf(id);

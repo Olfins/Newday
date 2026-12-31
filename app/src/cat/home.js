@@ -19,6 +19,10 @@ export const TINTS = {
     chene: { label: 'Chêne', c: '#B98A58' }, noyer: { label: 'Noyer', c: '#7A5236' }, blanc: { label: 'Blanc cassé', c: '#E6DECD' },
     sauge: { label: 'Sauge', c: '#8BA58B' }, nuit: { label: 'Bleu nuit', c: '#34446A' }, rose: { label: 'Rose poudré', c: '#D7A19C' },
   },
+  // les laines de trois tapis
+  dunes: { sable: { label: 'Sable', c: '#D6B988' }, terre: { label: 'Terre cuite', c: '#B9603F' }, olive: { label: 'Olive', c: '#7E8453' }, brume: { label: 'Bleu brume', c: '#8FA7B5' } },
+  galet: { ecru: { label: 'Écru', c: '#E6D6B8' }, caramel: { label: 'Caramel', c: '#B98352' }, sauge: { label: 'Sauge', c: '#93A488' } },
+  halo: { travertin: { label: 'Travertin', c: '#CDB490' }, bordeaux: { label: 'Bordeaux', c: '#6E2A31' }, noir: { label: 'Noir chaud', c: '#38322F' } },
 };
 
 // ---- Les meubles : w le long du mur, d en profondeur, h la hauteur (unités de la pièce ; le chat debout ≈ 3,3).
@@ -85,11 +89,26 @@ export const DUVETS = {
   carreaux: { label: 'Plaid à carreaux', price: 280, c: '#9A4A3E', motif: 'carreaux', m: '#EADBC0', desc: 'Le plaid des dimanches de pluie.' },
   etoiles: { label: 'Nuit étoilée', price: 340, c: '#2E3F66', motif: 'etoiles', m: '#F0D69A', desc: 'De petites étoiles pour rêver.' },
 };
+// Les tapis : w × d leur taille à plat, form leur contour (rugForms.js), mat leur matière (rugs.js : elle dit leur épaisseur ; leur
+// dessin : rugDesigns.js). On en pose plusieurs, l'un sur l'autre si l'on veut. Les quatre premiers sont ceux d'avant.
+const OLD = { w: 5.8, d: 3.85, form: 'droit', mat: 'tisse' };
 export const RUGS = {
-  damier: { label: 'Damier crème', desc: 'Un damier crème et miel.' },
-  jute: { label: 'Rond en jute', price: 160, desc: 'Un grand rond tressé à la main.' },
-  raye: { label: 'Rayé bleu', price: 200, desc: 'Des rayures de bord de mer.' },
-  persan: { label: 'Tapis persan', price: 380, desc: 'Un vieux rouge et mille détails.' },
+  damier: { label: 'Damier crème', ...OLD, desc: 'Un damier crème et miel.' },
+  jute: { label: 'Rond en jute', price: 160, ...OLD, form: 'ovale', desc: 'Un grand rond tressé à la main.' },
+  raye: { label: 'Rayé bleu', price: 200, ...OLD, desc: 'Des rayures de bord de mer.' },
+  persan: { label: 'Tapis persan', price: 380, ...OLD, desc: 'Un vieux rouge et mille détails.' },
+  dunes: { label: 'Dunes', price: 340, tints: 'dunes', w: 6.6, d: 4.3, form: 'arrondi', mat: 'sculpte', desc: 'Le désert, sans le sable entre les coussinets.' },
+  natte: { label: 'Natte à bordure', price: 260, w: 6.4, d: 4.2, form: 'droit', mat: 'jute', desc: 'Du jute tressé. Les griffes sont priées de patienter.' },
+  jardin: { label: 'Petit jardin', price: 210, w: 5.6, d: 1.7, form: 'droit', mat: 'plat', desc: 'Des fleurs qu’on a enfin le droit de piétiner.' },
+  galet: { label: 'Galet', price: 140, tints: 'galet', w: 2.6, d: 1.9, form: 'galet', mat: 'long', desc: 'Un caillou, mais moelleux. La nature progresse.' },
+  cadre: { label: 'Grand cadre', price: 360, w: 6.5, d: 4.3, form: 'droit', mat: 'ras', desc: 'Une grande bordure rouille, pour encadrer ses siestes.' },
+  halo: { label: 'Halo', price: 290, tints: 'halo', w: 4.4, d: 4.4, form: 'ovale', mat: 'sculpte', desc: 'Des arcs en creux, et toujours quelqu’un au milieu.' },
+  galerie: { label: 'Galerie', price: 190, w: 5.8, d: 1.6, form: 'droit', mat: 'sisal', desc: 'Un long couloir de sisal, idéal pour le sprint de minuit.' },
+  lune: { label: 'Demi-lune', price: 110, w: 2.8, d: 1.5, form: 'lune', mat: 'ras', desc: 'L’autre moitié est sûrement sous le canapé.' },
+  vague: { label: 'Vague', price: 380, w: 6.4, d: 4.3, form: 'vague', mat: 'ras', desc: 'La mer à la maison, sans se mouiller les pattes.' },
+  soleil: { label: 'Soleil', price: 230, w: 3.6, d: 3.6, form: 'soleil', mat: 'ras', desc: 'La tache de soleil parfaite : elle ne bouge jamais.' },
+  dormeur: { label: 'Grand dormeur', price: 240, w: 3.6, d: 3, form: 'chat', mat: 'long', desc: 'Il dort déjà. Ne le réveille pas en marchant.' },
+  patte: { label: 'Patte', price: 90, w: 1.9, d: 1.8, form: 'patte', mat: 'long', desc: 'Une empreinte géante. On ne veut pas voir la bête.' },
 };
 // c : la couleur du mur ; les motifs sont dessinés dans roomArt.js.
 export const WALLS = {

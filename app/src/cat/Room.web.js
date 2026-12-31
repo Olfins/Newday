@@ -7,7 +7,7 @@
 // home : homeOf (mur, tapis, linge, couleurs, paysage) ; L : la pièce (free.js layoutOf, ou tryLayout) ;
 // cat : { look, state } ou null ; say : sa bulle ; onPet : une caresse ; still : sans geste ni vie ;
 // onSave(L, mine) : la pièce a changé (à garder), par l'utilisateur ou non ; stored : les articles rangés ; onTint(id, k) : une couleur ;
-// onNote(texte) : un mot à annoncer ; cheer : un compteur (une habitude cochée : il saute de joie).
+// onNote(texte, refus) : un mot à annoncer (refus : quelque chose n'a pas pu entrer, il faut aussi le montrer) ; cheer : un compteur (une habitude cochée : il saute de joie).
 // L'essayage de la boutique (TryRoom.js) : paused (la pièce cachée dort, sans rien perdre) ; api (une réf. : la pièce y met
 // ses gestes, pour le catalogue) ; trial(id) : le prix d'un meuble à l'essai ({ price, was } ; rien : il est à toi) ; onChange() : un meuble
 // est entré dans la pièce ou en est sorti. bare : pas de réglette (la page du chat) ; un meuble touché montre ses boutons
@@ -25,6 +25,7 @@ import { calm, giveUp, has3D, insist, load } from './lazy3d';
 import Outside from './Outside.web';
 import RoomLoader, { frames } from './RoomLoader.web';
 import { EdgeTools, Sound, Tools, Tray } from './RoomUi';
+import { isRug, pileOf } from './rugs';
 import { shapeOf } from './shapes';
 import { idle } from './sound';
 import { hourNow, useRoom } from './useRoom';
@@ -38,12 +39,12 @@ let view = null; // l'image de son paysage, demandée d'avance : la fenêtre n'e
 // ils sont prêts quand on vient les voir.
 export async function ahead(home, L, cat) {
   try {
-    if (!has3D()) return; await calm(); frames(); if (home.land) { view = new Image(); view.src = planSrc(home.land); } const m = await load(), who = cat && catOf(cat); await m.cook({ ids: Object.keys(L.at), cat: who, rug: L.at.rug && home.rug });
+    if (!has3D()) return; await calm(); frames(); if (home.land) { view = new Image(); view.src = planSrc(home.land); } const m = await load(), who = cat && catOf(cat); await m.cook({ ids: Object.keys(L.at), cat: who, rugs: pileOf(L.at, home.rug).map((r) => r.kind) });
     // (puis la toile, la carte graphique et une première image, que personne ne voit : par petits bouts, et seulement tant qu'aucune pièce n'est à l'écran)
     if ((navigator.deviceMemory || 4) < 3) return; const go = async () => { await calm(); return m.free(); };
     if (!(await go()) || m.known()) return; const { R } = m.open(); if (!(await go())) return;
     R.setHome(dressOf(home)); if (who) { R.setCat(who); R.setState(cat.state); } R.setHour(hourNow()); if (!(await go())) return;
-    const E = createEngine(L, {}), w = Math.min(window.innerWidth, 560) - 62, c = who ? { left: false, moving: false, ...stillPose(L, null, hourNow()) } : null; R.resize(w, (w * H) / W); await R.ready(E, calm); if (!(await go())) return;
+    const E = createEngine(L, { rug: () => home.rug }), w = Math.min(window.innerWidth, 560) - 62, c = who ? { left: false, moving: false, ...stillPose(L, null, hourNow()) } : null; R.resize(w, (w * H) / W); await R.ready(E, calm); if (!(await go())) return;
     R.adopt(E, c); R.lampNow(); R.frame(1 / 60, E, c, { still: true });
   } catch (e) { /* tant pis : elle se préparera en s'ouvrant */ }
 }
@@ -113,7 +114,7 @@ function Live(P) {
   kickRef.current = () => { lp.warm = performance.now() + 1500; wakeLoop(); };
   function wakeLoop() { if (lp.on && lp.seen && !lp.raf) { lp.last = 0; lp.raf = requestAnimationFrame(tick.current); } }
   const env = () => {
-    const g = E.dragging(), p = g && g.id !== 'win' ? (g.id === 'rug' ? E.rug() : E.world.pose(g.id)) : null, q = g && E.wall()[g.id], hr = lp.hour;
+    const g = E.dragging(), p = g && g.id !== 'win' ? (isRug(g.id) ? E.rug(g.id) : E.world.pose(g.id)) : null, q = g && E.wall()[g.id], hr = lp.hour;
     return { look: p ? [p.x, (p.y || 0) + 1.1, p.z] : q ? wallPt(q.w, q.u, q.v) : null, drowsy: hr >= 21.5 || hr < 6 ? 1 : 0, still: M.calm && !sim.busy() };
   };
   function look(now) {
@@ -159,7 +160,7 @@ function Live(P) {
     let dead = false;
     const quit = insist(load, async (m) => {
       try {
-        const who = props.current.cat && catOf(props.current.cat); await m.cook({ ids: E.world.ids(), rug: E.rug() && home.rug, cat: who && !(m.known() && m.known().R.wears(who)) ? who : null }); if (dead) return;
+        const who = props.current.cat && catOf(props.current.cat); await m.cook({ ids: E.world.ids(), rugs: E.pile().map((r) => r.kind), cat: who && !(m.known() && m.known().R.wears(who)) ? who : null }); if (dead) return;
         const { R, pace } = m.take(M); M.m = m; M.pace = pace; dress(R); E.step(1 / 60); R.setLamp('auto'); R.adopt(E, E.cat(), env());
         await R.ready(E); if (dead || !m.mine(M)) return;
         M.R = R; if (typeof __DEV__ !== 'undefined' && __DEV__ && window.__room) Object.assign(window.__room, { R, pace }); R.adopt(E, E.cat(), env()); R.lampNow(); M.paint(); look(performance.now());
@@ -218,7 +219,7 @@ function Still({ home, L, phase, cat, onReady, onLost, onFail }) {
     if (!w) return undefined; let dead = false;
     const quit = insist(load, async (m) => {
       try {
-        const E = createEngine(L, {}), c = cat ? { left: false, moving: false, face: 0, ...stillPose(L, phase) } : null;
+        const E = createEngine(L, { rug: () => home.rug }), c = cat ? { left: false, moving: false, face: 0, ...stillPose(L, phase) } : null;
         await m.cook({ ids: E.world.ids(), cat: cat && !(m.known() && m.known().R.wears(catOf(cat))) ? catOf(cat) : null }); if (dead) return;
         const dress = (R) => { R.setHome(dressOf(home)); if (cat) { R.setCat(catOf(cat)); R.setState(cat.state); } }; if (!m.known()) { dress(m.open().R); await m.open().R.ready(E); if (dead) return; }
         const img = m.picture(E, c, { hour: HOURS[phase], w, height: (w * H) / W, dpr: 2 }, dress); Object.assign(img.style, FULL); if (box.current) box.current.replaceChildren(img); onReady(true);

@@ -11,7 +11,9 @@ import { catById, DUVETS, FURNITURE, itemOf, RUGS, THINGS, tintOf, WALLS } from 
 import { FURN } from './furn.js';
 import { PIC } from './pics.js';
 import { BRASS, lum, MODELS } from './models.js';
-import { prismsAt, RUG as RUG_SIZE, shapeOf } from './shapes.js';
+import { designOf, hasDesign } from './rugDesigns.js';
+import { outlineOf, pileOf } from './rugs.js';
+import { prismsAt, RUG as RUG_SIZE, shapeOf, worldOf } from './shapes.js';
 import { PICS, WIN } from './free.js';
 import { viewOf } from './views4.js';
 import { D, EYE, H, k, pr, W, wallPt, XW } from './view.js';
@@ -412,8 +414,25 @@ export function pieceArt(id, pose, opt = {}) {
   return sprite(fr, { anchor: pr(pose.x, pose.y || 0, pose.z), k: k(pose.z) });
 }
 
-// ---------- Le tapis, posé n'importe où ----------
-export function rugArt(kind0, pose, phase = 'day') {
+// ---------- Les tapis, posés n'importe où ----------
+// Un nouveau tapis : son contour et son dessin (rugDesigns.js), à plat sur le sol.
+function wovenArt(kind, pose, phase, tint) {
+  const { t, dk, lt } = paintOf(phase), r = RUGS[kind], D = designOf(kind, r.w, r.d), dye = r.tints ? tintColor('rug:' + kind, tint) : null, cl = nid(), k0 = k(pose.z);
+  const flat = (P, shut = true) => { const q = P.map(([u, v]) => { const [x, z] = worldOf(pose, u, v); return see(pr(x, 0, z)); }); return 'M' + q.map((p) => f1(p[0]) + ' ' + f1(p[1])).join('L') + (shut ? 'Z' : ''); };
+  const hue = (c) => t(dye && c === '#FFFFFF' ? dye : c), all = flat(outlineOf(kind)), A = hue(D.base), long = r.mat === 'long';
+  return sprite(framed(() => {
+    const o = [];
+    if (D.ends) { let d = ''; for (const s of [-1, 1]) for (let i = 0; i < 18; i++) { const v = -r.d / 2 + ((i + 0.5) * r.d) / 18; d += flat([[s * (r.w / 2), v], [s * (r.w / 2 + 0.18), v]], false); } o.push(S(d, dk(t(D.ends), 0.12), 1.3, 0.9)); }
+    o.push(`<path d="${all}" fill="${A}" stroke="${LINE}" stroke-opacity=".55" stroke-width="${long ? 6.5 : 5}" stroke-linejoin="round"/><path d="${all}" fill="${A}" stroke="${A}" stroke-width="${long ? 5 : 3.4}" stroke-linejoin="round"/><clipPath id="${cl}"><path d="${all}"/></clipPath><g clip-path="url(#${cl})">`);
+    for (const x of D.over) o.push(x.p ? P(flat(x.p), hue(x.c), x.o ?? 1) : S(flat(x.l, !!x.shut), hue(x.c), Math.max(0.5, x.w * k0), x.o ?? 1));
+    // la matière, en quelques traits : des touffes, ou les rangs du tissage
+    if (long) { let d = ''; for (let i = 0; i < 46; i++) { const a = i * 2.39996, q = Math.sqrt((i + 0.5) / 46), u = (r.w / 2) * 0.94 * q * Math.cos(a), v = (r.d / 2) * 0.94 * q * Math.sin(a); d += flat([[u, v], [u + 0.05, v + 0.09]], false); } o.push(S(d, dk(A, 0.28), 1.1, 0.4)); }
+    else if (r.mat === 'jute' || r.mat === 'sisal' || r.mat === 'plat') { let d = ''; const n = Math.round(r.d / 0.3); for (let i = 1; i < n; i++) { const v = -r.d / 2 + (i * r.d) / n; d += flat([[-r.w / 2, v], [r.w / 2, v]], false); } o.push(S(d, dk(A, 0.4), 0.7, 0.35)); }
+    o.push('</g>'); return o.join('');
+  }, 5), { anchor: pr(pose.x, 0, pose.z), k: k0 });
+}
+export function rugArt(kind0, pose, phase = 'day', tint = null) {
+  if (hasDesign(kind0)) return wovenArt(kind0, pose, phase, tint);
   const { t, dk } = paintOf(phase), kind = RUGS[kind0] ? kind0 : 'damier', c = Math.cos(pose.a || 0), s = Math.sin(pose.a || 0);
   // le tapis est dessiné comme avant, centré en (0, 2,775), puis posé à sa place : x le long, z en profondeur
   const M = ([x, y, z]) => [pose.x + x * c + (2.775 - z) * s, y, pose.z + x * s - (2.775 - z) * c];
@@ -625,7 +644,7 @@ export function roomSvg(home, L, phase, list, opt = {}) {
   if (opt.sky) { const gb = glassBox(L.win), [gd, gu] = lin(0, gb.y, 0, gb.y + gb.h, [[0, '#8FC0DD', 1], [1, '#DCEDF2', 1]]); out.push(gd, `<rect x="${f1(gb.x)}" y="${f1(gb.y)}" width="${f1(gb.w)}" height="${f1(gb.h)}" fill="${gu}"/>`); }
   out.push(windowArt(L.win, phase).inner);
   Object.entries(L.wall || {}).forEach(([id, at]) => out.push(picArt(id, at, phase).inner));
-  if (L.at.rug) out.push(rugArt(home.rug, L.at.rug, phase).inner);
+  for (const { id, kind, p } of pileOf(L.at, home.rug)) out.push(rugArt(kind, p, phase, (home.tint || {})[id]).inner);
   for (const e of list) { const a = pieceArt(e.id, e.pose, { phase, part: e.part, tint: (home.tint || {})[e.id], duvet: home.duvet }); if (a) out.push(a.inner); }
   out.push(overlaySvg(L.win, phase));
   return wrap(out.join(''), `0 0 ${W} ${H}`);
@@ -657,7 +676,8 @@ export function itemSvg(id, tint, duvet) {
   if (c === 'obj') return wrap(soft(1, 0, 17, 3, SH, 0.4, 0.3) + p.OBJ[it.k](), '-32 -42 64 46'); // le même cadre que dans la pièce (bill) : rien n'est coupé
   if (c === 'floor') return wrap(soft(2, 0, 46, 6, SH, 0.45, 0.4) + p.FLOOR[it.k](), it.tall ? '-92 -158 184 166' : '-66 -106 132 114');
   if (c === 'wall') { const L = { u: 0, v: 2.75 }, gb = glassBox(L), [gd, gu] = lin(0, gb.y, 0, gb.y + gb.h, [[0, '#8FC0DD', 1], [1, '#DCEDF2', 1]]); return wrap(shellSvg(it.k, 'day') + gd + `<rect x="${f1(gb.x)}" y="${f1(gb.y)}" width="${f1(gb.w)}" height="${f1(gb.h)}" fill="${gu}"/>` + windowArt(L, 'day').inner, '60 10 300 250'); } // un ciel clair derrière la vitre
-  if (c === 'rug') return wrap(rugArt(it.k, { x: 0, z: 2.775, a: 0 }, 'day').inner, '150 240 260 150');
+  if (c === 'rug' && hasDesign(it.k)) { const a = rugArt(it.k, { x: 0, z: 2.775, a: 0 }, 'day', tint), [x0, y0, x1, y1] = a.box, Wv = Math.max(120, x1 - x0 + 14, (y1 - y0 + 14) * (26 / 15)), Hv = (Wv * 15) / 26; return wrap(a.inner, `${f1((x0 + x1 - Wv) / 2)} ${f1((y0 + y1 - Hv) / 2)} ${f1(Wv)} ${f1(Hv)}`); } // (chacun à sa taille, bien au milieu)
+  if (c === 'rug') return wrap(rugArt(it.k, { x: 0, z: 2.775, a: 0 }, 'day', tint).inner, '150 240 260 150');
   const [svg, [x0, y0, x1, y1]] = furnBox(id, tint, c === 'bed' ? duvet : null), [Wc, Hc] = c === 'duvet' ? [x1 - x0, y1 - y0] : catBox(c, !!it.tall), m = 8, cx = (x0 + x1) / 2;
   const top = m + Hc * 0.06; // les courbes (rideaux, coussins) dépassent un peu de leurs points de contrôle
   return wrap(svg, `${f1(cx - Wc / 2 - m)} ${f1(y1 - Hc - top)} ${f1(Wc + 2 * m)} ${f1(Hc + top + m)}`);

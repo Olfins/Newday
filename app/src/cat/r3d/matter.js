@@ -160,15 +160,33 @@ void main() {
 }
 
 // ---------- Le tapis : une vraie épaisseur, un dessin tissé ----------
-export function makeRug(shape, shared, tex) {
-  const geo = geoOf(shape), u = { uTex: { value: tex }, uInk: { value: col3('#4A3324') }, uTint: { value: col3('#EADFC4') }, uLine: { value: 0.9 }, uLineF: { value: new THREE.Vector3(2.3, 0, 1.9) } };
-  const U = { ...shared, ...u }, P = passes(NONE), mat = (v, f, o = {}) => new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: f, ...o });
-  const main = mat(VERT(NONE, 'attribute vec2 aUv; varying vec2 vU;', 'vU = aUv;'), `${COMMON}${lightGLSL()}${PAINT}
-varying vec3 vP, vN, vO, vNo; varying vec4 vC, vM; varying vec2 vU; uniform sampler2D uTex;
+// Un tapis se couche sur ceux qu'il recouvre : uUn : combien ; uQ : leur place (x, z, cosinus, sinus) ; uS : la taille de leur trace et leur
+// épaisseur ; uT0 à uT2 : leurs traces (rugShape.js). aM.x : une nappe de longs poils, aM.y : sa hauteur.
+const HEAP = `
+attribute vec4 aC, aM; uniform int uUn; uniform vec4 uQ[3], uS[3]; uniform sampler2D uT0, uT1, uT2;
+float lineK() { return aM.x > 0.5 ? 0.0 : 1.0; }
+float heap(vec2 w) {
+  float h = 0.0;
+  for (int i = 0; i < 3; i++) if (i < uUn) { vec4 q = uQ[i], s = uS[i]; vec2 d = vec2(w.x - q.x, -w.y - q.y), e = vec2(d.x * q.z + d.y * q.w, d.x * q.w - d.y * q.z) * s.xy + 0.5; h += s.z * (i == 0 ? textureLod(uT0, e, 0.0).r : i == 1 ? textureLod(uT1, e, 0.0).r : textureLod(uT2, e, 0.0).r); }
+  return h;
+}
+void deform(inout vec3 p, inout vec3 n) {
+  if (uUn == 0) return; vec2 w = (modelMatrix * vec4(p, 1.0)).xz; float h = heap(w), e = 0.07; vec2 g = (vec2(heap(w + vec2(e, 0.0)), heap(w + vec2(0.0, e))) - h) / e;
+  p.y += h; n = normalize(n - (transpose(mat3(modelMatrix)) * vec3(g.x, 0.0, g.y)) * n.y);
+}`;
+// relief : combien la lumière creuse le fil (la quatrième case de tex dit sa hauteur) ; long : à longs poils ; px : la taille d'un point de tex.
+export function makeRug(shape, shared, tex, { relief = 0, long = false, px = [0, 0] } = {}) {
+  const geo = geoOf(shape), four = () => Array.from({ length: 3 }, () => new THREE.Vector4()), u = { uTex: { value: tex }, uRel: { value: relief }, uLong: { value: long ? 1 : 0 }, uPx: { value: new THREE.Vector2(...px) }, uUn: { value: 0 }, uQ: { value: four() }, uS: { value: four() }, uT0: { value: null }, uT1: { value: null }, uT2: { value: null }, uInk: { value: col3('#4A3324') }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uLine: { value: 0.9 }, uLineF: { value: new THREE.Vector3(2.3, 0, 1.9) } };
+  const U = { ...shared, ...u }, P = passes(HEAP), mat = (v, f, o = {}) => new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: f, ...o });
+  const main = mat(VERT(HEAP, 'attribute vec2 aUv; varying vec2 vU;', 'vU = aUv;'), `${COMMON}${lightGLSL()}${PAINT}${TILT}
+varying vec3 vP, vN, vO, vNo; varying vec4 vC, vM; varying vec2 vU; uniform sampler2D uTex; uniform vec3 uTint; uniform float uRel, uLong; uniform vec2 uPx;
 void main() {
   vec3 n0 = normalize(vN); vec4 b = texture(uPaint, vO.xz * 0.34) - 0.5, c = texture(uPaint, vO.zx * 1.3) - 0.5; vec2 w = b.gb * 0.010 + c.gb * 0.004; // les fils bougent un peu
-  vec3 alb = vC.a > 0.5 ? lin(texture(uTex, vU + w).rgb) : lin(vC.rgb);
-  Surf s; s.alb = alb * (1.0 + 0.26 * b.r + 0.22 * c.r + 0.16 * b.a); s.Ng = n0; s.N = normalize(n0 + vec3(b.g + c.g * 0.8, 0.0, b.b + c.b * 0.8) * 0.30); s.wrap = 0.22; s.fuzz = 0.45; s.gloss = 0.0; s.metal = 0.0; s.emi = vec3(0.0); s.thin = 0.0; s.thinC = vec3(0.0);
+  if (uRel > 0.0) w *= 0.3; vec4 tx = texture(uTex, vU + w); bool nap = vM.x > 0.5; if (nap && tx.a < vM.y) discard;
+  vec3 alb = vC.a > 0.5 ? lin(tx.rgb) * uTint : lin(vC.rgb), n1 = n0;
+  if (uLong > 0.5) alb *= nap ? 0.62 + 0.55 * vM.y : 0.42; // au fond des poils, il fait sombre
+  if (uRel > 0.0 && vC.a > 0.5) n1 = tilt(n0, vP, vU, (vec2(texture(uTex, vU + w + vec2(uPx.x, 0.0)).a, texture(uTex, vU + w + vec2(0.0, uPx.y)).a) - tx.a) * uRel);
+  Surf s; s.alb = alb * (1.0 + 0.26 * b.r + 0.22 * c.r + 0.16 * b.a); s.Ng = n0; s.N = normalize(n1 + vec3(b.g + c.g * 0.8, 0.0, b.b + c.b * 0.8) * 0.30); s.wrap = 0.22 + 0.12 * uLong; s.fuzz = 0.45 + 0.35 * uLong; s.gloss = 0.0; s.metal = 0.0; s.emi = vec3(0.0); s.thin = 0.0; s.thinC = vec3(0.0);
   gl_FragColor = toScreen(lit(vP, s), 1.0);
 }`);
   return { geo, mats: { main, line: mat(P.line.v, LINE_F('uInk'), { side: THREE.BackSide }), halo: halo(U, P), depth: mat(P.depth.v, P.depth.f) }, u };

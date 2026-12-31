@@ -7,6 +7,7 @@ import { buildCat, coatOf, eyeOf } from './catBody.js';
 import { paintCoat } from './coat.js';
 import * as DECOR from './decor.js';
 import { SHAPES } from './pieces.js';
+import { weaveRug } from './rugPaint.js';
 import { bareOf, clothes, outfit, wears } from './wear.js';
 
 const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -83,4 +84,4 @@ export function forgeCat(look, weight = 0, wear = null, { h = 2, g = 1.5 } = {},
     face: faceShape(body, look, G), whiskers: whiskerShape(body, G.whisk), worn: worn ? { geo: worn.geo, mount: worn.mount, skirt: worn.skirt, stance: worn.stance, toe: worn.toe, open: worn.open, fold: worn.fold, twist: worn.twist } : null,
   };
 }
-export const FORGE = { piece: forgePiece, decor: forgeDecor, brush: forgeBrush, cat: forgeCat };
+export const FORGE = { piece: forgePiece, decor: forgeDecor, brush: forgeBrush, cat: forgeCat, rug: weaveRug };

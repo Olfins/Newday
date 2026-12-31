@@ -9,6 +9,7 @@ import { createCat, stillPose } from './catSim';
 import { growOf } from './grow';
 import { placeTools, ringOf, slideOn, TOOL } from './edge';
 import { createEngine, picPoly, rugPoly } from './engine';
+import { isRug, kindOf } from './rugs';
 import { createFingers } from './fingers';
 import { isPic, serialize } from './free';
 import { itemOf } from './home';
@@ -47,7 +48,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     sim.current = createCat({ x: start.x, z: start.z, y: start.y, on: start.on, pose: start.pose, pace: () => { const c = props.current.cat; return growOf(c && c.state && c.state.stage).walk; } });
     saved.current = JSON.stringify(serialize(L));
     eng.current = createEngine(L, {
-      cat: sim.current, pick, square,
+      cat: sim.current, pick, square, rug: () => props.current.home.rug,
       onSave: (L2, mine) => { saved.current = JSON.stringify(serialize(L2)); if (props.current.onSave) props.current.onSave(L2, mine); },
       onEvent: (e) => {
         const sh = e.id && shapeOf(e.id), m = sh ? sh.mass : 3, mute = eng.current && eng.current.muted();
@@ -254,7 +255,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     let ok;
     if (cx == null) ok = E.bringIn(id);
     else { const r = root.current.getBoundingClientRect(), k2 = r.width / W; ok = E.bringIn(id, (cx - r.left) / k2, (cy - r.top) / k2, { drag }); }
-    if (!ok && props.current.onNote) props.current.onNote(t('Pas de place libre pour {x}.', { x: t(itemOf(id) ? itemOf(id).label : 'Le tapis') }));
+    if (!ok && props.current.onNote) props.current.onNote(E.full(id) ? t('Quatre tapis à la fois, c’est le maximum. Range-en un pour sortir celui-ci.') : t('Pas de place libre pour {x}.', { x: t(nameOf(id, props.current.home.rug)) }), true);
     kick();
     return ok;
   };
@@ -301,13 +302,13 @@ export function useRoom(P, { w, calm, react, pick, square }) {
   };
   const turnSel = () => { wake(); if (E && !E.turn() && props.current.onNote) props.current.onNote(t('Pas la place de tourner ici.')); kick(); };
   const removeSel = () => {
-    const id = E && E.selected();
+    const id = E && E.selected(), name = id && nameOf(id, props.current.home.rug);
     wake();
-    if (id && E.putAway(id) && props.current.onNote) props.current.onNote(t('{x} est retiré.', { x: t(nameOf(id)) }));
+    if (id && E.putAway(id) && props.current.onNote) props.current.onNote(t('{x} est retiré.', { x: t(name) }));
     kick();
   };
   // le cercle du bouton tourner : autour de ce qui est choisi, le bouton à sa place du moment
-  const poseSel = (id) => (!id || isPic(id) ? null : id === 'rug' ? E.rug() : E.world.pose(id));
+  const poseSel = (id) => (!id || isPic(id) ? null : isRug(id) ? E.rug(id) : E.world.pose(id));
   const knobAt = () => { const id = E && E.selected(), P2 = poseSel(id), T = place.current; return P2 && T && T.id === id && T.turn ? { id, ...ringOf(id, P2, props.current.u), th: T.th } : null; };
   // les flèches du clavier, sur le bouton tourner : de quinze degrés
   const nudge = (n) => { if (E && E.twist((n * Math.PI) / 12)) kick(); };
@@ -318,7 +319,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     api.current = {
       flush: () => E && E.flush(),
       layout: () => (E ? E.layout() : L),
-      has: (id) => { if (!E) return false; const L2 = E.layout(); return id === 'rug' ? !!L2.at.rug : isPic(id) ? !!L2.wall[id] : !!L2.at[id]; },
+      has: (id) => { if (!E) return false; const L2 = E.layout(); return isPic(id) ? !!L2.wall[id] : !!L2.at[id]; },
       bringIn: (id) => bringIn(id),
       grab: (id) => fromTray(id),
       select: (id) => { if (E) { E.select(id); kick(); } },
@@ -334,7 +335,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     knobs.current = { at: [] };
     const sel = E.selected(), g = E.dragging(), turning = !!g && g.kind === 'rot', o = nodes.current.get('outline');
     let d = '', pts = [];
-    if (sel === 'rug') { const r = E.rug(); if (r) pts = rugPoly(r).map(([x, z]) => pr(x, 0, z)); }
+    if (sel && isRug(sel)) { const r = E.rug(sel); if (r) pts = rugPoly(kindOf(sel, props.current.home.rug), r); }
     else if (sel) {
       const q = isPic(sel) && E.wall()[sel];
       pts = q ? picPoly(sel, q) : order.filter((e) => e.id === sel).flatMap((e) => silhouette(e));
@@ -380,6 +381,8 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     }
     // (un cadre à l'essai est au mur)
     for (const [id, q] of Object.entries(E ? E.wall() : {})) if (Q.trial(id)) { const p = picPoly(id, q), xs = p.map((a) => a[0]); top.set(id, [Math.min(...xs), Math.max(...xs), Math.min(...p.map((a) => a[1]))]); }
+    // (un tapis à l'essai : à son bord du fond, là où il se voit le mieux)
+    for (const { id, kind, p } of E ? E.pile() : []) if (Q.trial(id)) { const q = rugPoly(kind, p), xs = q.map((a) => a[0]); top.set(id, [Math.min(...xs), Math.max(...xs), Math.min(...q.map((a) => a[1])) + 12]); }
     const tags = apart([...top.entries()].map(([id, b]) => {
       const { price: n, was } = Q.trial(id), tw = tagWidth(n, was);
       return { id, n, was, tw, x: ((b[0] + b[1]) / 2) * u, y: b[2] * u - 3 };

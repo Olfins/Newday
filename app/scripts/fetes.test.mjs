@@ -90,7 +90,7 @@ test('un autre cadeau déjà reçu reste noté', () => {
 
 // ---- Les prix ----
 test('le 5 janvier, chaque article en vente est à exactement la moitié ; le 6, à son prix de base', () => {
-  assert.equal(sold.length, 173);
+  assert.equal(sold.length, 173 + COUNT);
   for (const it of sold) {
     assert.equal(priceOf(it, J5) * 2, it.price, it.id); assert.equal(wasOf(it, J5), it.price, it.id);
     for (const T of [J6, '2026-12-25', undefined]) { assert.equal(priceOf(it, T), it.price, it.id + ' ' + T); assert.equal(wasOf(it, T), 0, it.id + ' ' + T); }
@@ -180,6 +180,14 @@ const BASE = {
   bag: { sacoche: 220, dos: 260, tote: 150, mallette: 460, minaudiere: 380, docteur: 420, panier: 240, sardines: 120, planche: 180 },
   suit: { abeille: 600, grenouille: 600, dinosaure: 700, chevalier: 800, licorne: 750, astronaute: 1200, opera: 1400, capitaine: 1000, palace: 850, folles: 1100 },
 };
+// Les articles arrivés depuis, à leur prix de base.
+const SINCE = {
+  rug: { dunes: 340, natte: 260, jardin: 210, galet: 140, cadre: 360, halo: 290, galerie: 190, lune: 110, vague: 380, soleil: 230, dormeur: 240, patte: 90 },
+};
+const COUNT = Object.values(SINCE).reduce((n, l) => n + Object.keys(l).length, 0);
+test('les nouveaux articles sont au prix convenu, et à moitié prix pendant la promo', () => {
+  for (const [c, l] of Object.entries(SINCE)) for (const [k, n] of Object.entries(l)) { const it = itemOf(c + ':' + k); assert.equal(it.price, n, it.id); assert.equal(priceOf(it, J5), n / 2, it.id); assert.equal(priceOf(it, J6), n, it.id); assert.equal(BASE[c][k], undefined, it.id); }
+});
 test('les prix de base n’ont pas bougé : l’article garde le sien, même pendant la promo', () => {
   const lines = Object.entries(BASE).flatMap(([c, l]) => Object.entries(l).map(([k, n]) => [c + ':' + k, n]));
   assert.equal(lines.length, 173); assert.equal(lines.reduce((n, l) => n + l[1], 0), 51940);

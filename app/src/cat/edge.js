@@ -3,7 +3,7 @@
 //   retirer : la croix rouge, à son coin en haut à droite (à côté de lui, s'il est petit).
 // Ils restent dans la pièce, ils laissent libre là où le doigt prend le meuble, de son haut à son milieu (la croix posée sur
 // un petit cadre empêchait de le glisser), ils ne couvrent ni la tête du chat ni l'un l'autre.
-import { prismsAt, RUG, shapeOf } from './shapes.js';
+import { prismsAt, shapeOf } from './shapes.js';
 import { k, pr } from './view.js';
 
 export const TOOL = 44; // la taille au doigt ; le rond dessiné est plus petit
@@ -16,7 +16,7 @@ const AROUND = [210, 225, 195, 240, 180, 330, 315, 345, 300, 0, 255, 285, 270, 1
 // pour que le doigt ne le couvre pas. u : la taille d'une unité du dessin, en pixels.
 const reach = new Map();
 function reachOf(id) {
-  if (!reach.has(id)) { const sh = shapeOf(id); reach.set(id, id === 'rug' ? Math.hypot(RUG.w, RUG.d) / 2 : sh ? Math.max(0, ...prismsAt(sh, { x: 0, z: 0, a: 0, y: 0 }).flatMap((q) => q.poly.map(([x, z]) => Math.hypot(x, z)))) : 0); }
+  if (!reach.has(id)) { const sh = shapeOf(id); reach.set(id, sh && sh.edge ? Math.max(...sh.edge.map(([u, t]) => Math.hypot(u, t))) : sh ? Math.max(0, ...prismsAt(sh, { x: 0, z: 0, a: 0, y: 0 }).flatMap((q) => q.poly.map(([x, z]) => Math.hypot(x, z)))) : 0); }
   return reach.get(id);
 }
 export function ringOf(id, P, u) {
