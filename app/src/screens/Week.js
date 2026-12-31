@@ -13,6 +13,7 @@ import DayPanel from '../components/DayPanel';
 import HabitName from '../components/HabitName';
 import { CategoryIcon, CategoryPicker } from '../components/CategoryPicker';
 import { WeekScoreCard } from '../components/discipline';
+import { Rise, Roll } from '../components/fx';
 import WeekRecap, { recapOf } from '../components/WeekRecap';
 
 export default function Week(p) {
@@ -52,7 +53,7 @@ export default function Week(p) {
 
   const overview = (
     <View style={{ gap: 14 }}>
-      <Card hero>
+      <Rise i={0}><Card hero>
         <Row style={{ justifyContent: 'space-between' }}>
           <Icon label="‹" onPress={() => go(-1)} a11y={t('Semaine précédente')} />
           <View style={{ alignItems: 'center' }}>
@@ -72,11 +73,11 @@ export default function Week(p) {
         {days[0] <= T && recapOf(S, days[0], T) ? (
           <Btn label={t('Voir le bilan')} onPress={() => setRecap(true)} style={{ alignSelf: 'center', marginTop: 14 }} />
         ) : null}
-      </Card>
+      </Card></Rise>
 
-      {days[0] <= T ? <WeekScoreCard S={S} T={T} mon={days[0]} /> : null}
+      {days[0] <= T ? <Rise i={1}><WeekScoreCard S={S} T={T} mon={days[0]} /></Rise> : null}
 
-      <Card>
+      <Rise i={2}><Card>
         <Row style={{ justifyContent: 'space-between' }}>
           <H style={{ marginBottom: 0 }}>{t('Habitudes')}</H>
           <Btn label={edit ? t('Terminé') : t('Modifier')} ghost onPress={() => setEdit(!edit)} style={{ paddingVertical: 6 }} textStyle={{ fontSize: 13 }} />
@@ -135,9 +136,9 @@ export default function Week(p) {
             ) : null}
           </>
         ) : null}
-      </Card>
+      </Card></Rise>
 
-      <Card>
+      <Rise i={3}><Card>
         <H>{t('Jour par jour')}</H>
         <Mu>{t('Choisis un autre jour pour voir le détail ou ajouter ce que tu as oublié. Aujourd’hui se gère dans l’onglet Jour.')}</Mu>
         {days.map((k) => {
@@ -168,7 +169,7 @@ export default function Week(p) {
             </Pressable>
           );
         })}
-      </Card>
+      </Card></Rise>
       <WeekRecap visible={recap} mon={days[0]} onClose={() => setRecap(false)} S={S} T={T} />
     </View>
   );
@@ -189,7 +190,7 @@ export default function Week(p) {
 
 const Kpi = ({ n, l }) => (
   <View style={{ flex: 1, alignItems: 'center' }}>
-    <Text style={{ color: C.tx, fontSize: 22, fontWeight: '500', fontVariant: ['tabular-nums'] }}>{n}</Text>
+    <Roll value={n} style={{ color: C.tx, fontSize: 22, fontWeight: '500', fontVariant: ['tabular-nums'] }} />
     <Text style={{ color: C.mu, fontSize: 11, textAlign: 'center' }}>{l}</Text>
   </View>
 );

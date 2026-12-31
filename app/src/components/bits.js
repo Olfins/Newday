@@ -4,6 +4,7 @@ import { View, Text, Pressable } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { C } from '../theme';
 import { Btn, Row } from './ui';
+import { Pop } from './fx';
 import { has } from '../stats';
 import { Face, MOOD_LABELS } from './icons';
 import { t } from '../i18n';
@@ -22,7 +23,7 @@ export function MoodPicker({ value, onPick, disabled, size = 34 }) {
           accessibilityLabel={t('Humeur : {m}', { m: t(MOOD_LABELS[n]) })}
           style={{ opacity: disabled ? 0.4 : 1, transform: [{ scale: value === n ? 1.12 : 1 }] }}
         >
-          <Face level={n} size={size} on={value === n} />
+          <Pop on={value === n}><Face level={n} size={size} on={value === n} /></Pop>
         </Pressable>
       ))}
     </Row>

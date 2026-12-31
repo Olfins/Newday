@@ -9,6 +9,7 @@ import { toggleOff } from '../store';
 import { Btn, Card, Mu, Row } from '../components/ui';
 import CatArt from '../cat/CatArt';
 import { t } from '../i18n';
+import { Rise, Roll } from '../components/fx';
 import { ChallengesCard, QuoteCard, ScoreMini, SleepCard } from '../components/discipline';
 import WeekRecap, { RecapInvite } from '../components/WeekRecap';
 import YearRecap, { invitedYear, YearInvite } from '../components/YearRecap';
@@ -29,7 +30,7 @@ export default function Today({ S, update, T, wide, openAdd, openExam, openGym, 
 
   const summary = (
     <Row style={{ gap: 10 }}>
-      <Text style={{ color: C.tx, fontSize: 14, fontWeight: '600' }}>{t('Fait {a} sur {b}', { a: habitsDone + todosDone, b: total })}</Text>
+      <Roll value={t('Fait {a} sur {b}', { a: habitsDone + todosDone, b: total })} style={{ color: C.tx, fontSize: 14, fontWeight: '600' }} />
     </Row>
   );
 
@@ -69,12 +70,11 @@ export default function Today({ S, update, T, wide, openAdd, openExam, openGym, 
       : <View style={{ padding: 2 }}><Schedule S={S} update={update} T={T} k={k} onAdd={() => openAdd('event')} onEdit={openExam} /></View>),
   };
   const shown = dayOrder(S.lay).filter((c) => !c.hide && (c.id !== 'review' || review));
-  const draw = (list) => rows(list).map((r) => (r.length === 2 ? (
-    <View key={r[0].id} style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
-      {card[r[0].id]()}
-      {card[r[1].id]()}
-    </View>
-  ) : <React.Fragment key={r[0].id}>{card[r[0].id]()}</React.Fragment>));
+  const draw = (list) => rows(list).map((r, i) => (
+    <Rise key={r[0].id} i={i} style={r.length === 2 ? { flexDirection: 'row', gap: 12, alignItems: 'stretch' } : null}>
+      {r.map((c) => <React.Fragment key={c.id}>{card[c.id]()}</React.Fragment>)}
+    </Rise>
+  ));
   // Sur grand écran, le programme reste dans la colonne de droite.
   const sched = wide ? shown.filter((c) => c.id === 'schedule') : [];
   const main = wide ? shown.filter((c) => c.id !== 'schedule') : shown;

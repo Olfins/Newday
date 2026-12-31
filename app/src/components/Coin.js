@@ -5,7 +5,9 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { C } from '../theme';
-import { announce, useReduceMotion } from '../motion';
+import { announce, lastTouch, useReduceMotion } from '../motion';
+import { arc } from '../anim';
+import { Roll } from './fx';
 import { INK, painted } from '../bonsai/lofi';
 import { rainPlan } from './rainPlan.js';
 
@@ -44,12 +46,12 @@ export function coinXml(size = 12) {
     + `<path d="M8.4 15.4l4.6-4.6" stroke="${k.hi}" stroke-width="0.9" stroke-linecap="round"/><path d="M4.4 10.2 Q5.2 5.3 10 4.2 Q6.6 6.3 5.5 10.4 Z" fill="${k.hi}" opacity="0.6"/></svg>`;
 }
 
-// Une pastille « 120 » avec une pièce.
-export function CoinPill({ n, style, textColor, bg }) {
+// Une pastille « 120 » avec une pièce. Quand le nombre change, il défile ; seen : même s'il a changé pendant qu'on était ailleurs (fx.js).
+export function CoinPill({ n, style, textColor, bg, seen }) {
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4, paddingLeft: 6, paddingRight: 10, borderRadius: 999, backgroundColor: bg || 'rgba(255,255,255,0.65)' }, style]}>
       <Coin size={16} />
-      <Text style={{ color: textColor || '#22302A', fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{n}</Text>
+      <Roll value={n} seen={seen} style={{ color: textColor || '#22302A', fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }} />
     </View>
   );
 }
@@ -74,6 +76,19 @@ function Falling({ x, delay, dur, h, size, sway, onDone }) {
   );
 }
 
+// Une pièce qui saute de la case touchée jusqu'à la pastille du gain, en arc de cercle.
+function Hop({ path, delay }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.timing(v, { toValue: 1, duration: 620, delay, easing: Easing.inOut(Easing.quad), useNativeDriver: false }).start(); }, []);
+  const of = (outputRange, inputRange = path.at) => v.interpolate({ inputRange, outputRange });
+  return (
+    <Animated.View style={{ position: 'absolute', left: -9, top: -9, opacity: of([0, 1, 1, 0], [0, 0.08, 0.9, 1]),
+      transform: [{ translateX: of(path.x) }, { translateY: of(path.y) }, { scale: of([0.6, 1.25, 0.8], [0, 0.5, 1]) }] }}>
+      <Coin size={18} />
+    </Animated.View>
+  );
+}
+
 // Nombre de pluies depuis l'ouverture de l'app (chaque pluie a son propre tirage).
 let rains = 0;
 
@@ -83,6 +98,8 @@ export function CoinRain({ amount, label, onDone }) {
   const pill = useRef(new Animated.Value(0)).current;
   const still = useReduceMotion();
   const coins = useMemo(() => rainPlan(amount, width, rains++), []);
+  // Gagnées en touchant l'écran : trois pièces partent du doigt vers la pastille, du côté où il y a de la place.
+  const hop = useMemo(() => { const p = lastTouch(); return p && arc(p, { x: width / 2 - 30, y: 90 }, p.x > width / 2 ? -1 : 1); }, []);
   useEffect(() => {
     // VoiceOver / TalkBack lit le gain, qui sinon ne se voit qu'à l'écran.
     announce('+' + amount + (label ? ', ' + label : ''));
@@ -97,13 +114,14 @@ export function CoinRain({ amount, label, onDone }) {
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 50, overflow: 'hidden' }}>
       {/* « Réduire les animations » activé : seule la pastille du gain s'affiche, sans pluie de pièces. */}
       {still ? null : coins.map((c) => <Falling key={c.id} {...c} h={height * 0.85} />)}
+      {still || !hop ? null : [0, 1, 2].map((i) => <Hop key={'h' + i} path={hop} delay={i * 90} />)}
       <Animated.View style={{
         position: 'absolute', top: 70, alignSelf: 'center',
         opacity: pill, transform: [{ scale: pill.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
       }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, backgroundColor: C.sheet, borderWidth: 1, borderColor: C.luxe ? C.accLine : 'rgba(255,255,255,0.14)', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
           <Coin size={22} />
-          <Text style={{ color: C.luxe ? C.hi : '#FFFFFF', fontSize: 17, fontWeight: '600' }}>+{amount}</Text>
+          <Roll value={'+' + amount} from="+0" style={{ color: C.luxe ? C.hi : '#FFFFFF', fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'] }} />
           {label ? <Text style={{ color: C.mu, fontSize: 14, fontWeight: '600' }}>{label}</Text> : null}
         </View>
       </Animated.View>

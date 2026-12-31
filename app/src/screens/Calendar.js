@@ -31,7 +31,7 @@ export default function Calendar(p) {
 
   return (
     <>
-    <Grid wide={wide}>
+    <Grid wide={wide} rise>
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
           <Icon label="‹" onPress={() => shift(-1)} a11y={t('Mois précédent')} />

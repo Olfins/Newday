@@ -6,6 +6,7 @@ import { Platform, Pressable, Text, Vibration, View } from 'react-native';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { C } from '../theme';
 import { Btn, Card, H, Mu, Row } from '../components/ui';
+import { Morph } from '../components/fx';
 import { t, tn } from '../i18n';
 import { ageOf } from '../cat/stages';
 import { nextWork } from '../cat/work';
@@ -152,9 +153,9 @@ export function PomodoroCard({ S, update, T, timer, art }) {
       </Row>
       <View style={{ alignItems: 'center', marginTop: 6 }}>
         <View style={{ paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: p.ph === 'break' ? C.accSoft : p.ph === 'work' ? C.pri : C.field }}>
-          <Text style={{ color: p.ph === 'work' ? C.onPri : p.ph === 'break' ? C.acc : C.mu, fontSize: 12, fontWeight: '600' }}>
+          <Morph align="center" style={{ color: p.ph === 'work' ? C.onPri : p.ph === 'break' ? C.acc : C.mu, fontSize: 12, fontWeight: '600' }}>
             {label + (p.paused ? ' · ' + t('en pause') : '')}
-          </Text>
+          </Morph>
         </View>
         {p.ph !== 'idle' && art ? art : null}
         <Text accessibilityRole="timer" style={{ color: C.tx, fontSize: 56, fontWeight: '600', letterSpacing: -1.5, fontVariant: ['tabular-nums'], marginTop: 6 }}>
