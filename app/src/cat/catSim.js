@@ -6,7 +6,7 @@ import { inRoom } from './free.js';
 import { isRug, restRug } from './rugs.js';
 import { goalAt, stillGoal, PUSHABLE } from './routine.js';
 export { goalAt };
-import { distPoly, inPoly, prismsAt, shapeOf, topUnder } from './shapes.js';
+import { distPoly, inPoly, OVERHEAD, prismsAt, shapeOf, topUnder } from './shapes.js';
 
 // La grille du sol, pour trouver son chemin : un pas de 0,25.
 const G = 0.25, X0 = -6.25, Z0 = 0.6, NX = 51, NZ = 28;
@@ -27,7 +27,7 @@ export function blockers(at, held, goal) {
     const sh = shapeOf(id);
     if (!sh || (sh.mass <= PUSHABLE && !sh.tall && id !== held && id !== goal)) continue;
     if ((pose.y || 0) > 0.5 && id !== held) continue; // posé sur un meuble : le meuble suffit
-    for (const p of prismsAt(sh, pose)) out.push(p);
+    for (const p of prismsAt(sh, pose)) if (p.y0 < OVERHEAD) out.push(p);
   }
   return out;
 }

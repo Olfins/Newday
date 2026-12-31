@@ -10,6 +10,7 @@ import { LINE, lin, mix, P, S, sm, soft } from './draw.js';
 import { catById, DUVETS, FURNITURE, itemOf, RUGS, THINGS, tintOf, WALLS } from './home.js';
 import { FURN } from './furn.js';
 import { PIC } from './pics.js';
+import { PLAT } from './plats.js';
 import { BRASS, lum, MODELS } from './models.js';
 import { designOf, hasDesign } from './rugDesigns.js';
 import { outlineOf, pileOf } from './rugs.js';
@@ -66,6 +67,13 @@ const paint = (phase) => {
   // mesure 165) : des images peintes (pics.js), qui prennent la lumière du moment. SHIFT : de quoi asseoir l'image sur
   // le sol (elle est vue d'un peu au-dessus) ou centrer ce qui compte. Le soir, les lampes s'allument.
   const LAMP = { lampe: [-22, 62, 0.45, 13, 7, 2], lampadaire: [-136, 120, 0.5, 26, 20, 0] }; // halo : y, rayon, force ; abat-jour : rx, ry, x
+  // Les petites décos (plats.js) : [halo : x, y, rayon, force ; abat-jour : x, y, rx, ry…], en unités de la pièce ; side : vu de côté.
+  const LUEUR = { 'obj:papier': [0, 0.5, 1.7, 0.42, 0, 0.5, 0.36, 0.4], 'obj:equilibre': [-0.13, 0.5, 1.6, 0.4, -0.13, 0.5, 0.22, 0.22], 'obj:champignon': [0, 0.45, 1.6, 0.42, 0, 0.42, 0.42, 0.24], 'obj:bougies': [0, 0.85, 1, 0.3], 'sol:arc': [-1.12, 3.5, 2.6, 0.5, -1.12, 3.42, 0.5, 0.2], 'sol:lanterne': [0, 0.42, 1.1, 0.34, 0, 0.42, 0.18, 0.24], 'mur:applique': [0, 0.35, 1.7, 0.42, 0, 0.05, 0.4, 0.38] };
+  const tinted = (href, x, y, w, h, dim) => { const i = nid(), m = amb[1] * dim, c = [1, 3, 5].map((q) => parseInt(amb[0].slice(q, q + 2), 16) / 255), row = (q) => [0, 1, 2].map((r) => (r === q ? r3(1 - m) : 0)).join(' ') + ` 0 ${r3(c[q] * m)}`; return `<filter id="${i}" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix type="matrix" values="${row(0)} ${row(1)} ${row(2)} 0 0 0 1 0"/></filter><image href="${href}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none" filter="url(#${i})"/>`; };
+  const plat = (id, side = false) => {
+    const [src, w, h, x, y] = (side && PLAT[id + '/cote']) || PLAT[id], L = on && !(side && PLAT[id + '/cote']) && LUEUR[id], halo = (q, r, a) => soft(q[0], -q[1], r, r * 0.9, '#FFC46E', night ? a : a * 0.7, 0.05);
+    return (L ? halo(L, L[2], L[3]) : '') + tinted(src, x, y, w, h, L ? 0.45 : 1) + (L && L[4] != null ? soft(L[4], -L[5], L[6], L[7], '#FFDF96', 0.55, 0.3) : '');
+  };
   const image = (k2) => {
     const [src, w, h] = PIC[k2], [dx, dy] = SHIFT[k2] || [0, 0], i = nid(), L = on && LAMP[k2], m = amb[1] * (L ? 0.45 : 1), c = [1, 3, 5].map((q) => parseInt(amb[0].slice(q, q + 2), 16) / 255);
     const row = (q) => [0, 1, 2].map((r) => (r === q ? r3(1 - m) : 0)).join(' ') + ` 0 ${r3(c[q] * m)}`;
@@ -73,9 +81,9 @@ const paint = (phase) => {
     return (L ? glow(L[0], L[1], L[2]) : '') + tint + `<image href="${src}" x="${f1(dx - w / 2)}" y="${f1(dy - h)}" width="${w}" height="${h}" preserveAspectRatio="none" filter="url(#${i})"/>`
       + (L ? soft(L[5], L[0] - (k2 === 'lampe' ? 5 : 0), L[3], L[4], '#FFDF96', 0.6, 0.35) : '');
   };
-  const all = (o) => Object.fromEntries(Object.keys(o).map((k2) => [k2, () => image(k2)]));
+  const all = (o) => Object.fromEntries(Object.keys(o).filter((k2) => PIC[k2]).map((k2) => [k2, () => image(k2)]));
   const OBJ = all(THINGS), FLOOR = all(FURNITURE);
-  return { amb, on, night, t, dk, lt, OBJ, FLOOR };
+  return { amb, on, night, t, dk, lt, OBJ, FLOOR, plat };
 };
 
 
@@ -391,8 +399,16 @@ function shadowOf(sh, pose, part, op = 0.42) {
   const a = pr((x0 + x1) / 2 + 0.15, Y, (z0 + z1) / 2 - 0.15), w = ((x1 - x0) / 2 + 0.75) * k((z0 + z1) / 2), h = (pr(0, Y, z0 - 0.7)[1] - pr(0, Y, z1 + 0.4)[1]) / 2;
   return { svg: soft(f1(a[0]), f1(a[1]), f1(w), f1(h), SH, op, 0.6), box: [a[0] - w, a[1] - h, a[0] + w, a[1] + h] };
 }
+// Une petite déco (plats.js), posée en pose : de face, de côté si elle en a un, ou retournée.
+function flatPiece(id, pose, pt, shadow) {
+  const [a, b] = see(pr(pose.x, pose.y || 0, pose.z)), s = k(pose.z), c = Math.cos(pose.a || 0), q = Math.sin(pose.a || 0), side = Math.abs(q) > 0.75 && !!PLAT[id + '/cote'], flip = side ? q < 0 : c < -1e-6;
+  const [, w, h, x, y] = PLAT[side ? id + '/cote' : id], X = flip ? -x - w : x, sh = shapeOf(id); see([a + X * s, b + y * s]); see([a + (X + w) * s, b + (y + h) * s]);
+  const rx = (side ? sh.d : sh.w) / 2, sd = !shadow ? '' : soft(f1(a + 2), f1(b), f1((rx + 0.12) * s), f1(((side ? sh.w : sh.d) / 2) * 0.42 * s), SH, 0.45, 0.4);
+  return sd + g(a, b, s, pt.plat(id, side), flip);
+}
 // Un dessin plat (petit meuble, objet) posé en pose : face à nous ; tourné de plus d'un quart de tour, il se retourne.
 function bill(it, pose, pt, shadow) {
+  const id = it.cat.id + ':' + it.k; if (PLAT[id]) return flatPiece(id, pose, pt, shadow);
   const [a, b] = see(pr(pose.x, pose.y || 0, pose.z)), floor = it.cat.id === 'floor', s = floor ? floorScale(pose.z) : objScale(pose.z), flip = Math.cos(pose.a || 0) < -1e-6;
   if (floor) { see([a - 62 * s, b - (it.tall ? 166 : 118) * s]); see([a + 62 * s, b + 9 * s]); } else { see([a - 32 * s, b - 42 * s]); see([a + 32 * s, b + 6 * s]); }
   const sd = !shadow ? '' : floor ? soft(f1(a + 3), f1(b), f1(46 * s), f1(8 * s), SH, 0.5, 0.45) : soft(f1(a + 2), f1(b), f1(15 * s), f1(4 * s), SH, 0.35, 0.3);
@@ -606,8 +622,12 @@ function cube(x0, x1, y0, y1, z0, z1, c, dk, lt) {
 // ---------- Un cadre accroché : at = { w (mur), u, v } ----------
 const HILL = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.34], [0.6, 0.6], [0.35, 0.32], [0.1, 0.5]], BUST = [[0.18, 0.1], [0.28, 0.4], [0.22, 0.6], [0.24, 0.85], [0.41, 0.73], [0.59, 0.73], [0.76, 0.85], [0.78, 0.6], [0.72, 0.4], [0.82, 0.1]]; // un paysage ; un chat
 export function picArt(id, at, phase = 'day') {
-  const p = PICS[id], { t } = paintOf(phase);
+  const p = PICS[id], { t, plat } = paintOf(phase);
   return sprite(framed(() => {
+    if (PLAT[id]) { // la déco murale : son dessin, couché sur le mur (de côté, il se resserre)
+      const [, w, h, x, y] = PLAT[id], [o, a, b] = [[0, 0], [0.5, 0], [0, -0.5]].map(([u, v]) => pr(...wallPt(at.w, at.u + u, at.v + v))); for (const [u, v] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) see(pr(...wallPt(at.w, at.u + u, at.v - v)));
+      return `<g transform="matrix(${[a[0] - o[0], a[1] - o[1], b[0] - o[0], b[1] - o[1]].map((q) => r3(q * 2)).join(' ')} ${r3(o[0])} ${r3(o[1])})">${plat(id)}</g>`;
+    }
     const u0 = at.u - p.w / 2, v0 = at.v - p.h / 2, Q = (a, b) => wallPt(at.w, u0 + p.w * a, v0 + p.h * b), q4 = (m) => quad([Q(m, m), Q(1 - m, m), Q(1 - m, 1 - m), Q(m, 1 - m)]);
     return S(q4(0), LINE, 1.6) + P(q4(0), t(p.wood || '#F3E3D3')) + P(q4(0.1), t(p.c)) + P(quad((p.wood ? BUST : HILL).map(([a, b]) => Q(a, b))), t(p.d));
   }, 3), { anchor: pr(...wallPt(at.w, at.u, at.v)), k: k(wallPt(at.w, at.u, at.v)[2]) });
@@ -673,6 +693,10 @@ function catBox(c, tall) {
 // duvet : le linge du lit de la pièce, pour qu'un lit de la boutique ressemble à celui qu'on posera
 export function itemSvg(id, tint, duvet) {
   const it = itemOf(id), c = it.cat.id, p = paintOf('day');
+  if (PLAT[id]) { // (un petit reste un peu plus petit qu'un grand ; tous posés sur la même ligne)
+    const [, w, h, x, y] = PLAT[id], big = c === 'obj' ? 1.6 : c === 'mur' ? 2.6 : 3.4, Hv = Math.max(h * 1.12, (w * 1.12 * 15) / 26, big * 0.72), Wv = (Hv * 26) / 15, y0 = c === 'mur' ? y + h / 2 - Hv / 2 : y + h + Hv * 0.05 - Hv;
+    return wrap((c === 'mur' ? '' : soft(0, 0, w * 0.55, 0.13, SH, 0.45, 0.4)) + p.plat(id), `${r3(x + w / 2 - Wv / 2)} ${r3(y0)} ${r3(Wv)} ${r3(Hv)}`);
+  }
   if (c === 'obj') return wrap(soft(1, 0, 17, 3, SH, 0.4, 0.3) + p.OBJ[it.k](), '-32 -42 64 46'); // le même cadre que dans la pièce (bill) : rien n'est coupé
   if (c === 'floor') return wrap(soft(2, 0, 46, 6, SH, 0.45, 0.4) + p.FLOOR[it.k](), it.tall ? '-92 -158 184 166' : '-66 -106 132 114');
   if (c === 'wall') { const L = { u: 0, v: 2.75 }, gb = glassBox(L), [gd, gu] = lin(0, gb.y, 0, gb.y + gb.h, [[0, '#8FC0DD', 1], [1, '#DCEDF2', 1]]); return wrap(shellSvg(it.k, 'day') + gd + `<rect x="${f1(gb.x)}" y="${f1(gb.y)}" width="${f1(gb.w)}" height="${f1(gb.h)}" fill="${gu}"/>` + windowArt(L, 'day').inner, '60 10 300 250'); } // un ciel clair derrière la vitre

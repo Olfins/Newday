@@ -8,7 +8,7 @@
 // au-dessus des meubles et se pose sur celui qu'on vise. Les tapis glissent sous les meubles, le dernier touché au-dessus des autres ; les cadres et la fenêtre glissent sur les murs.
 // Les petits effets (soulever, balancer, rebondir, s'écraser un peu) ne touchent que l'image.
 import { createWorld, G } from './physics.js';
-import { hang, PICS, placePic, placeRug, placeWindow, squared, WIN } from './free.js';
+import { arrival, hang, PICS, placePic, placeRug, placeWindow, squared, WIN } from './free.js';
 import { isRug, kindOf, laidPoly, MAX_RUGS, pileOf, ranked, restRug, rugSpot, rugUnder } from './rugs.js';
 import { depthOrder, entriesOf, pickAt } from './scene.js';
 import { shapeOf } from './shapes.js';
@@ -373,7 +373,7 @@ export function createEngine(L, opt = {}) {
     }
     const sh = shapeOf(id);
     if (!sh || world.has(id)) return false;
-    const near = sx == null ? { x: 0, z: 2.6 } : (([x, z]) => ({ x, z }))(planeAt(sx, sy, 0));
+    const near = sx == null ? arrival(id) : (([x, z]) => ({ x, z }))(planeAt(sx, sy, 0));
     // un petit objet arrive d'en haut et tombe : sa place est libre là où il tombera (jamais sur ce qui est déjà posé)
     const drop = sh.carry && !o.drag ? 1.4 : 0;
     const p = world.freeSpot(id, { x: clamp(near.x, -5.8, 5.8), z: clamp(near.z, 0.8, 7.2) }, 0, drop ? { from: drop } : undefined);

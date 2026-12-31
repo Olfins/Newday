@@ -33,7 +33,7 @@ const FIT = {
   'sofa:club': [[-0.3, 0.52, -0.41, -0.05, 1.9]],
 };
 // Les petits meubles et les objets : demi-largeur rx, demi-profondeur rz, hauteur h (unités de la pièce), en un ou
-// plusieurs étages [rx, rz, y0, y1, dx] : les mesures de leur forme en volume (r3d/things.js).
+// plusieurs étages [rx, rz, y0, y1, dx, carré] : les mesures de leur forme en volume (r3d/things.js).
 const BILL = {
   floor: {
     laine: { mass: 0.3, mu: 0.3, bounce: 0.45, parts: [[0.36, 0.36, 0, 0.72]] },
@@ -57,9 +57,30 @@ const BILL = {
     boule: { mass: 1, mu: 0.5, parts: [[0.31, 0.31, 0, 0.72]] },
     maneki: { mass: 1, mu: 0.5, parts: [[0.3, 0.27, 0, 0.9]] },
     aquarium: { mass: 8, mu: 0.6, parts: [[0.5, 0.3, 0, 0.72]] },
+    gres: { mass: 1.4, mu: 0.6, parts: [[0.27, 0.27, 0, 0.66], [0.5, 0.42, 0.66, 1.56]] },
+    papier: { mass: 0.8, mu: 0.5, parts: [[0.34, 0.34, 0, 0.94]] },
+    fruits: { mass: 1.5, mu: 0.6, parts: [[0.42, 0.42, 0, 0.3], [0.32, 0.32, 0.3, 0.68]] },
+    equilibre: { mass: 3, mu: 0.6, parts: [[0.38, 0.16, 0, 0.36], [0.4, 0.2, 0.36, 0.8, 0.04]] },
+    torsade: { mass: 1.2, mu: 0.6, parts: [[0.27, 0.27, 0, 0.77], [0.44, 0.32, 0.77, 1.58]] },
+    plateau: { mass: 3, mu: 0.7, parts: [[0.55, 0.35, 0, 0.1, 0, true], [0.32, 0.2, 0.1, 0.5, -0.12]] },
+    serrelivres: { mass: 3, mu: 0.7, parts: [[0.66, 0.19, 0, 0.67, 0, true]] },
+    penseur: { mass: 5, mu: 0.7, parts: [[0.32, 0.29, 0, 0.4, 0, true], [0.24, 0.26, 0.4, 1.08]] },
+    champignon: { mass: 1.5, mu: 0.6, parts: [[0.21, 0.21, 0, 0.4], [0.38, 0.38, 0.4, 0.78]] },
+    bougies: { mass: 0.8, mu: 0.6, parts: [[0.33, 0.2, 0, 0.97]] },
+    tulipes: { mass: 1.3, mu: 0.6, parts: [[0.21, 0.21, 0, 0.55], [0.52, 0.48, 0.55, 1.27]] },
+  },
+  sol: {
+    olivier: { mass: 12, mu: 0.7, tall: true, parts: [[0.45, 0.45, 0, 0.66], [0.12, 0.12, 0.66, 1.85], [0.8, 0.76, 1.85, 3.05]] },
+    tresse: { mass: 5, mu: 0.6, parts: [[0.76, 0.76, 0, 0.66]], seat: 0.64 },
+    plaids: { mass: 4, mu: 0.6, parts: [[0.62, 0.56, 0, 1.12]] },
+    arc: { mass: 16, mu: 0.8, tall: true, parts: [[0.34, 0.26, 0, 0.36, 1.12, true], [0.12, 0.07, 0.36, 4.2, 1.06], [1.15, 0.05, 4.2, 5.3, 0, true], [0.46, 0.46, 3.87, 4.4, -1.12]] },
+    vasenoir: { mass: 11, mu: 0.7, tall: true, parts: [[0.48, 0.46, 0, 1.6], [0.5, 0.45, 1.6, 2.9]] },
+    paravent: { mass: 12, mu: 0.8, parts: [[1.42, 0.29, 0, 2.12, 0, true]] },
+    lanterne: { mass: 2.7, mu: 0.6, parts: [[0.34, 0.34, 0, 0.88, 0, true], [0.16, 0.16, 0.88, 1.38]] },
   },
 };
 // Un tapis : à plat, sans choc (tout passe dessus). RUG : la taille du tapis principal, la même pour les quatre premiers.
+export const OVERHEAD = 3.8; // ce qui commence plus haut est au-dessus du chat, même debout : il passe dessous
 export const RUG = { w: 5.8, d: 3.85 };
 const rugShape = (id, { w, d, form }) => ({ id, kind: 'rug', cat: 'rug', prisms: [], parts: [], w, d, edge: contour(form, w, d), h: 0.02, mass: 0, mu: 1, bounce: 0, carry: false, fixed: false, cu: 0, ct: 0 });
 
@@ -155,8 +176,8 @@ function modelShape(it) {
   };
 }
 function billShape(it, b) {
-  const prisms = b.parts.map(([rx, rz, y0, y1, dx = 0]) => ({ poly: ellipse(rx, rz, 10, dx, 0), y0, y1, part: 'main' }));
-  const rx = Math.max(...b.parts.map((p) => p[0])), rz = Math.max(...b.parts.map((p) => p[1]));
+  const prisms = b.parts.map(([rx, rz, y0, y1, dx = 0, sq]) => ({ poly: sq ? rect(dx - rx, dx + rx, -rz, rz) : ellipse(rx, rz, 10, dx, 0), y0, y1, part: 'main' }));
+  const rx = Math.max(...b.parts.map((p) => p[0] + Math.abs(p[4] || 0))), rz = Math.max(...b.parts.map((p) => p[1]));
   return {
     id: it.id, kind: 'bill', cat: it.cat.id, k: it.k, prisms, parts: ['main'], w: 2 * rx, d: 2 * rz, h: Math.max(...b.parts.map((p) => p[3])),
     cu: 0, ct: 0, mass: b.mass, mu: b.mu, bounce: b.bounce || 0.2, seat: b.seat, fixed: true, tall: !!b.tall, // fixed : les chocs ne le font pas pivoter ; le bouton, si

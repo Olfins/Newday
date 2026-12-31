@@ -31,6 +31,7 @@ export const SEATS = {
   'table:ronde': { y: 0.955, sit: [[0.9, -0.55, { pose: 'perch' }]], lie: [], front: -0.2, side: 1.2, sink: 0.025, soft: 0.3 },
   // les petits meubles où il se pose
   'floor:coussin': { y: 0.64, round: true, sit: [[0, -0.12]], lie: [[0, -0.1, { pose: 'loaf' }]], front: 0.86, sink: 0.13, soft: 0.6 },
+  'sol:tresse': { y: 0.66, round: true, sit: [[0, -0.06]], lie: [[0, -0.05, { pose: 'loaf' }]], front: 0.8, sink: 0.05, soft: 0.6 },
   'floor:panier': { y: 0.35, sit: [[0, 0.1, { pose: 'peek' }]], lie: [[0, 0.1, { pose: 'curl' }]], front: 0.76, sink: 0.05, soft: 0.6 },
   'floor:arbre': { y: 3.19, round: true, sit: [[0.2, 0.2, { pose: 'perch' }]], lie: [], front: 0.7, sink: 0.03, soft: 0.42 },
 };
