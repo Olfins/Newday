@@ -12,6 +12,8 @@
 // ses gestes, pour le catalogue) ; trial(id) : le prix d'un meuble à l'essai ({ price, was } ; rien : il est à toi) ; onChange() : un meuble
 // est entré dans la pièce ou en est sorti. bare : pas de réglette (la page du chat) ; un meuble touché montre ses boutons
 // en haut de la pièce, et ce qui est rangé se retrouve dans l'inventaire (Shop.js).
+// Chez un ami (amis/Visite.js) : visit (la mise en scène, duo.js : rien ne se déplace ni ne s'enregistre) ; pal (le deuxième chat, comme cat) ; sayBy
+// (lequel parle : 0 ou 1) ; wait (on lit encore sa maison : l'écran de chargement, sans rien dessous).
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Text, View } from 'react-native';
@@ -62,7 +64,7 @@ export default function Room({ style, ...P }) {
   const Q = { ...P, onReady: setReady, onLost: setLost, onFail: () => { giveUp(); setReady(false); setFlat(true); } };
   return (
     <View style={[{ width: '100%' }, style]}>
-      {flat ? <Pictures {...Q} /> : P.still ? <Still {...Q} /> : <Live {...Q} />}
+      {P.wait ? <Frame /> : flat ? <Pictures {...Q} /> : P.still ? <Still {...Q} /> : <Live {...Q} />}
       <RoomLoader ready={ready} lost={lost} paused={P.paused} />
     </View>
   );
@@ -95,7 +97,7 @@ function Live(P) {
   // ---- Ce que l'image fait des événements : la poussière, son regard, ses joies ----
   const react = (e) => {
     const R = M.R; lp.warm = performance.now() + 1500; if (!R || !R.actor()) return;
-    if (e.type === 'pet') R.pet(e.side);
+    if (e.type === 'pet') { if (e.pal) { if (R.pal()) R.pal().pet(e.side); } else R.pet(e.side); }
     else if (e.type === 'cheer') R.cheer();
     else if (e.type === 'soon') R.prepare(e.id);
     else if (e.type === 'land') {
@@ -106,7 +108,7 @@ function Live(P) {
   };
   const land = useRef(null); // déplacer la vue avec la fenêtre (Outside.web.js)
   const core = useRoom(P, { w, calm, react, pick: (sx, sy, slop) => (M.R ? M.R.pick(M.E, sx, sy, slop) : null) });
-  const { E, sim, u, h, props, root, tray, nodes, reg, fns, trayApi, uiRef, kickRef, burst, endBurst } = core;
+  const { E, sim, duo, u, h, props, root, tray, nodes, reg, fns, trayApi, uiRef, kickRef, burst, endBurst } = core;
   M.E = E; M.calm = calm; M.talk = M.talk || follower();
 
   // ---- Une image ----
@@ -115,8 +117,15 @@ function Live(P) {
   function wakeLoop() { if (lp.on && lp.seen && !lp.raf) { lp.last = 0; lp.raf = requestAnimationFrame(tick.current); } }
   const env = () => {
     const g = E.dragging(), p = g && g.id !== 'win' ? (isRug(g.id) ? E.rug(g.id) : E.world.pose(g.id)) : null, q = g && E.wall()[g.id], hr = lp.hour;
-    return { look: p ? [p.x, (p.y || 0) + 1.1, p.z] : q ? wallPt(q.w, q.u, q.v) : null, drowsy: hr >= 21.5 || hr < 6 ? 1 : 0, still: M.calm && !sim.busy() };
+    const e = { look: p ? [p.x, (p.y || 0) + 1.1, p.z] : q ? wallPt(q.w, q.u, q.v) : null, drowsy: hr >= 21.5 || hr < 6 ? 1 : 0, still: M.calm && !sim.busy() };
+    return duo ? visiting({ ...e, drowsy: e.drowsy * 0.3 }) : e;
   };
+  // Pendant une visite : ce que joue chacun, et où est la tête de l'autre ; les gestes que la scène demande partent d'ici.
+  function visiting(e) {
+    const R = M.R || (M.m && M.m.known() && M.m.known().R), P2 = E.pal(), who = R ? [R.main, R.pal()] : [], mate = (i) => { const o = who[i]; return o && o.seen() ? (v) => o.atHead(v) : null; };
+    for (const q of duo.cues()) { const a = who[q.i] && who[q.i].actor(); if (a) { if (q.act === '!') a.frighten(0.7); else a.play(q.act); } }
+    return { ...e, ...duo.env(0, mate(1)), pops: duo.pops, pal: P2 ? { c: P2, env: { ...e, ...duo.env(1, mate(0)) } } : null };
+  }
   function look(now) {
     // le paysage suit l'heure ; la fenêtre, le doigt
     const v = M.R.view().map((x) => (x < 0.01 ? 0 : x > 0.99 ? 1 : Math.round(x * 50) / 50)), key = v.join(); if (key !== lp.mix) { lp.mix = key; setMix(v); }
@@ -126,7 +135,7 @@ function Live(P) {
   }
   // Sa bulle suit sa tête ; elle attend qu'il soit posé, et s'efface pendant qu'on arrange la pièce.
   function bubble() {
-    const n = nodes.current.get('bubble'); if (!n) return; const c = E.cat(), at = M.R.headAt(), on = !!at && !!c && !c.moving && !c.air && !c.waking && !E.selected() && !E.dragging();
+    const n = nodes.current.get('bubble'); if (!n) return; const two = props.current.sayBy === 1, c = two ? E.pal() : E.cat(), at = M.R.headAt(two), on = !!at && !!c && !c.moving && !c.air && !c.waking && !E.selected() && !E.dragging();
     if (n._on !== on) { n._on = on; n.style.opacity = on ? 1 : 0; } if (at) M.talk.place(n, [at[0] * u, at[1] * u - 9], w);
   }
   tick.frame = frame;
@@ -140,8 +149,8 @@ function Live(P) {
     E.step(Math.min(0.5, ms / 1000)); M.R.frame(Math.min(0.1, ms / 1000), E, E.cat(), env()); look(now); lp.js = performance.now() - t0;
     if (!busy) { idle(E.muted(), () => !E.dragging() && !E.awake()); if (bare && now > lp.keep) { lp.keep = Infinity; keepPieces(); } }
   }
-  M.paint = () => { if (M.R && E.cat()) M.R.frame(1 / 240, E, E.cat(), env()); };
-  const dress = (R) => { const Q = props.current; R.setHome(dressOf(Q.home)); if (Q.cat) { R.setCat(catOf(Q.cat)); R.setState(Q.cat.state); } R.setHour(lp.hour = hourNow()); R.resize(w, h); };
+  M.paint = () => { if (M.R && (E.cat() || duo)) M.R.frame(1 / 240, E, E.cat(), env()); };
+  const dress = (R) => { const Q = props.current; R.setHome(dressOf(Q.home)); if (Q.cat) { R.setCat(catOf(Q.cat)); R.setState(Q.cat.state); } R.setPal(duo && Q.pal ? catOf(Q.pal) : null); R.setHour(lp.hour = hourNow()); R.resize(w, h); };
   M.again = (R) => { dress(R); M.paint(); };
   // on nous prend la toile (l'essayage s'ouvre) : il reste la dernière image
   M.left = (img) => { stop(); if (img && M.keep) { Object.assign(img.style, FULL); M.keep.replaceChildren(img); } };
@@ -160,15 +169,15 @@ function Live(P) {
     let dead = false;
     const quit = insist(load, async (m) => {
       try {
-        const who = props.current.cat && catOf(props.current.cat); await m.cook({ ids: E.world.ids(), rugs: E.pile().map((r) => r.kind), cat: who && !(m.known() && m.known().R.wears(who)) ? who : null }); if (dead) return;
+        const who = props.current.cat && catOf(props.current.cat); await m.cook({ ids: E.world.ids(), rugs: E.pile().map((r) => r.kind), cat: who && !(m.known() && m.known().R.wears(who)) ? who : null, pal: duo && props.current.pal ? catOf(props.current.pal) : null }); if (dead) return;
         const { R, pace } = m.take(M); M.m = m; M.pace = pace; dress(R); E.step(1 / 60); R.setLamp('auto'); R.adopt(E, E.cat(), env());
         await R.ready(E); if (dead || !m.mine(M)) return;
         M.R = R; if (typeof __DEV__ !== 'undefined' && __DEV__ && window.__room) Object.assign(window.__room, { R, pace }); R.adopt(E, E.cat(), env()); R.lampNow(); M.paint(); look(performance.now());
-        lp.on = true; lp.last = 0; lp.was = false; lp.warm = performance.now() + 2500; lp.keep = performance.now() + 4000; wakeLoop(); show(true);
+        lp.on = true; lp.last = 0; lp.was = false; lp.warm = performance.now() + 2500; lp.keep = performance.now() + 4000; wakeLoop(); show(true); if (duo) duo.start();
         requestAnimationFrame(() => { if (M.keep) M.keep.replaceChildren(); });
       } catch (e) { if (!dead) { if (typeof __DEV__ !== 'undefined' && __DEV__) console.error(e); onFail(); } }
     }, onLost);
-    return () => { dead = true; quit(); if (M.R && M.m.mine(M)) { const img = M.m.shot(M); if (!M.gone) M.left(img); else if (bare) last = img; } stop(); if (M.m) M.m.leave(M); };
+    return () => { dead = true; quit(); if (M.R && M.m.mine(M)) { const img = M.m.shot(M); if (!M.gone) M.left(img); else if (bare) last = img; } stop(); if (duo && M.m && M.m.known()) M.m.known().R.setPal(null); if (M.m) M.m.leave(M); };
   }, [paused, laid, again]);
   useEffect(() => { if (M.R) { M.R.resize(w, h); M.paint(); look(performance.now()); } }, [w]);
   // ce qui change la pièce : la maison, le chat
@@ -191,23 +200,23 @@ function Live(P) {
   const pet = () => { react({ type: 'pet', side: 1 }); if (onPet) onPet(); };
   return (
     <>
-      <Frame ref={root} onLayout={(e) => { setW(e.nativeEvent.layout.width); setLaid(true); }} label={t('La pièce : fais glisser un meuble du doigt pour le déplacer.')}>
+      <Frame ref={root} onLayout={(e) => { setW(e.nativeEvent.layout.width); setLaid(true); }} label={duo ? P.label : t('La pièce : fais glisser un meuble du doigt pour le déplacer.')}>
         {w ? <>
           <Outside hold={land} home={home} win={E.win()} u={u} mix={mix} phase={phase} live={!calm} burst={burst} onBurstEnd={endBurst} />
           <div ref={(n) => { M.keep = n; }} style={{ ...FULL, zIndex: 2 }} />
           <div ref={(n) => { M.node = n; }} style={{ ...FULL, zIndex: 3, opacity: ready ? 1 : 0 }} />
           <div ref={reg('tags')} style={{ ...FULL, zIndex: 940 }} />
-          <EdgeTools reg={reg} fns={fns} />
+          {duo ? null : <EdgeTools reg={reg} fns={fns} />}
           {say ? <div ref={reg('bubble')} style={{ ...FULL, zIndex: 980, opacity: 0, transition: 'opacity .25s ease-out' }}>
             <div style={{ position: 'absolute', left: 0, top: 0, width: 'max-content', maxWidth: Math.min(w * 0.62, 260), boxSizing: 'border-box', background: '#F6EEDC', borderRadius: 14, padding: '7px 11px', zIndex: 1 }}><Text style={{ color: '#2A2320', fontSize: 14, lineHeight: 19 }}>{say}</Text></div>
             <div style={{ position: 'absolute', left: 0, top: 0, width: 11, height: 11, background: '#F6EEDC' }} />
           </div> : null}
-          {onPet && cat ? <button type="button" data-tool="pet" aria-label={petLabel} onClick={pet} style={{ position: 'absolute', left: '50%', top: '60%', width: 1, height: 1, padding: 0, border: 0, opacity: 0, overflow: 'hidden', pointerEvents: 'none' }} /> : null}
+          {onPet && cat && !duo ? <button type="button" data-tool="pet" aria-label={petLabel} onClick={pet} style={{ position: 'absolute', left: '50%', top: '60%', width: 1, height: 1, padding: 0, border: 0, opacity: 0, overflow: 'hidden', pointerEvents: 'none' }} /> : null}
         </> : null}
-        {w ? <Tools api={trayApi} uiRef={uiRef} fns={fns} tints={home.tint} /> : null}
+        {w && !duo ? <Tools api={trayApi} uiRef={uiRef} fns={fns} tints={home.tint} /> : null}
         {w && bare ? <Sound E={E} fns={fns} corner /> : null}
       </Frame>
-      {w && !bare ? <Tray trayRef={tray} fns={fns} E={E} home={home} stored={stored} owned={owned} /> : null}
+      {w && !bare && !duo ? <Tray trayRef={tray} fns={fns} E={E} home={home} stored={stored} owned={owned} /> : null}
     </>
   );
 }

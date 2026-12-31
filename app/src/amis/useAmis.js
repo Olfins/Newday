@@ -2,7 +2,9 @@
 //
 // Ce que l'appareil retient est à part (newday.amis), jamais dans les données de l'app : la synchro n'y verrait que de faux
 // changements. L = { id, step, nom, code, sent (le chat envoyé en dernier d'ici), amis, recues, envoyees, at (liste lue),
-// seen (demandes lues), link (un code reçu par un lien), lost (les comptes qu'un conflit a laissés de côté) }.
+// seen (demandes lues), link (un code reçu par un lien), lost (les comptes qu'un conflit a laissés de côté),
+// maison (ouverte : true, false, ou rien : on ne sait pas), ouvrir (on a appuyé sur « Ouvrir », c'est à faire), envoi (la maison envoyée en dernier d'ici : maison.js), vues (celles
+// de mes amis, déjà visitées), scenes (les dernières scènes vues en visite : duo.js) }.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
@@ -11,6 +13,7 @@ import { calm } from '../cat/lazy3d';
 import { cloudHere, eraseLost, getCloud } from './charge';
 import { codeFrom } from './code';
 import { accountOf, dropAccount, inSync, newAccount, setAccount, stepOf } from './identite';
+import { aEnvoyer, dansCombien, deMesAmis, FRAICHE, garder, maisonDe, oublier } from './maison';
 import { chatDe, cleanNom, sameChat } from './profil';
 
 export const AMIS_KEY = 'newday.amis';
@@ -20,6 +23,7 @@ const SETTLE = 10000; // le chat part dix secondes après le dernier changement
 const START = 2500; // au lancement, on laisse d'abord l'app s'ouvrir
 const fill = (a) => crypto.getRandomValues(a);
 const list = (x) => (Array.isArray(x) ? x.filter((o) => o && typeof o === 'object') : []);
+const list2 = (x) => (Array.isArray(x) ? x.filter((s) => typeof s === 'string') : []);
 const readL = (v) => { let o = null; try { o = JSON.parse(v); } catch (e) {} o = o && typeof o === 'object' ? o : {}; return { ...o, amis: list(o.amis), recues: list(o.recues), envoyees: list(o.envoyees), lost: list(o.lost) }; };
 const EMPTY = { ...readL(null), id: undefined, step: '', nom: undefined, code: undefined, sent: undefined, at: 0, seen: 0, link: undefined };
 
@@ -63,6 +67,7 @@ export function useAmis(S, update, sync, off) {
     const c = await getCloud(), who = l.current.id;
     if (!full) { const recues = await c.received(); if (l.current.id === who) { const known = new Set(l.current.amis.map((a) => a.uid)); setL({ recues: recues.filter((d) => !known.has(d.de)), seen: Date.now() }); } return; }
     const p = await c.all(); if (l.current.id !== who) return;
+    setL((x) => ({ vues: deMesAmis(x.vues, p.amis) })); if (p.ouverte != null && !l.current.ouvrir) setL({ maison: p.ouverte });
     setL({ nom: p.moi.nom, code: p.moi.code, amis: p.amis, recues: p.recues, envoyees: p.envoyees, at: Date.now(), seen: Date.now() });
   };
 
@@ -71,7 +76,7 @@ export function useAmis(S, update, sync, off) {
     if (!ready || step === 'none') return undefined;
     if (working.current) { again.current = true; return undefined; } // (l'étape d'avant finit d'abord)
     if (step === 'forget') { setL({ ...EMPTY, lost: l.current.lost }); setState(''); return undefined; }
-    if (step === 'account') { const a = newAccount(fill); setL({ ...EMPTY, lost: l.current.lost, link: l.current.link, nom: l.current.nom, step: 'create', id: a.id }); update((s) => setAccount(s, a)); return undefined; }
+    if (step === 'account') { const a = newAccount(fill); setL({ ...EMPTY, lost: l.current.lost, link: l.current.link, nom: l.current.nom, ouvrir: l.current.ouvrir, step: 'create', id: a.id }); update((s) => setAccount(s, a)); return undefined; }
     if (step === 'wait') return undefined;
     // Un autre profil que celui qu'on retenait : la liste d'avant n'est pas la sienne.
     if (step === 'join' && !mine) { setL({ ...EMPTY, lost: l.current.lost, link: l.current.link, id }); setState(''); return undefined; }
@@ -101,6 +106,9 @@ export function useAmis(S, update, sync, off) {
     const t = Date.now(), full = open && t - (L.at || 0) > EVERY; if (!full && t - (L.seen || 0) <= EVERY) return;
     read(full).then(() => setErr(''), fail);
   }, [state, mine, open, tick]);
+  // Ma maison est-elle ouverte ? Mon autre appareil l'a peut-être fait : on le demande une fois, si on n'en sait rien.
+  const unsure = state === 'ok' && mine && L.maison === undefined && !L.ouvrir;
+  useEffect(() => { if (unsure) getCloud().then((c) => c.opened()).then((x) => { if (x != null && l.current.maison === undefined) setL({ maison: x }); }, () => {}); }, [unsure, tick]);
   // Un appareil en retard n'envoie rien : seulement quand la synchro vient de réussir, et que les deux côtés sont pareils.
   const fresh = ready && inSync(sync, S, Date.now()), want = mine && state === 'ok' && fresh && !L.step && !!chat && !(L.sent && sameChat(chat, L.sent));
   useEffect(() => {
@@ -116,6 +124,30 @@ export function useAmis(S, update, sync, off) {
     return () => clearTimeout(go);
   }, [want, chat && JSON.stringify(chat), tick]);
 
+  // ---------- Ma maison ----------
+  // Le texte de ma pièce, seulement si elle est ouverte (ou va l'être). Rien d'autre ne le calcule, rien d'autre ne l'envoie.
+  const wide = ready && mine && !L.step && (L.maison || L.ouvrir), lib = S && S.lib, u = (S && S.u) || 0;
+  const texte = useMemo(() => (wide ? maisonDe(S) : ''), [wide, lib]);
+  // Un objet que le chat a poussé change le texte, sans changer l'heure des données : il partira avec le prochain vrai changement.
+  const seenHouse = useRef({ texte: '', u: 0, pousse: null });
+  if (texte !== seenHouse.current.texte || u !== seenHouse.current.u) { const w = seenHouse.current; if (w.texte && texte !== w.texte) w.pousse = u === w.u ? texte : null; w.texte = texte; w.u = u; }
+  // On a appuyé sur « Ouvrir » (ou choisi de l'ouvrir en créant son profil) : fait dès que possible, une seule fois.
+  const opening = wide && L.ouvrir && state === 'ok';
+  useEffect(() => {
+    if (!opening) return; const now0 = { texte, u, le: Date.now() };
+    getCloud().then((c) => c.openHouse(now0.texte)).then(() => { if (l.current.ouvrir) setL({ ouvrir: false, maison: true, envoi: now0 }); }, fail);
+  }, [opening, tick]);
+  // La tenir à jour : une minute après le dernier changement, et toutes les dix minutes au plus.
+  const due = wide && !L.ouvrir && state === 'ok' && fresh && aEnvoyer({ texte, u, envoi: L.envoi, pousse: seenHouse.current.pousse });
+  useEffect(() => {
+    if (!due) return undefined;
+    const go = setTimeout(async () => {
+      try { const r = await (await getCloud()).saveHouse(texte); if (!l.current.maison) return; setL(r === 'closed' ? { maison: false, envoi: undefined } : { envoi: { texte, u: now.current.S.u || 0, le: r === 'ok' ? Date.now() : (l.current.envoi || {}).le || 0 } }); }
+      catch (e) { if (e.kind === 'absent') fail(e); } // (sans internet : la prochaine fois)
+    }, dansCombien(L.envoi, Date.now()));
+    return () => clearTimeout(go);
+  }, [due, texte, tick]);
+
   // Les profils laissés de côté par un conflit de synchro : supprimés en ligne, dès que possible.
   const lost = ready ? L.lost[0] : null;
   useEffect(() => { if (lost) eraseLost(lost).then(() => setL((x) => ({ lost: x.lost.filter((a) => a.id !== lost.id) })), () => {}); }, [lost && lost.id, tick]);
@@ -127,8 +159,9 @@ export function useAmis(S, update, sync, off) {
     try { const c = await getCloud(); await c.enter(accountOf(now.current.S)); return await fn(c); } catch (e) { fail(e); return null; } finally { acting.current = false; setBusy(''); }
   };
   const api = {
-    create: (nom) => { setErr(''); setState(''); setL({ step: 'create', nom: cleanNom(nom), id: id || undefined }); },
-    giveUp: () => setL({ step: '' }),
+    // (ouvrir : la personne a choisi d'ouvrir aussi sa maison)
+    create: (nom, ouvrir) => { setErr(''); setState(''); setL({ step: 'create', nom: cleanNom(nom), id: id || undefined, ouvrir: !!ouvrir }); },
+    giveUp: () => setL({ step: '', ouvrir: false }),
     retry: () => { setErr(''); setState(''); setTick((n) => n + 1); },
     // (« Réessayer » pendant l'attente : la synchro aussi)
     retryAll: () => { setErr(''); if (sync.on && !sync.conflict) sync.sync(); setTick((n) => n + 1); },
@@ -137,7 +170,22 @@ export function useAmis(S, update, sync, off) {
     accept: (d) => act('accept:' + d.de, async (c) => { const r = await c.accept(d.de); if (r === 'ok') setL((x) => ({ recues: x.recues.filter((y) => y.de !== d.de), amis: x.amis.some((a) => a.uid === d.de) ? x.amis : [...x.amis, { uid: d.de, nom: d.nom, chat: d.chat }] })); else if (r === 'gone') setL((x) => ({ recues: x.recues.filter((y) => y.de !== d.de) })); return r; }),
     refuse: (d) => act('refuse:' + d.de, async (c) => { await c.unask(d.de, d.vers); setL((x) => ({ recues: x.recues.filter((y) => y.de !== d.de) })); return 'ok'; }),
     cancel: (d) => act('cancel:' + d.vers, async (c) => { await c.unask(d.de, d.vers); setL((x) => ({ envoyees: x.envoyees.filter((y) => y.vers !== d.vers) })); return 'ok'; }),
-    remove: (uid) => act('remove', async (c) => { await c.unfriend(uid); setL((x) => ({ amis: x.amis.filter((a) => a.uid !== uid) })); return 'ok'; }),
+    remove: (uid) => act('remove', async (c) => { await c.unfriend(uid); setL((x) => ({ amis: x.amis.filter((a) => a.uid !== uid), vues: oublier(x.vues, uid) })); return 'ok'; }),
+    sawScenes: (scenes) => setL({ scenes }), scenes: () => list2((l.current || {}).scenes),
+    openHouse: () => act('house', async (c) => { const x = { texte: maisonDe(now.current.S), u: now.current.S.u || 0, le: Date.now() }; await c.openHouse(x.texte); setL({ maison: true, ouvrir: false, envoi: x }); return 'ok'; }),
+    closeHouse: () => act('house', async (c) => { await c.closeHouse(); setL({ maison: false, ouvrir: false, envoi: undefined }); return 'ok'; }),
+    // Aller chez un ami : { piece, old } ; piece null : sa maison est fermée ; old : pas d'internet, c'est la dernière gardée. { gone } : on n'est plus
+    // amis. { err } : rien à montrer. Une maison lue il y a moins de cinq minutes n'est pas relue.
+    visit: async (uid, again) => {
+      const had = (l.current.vues || {})[uid]; if (had && !again && Date.now() - had.le < FRAICHE) return { piece: had.piece };
+      try {
+        const c = await getCloud(); await c.enter(accountOf(now.current.S)); const piece = await c.house(uid);
+        setL((x) => ({ vues: piece == null ? oublier(x.vues, uid) : garder(x.vues, uid, piece, Date.now()) })); return { piece };
+      } catch (e) {
+        if (e.kind === 'denied') { setL((x) => ({ amis: x.amis.filter((a) => a.uid !== uid), vues: oublier(x.vues, uid) })); return { gone: true }; }
+        return had ? { piece: had.piece, old: true } : { err: e.kind === 'limit' ? 'limit' : e.kind === 'offline' ? 'offline' : 'server' };
+      }
+    },
     rename: (nom) => act('rename', async (c) => { const n = cleanNom(nom); await c.update({ nom: n }); setL({ nom: n }); return 'ok'; }),
     recode: () => act('recode', async (c) => { const code = await c.recode(); setL({ code }); return 'ok'; }),
     erase: () => { setErr(''); setBusy('erase'); setL({ step: 'erase' }); },
@@ -152,6 +200,6 @@ export function useAmis(S, update, sync, off) {
     phase: !ready ? 'new' : step === 'erase' ? 'erasing' : L.step === 'create' ? (step === 'wait' ? 'wait' : 'making') : !has ? 'new' : state === 'absent' ? 'absent' : mine && (state === 'ok' || L.code) ? 'ok' : 'join',
     syncStuck: step !== 'wait' ? '' : sync.conflict ? 'conflict' : sync.err ? 'error' : '',
     nom: (mine && L.nom) || (ready && L.step === 'create' ? L.nom : '') || '', code: (mine && L.code) || '', chat, at: (mine && L.at) || 0, kept: (ready && L.link) || '',
-    amis: mine ? L.amis : [], recues: mine ? L.recues : [], envoyees: mine ? L.envoyees : [],
+    ouverte: mine ? L.maison : undefined, amis: mine ? L.amis : [], recues: mine ? L.recues : [], envoyees: mine ? L.envoyees : [],
   };
 }

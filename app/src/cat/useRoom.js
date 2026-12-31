@@ -42,7 +42,15 @@ export function useRoom(P, { w, calm, react, pick, square }) {
   const tell = (e) => { if (props.current.react) props.current.react(e); };
 
   // ---- Le moteur (pièce vivante) ----
-  const eng = useRef(null), sim = useRef(null), saved = useRef(null);
+  // (P.visit(images) : la mise en scène d'une visite, duo.js ; elle amène ses deux chats, et rien ne s'enregistre)
+  const eng = useRef(null), sim = useRef(null), saved = useRef(null), duo = useRef(null);
+  if (live && !eng.current && P.visit) {
+    const V = duo.current = P.visit(!!square), two = V.open(L); saved.current = JSON.stringify(serialize(L)); sim.current = { busy: V.busy };
+    eng.current = createEngine(L, {
+      cat: two.cat, pal: two.pal, pick, square, visit: true, rug: () => props.current.home.rug,
+      onEvent: (e) => { const sh = e.id && shapeOf(e.id); if (e.type === 'land' || e.type === 'hit') play(e.type, e.v, sh ? sh.mass : 3, eng.current && eng.current.muted()); tell(e); },
+    });
+  }
   if (live && !eng.current) {
     const start = stillPose(L, phase, hourNow());
     sim.current = createCat({ x: start.x, z: start.z, y: start.y, on: start.on, pose: start.pose, pace: () => { const c = props.current.cat; return growOf(c && c.state && c.state.stage).walk; } });
@@ -63,7 +71,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
   }
   const E = eng.current;
   // en développement, sur le web : la pièce se laisse piloter par les essais automatiques (window.__room)
-  if (E && !paused && web && typeof __DEV__ !== 'undefined' && __DEV__ && typeof window !== 'undefined' && (window.__room || {}).E !== E) window.__room = { E, sim: sim.current };
+  if (E && !paused && web && typeof __DEV__ !== 'undefined' && __DEV__ && typeof window !== 'undefined' && (window.__room || {}).E !== E) window.__room = { E, sim: sim.current, duo: duo.current };
 
   // La pièce a changé ailleurs (un achat, une autre fenêtre) : le moteur la reprend.
   const Lkey = JSON.stringify(serialize(L));
@@ -86,8 +94,10 @@ export function useRoom(P, { w, calm, react, pick, square }) {
   useEffect(() => { if (cheer > 0) tell({ type: 'cheer' }); }, [cheer]);
 
   // ---- Un geste fini : une caresse, la fenêtre, ou rien ----
+  const stroke = (i, side) => { const V = duo.current; wake(); if (V) V.pet(i); tell({ type: 'pet', side, pal: i === 1 }); play('purr', 1, 1, E.muted()); if (props.current.onPet) props.current.onPet(i); kick(); };
   const done = (r, side) => {
     const Q = props.current;
+    if (duo.current) { if (r.tap && r.tap.kind === 'cat') stroke(r.tap.pal ? 1 : 0, side); return; }
     if (r.tap && r.tap.kind === 'cat' && Q.onPet) { tell({ type: 'pet', side }); play('purr', 1, 1, E.muted()); Q.onPet(); }
     if (r.tap && r.tap.kind === 'win' && !calm) setBurst((b) => b || { key: ++burstKey.current, type: specialOf(Q.home.land, Q.phase) });
   };
@@ -137,7 +147,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     function end(cx, cy) {
       if (!cur) return;
       wake(); // le son s'ouvre après le premier geste, au calme (jamais pendant : le doigt n'attend pas)
-      const [sx, sy] = local(cx, cy), c = E.cat();
+      const [sx, sy] = local(cx, cy), hit = duo.current && E.hitAt(sx, sy), c = hit && hit.pal ? E.pal() : E.cat();
       cur = null;
       done(E.up(sx, sy), c && sx < CX + (c.x * F) / (c.z + D) ? -1 : 1);
       kick();
@@ -317,6 +327,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
   // ce que l'essayage peut faire dans la pièce (les mêmes gestes que la réglette)
   if (api) {
     api.current = {
+      pet: (i) => { if (E && duo.current) stroke(i, 1); },
       flush: () => E && E.flush(),
       layout: () => (E ? E.layout() : L),
       has: (id) => { if (!E) return false; const L2 = E.layout(); return isPic(id) ? !!L2.wall[id] : !!L2.at[id]; },
@@ -373,7 +384,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     if (X.order === order && X.u === u && X.near === near) return X.tags;
     const top = new Map();
     for (const e of order) {
-      if (e.key === 'cat' || !Q.trial(e.id)) continue;
+      if (e.key === 'cat' || e.key === 'pal' || !Q.trial(e.id)) continue;
       const pts = silhouette(e);
       let b = top.get(e.id);
       if (!b) { b = [Infinity, -Infinity, Infinity]; top.set(e.id, b); }
@@ -397,5 +408,5 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     return tags;
   }
 
-  return { live, E, sim: sim.current, u, h, props, root, tray, nodes, reg, fns, trayApi, uiRef, kickRef, kick, pan, measure, burst, endBurst, Lkey, drawUi, drawTags };
+  return { live, E, sim: sim.current, duo: duo.current, u, h, props, root, tray, nodes, reg, fns, trayApi, uiRef, kickRef, kick, pan, measure, burst, endBurst, Lkey, drawUi, drawTags };
 }

@@ -8,7 +8,7 @@ import { newAccount } from '../src/amis/identite.js';
 import { newCode, SIGNS } from '../src/amis/code.js';
 import { eraseOther, openCloud } from '../src/amis/nuage.js';
 
-const emu = { auth: 'http://127.0.0.1:9099', host: '127.0.0.1', port: 8085, projectId: 'demo-newday' }, fill = (a) => crypto.getRandomValues(a), open = [];
+const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8085').split(':'), emu = { auth: 'http://' + (process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099'), host, port: +port, projectId: 'demo-newday' }, fill = (a) => crypto.getRandomValues(a), open = [];
 const CHAT = { nom: 'Moka', look: '{"fur":"noir"}', tenue: '{"hat":"beret"}', etape: 3 };
 const cloud = () => { const c = openCloud({ emu, memory: true }); open.push(c); return c; };
 async function person(nom, profile = true) {
@@ -112,6 +112,28 @@ test('trente amis au plus', { timeout: 60000 }, async () => {
   for (const x of rest) await befriend(x, a);
   await ask(z, a); assert.equal(await a.c.accept(z.uid), 'full'); assert.deepEqual(await a.c.ask(z.code, { nom: 'Ana', chat: CHAT }), { r: 'full' }); assert.equal((await a.c.all()).amis.length, 30);
   await a.c.erase(a.account); assert.deepEqual((await rest[7].c.all()).amis, [], 'et tout se supprime encore d’un coup');
+});
+
+// ---------- La maison ----------
+const PIECE = '{"v":1,"at":{"bed:bois":[0,3,0,0]}}', house = (x, uid = x.uid) => x.at('maisons', uid), put = (x, more, uid) => setDoc(house(x, uid), { v: 1, piece: PIECE, maj: serverTimestamp(), ...more });
+test('la maison : lue par mes amis acceptés, et par personne d’autre', async () => {
+  const [a, b, e] = await people('Ana', 'Bob', 'Eve'), out = cloud(); await put(a); await befriend(a, b); await ask(e, a);
+  assert.equal(await b.c.house(a.uid), PIECE); assert.equal(await a.c.house(a.uid), PIECE); await no(getDoc(house(e, a.uid)), 'une demande pas encore acceptée'); await no(getDoc(doc(out.raw.db, 'maisons', a.uid)), 'sans compte');
+  for (const x of [a, b]) await no(getDocs(collection(x.db, 'maisons')), 'la liste entière'); assert.equal(await a.c.house(b.uid), null, 'fermée : ce n’est pas une erreur');
+  await a.c.unfriend(b.uid); await assert.rejects(b.c.house(a.uid), (x) => x.kind === 'denied', 'après un retrait, la porte se ferme');
+});
+test('la maison : écrite et effacée par moi seul, avec un profil, sans rien de trop', async () => {
+  const [a, b] = await people('Ana', 'Bob'), n = await person('Sans profil', false); await befriend(a, b); await put(a);
+  await no(put(b, {}, a.uid)); await no(updateDoc(house(b, a.uid), { piece: 'x', maj: serverTimestamp() })); await no(deleteDoc(house(b, a.uid))); await no(put(n), 'sans profil');
+  for (const x of [{ habitudes: 1 }, { piece: 'x'.repeat(12001) }, { piece: 3 }, { v: 'x' }, { maj: new Date(0) }]) await no(put(a, x), JSON.stringify(x).slice(0, 50)); await put(a, { piece: 'x'.repeat(12000) });
+});
+test('un appareil en retard ne rouvre jamais une maison fermée ailleurs', async () => {
+  const [a] = await people('Ana'), two = cloud(); await two.enter(a.account); assert.equal(await two.saveHouse(PIECE), 'closed'); await a.c.openHouse(PIECE); assert.equal(await two.saveHouse(PIECE), 'same'); assert.equal(await two.saveHouse('{}'), 'ok'); assert.equal((await a.c.all()).ouverte, true);
+  await a.c.closeHouse(); assert.equal(await two.saveHouse(PIECE), 'closed'); assert.equal(await two.opened(), false); await assert.rejects(updateDoc(house(a), { piece: PIECE, maj: serverTimestamp() }), (e) => e.code === 'not-found' || e.code === 'permission-denied'); await a.c.closeHouse();
+});
+test('supprimer le profil emporte la maison, jamais à moitié', async () => {
+  const [a, b] = await people('Ana', 'Bob'); await befriend(a, b); await put(a); const w = writeBatch(a.db); w.delete(a.at('codes', a.code)); w.delete(a.at('profils', a.uid)); await no(w.commit(), 'la maison doit partir avec');
+  await a.c.erase(a.account); await no(getDoc(house(b, a.uid))); const c = await person('Cléo'); await c.c.openHouse(PIECE); await eraseOther(c.account, { emu });
 });
 
 // ---------- Un seul profil par personne (partie 3 de la demande) ----------

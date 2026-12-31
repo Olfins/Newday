@@ -65,6 +65,7 @@ export default function RoomFlat(P0) {
   const [act, setAct] = useState(null); // ce que fait le chat (pour Life), changé seulement quand ça change
   const [s0, setS0] = useState(0.8); // l'échelle où Life est dessiné ; le calque du chat s'agrandit autour
   const [, setTick] = useState(0); // natif : on redessine à chaque image
+  const [act2, setAct2] = useState(null), [s2, setS2] = useState(0.8), [pets2, setPets2] = useState(0); // l'autre chat, en visite (pal)
   const [wf, setWf] = useState(0); // l'image du travail à la table
   const arts = useRef(new Map()), extra = useRef({}), keysRef = useRef([]), frameRef = useRef({ list: [] }); // (frameRef : natif, ce qu'on dessine)
   const loop = useRef({ raf: 0, timer: 0, last: 0, on: true, done: false });
@@ -72,8 +73,8 @@ export default function RoomFlat(P0) {
   // tourne, elle garderait les valeurs du rendu qui l'a lancée : l'échelle du chat, la taille de la pièce…)
   const tick = useRef(null);
   if (!tick.current) tick.current = (now) => tick.frame && tick.frame(now);
-  const core = useRoom(P0, { w, calm, square: true, react: (e) => { if (e.type === 'pet' || e.type === 'cheer') setPets((n) => n + 1); } });
-  const { live, E, sim, u, h, props, root, tray, nodes, reg, fns, trayApi, uiRef, kickRef, pan, measure, burst, endBurst, Lkey } = core;
+  const core = useRoom(P0, { w, calm, square: true, react: (e) => { if (e.type === 'pet' || e.type === 'cheer') (e.pal ? setPets2 : setPets)((n) => n + 1); } });
+  const { live, E, sim, duo, u, h, props, root, tray, nodes, reg, fns, trayApi, uiRef, kickRef, pan, measure, burst, endBurst, Lkey } = core;
   kickRef.current = kick;
 
   // La pièce figée : les poses de L, le chat à sa place du moment.
@@ -111,7 +112,10 @@ export default function RoomFlat(P0) {
     if (E) E.step(dt);
     const busy = draw();
     // tout est dessiné, le chat aussi : la pièce peut se montrer (sur le web, un écran de chargement la couvre jusque-là)
-    if (onReady && !lp.done && w && !busy && (!cat || nodes.current.get('cat'))) { lp.done = true; onReady(true); }
+    if (onReady && !lp.done && w && !busy && (!cat || nodes.current.get('cat')) && (!duo || !P0.pal || nodes.current.get('pal'))) { lp.done = true; onReady(true); }
+    if (duo && lp.done) { // (la visite commence ; un cœur, un coucou)
+      duo.start(); const X = extra.current; if (duo.pops().some((p) => p.k === 'heart')) { setPets((n) => n + 1); setPets2((n) => n + 1); } for (const q of duo.cues()) if (q.act === 'hello') (X.hello = X.hello || [0, 0])[q.i] = now + 1900;
+    }
     const moving = E && (E.awake() || (sim && sim.busy()));
     if (moving || busy) lp.raf = requestAnimationFrame(tick.current);
     else if (live && E && !E.dragging()) idle(E.muted(), () => !E.dragging() && !E.awake());
@@ -132,7 +136,7 @@ export default function RoomFlat(P0) {
     let redraws = 0, pending = false;
     const g = E ? E.dragging() : null, heldId = g ? g.id : null;
     order.forEach((e, i) => {
-      if (e.key === 'cat') return;
+      if (e.key === 'cat' || e.key === 'pal') return;
       seen.add(e.key);
       const v = src.view(e.id);
       if (!v) return;
@@ -158,10 +162,10 @@ export default function RoomFlat(P0) {
       }
     });
     // les calques suivent la liste des meubles
-    const ks = order.filter((e) => e.key !== 'cat').map((e) => e.key);
+    const ks = order.filter((e) => e.key !== 'cat' && e.key !== 'pal').map((e) => e.key);
     if (ks.length !== keysRef.current.length || ks.some((k2) => !keysRef.current.includes(k2))) { keysRef.current = ks; setKeys(ks); pending = true; }
     for (const k2 of [...arts.current.keys()]) if (!seen.has(k2)) arts.current.delete(k2);
-    drawWall(); drawCat(order); core.drawUi(order, (cat && extra.current.cat && extra.current.cat.head) || null);
+    drawWall(); drawCat(order); if (duo) drawPal(order); core.drawUi(order, (cat && extra.current.cat && extra.current.cat.head) || null);
     const tags = core.drawTags(order);
     if (!web) { frameRef.current = { list, tags }; setTick((n) => (n + 1) % 1e6); }
     return pending;
@@ -203,8 +207,19 @@ export default function RoomFlat(P0) {
     }
     if (f < 0.86 || f > 1.16) setS0(s);
     const work = Math.abs(Math.sin(c.face || 0)) < 0.5 ? c.work : null; // (à plat, il n'a que sa face : au bout de sa table, il est assis, sans écrire)
-    const key = [c.pose, c.moving, c.left, c.do, !!c.cup, !!c.wave, work || '', c.behind || ''].join();
-    if (!X.act || X.actKey !== key) { X.actKey = key; X.act = { do: c.do, pose: c.pose, cup: !!c.cup, wave: !!c.wave, work, behind: c.behind, desk: c.desk, moving: !!c.moving, left: !!c.left }; setAct(X.act); }
+    const wave = !!c.wave || (!!duo && waves(0)), key = [c.pose, c.moving, c.left, c.do, !!c.cup, wave, work || '', c.behind || ''].join();
+    if (!X.act || X.actKey !== key) { X.actKey = key; X.act = { do: c.do, pose: c.pose, cup: !!c.cup, wave, work, behind: c.behind, desk: c.desk, moving: !!c.moving, left: !!c.left }; setAct(X.act); }
+  }
+
+  // L'autre chat, pendant une visite : le même calque, en plus simple.
+  const waves = (i) => !!(extra.current.hello && extra.current.hello[i] > performance.now());
+  function drawPal(order) {
+    const c = E.pal(), X = extra.current; if (!c || !P0.pal) return;
+    const i = order.findIndex((e) => e.key === 'pal'), z = 20 + 2 * Math.max(0, i), cz = i >= 0 ? order[i].pose.z : c.z, s = catScale(cz), [cx, cy] = pr(c.x, c.y, cz), f = s / s2, tx = (cx - 76 * s) * u, ty = (cy - 186 * s) * u;
+    X.pal = { tx, ty, f, z }; const n = nodes.current.get('pal'), tr = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${f.toFixed(4)})`; if (web && n) { if (n._tr !== tr) { n.style.transform = tr; n._tr = tr; } if (n._z !== z) { n.style.zIndex = z; n._z = z; } }
+    if (P0.sayBy === 1 && web) { const b = nodes.current.get('bubble'); if (b) b.style.transform = `translate(${f2(cx * u)}px,${f2(ty + (FEET - (HIGH[c.pose] || 160) * tallOf(P0.pal.state.stage, c.pose)) * s * u - 9)}px)`; }
+    if (f < 0.86 || f > 1.16) setS2(s);
+    const wave = !!c.wave || waves(1), key = [c.pose, c.moving, c.left, c.do, !!c.cup, wave].join(); if (X.palKey !== key) { X.palKey = key; setAct2({ do: c.moving ? 'walk' : 'day', pose: c.pose === 'walk' && !c.moving ? 'front' : c.pose, cup: !!c.cup, wave, moving: !!c.moving, left: !!c.left }); }
   }
 
   // La boucle : elle tourne tant que quelque chose bouge, puis s'endort (quatre coups par seconde pour le chat).
@@ -235,13 +250,14 @@ export default function RoomFlat(P0) {
     return <Life look={cat.look} state={{ ...cat.state, amb: ambient(phase) }} act={lifeAct} s={s0 * u} still={still} room={w} at={ORIGIN} px={same}
       walk={{ moving: walkOn, left: walkLeft }} noBubble pets={pets} petLabel={petLabel} onPet={petFn ? () => { setPets((n) => n + 1); petFn(); } : null} />;
   }, [cat && cat.look, cat && cat.state, phase, a, s0, u, still, w, walkOn, walkLeft, pets, petLabel, petFn]);
+  const palEl = useMemo(() => (P0.pal && act2 && duo ? <Life look={P0.pal.look} state={{ ...P0.pal.state, amb: ambient(phase) }} act={{ do: 'day', pose: act2.pose, cup: act2.cup, wave: act2.wave }} s={s2 * u} room={w} at={ORIGIN} px={same} walk={{ moving: act2.moving && !calm, left: act2.left }} noBubble pets={pets2} petLabel="" /> : null), [P0.pal, phase, act2, s2, u, w, calm, pets2]);
   const nat = frameRef.current;
   const deskY = working && c ? (pr(c.c.x, act.desk[1], act.desk[2])[1] - pr(c.c.x, c.c.y, c.c.z)[1]) / c.s + 36 : 0;
   const workXml = useMemo(() => (working && cat ? fill(workSvg(act.work, still || calm ? 1 : wf, colorsOf(cat.look).base, { desk: false, dy: deskY })) : null), [working, act && act.work, wf, Math.round(deskY), cat && JSON.stringify(cat.look)]);
 
   return (
     <View style={[{ width: '100%' }, style]}>
-      <View ref={root} onLayout={(e) => { setW(e.nativeEvent.layout.width); measure(); }} {...(pan ? pan.panHandlers : null)} accessibilityLabel={live ? t('La pièce : fais glisser un meuble du doigt pour le déplacer.') : undefined}
+      <View ref={root} onLayout={(e) => { setW(e.nativeEvent.layout.width); measure(); }} {...(pan ? pan.panHandlers : null)} accessibilityLabel={duo ? P0.label : live ? t('La pièce : fais glisser un meuble du doigt pour le déplacer.') : undefined}
         style={{ width: '100%', aspectRatio: W / H, borderRadius: 16, overflow: 'hidden', backgroundColor: C.bg }}>
         {w ? <>
           <Flat xml={shell} w={w} h={h} z={0} />
@@ -272,6 +288,7 @@ export default function RoomFlat(P0) {
               {lifeEl}
             </View>
           ) : null}
+          {web && duo && P0.pal ? <div ref={reg('pal')} style={{ position: 'absolute', left: 0, top: 0, width: BW * s2 * u, height: BH * s2 * u, transformOrigin: '0 0', pointerEvents: 'none' }}>{palEl}</div> : null}
           {workXml && c ? (web
             ? <div ref={reg('work')} style={{ position: 'absolute', left: 0, top: 0, width: BW * s0 * u, height: BH * s0 * u, transformOrigin: '0 0', pointerEvents: 'none', zIndex: c.z + 1 }} dangerouslySetInnerHTML={{ __html: workXml }} />
             : <View pointerEvents="none" style={{ position: 'absolute', left: c.tx, top: c.ty, zIndex: c.z + 1 }}><Drawing xml={workXml} width={BW * c.s * u} height={BH * c.s * u} /></View>) : null}
@@ -280,7 +297,7 @@ export default function RoomFlat(P0) {
               <path ref={reg('outline')} d="" fill="none" stroke="#F6EEDC" strokeOpacity="0.85" strokeWidth="2" strokeDasharray="6 5" strokeLinejoin="round" />
             </svg>
             <div ref={reg('tags')} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, zIndex: 940, pointerEvents: 'none' }} />
-            <EdgeTools reg={reg} fns={fns} />
+            {duo ? null : <EdgeTools reg={reg} fns={fns} />}
           </> : null}
           {!web && live && nat.tags ? nat.tags.map((q) => (
             <View key={'tag' + q.id} pointerEvents="none" style={{ position: 'absolute', left: q.x - q.tw / 2, top: q.y - 18, zIndex: 940, height: 18, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, borderRadius: 9, backgroundColor: 'rgba(246,238,220,0.92)' }}>
@@ -295,10 +312,10 @@ export default function RoomFlat(P0) {
             </View>
           ) : null}
         </> : null}
-        {live && w ? <Tools api={trayApi} uiRef={uiRef} fns={fns} tints={home.tint} /> : null}
+        {live && w && !duo ? <Tools api={trayApi} uiRef={uiRef} fns={fns} tints={home.tint} /> : null}
         {live && w && bare ? <Sound E={E} fns={fns} corner /> : null}
       </View>
-      {live && w && !bare ? <Tray trayRef={tray} fns={fns} E={E} home={home} stored={stored} owned={owned} /> : null}
+      {live && w && !bare && !duo ? <Tray trayRef={tray} fns={fns} E={E} home={home} stored={stored} owned={owned} /> : null}
     </View>
   );
 }

@@ -50,12 +50,12 @@ const distTo = (poly, x, y) => { let best = Infinity; for (let i = 0, j = poly.l
 const sphere = (o, d, c, r) => { const x = o[0] - c[0], y = o[1] - c[1], z = o[2] - c[2], a = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], b = x * d[0] + y * d[1] + z * d[2], q = b * b - a * (x * x + y * y + z * z - r * r); return q < 0 ? Infinity : (-b - Math.sqrt(q)) / a; };
 
 // things : [{ id, pose, shapes ([touchable]), small, prisms }] ; cat : [[x, y, z, r]…] (des boules, repère de la scène) ou null.
-// Rend { id } ('cat' : le chat), ou null. slop : la marge du doigt, en unités du dessin.
-export function pickIn(things, cat, sx, sy, slop = 6) {
+// Rend { id } ('cat' : le chat ; 'pal' : l'autre, en visite), ou null. slop : la marge du doigt, en unités du dessin.
+export function pickIn(things, cat, sx, sy, slop = 6, pal = null) {
   const cast = (x, y) => {
     const [o, d] = eyeRay(x, y); let best = Infinity, id = null;
     for (const T of things) { const [lo, ld] = toLocal(T.pose, o, d); for (const S of T.shapes) { const t = hitShape(S, lo, ld, best); if (t < best) { best = t; id = T.id; } } }
-    if (cat) for (const c of cat) { const t = sphere(o, d, c, c[3]); if (t < best) { best = t; id = 'cat'; } }
+    for (const [who, balls] of [['cat', cat], ['pal', pal]]) if (balls) for (const c of balls) { const t = sphere(o, d, c, c[3]); if (t < best) { best = t; id = who; } }
     return id && { id, t: best };
   };
   const hit = cast(sx, sy), T = hit && things.find((x) => x.id === hit.id);
@@ -70,7 +70,7 @@ export function pickIn(things, cat, sx, sy, slop = 6) {
   if (near) {
     // sous son pied, sur le meuble qui le porte, le doigt vise le meuble
     const S = near.S, onIt = T && (S.pose.y || 0) > 0.02 && sy > near.foot + slop && T.prisms.some((p) => Math.abs(p.y1 - (S.pose.y || 0)) < 0.06 && inside(p.poly, S.pose.x, S.pose.z));
-    if (!onIt && !(hit && hit.id === 'cat')) return { id: S.id };
+    if (!onIt && !(hit && (hit.id === 'cat' || hit.id === 'pal'))) return { id: S.id };
   }
   if (hit) return { id: hit.id };
   // rien juste dessous : le plus proche de nous, à une largeur de doigt

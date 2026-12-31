@@ -39,7 +39,8 @@ export function ask(kind, name, args) {
 export function take(name) { const r = ready.get(name); ready.delete(name); return r || null; }
 export const has = (name) => ready.has(name), peek = (name) => ready.get(name) || null; // (peek : le regarder sans le prendre)
 export const catName = ({ look, weight, wear, stage }) => 'cat ' + JSON.stringify([look, weight || 0, wear || null, stage ?? 3]);
-export const askCat = (who) => { const { look, weight = 0, wear = null, stage = null } = who, name = catName(who); for (const k of ready.keys()) if (k.startsWith('cat ') && k !== name) ready.delete(k); return ask('cat', name, [look, weight, wear, {}, stage]); };
+// (also : l'autre chat, en visite : celui-là non plus ne se perd pas)
+export const askCat = (who, also) => { const { look, weight = 0, wear = null, stage = null } = who, name = catName(who), keep = also && catName(also); for (const k of ready.keys()) if (k.startsWith('cat ') && k !== name && k !== keep) ready.delete(k); return ask('cat', name, [look, weight, wear, {}, stage]); };
 export const askPiece = (id) => ask('piece', id, [id]);
 export const decorName = (name, args) => 'decor ' + name + args.join();
 export const askDecor = (name, ...args) => ask('decor', decorName(name, args), [name, ...args]);

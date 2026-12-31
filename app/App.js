@@ -286,7 +286,7 @@ function Main() {
       <SortHabits S={S} update={update} visible={toured && !firstCat && !party && !guideOn && !giftWait && !gift && !(rain && rain.why === 'gift') && !!S.sortHabits && !later.sort} onLater={() => setLater((l) => ({ ...l, sort: true }))} />
       <Settings visible={!!settings} focus={settings} onClose={() => setSettings(false)} S={S} update={update} replace={replace} T={T} sync={sync} rem={rem} agenda={agenda}
         theme={C.name} lang={lang} onPalette={choosePalette} onLang={chooseLang} />
-      {amis.on ? <Amis amis={amis} visible={amisOn} onClose={() => setAmisPage(false)} cat={cat} openCreator={() => { setAmisPage(false); setCreator(true); setAmisNext(true); }} /> : null}
+      {amis.on ? <Amis amis={amis} visible={amisOn} onClose={() => setAmisPage(false)} cat={cat} S={S} openCreator={() => { setAmisPage(false); setCreator(true); setAmisNext(true); }} /> : null}
       {linkHere ? <LinkHere code={amis.link} onStart={() => { amis.keepLink(amis.link); setAmisNext(true); }} /> : null}
       <QuickAdd visible={!!add} initial={add || 'todo'} onClose={() => setAdd(null)} update={update} k={addDay} T={T} />
       <ExamSheet exam={exam} onClose={() => setExam(null)} S={S} update={update} T={T} />
