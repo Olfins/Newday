@@ -11,7 +11,7 @@ import { activeOf, CHALLENGES, challengeOf, isWeekly, MAX_ACTIVE, quitChallenge,
 import { itemOf } from '../cat/home';
 import { Ring } from './Rings';
 import { Btn, Card, H, Mu, Row } from './ui';
-import { CheckIcon } from './icons';
+import { Morph, Tick } from './fx';
 import { Coin } from './Coin';
 
 const Caps = ({ children, style }) => (
@@ -30,7 +30,7 @@ export function QuoteCard({ T }) {
           <Text style={{ color: C.mu, fontSize: 12, fontWeight: '600' }}>{t('Une autre')} ↻</Text>
         </Pressable>
       </Row>
-      <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 17, lineHeight: 24, fontStyle: 'italic', marginTop: 10 }}>« {q.text} »</Text>
+      <Morph style={{ fontFamily: C.serif, color: C.tx, fontSize: 17, lineHeight: 24, fontStyle: 'italic', marginTop: 10 }}>{'« ' + q.text + ' »'}</Morph>
       <Text style={{ color: C.mu, fontSize: 13, marginTop: 8, textAlign: 'right' }}>— {q.author}</Text>
     </Card>
   );
@@ -199,10 +199,8 @@ export function ChallengesCard({ S, update, T }) {
               </View>
               {!st.failed ? (
                 <Pressable onPress={() => check(a.id, T)} accessibilityRole="checkbox" accessibilityState={{ checked: st.today }}
-                  accessibilityLabel={t(isWeekly(c) ? '{x} : fait aujourd’hui' : '{x} : tenu aujourd’hui', { x: t(c.name) })} hitSlop={4}
-                  style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center',
-                    backgroundColor: st.today ? C.pri : 'transparent', borderWidth: 1.4, borderColor: st.today ? C.pri : C.ring }}>
-                  {st.today ? <CheckIcon size={20} color={C.onPri} width={3} /> : null}
+                  accessibilityLabel={t(isWeekly(c) ? '{x} : fait aujourd’hui' : '{x} : tenu aujourd’hui', { x: t(c.name) })} hitSlop={4}>
+                  <Tick on={st.today} size={34} />
                 </Pressable>
               ) : null}
             </Row>

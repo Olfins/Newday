@@ -5,7 +5,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { C, TYPES, typeOf } from '../theme';
 import { t } from '../i18n';
 import { SnowCap } from './Snow';
-import { CheckIcon, CloseIcon, PlusIcon } from './icons';
+import { CloseIcon, PlusIcon } from './icons';
+import { Morph, Rise, Tick } from './fx';
 
 // Carte : une surface sobre avec un filet. Un léger dégradé de ton (même teinte) éclaire le haut.
 // glow et glowOn sont acceptés mais ignorés : plus de lueur colorée sur les cartes.
@@ -56,7 +57,7 @@ export function Btn({ label, onPress, active, ghost, disabled, style, textStyle,
       ]}
     >
       {active ? <Metal radius={12} /> : null}
-      <Text style={[s.btnTx, active && s.btnTxOn, textStyle]}>{label}</Text>
+      <Morph align="center" style={[s.btnTx, active && s.btnTxOn, textStyle]}>{label}</Morph>
     </Pressable>
   );
 }
@@ -71,16 +72,9 @@ export function Dot({ on, today, onPress, disabled, size = 28, a11y }) {
       accessibilityState={{ checked: !!on, disabled: !!disabled }}
       accessibilityLabel={a11y}
       hitSlop={8} // zone de toucher de 44 pt autour du rond de 28
-      style={[
-        s.dot,
-        { width: size, height: size, borderRadius: size / 2 },
-        on && s.dotOn,
-        today && !on && { borderColor: C.pri },
-        disabled && { opacity: 0.4 },
-      ]}
+      style={disabled ? { opacity: 0.4 } : null}
     >
-      {on ? <Metal radius={size / 2} /> : null}
-      {on ? <CheckIcon size={size * 0.6} color={C.onPri} width={2.2} /> : null}
+      <Tick on={on} size={size} border={1} width={2.2} off={C.track} ring={today ? C.pri : C.ring} under={<Metal radius={size / 2} />} />
     </Pressable>
   );
 }
@@ -157,7 +151,7 @@ export function DeleteBtn({ title, onDelete, style, wide }) {
     <Pressable onPress={ask ? onDelete : () => setAsk(true)} accessibilityRole="button" accessibilityLabel={ask ? t('Vraiment supprimer ?') : a11y}
       style={({ pressed }) => [s.btn, { minHeight: 44, borderColor: 'transparent', backgroundColor: ask ? C.red : 'transparent' }, pressed && { opacity: 0.7 }, style]}>
       {/* (encre foncée sur le rouge : 5,5:1 au moins dans les quatre designs ; du blanc ne donnait que 2,8:1) */}
-      <Text style={[s.btnTx, { color: ask ? '#1A0605' : C.red }]}>{ask ? t('Vraiment supprimer ?') : t('Supprimer')}</Text>
+      <Morph align="center" style={[s.btnTx, { color: ask ? '#1A0605' : C.red }]}>{ask ? t('Vraiment supprimer ?') : t('Supprimer')}</Morph>
     </Pressable>
   );
   if (!ask) return <Icon label="✕" onPress={() => setAsk(true)} a11y={a11y} style={[{ width: 40, height: 40, margin: -4 }, style]} />;
@@ -189,9 +183,9 @@ export function AddRow({ value, onChangeText, onAdd, placeholder }) {
   );
 }
 
-// Sur grand écran, range les cartes sur deux colonnes ; sur téléphone, une seule.
-export function Grid({ wide, children }) {
-  const items = React.Children.toArray(children).filter(Boolean);
+// Sur grand écran, range les cartes sur deux colonnes ; sur téléphone, une seule. rise : elles arrivent l'une après l'autre.
+export function Grid({ wide, rise, children }) {
+  const items = React.Children.toArray(children).filter(Boolean).map((c, i) => (rise ? <Rise key={c.key} i={i}>{c}</Rise> : c));
   if (!wide) return <View style={{ gap: 14 }}>{items}</View>;
   const a = [], b = [];
   items.forEach((c, i) => (i % 2 ? b : a).push(c));
@@ -234,14 +228,6 @@ const makeStyles = () => ({
   btnOn: { backgroundColor: C.pri, borderColor: C.pri },
   btnTx: { color: C.tx, fontSize: 14, fontWeight: '600' },
   btnTxOn: { color: C.onPri },
-  dot: {
-    borderWidth: 1,
-    borderColor: C.ring,
-    backgroundColor: C.track,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dotOn: { backgroundColor: C.pri, borderColor: C.pri },
   dotTx: { color: C.onPri, fontWeight: '600' },
   bar: { height: 8, borderRadius: 4, backgroundColor: C.track, overflow: 'hidden', marginTop: 10 },
   barIn: { height: '100%', borderRadius: 4, backgroundColor: C.pri },

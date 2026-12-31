@@ -11,6 +11,8 @@ import Settings from './src/components/Settings';
 import Intro from './src/components/Intro';
 import { getLang, LANG_KEY, setLang, t } from './src/i18n';
 import { Metal, restyle } from './src/components/ui';
+import { Morph, Pop, Swap, openScreen } from './src/components/fx';
+import { noteTouch } from './src/motion';
 import { today } from './src/dates';
 import { useStore } from './src/store';
 import { DEMO_TODAY, useDemoStore } from './src/demoYear';
@@ -40,7 +42,7 @@ import { CoinRain } from './src/components/Coin';
 import Snow, { TabSnow } from './src/components/Snow';
 import { growthOf } from './src/bonsai/growth';
 import { bank, earnedCoins, needsBank, setPastWhy, takePastWhy, GAIN_LABEL } from './src/bonsai/coins';
-import { CalIcon, CatIcon, GearIcon, HomeIcon, PlusIcon, WeekIcon } from './src/components/icons';
+import { CalIcon, CatIcon, CloseIcon, GearIcon, HomeIcon, PlusIcon, WeekIcon } from './src/components/icons';
 
 // Quatre onglets : Jour (aujourd'hui), Semaine, Calendrier (avec les progrès), Chat.
 // Les noms sont traduits à l'affichage avec t.
@@ -173,13 +175,14 @@ function Main() {
   const gift = opened || (giftWait && toured && !firstCat && !guideOn && !party && !add && !exam && !gym && !settings && sync.checked && !sync.conflict);
   const current = TABS.find((x) => x.id === tab);
   const Screen = current.screen;
-  const pick = (id) => setTab(id);
+  const pick = (id) => { openScreen(id); setTab(id); };
   const title = t(current.title || current.label);
   const addDay = tab === 'cal' ? cd : T;
   const addKind = tab === 'week' || tab === 'tree' ? 'habit' : tab === 'cal' ? 'event' : 'todo';
 
   return (
-    <View key={theme + lang} style={{ flex: 1, backgroundColor: C.bg }}>
+    <View key={theme + lang} style={{ flex: 1, backgroundColor: C.bg }}
+      onStartShouldSetResponderCapture={(e) => { noteTouch(e.nativeEvent.pageX, e.nativeEvent.pageY); return false; }}>
       <StatusBar style={C.dark ? 'light' : 'dark'} />
       {/* Designs de luxe : une lueur très douce de la couleur du design en haut de l'écran. */}
       {C.luxe ? (
@@ -205,7 +208,7 @@ function Main() {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} accessibilityRole="header" style={{ fontFamily: C.serif, color: C.tx, fontSize: title.length > 9 ? 28 : 32, fontWeight: C.titleW, letterSpacing: 0 }}>{title}</Text>
+            <Morph numberOfLines={1} accessibilityRole="header" style={{ fontFamily: C.serif, color: C.tx, fontSize: title.length > 9 ? 28 : 32, fontWeight: C.titleW, letterSpacing: 0 }}>{title}</Morph>
           </View>
           {/* Réglages : design, langue, agenda, rappels, synchro, sauvegarde. */}
           <Pressable onPress={() => setSettings(true)} accessibilityRole="button" hitSlop={6}
@@ -217,7 +220,7 @@ function Main() {
           <Pressable onPress={() => setAdd(addKind)} accessibilityRole="button" accessibilityLabel={t('Ajouter')} hitSlop={6}
             style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.pri, opacity: pressed ? 0.8 : 1 })}>
             <Metal radius={20} />
-            <View><PlusIcon size={20} color={C.onPri} /></View>
+            <View><Swap id={!!add}>{add ? <CloseIcon size={20} color={C.onPri} /> : <PlusIcon size={20} color={C.onPri} />}</Swap></View>
           </Pressable>
         </View>
         {/* Conflit de synchro : visible sur tous les onglets jusqu'au choix. */}
@@ -247,7 +250,7 @@ function Main() {
                   accessibilityState={{ selected: on }}
                   style={{ flex: 1, minHeight: 48, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <tb.Icon size={21} color={on ? C.hi : C.tabOff} />
+                  <Pop on={on}><tb.Icon size={21} color={on ? C.hi : C.tabOff} /></Pop>
                   {/* Nom de l'onglet sous l'icône, comme sur iPhone. */}
                   <Text numberOfLines={1} maxFontSizeMultiplier={1.4}
                     style={{ marginTop: 2, fontSize: 11, fontWeight: on ? '600' : '500', color: on ? C.hi : C.tabOff }}>{t(tb.label)}</Text>

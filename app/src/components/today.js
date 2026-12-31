@@ -13,6 +13,7 @@ import { AddRow, Btn, Card, DeleteBtn, H, Icon, Mu, Row, TypeMark } from './ui';
 import { MoodPicker } from './bits';
 import { BellIcon, CheckIcon, ChevronIcon, DumbbellIcon, MoodIcon, MOOD_LABELS, PencilIcon, UmbrellaIcon } from './icons';
 import { ExamTouch } from './ExamSheet';
+import { EdgeGlow, Morph, Roll, Swap, Tick } from './fx';
 import { isPaused, liveHabits } from '../pause';
 import HabitName from './HabitName';
 import { CategoryIcon } from './CategoryPicker';
@@ -70,13 +71,15 @@ export function DayHabits({ S, update, k, dot = 30 }) {
   const done = live.filter((h) => has(S, k, h.id)).length;
   return (
     <Card>
+      {/* Tout est fait : une lueur fait une fois le tour de la carte. */}
+      <EdgeGlow key={k} on={live.length > 0 && done === live.length} />
       <Row style={{ justifyContent: 'space-between' }}>
         <View>
           <H style={{ marginBottom: 0 }}>{t('Habitudes du jour')}</H>
           <Text style={{ color: C.mu, fontSize: 12, marginTop: 1 }}>{cap(fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }))}</Text>
         </View>
         <View>
-          <Text style={{ color: C.mu, fontSize: 13, fontVariant: ['tabular-nums'] }}>{done} / {live.length}</Text>
+          <Roll value={done + ' / ' + live.length} style={{ color: C.mu, fontSize: 13, fontVariant: ['tabular-nums'] }} />
         </View>
       </Row>
       {!S.h.length ? <Mu style={{ marginTop: 8 }}>{t('Ajoute une habitude avec le bouton +.')}</Mu> : null}
@@ -98,12 +101,7 @@ export function DayHabits({ S, update, k, dot = 30 }) {
                 <UmbrellaIcon size={18} color={C.acc} />
                 <Text style={{ color: C.mu, fontSize: 12, fontWeight: '600' }}>{t('En vacances')}</Text>
               </Row>
-            ) : <View style={{
-              width: dot, height: dot, borderRadius: dot / 2, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: on ? C.pri : 'transparent', borderWidth: 1.4, borderColor: on ? C.pri : C.ring,
-            }}>
-              {on ? <CheckIcon size={dot * 0.6} color={C.onPri} width={3} /> : null}
-            </View>}
+            ) : <Tick scope={k} on={on} size={dot} />}
           </Wrap>
         );
       })}
@@ -206,9 +204,11 @@ export function GymCard({ S, update, T, k, style, onOpen }) {
           opacity: fut ? 0.4 : 1,
         }}
       >
-        {state === 'done' ? <CheckIcon size={30} color={C.glass ? C.hi : C.onPri} width={2.6} />
-          : state === 'run' ? <Text style={{ color: C.pri, fontWeight: '600', fontSize: 12 }}>{t('En cours')}</Text>
-          : <DumbbellIcon size={26} color={C.glass ? C.hi : C.acc} />}
+        <Swap id={state}>
+          {state === 'done' ? <CheckIcon size={30} color={C.glass ? C.hi : C.onPri} width={2.6} />
+            : state === 'run' ? <Text style={{ color: C.pri, fontWeight: '600', fontSize: 12 }}>{t('En cours')}</Text>
+            : <DumbbellIcon size={26} color={C.glass ? C.hi : C.acc} />}
+        </Swap>
       </Pressable>
       <Text style={{ color: C.mu, fontSize: 12, textAlign: 'center', marginTop: 8 }} numberOfLines={1}>{info}</Text>
       <Btn
@@ -245,7 +245,7 @@ export function MoodCard({ S, update, T, k, style }) {
         alignSelf: 'center', marginTop: 8, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 10,
         borderWidth: 1, borderColor: m ? C.pri : C.line,
       }}>
-        <Text style={{ color: m ? C.pri : C.mu, fontSize: 12, fontWeight: '600' }}>{m ? t(MOOD_LABELS[m]) : t('Comment ça va ?')}</Text>
+        <Morph align="center" style={{ color: m ? C.pri : C.mu, fontSize: 12, fontWeight: '600' }}>{m ? t(MOOD_LABELS[m]) : t('Comment ça va ?')}</Morph>
       </View>
     </Card>
   );
@@ -352,7 +352,7 @@ export function TodoCard({ S, update, T, rem }) {
             <Pressable onPress={() => setBell((b) => (b === tk.id ? null : tk.id))} hitSlop={6} accessibilityRole="button"
               accessibilityLabel={t('Rappel pour {x}', { x: tk.t })}
               style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
-              <BellIcon size={17} color={tk.r ? C.acc : C.mu} filled={!!tk.r} />
+              <Swap id={!!tk.r}><BellIcon size={17} color={tk.r ? C.acc : C.mu} filled={!!tk.r} /></Swap>
             </Pressable>
           ) : null}
           <Icon label="✕" a11y={t('Supprimer {x}', { x: tk.t })} onPress={() => update((s) => { const j = findTask(s.t, tk.id); if (j >= 0) s.t.splice(j, 1); })} style={{ width: 24, height: 24 }} />
@@ -362,12 +362,8 @@ export function TodoCard({ S, update, T, rem }) {
             accessibilityRole="checkbox"
             accessibilityState={{ checked: !!tk.x }}
             accessibilityLabel={tk.t}
-            style={{
-              width: 22, height: 22, borderRadius: 11, borderWidth: 1.4, alignItems: 'center', justifyContent: 'center',
-              borderColor: tk.x ? C.pri : C.ring, backgroundColor: tk.x ? C.pri : 'transparent',
-            }}
           >
-            {tk.x ? <CheckIcon size={14} color={C.onPri} width={3} /> : null}
+            <Tick on={!!tk.x} size={22} k={14 / 22} />
           </Pressable>
         </Row>
         {bell === tk.id && !tk.x ? <ReminderPanel tk={tk} update={update} rem={rem} onClose={() => setBell(null)} /> : null}

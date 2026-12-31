@@ -40,7 +40,7 @@ export default function HomeCard({ S, update, T, coins, openCreator, paused, roo
     <Card hero style={{ padding: 14 }}>
       <Row style={{ justifyContent: 'space-between', marginBottom: 10, paddingHorizontal: 2 }}>
         <H style={{ marginBottom: 0, flex: 1 }}>{cat ? cat.name : t('Ton chat t’attend')}</H>
-        <CoinPill n={coins} bg={C.chip} textColor={C.tx} />
+        <CoinPill seen="solde" n={coins} bg={C.chip} textColor={C.tx} />
       </Row>
       <Room home={home} L={L} phase={phaseNow()} cheer={cheer} style={{ marginHorizontal: -6, width: undefined, alignSelf: 'stretch' }} say={cat ? say(n) : null} onPet={pet} petLabel={cat ? t('Caresser {x}', { x: cat.name }) : ''}
         cat={cat ? { look: cat.look, state: { ...nowOf(S, T, st), wear: wearOf(home), wave: n % 2 === 1 } } : null}
