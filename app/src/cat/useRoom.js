@@ -10,6 +10,7 @@ import { growOf } from './grow';
 import { placeTools, ringOf, slideOn, TOOL } from './edge';
 import { createEngine, picPoly, rugPoly } from './engine';
 import { isRug, kindOf } from './rugs';
+import { createAir } from './bubble';
 import { createFingers } from './fingers';
 import { isPic, serialize } from './free';
 import { itemOf } from './home';
@@ -18,6 +19,7 @@ import { colorsFor, hullOf, nameOf, tagHtml } from './RoomUi';
 import { silhouette } from './scene';
 import { shapeOf } from './shapes';
 import { play, wake } from './sound';
+import { doingOf } from './speech';
 import { apart, tagWidth } from './tags';
 import { CX, D, F, H, pr, W } from './view';
 
@@ -408,5 +410,20 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     return tags;
   }
 
-  return { live, E, sim: sim.current, duo: duo.current, u, h, props, root, tray, nodes, reg, fns, trayApi, uiRef, kickRef, kick, pan, measure, burst, endBurst, Lkey, drawUi, drawTags };
+  // ---- Sa voix (useVoice.js) ----
+  // Ce qu'il est en train de faire, dit à sa carte quand ça change.
+  const lifeNow = useRef(''), air = useRef(null);
+  function tellLife(c) {
+    const f = props.current.onLife; if (!f || !c || c.air || c.waking) return;
+    const doing = doingOf(c), key = doing + (c.moving ? '+' : ''); if (lifeNow.current === key) return;
+    lifeNow.current = key; f({ doing, moving: !!c.moving });
+  }
+  // Sa bulle peut-elle se montrer ? on : il est posé, et rien ne la cache. Au bout de quelques secondes, elle s'efface, puis sa carte l'oublie.
+  function aloud(on) {
+    const { onSaid, sayId } = props.current; if (!onSaid) return on;
+    if (!air.current) air.current = createAir(); const r = air.current.tick(sayId, on, performance.now()); if (r.over) setTimeout(() => onSaid(sayId), 300);
+    return r.on;
+  }
+
+  return { live, tellLife, aloud, E, sim: sim.current, duo: duo.current, u, h, props, root, tray, nodes, reg, fns, trayApi, uiRef, kickRef, kick, pan, measure, burst, endBurst, Lkey, drawUi, drawTags };
 }

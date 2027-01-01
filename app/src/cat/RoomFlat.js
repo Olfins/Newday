@@ -110,7 +110,8 @@ export default function RoomFlat(P0) {
     const dt = lp.last ? Math.min(0.5, (now - lp.last) / 1000) : 1 / 60;
     lp.last = now;
     if (E) E.step(dt);
-    const busy = draw();
+    const busy = draw(), c = src.cat(), P = props.current;
+    if (live) { core.tellLife(c); if (P.say) core.aloud(!!c && !c.moving && !c.air); }
     // tout est dessiné, le chat aussi : la pièce peut se montrer (sur le web, un écran de chargement la couvre jusque-là)
     if (onReady && !lp.done && w && !busy && (!cat || nodes.current.get('cat')) && (!duo || !P0.pal || nodes.current.get('pal'))) { lp.done = true; onReady(true); }
     if (duo && lp.done) { // (la visite commence ; un cœur, un coucou)
