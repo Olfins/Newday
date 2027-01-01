@@ -8,7 +8,8 @@
 // au-dessus des meubles et se pose sur celui qu'on vise. Les tapis glissent sous les meubles, le dernier touché au-dessus des autres ; les cadres et la fenêtre glissent sur les murs.
 // Les petits effets (soulever, balancer, rebondir, s'écraser un peu) ne touchent que l'image.
 import { createWorld, G } from './physics.js';
-import { arrival, hang, PICS, placePic, placeRug, placeWindow, squared, WIN } from './free.js';
+import { isBoard } from './board.js';
+import { arrival, hang, hangBoard, PICS, placePic, placeRug, placeWindow, squared, WIN } from './free.js';
 import { isRug, kindOf, laidPoly, MAX_RUGS, pileOf, ranked, restRug, rugSpot, rugUnder } from './rugs.js';
 import { depthOrder, entriesOf, pickAt } from './scene.js';
 import { shapeOf } from './shapes.js';
@@ -76,6 +77,8 @@ function nearThin(poly, sx, sy) {
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, kx = 1 + (2 * mx) / (x1 - x0), ky = 1 + (2 * my) / (y1 - y0); return inside(poly, cx + (sx - cx) / kx, cy + (sy - cy) / ky);
 }
 
+// Un tableau de tâches vu de loin est plus petit qu'un doigt : on lui laisse un peu de marge.
+const nearBoard = (P, sx, sy) => { const mid = (i) => (Math.min(...P.map((p) => p[i])) + Math.max(...P.map((p) => p[i]))) / 2; return Math.abs(sx - mid(0)) < 40 && Math.abs(sy - mid(1)) < 40; };
 // L : la pièce (free.js layoutOf) ; opt : { cat: { x, z } (sa place), onSave(L, mine), onEvent(e), pick(sx, sy, slop) (ce qui
 // est dessiné sous le doigt, { id } ou null : la pièce en volume répond d'après ses vraies formes), square (la pièce en
 // images : quatre vues peintes, donc quatre positions), rug() (le motif du tapis principal), pal (un deuxième chat), visit (chez un
@@ -139,6 +142,7 @@ export function createEngine(L, opt = {}) {
     if (e) return { kind: 'piece', id: e.id };
     for (const [id, q] of Object.entries(st.wall)) if (inside(picPoly(id, q), sx, sy)) return { kind: 'pic', id };
     if (inside(winPoly(st.win), sx, sy)) return { kind: 'win', id: 'win' };
+    for (const [id, q] of Object.entries(st.wall)) if (isBoard(id) && nearBoard(picPoly(id, q), sx, sy)) return { kind: 'pic', id };
     // celui du dessus d'abord ; toucher encore celui qui est choisi donne celui qu'il cache
     const under = (after) => rugUnder(pile(), (poly) => inside(onFloor(poly), sx, sy), after) || rugUnder(pile(), (poly) => nearThin(onFloor(poly), sx, sy)), id = under(null);
     return id ? { kind: 'rug', id, next: id === sel ? under(id) : id } : null;
@@ -366,9 +370,10 @@ export function createEngine(L, opt = {}) {
     if (PICS[id]) {
       // un cadre va droit au mur : à sa place, ou sur le mur que montre le doigt
       const w = sx == null ? null : wallUnder(sx, sy), p = w && onWall(w, sx, sy);
-      const q = (p && placePic(layout(), id, w, p.u, p.v)) || hang(layout(), id);
+      const M = isBoard(id) ? hangBoard(layout(), id) : layout(); if (!M) return false; // (un tableau prend la place de l'autre)
+      const q = (p && placePic(M, id, w, p.u, p.v)) || M.wall[id] || hang(M, id);
       if (!q) return false;
-      st.wall[id] = q; mark();
+      st.wall = { ...M.wall, [id]: q }; mark();
       // (on le tient par son milieu : le doigt vient d'en bas, du sol, et l'emmène où il veut sur les murs)
       if (o.drag) { begin({ kind: 'pic', id }, sx, sy); drag.du = 0; drag.dv = 0; }
       emit({ type: 'bring', id });

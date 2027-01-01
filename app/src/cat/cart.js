@@ -9,7 +9,7 @@
 // T : le jour des prix (fetes.js) ; sans lui, ce sont les prix de base.
 import { priceOf, wasOf } from '../fetes.js';
 import { catById, hasItem, itemOf, TINTS } from './home.js';
-import { isGift, isPic, placeable, serialize } from './free.js';
+import { isGift, isPic, placeable, saveLayout } from './free.js';
 
 // Le décor : il ne se pose pas, il change l'aspect de la pièce (un seul de chaque à la fois). Pour les tapis, c'est le motif du
 // principal ; ceux qu'on ajoute se posent, et se paient, comme un meuble (rugs.js).
@@ -94,6 +94,6 @@ export function pay(s, T, d, purse, day = T) {
   const at = {}, wall = {};
   Object.entries(d.L.at).forEach(([id, p]) => { if (id === 'rug' || hasItem(s, id)) at[id] = p; });
   Object.entries(d.L.wall || {}).forEach(([id, p]) => { if (isGift(id) || (isPic(id) && hasItem(s, id))) wall[id] = p; });
-  s.lib.free = serialize({ at, wall, win: d.L.win, mute: !!d.L.mute });
+  saveLayout(s, { at, wall, win: d.L.win, mute: !!d.L.mute });
   return total;
 }

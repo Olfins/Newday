@@ -13,18 +13,23 @@ import { growthOf } from '../bonsai/growth';
 import { phaseNow } from '../bonsai/Window';
 import { catOf } from './catalog';
 import { homeOf, setTint, wearOf } from './home';
-import { layoutOf, saveLayout } from './free';
+import { boardIn, layoutOf, putAwayPiece, saveLayout } from './free';
 import { nowOf } from './now';
 import Room from './Room';
 import { ageOf, STAGES } from './stages';
 import { catState, statusLines } from './state';
+import { asked, boardOf, openTasks } from './board';
+import BoardView from './BoardView';
+import ItemPic from './ItemPic';
+import { useNotes } from './useNotes';
 import { useVoice } from './useVoice';
 
 // Le nombre d'habitudes cochées aujourd'hui, la dernière fois qu'il l'a vu (le temps de la session).
 let seenDone = null;
 
+// onBoards() : ouvrir le rayon des tableaux de tâches.
 // paused : l'essayage de la boutique est ouvert par-dessus ; roomApi : la réf. où la pièce met ses gestes (Bonsai.js).
-export default function HomeCard({ S, update, T, coins, openCreator, paused, roomApi }) {
+export default function HomeCard({ S, update, T, coins, openCreator, onBoards, paused, roomApi }) {
   const [n, setN] = useState(0); // caresses depuis l'ouverture de l'écran
   const cat = catOf(S), home = homeOf(S), gr = growthOf(S), st = catState(S, T);
   const voice = useVoice(() => ({ S, T, st, age: ageOf(gr.st) })), { said } = voice;
@@ -36,6 +41,11 @@ export default function HomeCard({ S, update, T, coins, openCreator, paused, roo
   // La pièce, telle qu'elle est enregistrée.
   const L = useMemo(() => layoutOf(S), [S.lib]);
 
+  // Son tableau de tâches : les post-it de la pièce, et la vue en grand.
+  const [big, setBig] = useState(false), notes = useNotes(S, big), board = boardIn(L), todo = openTasks(S).length;
+  const flush = () => { if (roomApi && roomApi.current) roomApi.current.flush(); };
+  const store = () => { setBig(false); flush(); update((s) => putAwayPiece(s, board)); announce(t('Le tableau est rangé. Tes tâches restent sur ta liste.')); };
+
   return (
     <Card hero style={{ padding: 14 }}>
       <Row style={{ justifyContent: 'space-between', marginBottom: 10, paddingHorizontal: 2 }}>
@@ -45,7 +55,23 @@ export default function HomeCard({ S, update, T, coins, openCreator, paused, roo
       <Room home={home} L={L} phase={phaseNow()} cheer={cheer} style={{ marginHorizontal: -6, width: undefined, alignSelf: 'stretch' }} say={cat && said ? t(said.text, said.vars) : null} sayId={said ? said.n : 0} onSaid={voice.onSaid} onLife={voice.onLife} onPet={pet} petLabel={cat ? t('Caresser {x}', { x: cat.name }) : ''}
         cat={cat ? { look: cat.look, state: { ...nowOf(S, T, st), wear: wearOf(home), wave: n % 2 === 1 } } : null}
         onSave={(L2, mine) => update((s) => saveLayout(s, L2), !mine)} bare onTint={(id, k) => update((s) => setTint(s, id, k))} onNote={(msg) => announce(msg)}
-        paused={paused} api={roomApi} />
+        paused={paused} api={roomApi} notes={notes} onBoard={() => setBig(true)} boardLabel={todo ? tn(todo, 'Tableau de tâches, {n} à faire', 'Tableau de tâches, {n} à faire') : t('Tableau de tâches, rien à faire')} />
+      {big && board ? <BoardView S={S} update={update} T={T} k={board.slice(6)} order={notes} onClose={() => setBig(false)} onChange={() => { setBig(false); onBoards(); }} onStore={store} /> : null}
+      {cat && !asked(S) && onBoards ? (
+        <View style={{ marginTop: 12, padding: 12, borderRadius: 16, backgroundColor: C.card2, borderWidth: 1, borderColor: C.line }}>
+          <Row style={{ gap: 12 }}>
+            <View style={{ width: 76, height: 57 }}><ItemPic id="board:liege" /></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={{ color: C.tx, fontSize: 15, fontWeight: '600' }}>{t('Un tableau pour tes tâches ?')}</Text>
+              <Mu style={{ marginTop: 2 }}>{t('Choisis le tien, c’est gratuit.')}</Mu>
+            </View>
+          </Row>
+          <Row style={{ gap: 8, marginTop: 10 }}>
+            <Btn label={t('Choisir')} active onPress={onBoards} style={{ flex: 1, minHeight: 44 }} />
+            <Btn label={t('Non merci')} ghost onPress={() => update((s) => { s.lib = { ...(s.lib || {}), board: { no: 1 } }; })} style={{ flex: 1, minHeight: 44 }} />
+          </Row>
+        </View>
+      ) : null}
 
       <>
         {!cat ? (

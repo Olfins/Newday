@@ -2,8 +2,10 @@
 //
 // Comme pour le chat (profil.js), ce qui part est choisi ici, un champ après l'autre : seulement ce qui est installé. Ce qui est
 // rangé, les prix, les pièces de monnaie et le réglage du son restent sur l'appareil.
-// Le texte envoyé : { v, m (mur), r (tapis principal), d (couette), l (paysage), t (les couleurs), at, wall, win (free.js, serialize) }.
+// Le texte envoyé : { v, m (mur), r (tapis principal), d (couette), l (paysage), t (les couleurs), at, wall, win (free.js, serialize),
+// b (le tableau de tâches : son modèle et sa place, rien de ce qui est dessus) }.
 import { countRugs, isRug, ranked } from '../cat/rugs.js';
+import { boardOf, isBoard } from '../cat/board.js';
 import { hang, isPic, keepIn, layoutOf, placePic, placeWindow, serialize, settle } from '../cat/free.js';
 import { homeOf, itemOf, TINTS } from '../cat/home.js';
 import { shapeOf } from '../cat/shapes.js';
@@ -17,9 +19,10 @@ const tintOk = (id, k) => { const it = itemOf(id), set = it && it.tints && TINTS
 
 // Le texte à envoyer.
 export function maisonDe(S) {
-  const home = homeOf(S), L = serialize(layoutOf(S)), out = { v: VERSION_MAISON }, t = {};
+  const home = homeOf(S), L = serialize(layoutOf(S)), out = { v: VERSION_MAISON }, t = {}, b = boardOf(S);
   for (const [k, c] of SET) if (c !== 'rug' || L.at.rug) out[k] = home[c]; // (un tapis principal roulé est rangé : il ne part pas)
   for (const id of [...Object.keys(L.at), ...Object.keys(L.wall), ...(L.at.rug ? ['rug:' + home.rug] : [])]) if (tintOk(id === 'rug' ? 'rug:' + home.rug : id, home.tint[id])) t[id] = home.tint[id];
+  if (b && b.at) out.b = [b.k, ...b.at];
   const s = JSON.stringify({ ...out, t, at: L.at, wall: L.wall, win: L.win });
   return s.length <= LONG_MAISON ? s : JSON.stringify({ ...out, t: {}, at: {}, wall: {}, win: L.win });
 }
@@ -35,10 +38,11 @@ export function maisonVue(text) {
     if ((id !== 'rug' && !itemOf(id)) || !Array.isArray(q) || !fine(q[0], -20, 20) || !fine(q[1], -20, 20) || !fine(q[2] ?? 0, -100, 100) || !fine(q[3] ?? 0, 0, 20)) continue;
     at[id] = [q[0], q[1], q[2] ?? 0, q[3] ?? 0]; own[id] = 1;
   }
-  for (const [id, q] of Object.entries(obj(p.wall))) if (isPic(id) && Array.isArray(q) && ['l', 'b', 'r'].includes(q[0]) && fine(q[1], -20, 20) && fine(q[2], -20, 20)) { wall[id] = q; own[id] = 1; }
+  for (const [id, q] of Object.entries(obj(p.wall))) if (isPic(id) && !isBoard(id) && Array.isArray(q) && ['l', 'b', 'r'].includes(q[0]) && fine(q[1], -20, 20) && fine(q[2], -20, 20)) { wall[id] = q; own[id] = 1; }
   for (const [id, k] of Object.entries(obj(p.t))) if (tintOk(id === 'rug' ? 'rug:' + set.rug : id, k)) tint[id] = k;
   const win = Array.isArray(p.win) && fine(p.win[0], -20, 20) && fine(p.win[1], -20, 20) ? p.win : [0, 2.75];
-  const S = { lib: { own, set, tint, free: { v: 1, at, wall, win } } }, home = homeOf(S), L = layoutOf(S);
+  const b = Array.isArray(p.b) && fine(p.b[2], -20, 20) && fine(p.b[3], -20, 20) ? { k: p.b[0], at: p.b.slice(1, 4) } : null;
+  const S = { lib: { own, set, tint, free: { v: 1, at, wall, win }, ...(b ? { board: b } : {}) } }, home = homeOf(S), L = layoutOf(S);
   return { home, L: { at: standing(L.at), ...hung(L), mute: true } };
 }
 // Tout tient dans la pièce, et rien ne flotte : ce dont le meuble a disparu descend. Ce qui était déjà posé ne bouge pas d'un rien.

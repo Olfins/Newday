@@ -58,7 +58,7 @@ export default function Bonsai({ S, update, T, wide, openCreator, openGuide, ami
       {S.lib && S.lib.gift ? note(t('Un cadeau pour le patron'), t('{x} est Mini-boss : son habit et sa robe sont dans ton inventaire, plus bas sur cette page. À toi de choisir s’il les porte.', { x: (cat && cat.name) || t('Ton chat') }), (s) => { delete s.lib.gift; }) : null}
       {/* (une seule carte pour la mise en page : sur deux colonnes, la boutique et le pomodoro gardent leur place) */}
       <>
-        <HomeCard S={S} update={update} T={T} coins={wallet(S, T)} openCreator={openCreator} paused={!!trying || !!(amis && amis.open)} roomApi={roomApi} />
+        <HomeCard S={S} update={update} T={T} coins={wallet(S, T)} openCreator={openCreator} onBoards={() => openTry({ aisle: 'home', open: 'board' })} paused={!!trying || !!(amis && amis.open)} roomApi={roomApi} />
         <AmisCard amis={amis} onOpen={openAmis} />
       </>
       {/* La boutique et ses fenêtres comptent pour une seule carte : sinon, sur deux colonnes, les suivantes changeraient de place. */}

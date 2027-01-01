@@ -29,6 +29,7 @@ import { catOf, lookOf } from './catalog';
 import { AISLES, catById, hasItem, homeOf, install, isFree, itemOf, setTint, TINTS, tryHome, wearOf } from './home';
 import { COLL_TAB, GROUPS } from './collections';
 import { Banner, Groups, Title } from './CollShelf';
+import { boardOf, isBoard } from './board';
 import { bringIn, isGift, laidAs, layoutOf, PICS, putAwayPiece } from './free';
 import { countRugs, MAX_RUGS } from './rugs';
 import { buyable } from './cart';
@@ -78,10 +79,10 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
   const L = useMemo(() => layoutOf(S), [S.lib]);
   const group = AISLES.find((a) => a.id === aisle), shown = trying ? tryHome(home, trying.id, null, trying.tint) : home;
   const tried = trying ? itemOf(trying.id) : null, clothes = aisle === 'cat';
-  const mine = mode === 'mine', has0 = (it) => it.cat.id === 'pic' || hasItem(S, it.id);
+  const mine = mode === 'mine', bk = (boardOf(S) || {}).k, has0 = (it) => it.cat.id === 'pic' || (it.cat.id === 'board' ? mine && it.k === bk : hasItem(S, it.id)); // (les tableaux, gratuits, restent tous en boutique ; l'inventaire a le sien)
   // la boutique montre ce qu'on n'a pas, l'inventaire ce qu'on a (sans les rayons vides)
   const inColl = (g) => g.parts.flatMap((p) => p.items).filter((it) => has0(it) === mine), groups = GROUPS.filter((g) => !mine || inColl(g).length), coll = groups.find((g) => g.id === coll0) || groups[0];
-  const listOf = (c) => (c === 'pic' ? frames : c === COLL_TAB.id ? (coll ? inColl(coll) : []) : Object.keys(catById(c).items).filter((k) => k !== 'none').map((k) => itemOf(c + ':' + k))).filter((it) => has0(it) === mine);
+  const listOf = (c) => (c === 'pic' ? frames : c === COLL_TAB.id ? (coll ? inColl(coll) : []) : Object.keys(catById(c).items).filter((k) => k !== 'none').map((k) => itemOf(c + ':' + k))).filter((it) => (c === 'board' && !mine) || has0(it) === mine);
   const all = clothes ? [COLL_TAB, ...group.cats] : mine ? [...group.cats, FRAMES] : group.cats, cats = mine ? all.filter((c) => listOf(c.id).length) : all;
   const tab = cats.some((c) => c.id === tab0) ? tab0 : cats.length ? cats[0].id : null, items = tab ? listOf(tab) : [];
 
@@ -103,7 +104,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
     if (flush) flush();
     if (kind === 'install') {
       // pas de place libre : on le dit
-      if (placed(it) && !bringIn(JSON.parse(JSON.stringify(S)), idIn(it))) { const m = rug(it) && countRugs(L.at) >= MAX_RUGS ? t('Quatre tapis à la fois, c’est le maximum. Range-en un pour sortir celui-ci.') : t('Pas de place libre pour {x}.', { x: t(it.label) }); setMsg(m); announce(m); return; }
+      if (placed(it) && !bringIn(JSON.parse(JSON.stringify(S)), idIn(it))) { const m = rug(it) && countRugs(L.at) >= MAX_RUGS ? t('Quatre tapis à la fois, c’est le maximum. Range-en un pour sortir celui-ci.') : isBoard(it.id) ? t('Tes murs sont pleins. Range un cadre pour accrocher le tableau.') : t('Pas de place libre pour {x}.', { x: t(it.label) }); setMsg(m); announce(m); return; }
       update((s) => put(s, it));
     }
     // Retirer : un meuble ou un objet retourne dans tes affaires (la place reste vide) ; un vêtement s'enlève.
@@ -115,7 +116,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
     const free = isFree(it), has = has0(it), on = isOn(it), isTried = !!trying && trying.id === it.id;
     const st0 = cardState({ item: it, has, on, coins, T });
     // ce qui n'est pas à toi s'essaie en grand, et se paie là-bas (un vêtement de défi s'essaie, mais se gagne)
-    const st = st0.kind === 'buy' || st0.kind === 'short' || (clothes && st0.kind === 'locked') ? { ...st0, kind: 'try' } : st0;
+    const board = it.cat.id === 'board' && !mine, st = board || st0.kind === 'buy' || st0.kind === 'short' || (clothes && st0.kind === 'locked') ? { ...st0, kind: 'try' } : st0;
     const chName = it.ch ? t(challengeOf(it.ch).name) : null;
     const won = it.stage ? t('Offerte au Mini-boss') : chName ? (has ? t('Gagné avec « {x} »', { x: chName }) : t('À gagner avec le défi « {x} »', { x: chName })) : null;
     const onLabel = clothes ? t('Porté') : t('Installé'), still = mine && !clothes ? on : on && !placed(it);
@@ -128,7 +129,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
     return (
       <View key={it.id} style={{ flexGrow: 1, flexBasis: 140, maxWidth: '48.5%', borderRadius: 18, backgroundColor: C.card2, padding: 10, borderWidth: isTried ? 1.5 : 1, borderStyle: isTried ? 'dashed' : 'solid', borderColor: on || isTried ? C.pri : C.line }}>
         <Pressable onPress={() => tryOn(it)} disabled={still} accessibilityRole="button" accessibilityState={{ selected: isTried, disabled: still }}
-          accessibilityLabel={cardLabel({ action: still ? t(it.label) : mine && !clothes ? t('Placer {x}', { x: t(it.label) }) : t('Essayer {x}', { x: t(it.label) }), desc: it.desc ? t(it.desc) : null, notes: [on ? onLabel : null, free ? t('Offert') : null, won] })}
+          accessibilityLabel={cardLabel({ action: still ? t(it.label) : mine && !clothes ? t('Placer {x}', { x: t(it.label) }) : t('Essayer {x}', { x: t(it.label) }), desc: it.desc ? t(it.desc) : null, notes: [on ? onLabel : null, free ? t(board ? 'Gratuit' : 'Offert') : null, won] })}
           style={({ pressed }) => ({ flexGrow: 1, alignItems: 'center', opacity: pressed ? 0.8 : 1 })}>
           <View style={{ height: 110, width: '100%', borderRadius: 12, backgroundColor: '#24483B', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
             <Thumb id={it.id} look={look} stage={stage} phase={phase} tint={isTried && trying.tint ? trying.tint : home.tint[it.id]} duvet={home.duvet} />
@@ -145,12 +146,12 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
           </View>
           <Text style={{ color: C.tx, fontWeight: '600', fontSize: 13, marginTop: 8, textAlign: 'center' }} numberOfLines={2}>{t(it.label)}</Text>
           {it.desc ? <Mu style={{ fontSize: 12, lineHeight: 16, textAlign: 'center', marginTop: 2, minHeight: 32 }}>{t(it.desc)}</Mu> : null}
-          {free && !mine ? <Mu style={{ fontSize: 12 }}>{t('Offert')}</Mu> : null}
+          {free && !mine ? <Mu style={{ fontSize: 12 }}>{t(board ? 'Gratuit' : 'Offert')}</Mu> : null}
           {!mine && buyable(it) ? <PriceTag it={it} T={T} style={{ marginTop: 4 }} /> : null}
           {won ? <Mu style={{ fontSize: 12, lineHeight: 16, textAlign: 'center', marginTop: 2 }}>{won}</Mu> : null}
         </Pressable>
         <Pressable onPress={() => act(it, removable ? 'remove' : st.kind)} disabled={dim || (st.kind === 'installed' && !removable)} accessibilityRole="button"
-          accessibilityLabel={st.kind === 'locked' ? won : st.kind === 'try' && !clothes ? t('Essayer {x} dans ma pièce ({p})', { x: t(it.label), p: priceSaid(it, T) }) : st.kind === 'try' ? t('Essayer {x}', { x: t(it.label) + ', ' + (won || priceSaid(it, T)) }) : label + ' ' + t(it.label)}
+          accessibilityLabel={st.kind === 'locked' ? won : st.kind === 'try' && !clothes ? t('Essayer {x} dans ma pièce ({p})', { x: t(it.label), p: board ? t('Gratuit') : priceSaid(it, T) }) : st.kind === 'try' ? t('Essayer {x}', { x: t(it.label) + ', ' + (won || priceSaid(it, T)) }) : label + ' ' + t(it.label)}
           style={({ pressed }) => ({ marginTop: 8, alignSelf: 'stretch', minHeight: 40, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, backgroundColor: strong ? C.pri : 'transparent', borderColor: strong ? C.pri : C.line, opacity: dim ? 0.45 : pressed ? 0.7 : 1 })}>
           <Text style={{ color: strong ? C.onPri : C.tx, fontWeight: '600', fontSize: 13, textAlign: 'center' }}>{label}</Text>
         </Pressable>

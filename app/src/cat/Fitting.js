@@ -99,13 +99,15 @@ export default function Fitting({ frame, title, stage, stageW, cats, tab, onTab,
 // Les rayons. (HIT : la pastille est fine, mais le doigt a plus de 40 points de haut pour la toucher)
 const HIT = 5;
 function Aisles({ cats, tab, onPick, wide }) {
+  const row = useRef(null), seen = useRef(false); // (ouvert sur un rayon du bout : la rangée y va toute seule, une fois)
+  const reveal = (e) => { if (seen.current || wide) return; seen.current = true; const { x } = e.nativeEvent.layout; if (x > 200 && row.current) row.current.scrollTo({ x: x - 60, animated: false }); };
   return (
-    <ScrollView horizontal={!wide} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginVertical: -HIT }}
+    <ScrollView ref={row} horizontal={!wide} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginVertical: -HIT }}
       contentContainerStyle={{ gap: 6, paddingVertical: HIT, ...(wide ? { flexDirection: 'row', flexWrap: 'wrap' } : { paddingHorizontal: 12 }) }}>
       {cats.map((c) => {
         const on = c.id === tab;
         return (
-          <Pressable key={c.id} onPress={() => onPick(c.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={({ pressed }) => ({ paddingVertical: HIT, marginVertical: -HIT, opacity: pressed ? 0.75 : 1 })}>
+          <Pressable key={c.id} onLayout={on ? reveal : undefined} onPress={() => onPick(c.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={({ pressed }) => ({ paddingVertical: HIT, marginVertical: -HIT, opacity: pressed ? 0.75 : 1 })}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, backgroundColor: on ? C.pri : C.chip }}>
               {c === COLL_TAB ? <HangerIcon size={15} color={on ? C.onPri : C.tx} /> : null}
               <Text numberOfLines={1} style={{ color: on ? C.onPri : C.tx, fontWeight: '600', fontSize: 13 }}>{t(c.label)}</Text>
@@ -120,7 +122,7 @@ function Aisles({ cats, tab, onPick, wide }) {
 // ---- Un article du catalogue ----
 // Ce qu'il est pour toi : une pièce et un nombre, « À toi », « Offert », un défi à gagner, ou le cadeau du Mini-boss.
 // T : le jour des prix (fetes.js) ; pour un essayage, celui où il s'est ouvert.
-export const priceWords = (it, owned, T) => ({ mine: t('À toi'), gift: t('Offert'), locked: t('Défi'), boss: t('Offerte au Mini-boss'), price: priceSaid(it, T) })[tagOf(it, owned)];
+export const priceWords = (it, owned, T) => ({ mine: t('À toi'), gift: t('Offert'), free: t('Gratuit'), locked: t('Défi'), boss: t('Offerte au Mini-boss'), price: priceSaid(it, T) })[tagOf(it, owned)];
 function Price({ it, owned, T }) {
   const tag = tagOf(it, owned);
   if (tag === 'boss') return <Row style={{ gap: 4 }}><CrownIcon size={13} /><Text numberOfLines={1} style={{ flexShrink: 1, color: C.tx, fontSize: 12, fontWeight: '600' }}>{t('Mini-boss')}</Text></Row>; // (son prix : le devenir)

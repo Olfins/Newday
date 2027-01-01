@@ -17,7 +17,7 @@ import { EdgeGlow, Morph, Roll, Swap, Tick } from './fx';
 import { isPaused, liveHabits } from '../pause';
 import HabitName from './HabitName';
 import { CategoryIcon } from './CategoryPicker';
-import { findTask, newTask } from '../tasks';
+import { findTask, newTask, toggleTask } from '../tasks';
 
 // ---------- Sélecteur de jour (grands chiffres) ----------
 export function DayPicker({ S, T, cd, setCd }) {
@@ -357,7 +357,7 @@ export function TodoCard({ S, update, T, rem }) {
           ) : null}
           <Icon label="✕" a11y={t('Supprimer {x}', { x: tk.t })} onPress={() => update((s) => { const j = findTask(s.t, tk.id); if (j >= 0) s.t.splice(j, 1); })} style={{ width: 24, height: 24 }} />
           <Pressable
-            onPress={() => update((s) => withTask(s, tk.id, (x) => { x.x = !x.x; x.d = T; }))}
+            onPress={() => update((s) => toggleTask(s, tk.id, T))}
             hitSlop={6}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: !!tk.x }}

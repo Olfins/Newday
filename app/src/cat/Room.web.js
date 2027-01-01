@@ -13,6 +13,8 @@
 // ses gestes, pour le catalogue) ; trial(id) : le prix d'un meuble à l'essai ({ price, was } ; rien : il est à toi) ; onChange() : un meuble
 // est entré dans la pièce ou en est sorti. bare : pas de réglette (la page du chat) ; un meuble touché montre ses boutons
 // en haut de la pièce, et ce qui est rangé se retrouve dans l'inventaire (Shop.js).
+// notes : les post-it du tableau de tâches (useNotes.js ; null : pas encore lus ; rien : ceux de tout le monde) ; onBoard() : on l'a touché ;
+// boardLabel : son nom, lu à voix haute.
 // Chez un ami (amis/Visite.js) : visit (la mise en scène, duo.js : rien ne se déplace ni ne s'enregistre) ; pal (le deuxième chat, comme cat) ; sayBy
 // (lequel parle : 0 ou 1) ; wait (on lit encore sa maison : l'écran de chargement, sans rien dessous).
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -22,8 +24,10 @@ import { t } from '../i18n';
 import { useReduceMotion } from '../motion';
 import { C } from '../theme';
 import { follower } from './bubble';
+import { SAMPLE } from './board';
 import { stillPose } from './catSim';
-import { createEngine } from './engine';
+import { createEngine, picPoly } from './engine';
+import { boardIn } from './free';
 import { calm, giveUp, has3D, insist, load } from './lazy3d';
 import Outside from './Outside.web';
 import RoomLoader, { frames } from './RoomLoader.web';
@@ -131,6 +135,8 @@ function Live(P) {
     // le paysage suit l'heure ; la fenêtre, le doigt
     const v = M.R.view().map((x) => (x < 0.01 ? 0 : x > 0.99 ? 1 : Math.round(x * 50) / 50)), key = v.join(); if (key !== lp.mix) { lp.mix = key; setMix(v); }
     const q = E.win(), at = q.u + ',' + q.v; if (lp.win !== at && land.current) { lp.win = at; land.current(q); }
+    const bn = nodes.current.get('board'), bw = E.wall()[boardIn({ wall: E.wall() })], bk = bw ? [bw.w, bw.u, bw.v, u].join() : ''; // le bouton du tableau (clavier, lecteur d'écran), là où il est
+    if (bn && bn._k !== bk) { bn._k = bk; if (bw) { const q = picPoly(boardIn({ wall: E.wall() }), bw), xs = q.map((p) => p[0] * u), ys = q.map((p) => p[1] * u), x = Math.min(...xs), y = Math.min(...ys); Object.assign(bn.style, { left: x + 'px', top: y + 'px', width: Math.max(...xs) - x + 'px', height: Math.max(...ys) - y + 'px' }); } }
     const order = E.order(), f = M.R.faceAt(); core.drawUi(order, f && { x: f.x * u, y: f.y * u, r: f.r * u }); core.drawTags(order); core.tellLife(E.cat()); bubble();
     lp.now = now;
   }
@@ -151,7 +157,8 @@ function Live(P) {
     if (!busy) { idle(E.muted(), () => !E.dragging() && !E.awake()); if (bare && now > lp.keep) { lp.keep = Infinity; keepPieces(); } }
   }
   M.paint = () => { if (M.R && (E.cat() || duo)) M.R.frame(1 / 240, E, E.cat(), env()); };
-  const dress = (R) => { const Q = props.current; R.setHome(dressOf(Q.home)); if (Q.cat) { R.setCat(catOf(Q.cat)); R.setState(Q.cat.state); } R.setPal(duo && Q.pal ? catOf(Q.pal) : null); R.setHour(lp.hour = hourNow()); R.resize(w, h); };
+  const pin = (R) => { const N = props.current.notes; return N === null ? false : R.setNotes(N || SAMPLE, { own: !!N, calm: M.calm }); };
+  const dress = (R) => { const Q = props.current; R.setHome(dressOf(Q.home)); if (Q.cat) { R.setCat(catOf(Q.cat)); R.setState(Q.cat.state); } pin(R); R.setPal(duo && Q.pal ? catOf(Q.pal) : null); R.setHour(lp.hour = hourNow()); R.resize(w, h); };
   M.again = (R) => { dress(R); M.paint(); };
   // on nous prend la toile (l'essayage s'ouvre) : il reste la dernière image
   M.left = (img) => { stop(); if (img && M.keep) { Object.assign(img.style, FULL); M.keep.replaceChildren(img); } };
@@ -189,6 +196,7 @@ function Live(P) {
     (M.R.wears(a) ? Promise.resolve() : M.m.cook({ cat: a }).then(() => !dead && M.R && M.R.fit(a))).then(() => { if (!dead && M.R) { M.R.setCat(a); kickRef.current(); } }); return () => { dead = true; };
   }, [catKey]);
   useEffect(() => { if (M.R && cat) M.R.setState(cat.state); }, [stateKey]);
+  useEffect(() => { if (M.R && pin(M.R)) kickRef.current(); }, [P.notes]);
   // hors de l'écran, ou l'app derrière une autre : elle dort (et garde ce qui ne l'était pas encore)
   useEffect(() => {
     const el = root.current; if (!el || typeof IntersectionObserver === 'undefined') return undefined;
@@ -213,6 +221,7 @@ function Live(P) {
             <div style={{ position: 'absolute', left: 0, top: 0, width: 11, height: 11, background: '#F6EEDC' }} />
           </div> : null}
           {onPet && cat && !duo ? <button type="button" data-tool="pet" aria-label={petLabel} onClick={pet} style={{ position: 'absolute', left: '50%', top: '60%', width: 1, height: 1, padding: 0, border: 0, opacity: 0, overflow: 'hidden', pointerEvents: 'none' }} /> : null}
+          {P.onBoard && boardIn(L) ? <button ref={reg('board')} type="button" data-tool="board" aria-label={P.boardLabel} onClick={P.onBoard} style={{ position: 'absolute', zIndex: 930, padding: 0, border: 0, borderRadius: 4, background: 'transparent', outlineOffset: 3, outlineColor: '#F6EEDC', pointerEvents: 'none' }} /> : null}
         </> : null}
         {w && !duo ? <Tools api={trayApi} uiRef={uiRef} fns={fns} tints={home.tint} /> : null}
         {w && bare ? <Sound E={E} fns={fns} corner /> : null}
@@ -231,7 +240,7 @@ function Still({ home, L, phase, cat, onReady, onLost, onFail }) {
       try {
         const E = createEngine(L, { rug: () => home.rug }), c = cat ? { left: false, moving: false, face: 0, ...stillPose(L, phase) } : null;
         await m.cook({ ids: E.world.ids(), cat: cat && !(m.known() && m.known().R.wears(catOf(cat))) ? catOf(cat) : null }); if (dead) return;
-        const dress = (R) => { R.setHome(dressOf(home)); if (cat) { R.setCat(catOf(cat)); R.setState(cat.state); } }; if (!m.known()) { dress(m.open().R); await m.open().R.ready(E); if (dead) return; }
+        const dress = (R) => { R.setHome(dressOf(home)); R.setNotes(SAMPLE, { own: false }); if (cat) { R.setCat(catOf(cat)); R.setState(cat.state); } }; if (!m.known()) { dress(m.open().R); await m.open().R.ready(E); if (dead) return; }
         const img = m.picture(E, c, { hour: HOURS[phase], w, height: (w * H) / W, dpr: 2 }, dress); Object.assign(img.style, FULL); if (box.current) box.current.replaceChildren(img); onReady(true);
       } catch (e) { if (!dead) onFail(); }
     }, onLost);

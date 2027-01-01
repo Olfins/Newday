@@ -5,10 +5,12 @@
 //   at : ce qui est posé au sol ou sur un meuble (x, z : le centre ; a : l'angle ; y : la hauteur de sa base) ;
 //        'rug' est le tapis principal (son motif reste dans s.lib.set.rug), 'rug:…' les autres (rugs.js : y est leur rang).
 //   wall : les cadres accrochés (mur 'l', 'b' ou 'r' ; u le long du mur, v la hauteur du centre), jamais dans at.
+//        Le tableau de tâches y est aussi pendant que l'app tourne, mais il s'enregistre à part (board.js : s.lib.board).
 //   win : la fenêtre, sur le mur du fond (u : le milieu, v : le bas de la vitre).
 // Ce qui est possédé et absent de at (ou de wall) est rangé. L'ancienne pièce (s.lib.room, par zones) n'est
 // jamais modifiée : la première fois, elle est reprise telle quelle (voir migrate) ; revenir en arrière la retrouve.
 import { BAYS, frame, PLACES, WIN as WIN0 } from './places.js';
+import { boardOf, isBoard, MODELS } from './board.js';
 import { hasItem, homeOf, itemOf, specOf } from './home.js';
 import { countRugs, isRug, kindOf, MAX_RUGS, pileOf, ranked, rugIdOf, rugSpot } from './rugs.js';
 import { footAt, prismsAt, shapeOf, topUnder } from './shapes.js';
@@ -38,6 +40,7 @@ export const PICS = {
   'mur:applique': { w: 0.8, h: 0.8, low: 3.6, at: ['b', -3.5, 6] },
   'mur:affiche': { w: 1.7, h: 2.3, at: ['b', -4.7, 5.8] },
   'mur:etagere': { w: 2.36, h: 1.26, low: 3.7, at: ['b', 4.7, 5.3] },
+  ...Object.fromEntries(Object.entries(MODELS).map(([k, { w, h, low, at }]) => ['board:' + k, { w, h, low, at }])),
 };
 export const isPic = (id) => Object.hasOwn(PICS, id);
 export const isGift = (id) => isPic(id) && id.startsWith('pic:');
@@ -99,13 +102,28 @@ export function hang(L, id) {
   return null;
 }
 
+// ---- Le tableau de tâches : un seul à la fois ----
+export const boardIn = (L) => Object.keys((L && L.wall) || {}).find(isBoard) || null;
+// La pièce avec ce tableau : à la place de l'autre s'il y en a un (ou juste à côté s'il n'y tient pas) ; null : les murs sont pleins.
+// at : [mur, u, v], sa place si on la connaît.
+export function hangBoard(L, id, at = null) {
+  const old = boardIn(L), wall = { ...L.wall }, q = old ? [wall[old].w, wall[old].u, wall[old].v] : at; if (old) delete wall[old];
+  const M = { ...L, wall }, p = (q && (placePic(M, id, ...q) || near(M, id, q))) || hang(M, id);
+  return p ? { ...M, wall: { ...wall, [id]: p } } : null;
+}
+// La place libre la plus proche de là, sur le même mur.
+function near(L, id, [w, u0, v0]) {
+  let best = null, far = Infinity;
+  for (let u = -6; u <= 8; u += 0.5) for (let v = 4; v <= 8.5; v += 0.5) { const q = placePic(L, id, w, u, v), d = q ? Math.hypot(q.u - u0, q.v - v0) : Infinity; if (d < far) { best = q; far = d; } }
+  return best;
+}
 // ---- Ce qui se pose ----
 export const placeable = (id) => id === 'rug' || (isRug(id) && !!itemOf(id)) || isPic(id) || (!!itemOf(id) && PLACE_CATS.includes(itemOf(id).cat.id) && !!shapeOf(id));
 // Tout ce qu'on a et qui peut aller dans la pièce : le lit offert, les achats, les tapis (le principal, sous le nom 'rug', n'y est
 // qu'une fois ; le damier offert aussi), les cadres offerts.
 export function ownedPieces(S) {
   const main = homeOf(S || {}).rug, own = Object.keys((S.lib && S.lib.own) || {}).filter((id) => hasItem(S, id) && id !== 'rug:' + main);
-  return [...new Set(['bed:bois', ...own, 'rug', ...(main === 'damier' ? [] : ['rug:damier']), ...Object.keys(PICS).filter(isGift)])].filter(placeable);
+  return [...new Set(['bed:bois', ...own, 'rug', ...(main === 'damier' ? [] : ['rug:damier']), ...Object.keys(PICS).filter(isGift), ...(boardOf(S) ? ['board:' + boardOf(S).k] : [])])].filter(placeable);
 }
 
 // La pièce en images (RoomFlat.js) n'a que quatre vues de ces meubles : lâchés, ils y vont au quart de tour le plus proche.
@@ -115,6 +133,10 @@ export const squared = (id, a = 0) => (PAINTED.has(id) ? Math.round(a / (Math.PI
 const r3 = (n) => Math.round(n * 1000) / 1000;
 const poseOk = (p) => Array.isArray(p) && p.length >= 2 && p.slice(0, 4).every((n) => n == null || Number.isFinite(n));
 export function layoutOf(S) {
+  const L = furnished(S), b = boardOf(S);
+  return (b && b.at && hangBoard(L, 'board:' + b.k, b.at)) || L;
+}
+function furnished(S) {
   const lib = (S && S.lib) || {}, f = lib.free;
   if (!f || f.v !== 1) return migrate(S);
   const own = new Set(ownedPieces(S)), wall = {};
@@ -122,7 +144,7 @@ export function layoutOf(S) {
   Object.entries(f.at || {}).forEach(([id, p]) => { if (own.has(id) && !isPic(id) && poseOk(p)) at[id] = { x: p[0], z: p[1], a: p[2] || 0, y: p[3] || 0 }; });
   oneEach(at, homeOf(S).rug);
   if (snagged(at)) at = untangle(raised(at)); // rien ne se chevauche
-  Object.entries(f.wall || {}).forEach(([id, p]) => { if (own.has(id) && isPic(id) && Array.isArray(p) && ['l', 'b', 'r'].includes(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2])) wall[id] = { w: p[0], u: p[1], v: p[2] }; });
+  Object.entries(f.wall || {}).forEach(([id, p]) => { if (own.has(id) && isPic(id) && !isBoard(id) && Array.isArray(p) && ['l', 'b', 'r'].includes(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2])) wall[id] = { w: p[0], u: p[1], v: p[2] }; });
   const win = Array.isArray(f.win) && Number.isFinite(f.win[0]) && Number.isFinite(f.win[1]) ? { u: f.win[0], v: f.win[1] } : { u: 0, v: WIN0.y0 };
   return hungUp({ at, wall, win, mute: !!f.mute }, Object.keys(f.at || {}).filter((id) => own.has(id)));
 }
@@ -138,10 +160,13 @@ function hungUp(L, ids) {
   for (const id of ids) if (isPic(id) && !L.wall[id]) { const q = hang(L, id); if (q) L.wall[id] = q; }
   return L;
 }
+const spot = (p) => [p.w, r3(p.u), r3(p.v)];
+// Tout ce qui fait la pièce, tableau compris, en un seul texte : a-t-elle changé ?
+export const stampOf = (L) => { const id = boardIn(L); return JSON.stringify([serialize(L), id && [id, ...spot(L.wall[id])]]); };
 export function serialize(L) {
   const at = {}, wall = {};
   Object.entries(L.at).forEach(([id, p]) => { at[id] = [r3(p.x), r3(p.z), r3(p.a || 0), r3(p.y || 0)]; });
-  Object.entries(L.wall).forEach(([id, p]) => { wall[id] = [p.w, r3(p.u), r3(p.v)]; });
+  Object.entries(L.wall).forEach(([id, p]) => { if (!isBoard(id)) wall[id] = spot(p); });
   return { v: 1, at, wall, win: [r3(L.win.u), r3(L.win.v)], mute: !!L.mute };
 }
 // La pièce d'avant (par zones) reprise telle quelle : même place, même sens, objets sur leurs meubles.
@@ -280,6 +305,7 @@ function unroll(at, id, main) { return countRugs(at) >= MAX_RUGS ? null : placeR
 // La boutique : la pièce avec un article de plus, posé sur une place libre (rien n'est enregistré).
 export function tryLayout(L, id) {
   if (!placeable(id) || L.at[id] || L.wall[id]) return L;
+  if (isBoard(id)) return hangBoard(L, id) || L;
   if (isPic(id)) { const q = hang(L, id); return q ? { ...L, wall: { ...L.wall, [id]: q } } : L; }
   const p = isRug(id) ? unroll(L.at, id) : findSpot(L.at, id);
   return p ? { ...L, at: { ...L.at, [id]: p } } : L;
@@ -288,11 +314,16 @@ export function tryLayout(L, id) {
 // ---- Actions (sur la copie reçue de update) ----
 const libOf = (s) => { s.lib = s.lib || {}; for (const k of ['own', 'set', 'tint']) s.lib[k] = s.lib[k] || {}; return s.lib; };
 // La pièce entière, telle qu'elle est maintenant à l'écran.
-export function saveLayout(s, L) { libOf(s).free = serialize(L); return true; }
+export function saveLayout(s, L) {
+  const lib = libOf(s), id = boardIn(L), b = boardOf(s); lib.free = serialize(L);
+  if (id) lib.board = { k: id.slice(6), at: spot(L.wall[id]) }; else if (b && b.at) lib.board = { k: b.k };
+  return true;
+}
 // Un article arrive dans la pièce (acheté, ou sorti des affaires) : sur une place libre, près de near.
 export function bringIn(s, id, near) {
-  if (!placeable(id) || !ownedPieces(s).includes(id)) return null;
+  if (!placeable(id) || !(isBoard(id) || ownedPieces(s).includes(id))) return null;
   const L = layoutOf(s);
+  if (isBoard(id)) { const M = L.wall[id] ? L : hangBoard(L, id); if (!M) return null; saveLayout(s, M); return M.wall[id]; }
   if (isPic(id)) { if (!L.wall[id]) { const q = hang(L, id); if (!q) return null; L.wall[id] = q; } saveLayout(s, L); return L.wall[id]; }
   if (!L.at[id]) { const p = isRug(id) ? unroll(L.at, id, homeOf(s).rug) : findSpot(L.at, id, near); if (!p) return null; L.at[id] = p; }
   saveLayout(s, L);

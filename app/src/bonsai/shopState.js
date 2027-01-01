@@ -20,8 +20,8 @@ export function cardState({ item, has, on, coins, T }) {
 }
 
 // Ce qu'un article est pour toi, sur une carte d'essayage : « mine » (acheté, gagné, ou reçu en grandissant), « gift » (offert
-// à tous), « locked » (un défi à gagner), « boss » (offert au Mini-boss), « price » (un prix).
-export const tagOf = (item, has) => (has ? (item.price || item.ch || item.stage ? 'mine' : 'gift') : item.ch ? 'locked' : item.stage ? 'boss' : 'price');
+// à tous), « free » (un tableau de tâches, gratuit), « locked » (un défi à gagner), « boss » (offert au Mini-boss), « price » (un prix).
+export const tagOf = (item, has) => (has ? (item.price || item.ch || item.stage ? 'mine' : item.cat && item.cat.id === 'board' ? 'free' : 'gift') : item.ch ? 'locked' : item.stage ? 'boss' : 'price');
 
 // Où tombe chaque case d'une bande d'essayage : { id: { x, y } }. cells : [{ id, head }], les cartes et les titres (head).
 // Une rangée ; ou une grille (wide) large de inner, où un titre prend toute la ligne. card, head : [largeur, hauteur].
