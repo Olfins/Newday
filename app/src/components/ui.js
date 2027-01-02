@@ -7,10 +7,12 @@ import { t } from '../i18n';
 import { SnowCap } from './Snow';
 import { CloseIcon, PlusIcon } from './icons';
 import { Morph, Rise, Tick } from './fx';
+import { mat } from '../univers/matieres';
 
 // Carte : une surface sobre avec un filet. Un léger dégradé de ton (même teinte) éclaire le haut.
 // glow et glowOn sont acceptés mais ignorés : plus de lueur colorée sur les cartes.
 export const Card = ({ children, style, hero }) => {
+  if (C.univers) return <View style={[s.card, hero && s.hero, { overflow: 'hidden' }, style]}>{children}</View>; // (une pièce de feutre)
   if (!C.glass) return <View style={[s.card, hero && s.hero, style]}>{children}</View>;
   return (
     <View style={[s.card, hero && s.hero, { overflow: 'hidden' }, style]}>
@@ -22,6 +24,10 @@ export const Card = ({ children, style, hero }) => {
     </View>
   );
 };
+
+// Le fond d'une page et celui d'une fenêtre : la couleur du design ; dans « Univers », du bois de noyer.
+export const pageBg = () => (C.univers ? mat('noyer', 'linear-gradient(rgba(0,0,0,0),rgba(0,0,0,0.34))') : { backgroundColor: C.bg });
+export const sheetBg = (flat = C.sheet) => (C.univers ? mat('noyer', 'linear-gradient(rgba(255,232,196,0.05),rgba(0,0,0,0.16))') : { backgroundColor: flat });
 
 // « Chrome » : un fond en chrome poli (dégradé argenté en diagonale) pour les coches et boutons actifs.
 export const Metal = ({ radius = 0 }) => (C.metal ? (
@@ -159,7 +165,7 @@ export function DeleteBtn({ title, onDelete, style, wide }) {
     <Pressable onPress={onDelete} accessibilityRole="button" accessibilityLabel={a11y} hitSlop={8}
       style={({ pressed }) => ({ minHeight: 40, marginVertical: -4, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
       <View style={{ minHeight: 32, paddingHorizontal: 12, borderRadius: 10, justifyContent: 'center', backgroundColor: C.red }}>
-        <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600' }}>{t('Supprimer')}</Text>
+        <Text style={{ color: C.univers ? '#1A0605' : '#FFFFFF', fontSize: 13, fontWeight: '600' }}>{t('Supprimer')}</Text>
       </View>
     </Pressable>
   );
@@ -207,10 +213,11 @@ const makeStyles = () => ({
     padding: 16,
     borderWidth: 1,
     borderColor: C.line,
-    ...(C.glass ? { backdropFilter: 'blur(24px) saturate(160%)', WebkitBackdropFilter: 'blur(24px) saturate(160%)' } : null),
+    ...(C.univers ? { ...mat('feutre', 'linear-gradient(rgba(255,255,255,0.045),rgba(0,0,0,0.06))'), padding: 20, boxShadow: '0 10px 24px rgba(0,0,0,0.32)' }
+      : C.glass ? { backdropFilter: 'blur(24px) saturate(160%)', WebkitBackdropFilter: 'blur(24px) saturate(160%)' } : null),
   },
   hero: { borderColor: C.glass ? C.heroLine : C.accLine },
-  h: { color: C.tx, fontSize: C.luxe ? 18 : 17, fontWeight: C.luxe ? (C.metal ? '500' : '600') : '700', fontFamily: C.serif, marginBottom: 4, ...(C.luxe ? { letterSpacing: 0.2 } : null) },
+  h: { color: C.ti || C.tx, fontSize: C.luxe ? 18 : 17, fontWeight: C.luxe ? (C.metal ? '500' : '600') : '700', fontFamily: C.serif, marginBottom: 4, ...(C.univers ? null : C.luxe ? { letterSpacing: 0.2 } : null) },
   mu: { color: C.mu, fontSize: 13, lineHeight: 19 }, // interligne 1,5 pour les textes d'explication
   tx: { color: C.tx, fontSize: 15 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },

@@ -253,7 +253,7 @@ export function MoodCard({ S, update, T, k, style }) {
 
 // ---------- Tâches ----------
 // Chaque action vise la tâche par son identifiant (src/tasks.js), pas par sa place dans la liste.
-const withTask = (s, id, fn) => { const j = findTask(s.t, id); if (j >= 0) fn(s.t[j]); };
+export const withTask = (s, id, fn) => { const j = findTask(s.t, id); if (j >= 0) fn(s.t[j]); };
 // Clochette : premier rappel, puis répétition tant que la tâche n'est pas cochée.
 const R_START = [
   { label: 'Dans 30 min', at: () => Date.now() + 30 * 60000 },
@@ -287,7 +287,7 @@ function Chip({ label, sel, onPress }) {
   );
 }
 
-function ReminderPanel({ tk, update, rem, onClose }) {
+export function ReminderPanel({ tk, update, rem, onClose }) {
   const [msg, setMsg] = useState('');
   const r = tk.r;
   const ensure = async () => {

@@ -19,9 +19,13 @@ export const DAY_CARDS = [
 ];
 const BY_ID = Object.fromEntries(DAY_CARDS.map((c) => [c.id, c]));
 
+// Dans le design « Univers », qui n'a jamais rangé son écran voit d'abord celles-ci. Ce n'est pas un choix : rien n'est enregistré.
+export const UNIVERS_FIRST = ['habits', 'schedule', 'todo'];
+
 // Toutes les cartes connues, dans l'ordre choisi (les nouvelles cartes viennent à leur place par défaut, à la fin).
-export function dayOrder(lay) {
-  const saved = ((lay && lay.order) || []).filter((id) => BY_ID[id]);
+// first : celles qui passent devant tant qu'aucun ordre n'a été choisi.
+export function dayOrder(lay, first = null) {
+  const chosen = ((lay && lay.order) || []).filter((id) => BY_ID[id]), saved = chosen.length || !first ? chosen : first;
   const seen = new Set(saved);
   const order = [...saved, ...DAY_CARDS.map((c) => c.id).filter((id) => !seen.has(id))];
   const hide = new Set((lay && lay.hide) || []);
@@ -29,8 +33,8 @@ export function dayOrder(lay) {
 }
 
 // Monte (dir = -1) ou descend (dir = 1) une carte. Renvoie un nouveau réglage.
-export function moveCard(lay, id, dir) {
-  const order = dayOrder(lay).map((c) => c.id);
+export function moveCard(lay, id, dir, first) {
+  const order = dayOrder(lay, first).map((c) => c.id);
   const i = order.indexOf(id);
   const j = i + dir;
   if (i >= 0 && j >= 0 && j < order.length) [order[i], order[j]] = [order[j], order[i]];
@@ -38,11 +42,11 @@ export function moveCard(lay, id, dir) {
 }
 
 // Masque ou réaffiche une carte.
-export function toggleCard(lay, id) {
+export function toggleCard(lay, id, first) {
   const hide = [...((lay && lay.hide) || [])];
   const i = hide.indexOf(id);
   if (i >= 0) hide.splice(i, 1); else hide.push(id);
-  return { order: dayOrder(lay).map((c) => c.id), hide };
+  return { order: dayOrder(lay, first).map((c) => c.id), hide };
 }
 
 // Range les cartes à afficher en lignes : deux petites cartes qui se suivent partagent une ligne.

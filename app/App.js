@@ -7,6 +7,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { C, DEFAULT_THEME, setTheme, THEME_KEY } from './src/theme';
+import { designAtStart } from './src/univers/passage';
+import { mat, wearFonts } from './src/univers/matieres';
+import Monde from './src/univers/Monde';
 import Settings from './src/components/Settings';
 import Intro from './src/components/Intro';
 import { getLang, LANG_KEY, setLang, t, tn } from './src/i18n';
@@ -98,16 +101,17 @@ function Main() {
   const [lang, setLangState] = useState(null);
   useEffect(() => {
     askPersist(); // le navigateur garde les données de Newday même quand la place manque
-    AsyncStorage.getItem(THEME_KEY).then((v) => applyTheme(v || DEFAULT_THEME)).catch(() => applyTheme(DEFAULT_THEME));
-    AsyncStorage.getItem(LANG_KEY).then((v) => applyLang(v || getLang())).catch(() => applyLang(getLang()));
+    // La langue d'abord : la police des titres en dépend. Le design : « Univers » une première fois pour tout le monde, puis celui qu'on choisit.
+    AsyncStorage.getItem(LANG_KEY).then((v) => applyLang(v || getLang())).catch(() => applyLang(getLang()))
+      .then(() => designAtStart(AsyncStorage)).catch(() => DEFAULT_THEME).then(applyTheme);
   }, []);
-  const applyLang = (l) => { setLang(l); setLangState(getLang()); };
+  const applyLang = (l) => { setLang(l); if (C.univers) { setTheme(C.name, getLang()); restyle(); } setLangState(getLang()); };
   const chooseLang = (l) => {
     applyLang(l);
     AsyncStorage.setItem(LANG_KEY, l).catch(() => {});
   };
   // L'app reste toujours sombre : c'est son identité (pas de mode clair).
-  const applyTheme = (name) => { setTheme(name); restyle(); setThemeName(C.name); };
+  const applyTheme = (name) => { setTheme(name, getLang()); wearFonts(!!C.univers, C.body); restyle(); setThemeName(C.name); };
   const choosePalette = (name) => {
     applyTheme(name);
     AsyncStorage.setItem(THEME_KEY, name).catch(() => {});
@@ -119,6 +123,7 @@ function Main() {
     let m = document.querySelector('meta[name="theme-color"]');
     if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
     m.content = C.bg;
+    document.body.style.backgroundImage = C.univers ? mat('noyer').backgroundImage : ''; document.body.style.backgroundSize = C.univers ? mat('noyer').backgroundSize : '';
     // Designs de luxe : la police des titres (Playfair Display, Jost), chargée une seule fois.
     if (C.font && !document.getElementById('nd-font-' + C.font.id)) {
       const l = document.createElement('link');
@@ -193,11 +198,15 @@ function Main() {
   const title = t(current.title || current.label);
   const addDay = tab === 'cal' ? cd : T;
   const addKind = tab === 'week' || tab === 'tree' ? 'habit' : tab === 'cal' ? 'event' : 'todo';
+  const common = { S, update, replace, sync, T, cd, setCd, wide, openAdd: setAdd, openExam: setExam, openGym: () => setGym(true), openCreator: () => setCreator(true), openGuide: () => setGuide(true), rem, amis, openAmis: () => setAmisPage(true), scroller: page };
 
   return (
-    <View key={theme + lang} style={{ flex: 1, backgroundColor: C.bg }}
+    <View key={theme + lang} style={[{ flex: 1, backgroundColor: C.bg }, C.univers && { overflow: 'hidden' }]}
       onStartShouldSetResponderCapture={(e) => { noteTouch(e.nativeEvent.pageX, e.nativeEvent.pageY); return false; }}>
       <StatusBar style={C.dark ? 'light' : 'dark'} />
+      {/* « Univers » a sa propre coque (src/univers/Monde.js) ; les anciens designs gardent la leur, en dessous. */}
+      {C.univers ? <Monde {...common} tab={tab} setTab={setTab} page={page} openSettings={(x) => setSettings(x || true)}
+        covered={!!(add || exam || gym || settings || amisOn || firstCat || guideOn || party || gift)} /> : <>
       {/* Designs de luxe : une lueur très douce de la couleur du design en haut de l'écran. */}
       {C.luxe ? (
         <>
@@ -240,7 +249,7 @@ function Main() {
         </View>
         {/* Conflit de synchro : visible sur tous les onglets jusqu'au choix. */}
         <Conflict sync={sync} />
-        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openExam={setExam} openGym={() => setGym(true)} openSettings={() => setSettings('day')} openCreator={() => setCreator(true)} openGuide={() => setGuide(true)} rem={rem} amis={amis} openAmis={() => setAmisPage(true)} scroller={page} />
+        <Screen {...common} openSettings={() => setSettings('day')} />
       </ScrollView>
 
       {/* « Noël » : les gros flocons et les cristaux tombent devant les cartes, mais derrière la barre d'onglets. */}
@@ -275,6 +284,7 @@ function Main() {
           </View>
         </View>
       </View>
+      </>}
 
       <GymModule visible={gym} onClose={() => setGym(false)} S={S} update={update} T={T} />
       {rain && !opened ? <CoinRain key={rain.id} amount={rain.n} label={rain.label} onDone={() => setRain(null)} /> : null}

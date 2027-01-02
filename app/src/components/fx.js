@@ -10,6 +10,7 @@ import { t } from '../i18n';
 import { SQUASH, genie, perimeter, riseDelay, rollPlan } from '../anim';
 import { isCalm, lastTouch } from '../motion';
 import { CheckIcon } from './icons';
+import { mat } from '../univers/matieres';
 
 const ND = Platform.OS !== 'web'; // (le web n'a pas de pilote natif ; sur téléphone, les déplacements passent par lui)
 const ACircle = Animated.createAnimatedComponent(Circle), APath = Animated.createAnimatedComponent(Path), ARect = Animated.createAnimatedComponent(Rect);
@@ -201,7 +202,7 @@ export function GenieSheet({ visible, onClose, label, bottom, children }) {
           <Pressable onPress={onClose} accessibilityLabel={t('Fermer')} style={{ flex: 1 }} />
         </Animated.View>
         <Animated.View onLayout={(e) => setBox(e.nativeEvent.layout)} style={[{
-          backgroundColor: C.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, borderColor: C.accLine,
+          ...(C.univers ? mat('noyer', 'linear-gradient(rgba(255,232,196,0.05),rgba(0,0,0,0.16))') : { backgroundColor: C.card }), borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, borderColor: C.accLine,
           padding: 20, paddingBottom: bottom, width: '100%', maxWidth: 560, maxHeight: '100%', alignSelf: 'center', // (petit écran : c'est le milieu qui défile)
         }, move]}>
           <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: C.line, alignSelf: 'center', marginBottom: 14 }} />

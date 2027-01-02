@@ -15,6 +15,7 @@ import SyncCard from './SyncCard';
 import BackupCard from './BackupCard';
 import AgendaCard from './AgendaCard';
 import DayLayoutCard from './DayLayoutCard';
+import { MeteoCard } from '../univers/FenetreMeteo';
 
 export function SectionTitle({ children }) {
   return (
@@ -28,6 +29,7 @@ export default function Settings({ visible, focus, onClose, S, update, replace, 
   const day = (
     <>
       <SectionTitle>{t('Écran Jour')}</SectionTitle>
+      {C.univers ? <MeteoCard /> : null}
       <DayLayoutCard S={S} update={update} />
     </>
   );

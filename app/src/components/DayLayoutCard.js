@@ -4,7 +4,7 @@ import React from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { C } from '../theme';
 import { t } from '../i18n';
-import { dayOrder, moveCard, toggleCard } from '../layout';
+import { dayOrder, moveCard, toggleCard, UNIVERS_FIRST } from '../layout';
 import { Btn, Card, H, Mu } from './ui';
 
 function Arrow({ label, a11y, disabled, onPress }) {
@@ -17,7 +17,7 @@ function Arrow({ label, a11y, disabled, onPress }) {
 }
 
 export default function DayLayoutCard({ S, update }) {
-  const list = dayOrder(S.lay);
+  const first = C.univers ? UNIVERS_FIRST : undefined, list = dayOrder(S.lay, first);
   const set = (fn) => update((s) => { s.lay = fn(s.lay); });
   const custom = !!(S.lay && ((S.lay.hide || []).length || (S.lay.order || []).length));
   return (
@@ -29,11 +29,11 @@ export default function DayLayoutCard({ S, update }) {
           const name = t(c.label);
           return (
             <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
-              <Switch value={!c.hide} onValueChange={() => set((l) => toggleCard(l, c.id))} accessibilityLabel={t('Afficher {x}', { x: name })}
+              <Switch value={!c.hide} onValueChange={() => set((l) => toggleCard(l, c.id, first))} accessibilityLabel={t('Afficher {x}', { x: name })}
                 trackColor={{ false: C.line, true: C.accLine }} thumbColor={!c.hide ? C.pri : '#FFFFFF'} activeThumbColor={C.pri} />
               <Text style={{ flex: 1, color: c.hide ? C.mu : C.tx, fontSize: 15 }}>{name}</Text>
-              <Arrow label="↑" a11y={t('Monter {x}', { x: name })} disabled={i === 0} onPress={() => set((l) => moveCard(l, c.id, -1))} />
-              <Arrow label="↓" a11y={t('Descendre {x}', { x: name })} disabled={i === list.length - 1} onPress={() => set((l) => moveCard(l, c.id, 1))} />
+              <Arrow label="↑" a11y={t('Monter {x}', { x: name })} disabled={i === 0} onPress={() => set((l) => moveCard(l, c.id, -1, first))} />
+              <Arrow label="↓" a11y={t('Descendre {x}', { x: name })} disabled={i === list.length - 1} onPress={() => set((l) => moveCard(l, c.id, 1, first))} />
             </View>
           );
         })}

@@ -14,15 +14,17 @@ import { t, tn } from '../i18n';
 
 const mins = (s) => +s.slice(0, 2) * 60 + +s.slice(3, 5);
 
-export default function DayPanel({ S, update, T, k, onBack, openExam }) {
+// bare : sans sa carte ni son titre (les écrans « Univers » les ont déjà).
+export default function DayPanel({ S, update, T, k, onBack, openExam, bare }) {
   const future = k > T;
   const m = S.m[k] || 0;
   const done = S.t.filter((t) => t.x && t.d === k).length;
   const { ev, ex } = dayItems(S, k);
 
+  const Box = bare ? View : Card;
   return (
-    <Card hero>
-      <H style={{ fontSize: 18 }}>{cap(fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }))}</H>
+    <Box {...(bare ? null : { hero: true })}>
+      {bare ? null : <H style={{ fontSize: 18 }}>{cap(fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }))}</H>}
       {onBack ? <Btn label={t('Fermer')} ghost onPress={onBack} style={{ alignSelf: 'flex-start', marginTop: 6 }} /> : null}
 
       <Row style={{ gap: 18, marginTop: 12 }}>
@@ -67,6 +69,6 @@ export default function DayPanel({ S, update, T, k, onBack, openExam }) {
         </View>
       ))}
       <EventsBlock S={S} update={update} k={k} T={T} onEdit={openExam} />
-    </Card>
+    </Box>
   );
 }

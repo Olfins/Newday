@@ -1,8 +1,10 @@
 // Couleurs et tailles utilisées partout dans l'app.
 // Design de base « Verre » : widgets iOS sombres, sobres et épurés.
-// On choisit un design (« Prestige », « Chrome », « Cognac ») ou le thème de saison « Noël »,
+// Le design de l'app est « Univers » : il a ses propres écrans (src/univers), montrés quand C.univers est vrai.
+// On peut aussi choisir un des anciens designs (« Prestige », « Chrome », « Cognac ») ou le thème de saison « Noël »,
 // mémorisée sur l'appareil. La palette colore les reflets des cartes, les touches et les anneaux.
 import { Platform } from 'react-native';
+import { BODY, TITLES } from './univers/etoffe.js';
 
 // Police système façon iPhone (SF) pour le design « Verre ».
 const sf = Platform.select({ ios: 'System', android: 'sans-serif', default: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif' });
@@ -228,10 +230,53 @@ const COGNAC = {
   luxeSub: 'Cuir cognac, ambre, crème et or',
 };
 
+// « Univers » : le design de Newday. Une forêt peinte, du bois de noyer, du velours côtelé bordeaux, du vitrail, du feutre et du tissu
+// écossais. Les matières : src/univers/matieres.js. Ici, ses couleurs : elles habillent aussi toutes les fenêtres communes de l'app.
+const UNIVERS = {
+  luxe: true,
+  univers: true,
+  radius: 24,
+  bg: '#2E1E1A', // noyer
+  card: '#232D1F', // feutre (les cartes)
+  card2: 'rgba(245,217,174,0.08)',
+  field: 'rgba(12,8,6,0.26)', // un creux dans la matière
+  line: 'rgba(245,217,174,0.15)',
+  track: 'rgba(12,8,6,0.42)',
+  ring: '#B2966E', // contour des cases à cocher
+  ti: '#FAE6C4', // titres
+  tx: '#F5D9AE',
+  mu: '#D9BF98',
+  pri: '#F3C05B', // or
+  priRgb: '243,192,91',
+  onPri: '#2A1608',
+  accSoft: 'rgba(246,199,104,0.10)',
+  accLine: 'rgba(246,199,104,0.34)',
+  lav3: '#1A110F',
+  chip: 'rgba(245,217,174,0.11)',
+  bar: '#241815',
+  barLine: 'rgba(245,217,174,0.10)',
+  red: '#F59A80',
+  hi: '#F6C768',
+  hiRgb: '246,199,104',
+  sheet: '#2A1B17',
+  sheen: ['rgba(255,244,220,0.05)', 'rgba(255,244,220,0.015)', 'rgba(0,0,0,0.05)'],
+  heroLine: 'rgba(246,199,104,0.26)',
+  metal: ['#F9D27C', '#F3C05B', '#EBB04C', '#E3A342', '#DD9A3C'], // l'or, éclairé d'un côté : jamais un aplat
+  titleW: '400',
+  bgTop: ['rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)'],
+  bgBottom: 'rgba(0,0,0,0)',
+  tabOff: '#CBB08C',
+  rowBg: 'rgba(12,8,6,0.20)',
+  coin: 'gold',
+  types: ['#7FBF95', '#E9B44C', '#F0866A', '#A3C0DC'], // plus clairs : ils se lisent sur le feutre et sur le noyer
+  luxeSub: 'Forêt peinte, noyer, velours et vitrail',
+};
+
 // Les couleurs du design en cours. Toute l'app lit cet objet ; setTheme le remplit.
 // Les palettes d'accent. glowA : reflet de la carte Salle ; glowB : reflet de la carte Humeur ;
 // acc : petites touches (titres en capitales) ; c3 : troisième anneau ; todo : barres des tâches.
 export const PALETTES = {
+  univers: { label: 'Univers', base: UNIVERS, glowA: '122,42,46', glowB: '214,150,74', acc: '#F6C768', accRgb: '246,199,104', c3: '#8FB68A', lav1: '#4A1A1E', lav2: '#3A2A1E', todo: ['#F6C768', '#D9784E', '#8FB68A', '#E8C99A', '#C98436'] },
   chrome: { label: 'Chrome', base: CHROME, glowA: '96,128,176', glowB: '196,204,216', acc: '#C9D2DE', accRgb: '201,210,222', c3: '#8FA6C4', lav1: '#262B34', lav2: '#15181D', todo: ['#F2F4F7', '#C4CAD2', '#8FA6C4', '#8A929C', '#5E6670'] },
   prestige: { label: 'Prestige', base: PRESTIGE, glowA: '18,128,92', glowB: '214,168,74', acc: '#E9CF8E', accRgb: '233,207,142', c3: '#5FC7A0', lav1: '#123B2D', lav2: '#0A1F18', todo: ['#E9CF8E', '#C9A25A', '#5FC7A0', '#2E8B6A', '#F3E6C4'] },
   cognac: { label: 'Cognac', base: COGNAC, glowA: '176,92,32', glowB: '230,170,90', acc: '#E6BD78', accRgb: '230,189,120', c3: '#D9925A', lav1: '#3A2214', lav2: '#1E120B', todo: ['#E6BD78', '#C8823E', '#9C5A2C', '#F3E2C6', '#7A8F5A'] },
@@ -239,21 +284,23 @@ export const PALETTES = {
 };
 // Les designs proposés (couleurs de base, police et reflets différents).
 // Les anciennes palettes de couleurs (Nuit, Graphite, Émeraude, Lavande, Rubis) ont été retirées :
-// un appareil qui en avait choisi une passe au design par défaut, Prestige.
-export const DESIGN_ORDER = ['prestige', 'chrome', 'cognac'];
+// un appareil qui en avait choisi une passe au design par défaut.
+export const DESIGN_ORDER = ['univers', 'prestige', 'chrome', 'cognac'];
 // Les thèmes de saison (Noël : neige qui tombe sur toute l'app et sur le bonsaï).
 export const SEASON_ORDER = ['noel'];
-export const DEFAULT_THEME = 'prestige';
+export const DEFAULT_THEME = 'univers';
 
 // Les couleurs en cours. Toute l'app lit cet objet ; setTheme le remplit.
 // L'app reste toujours sombre (pas de mode clair).
 export const C = {};
-export function setTheme(name) {
+// lang : la langue, pour la police des titres de « Univers » (en russe, une autre que Young Serif, qui n'a pas le cyrillique).
+export function setTheme(name, lang) {
   const t = PALETTES[name] ? name : DEFAULT_THEME;
   const { base, ...p } = PALETTES[t];
-  Object.assign(C, THEMES.glass, base || {}, p, { snowFlake: '#FFFFFF', snowCap: 'rgba(244,248,252,0.88)', name: t });
+  Object.assign(C, THEMES.glass, { univers: false, ti: null, font: null, types: null, body: null }, base || {}, p, { snowFlake: '#FFFFFF', snowCap: 'rgba(244,248,252,0.88)', name: t });
+  if (C.univers) Object.assign(C, { serif: Platform.select({ ios: 'Georgia', android: 'serif', default: lang === 'ru' ? TITLES.ru : TITLES.other }), body: BODY });
+  TYPES.forEach((x, i) => { x.color = (C.types || TYPE_COLORS)[i]; });
 }
-setTheme(DEFAULT_THEME);
 export const THEME_KEY = 'newday.palette';
 
 // Intensité de la couleur principale (0 à 1) pour les cases de calendrier et de régularité.
@@ -261,7 +308,8 @@ export const accA = (a) => `rgba(${C.priRgb},${Math.max(0, Math.min(1, a)).toFix
 
 // Couleur et forme de chaque type d'événement de l'agenda (le nom est traduit à l'affichage avec t).
 // La forme double la couleur, pour qu'on reconnaisse le type sans voir les couleurs.
-// Les couleurs ont au moins 3:1 de contraste sur les cartes de tous les designs.
+// Les couleurs ont au moins 3:1 de contraste sur les cartes de tous les designs (« Univers » a les siennes : setTheme).
+const TYPE_COLORS = ['#3D8A66', '#B8862F', '#C84B3C', '#5B84AA'];
 export const TYPES = [
   { id: 'cours', label: 'Cours', color: '#3D8A66', shape: 'circle' },
   { id: 'rdv', label: 'RDV', color: '#B8862F', shape: 'square' },
@@ -270,3 +318,4 @@ export const TYPES = [
 ];
 export const typeOf = (t) => TYPES.find((x) => x.id === t) || TYPES[3];
 export const typeColor = (t) => (TYPES.find((x) => x.id === t) || TYPES[3]).color;
+setTheme(DEFAULT_THEME);

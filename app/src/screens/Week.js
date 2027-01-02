@@ -16,9 +16,10 @@ import { WeekScoreCard } from '../components/discipline';
 import { Rise, Roll } from '../components/fx';
 import WeekRecap, { recapOf } from '../components/WeekRecap';
 
+// bare : la semaine affichée (off) vient de l'extérieur, et la navigation, les sept jours et leur détail sont montrés ailleurs.
 export default function Week(p) {
-  const { S, update, T, wide } = p;
-  const [off, setOff] = useState(0);
+  const { S, update, T, wide, bare } = p;
+  const [mine, setOff] = useState(0), off = bare ? p.off : mine;
   // Jour ouvert en détail. Aujourd'hui n'a pas de détail ici : il est déjà dans l'onglet Jour.
   const [sel, setSel] = useState(null);
   const [name, setName] = useState('');
@@ -54,15 +55,15 @@ export default function Week(p) {
   const overview = (
     <View style={{ gap: 14 }}>
       <Rise i={0}><Card hero>
-        <Row style={{ justifyContent: 'space-between' }}>
+        {bare ? <H style={{ marginBottom: 0 }}>{t('Semaine {n}', { n: weekNumber(days[0]) })}</H> : <Row style={{ justifyContent: 'space-between' }}>
           <Icon label="‹" onPress={() => go(-1)} a11y={t('Semaine précédente')} />
           <View style={{ alignItems: 'center' }}>
             <Text style={{ color: C.tx, fontSize: 18, fontWeight: '600' }}>{title}</Text>
             <Mu>{t('Semaine {n}', { n: weekNumber(days[0]) })}{off === 0 ? ' · ' + t('en cours') : ''}</Mu>
           </View>
           <Icon label="›" onPress={() => go(1)} a11y={t('Semaine suivante')} />
-        </Row>
-        {off ? <Btn label={t('Cette semaine')} ghost onPress={() => go(-off)} style={{ alignSelf: 'center', marginTop: 8 }} /> : null}
+        </Row>}
+        {off && !bare ? <Btn label={t('Cette semaine')} ghost onPress={() => go(-off)} style={{ alignSelf: 'center', marginTop: 8 }} /> : null}
         <View style={{ flexDirection: 'row', marginTop: 14 }}>
           <Kpi n={pct + '%'} l={t('habitudes')} />
           <Kpi n={gym} l={tn(gym, 'séance salle', 'séances salle')} />
@@ -138,7 +139,7 @@ export default function Week(p) {
         ) : null}
       </Card></Rise>
 
-      <Rise i={3}><Card>
+      {bare ? null : <Rise i={3}><Card>
         <H>{t('Jour par jour')}</H>
         <Mu>{t('Choisis un autre jour pour voir le détail ou ajouter ce que tu as oublié. Aujourd’hui se gère dans l’onglet Jour.')}</Mu>
         {days.map((k) => {
@@ -169,7 +170,7 @@ export default function Week(p) {
             </Pressable>
           );
         })}
-      </Card></Rise>
+      </Card></Rise>}
       <WeekRecap visible={recap} mon={days[0]} onClose={() => setRecap(false)} S={S} T={T} />
     </View>
   );
