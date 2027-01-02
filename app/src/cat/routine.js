@@ -119,13 +119,13 @@ function writeSpot(tb) {
   const p = tb.sit ? place(tb, tb.sit) : spot(tb.place, { on: null });
   return { ...p, do: 'write', pose: 'sit', behind: tb.id, work: 'ecrire', desk: tb.desk, face: Math.atan2(tb.desk[0] - p.x, p.z - tb.desk[2]) };
 }
-// Combien de lui on ne voit pas, assis par terre en (x, z) : 0 (rien ne le cache) à 3 (tout). L'œil est devant la pièce,
+// Combien de lui on ne voit pas, assis en (x, z), par terre (ou à la hauteur y) : 0 (rien ne le cache) à 3 (tout). L'œil est devant la pièce,
 // un peu en hauteur (view.js) ; trois points de sa poitrine, et ce qui se trouve entre eux et nous.
-export function hiddenAt(A, x, z) {
+export function hiddenAt(A, x, z, y = 0, h = 1.05, w = 0.35) { // (h, w : à quelle hauteur de lui, et de quelle largeur ; boardVisit.js regarde aussi son visage)
   const P = Object.values(A).flatMap((a) => a.prisms); let n = 0;
-  for (const dx of [-0.35, 0, 0.35]) for (let t = 0.02; t < 0.5; t += 0.015) {
+  for (const dx of [-w, 0, w]) for (let t = 0.02; t < 0.5; t += 0.015) {
     const Z = z - (D + z) * t; if (Z < 0) break;
-    const X = (x + dx) * (1 - t), Y = 1.05 + (EYE - 1.05) * t;
+    const X = (x + dx) * (1 - t), Y = y + h + (EYE - y - h) * t;
     if (P.some((p) => Y > p.y0 && Y < p.y1 && inPoly(p.poly, X, Z))) { n++; break; }
   }
   return n;

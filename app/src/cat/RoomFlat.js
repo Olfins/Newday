@@ -212,8 +212,8 @@ export default function RoomFlat(P0) {
     }
     if (f < 0.86 || f > 1.16) setS0(s);
     const work = Math.abs(Math.sin(c.face || 0)) < 0.5 ? c.work : null; // (à plat, il n'a que sa face : au bout de sa table, il est assis, sans écrire)
-    const wave = !!c.wave || (!!duo && waves(0)), key = [c.pose, c.moving, c.left, c.do, !!c.cup, wave, work || '', c.behind || ''].join();
-    if (!X.act || X.actKey !== key) { X.actKey = key; X.act = { do: c.do, pose: c.pose, cup: !!c.cup, wave, work, behind: c.behind, desk: c.desk, moving: !!c.moving, left: !!c.left }; setAct(X.act); }
+    const wave = !!c.wave || (!!duo && waves(0)), side = !!c.board, key = [c.pose, c.moving, c.left, c.do, !!c.cup, wave, work || '', c.behind || '', side].join(); // (side : à plat, il regarde son tableau de profil)
+    if (!X.act || X.actKey !== key) { X.actKey = key; X.act = { do: c.do, pose: c.pose, cup: !!c.cup, wave, work, behind: c.behind, desk: c.desk, moving: !!c.moving, left: !!c.left, side }; setAct(X.act); }
   }
 
   // L'autre chat, pendant une visite : le même calque, en plus simple.
@@ -248,13 +248,13 @@ export default function RoomFlat(P0) {
   const gb = X.glass || glassBox(src.win()), g = Math.max(gb.h / VH, gb.w / VW) * u;
   const c = X.cat, a = act;
   const winLife = useMemo(() => (still || calm || !home.land ? null : <WindowLife id={home.land} painted={painted(home.land)} phase={phase} s={g} burst={burst} onBurstEnd={endBurst} />), [still, calm, home.land, phase, g, burst, endBurst]);
-  const walkOn = !!(a && a.moving) && !calm, walkLeft = !!(a && a.left), petFn = !web && onPet ? onPet : null;
+  const walkOn = !!(a && a.moving) && !calm, walkLeft = !!(a && a.left), aside = !!(a && a.side), petFn = !web && onPet ? onPet : null;
   const lifeEl = useMemo(() => {
     if (!cat || !a) return null;
     const lifeAct = { do: a.do === 'walk' ? 'day' : a.do, pose: a.pose === 'walk' ? (a.moving ? 'walk' : 'front') : a.pose, cup: a.cup, wave: a.wave };
     return <Life look={cat.look} state={{ ...cat.state, amb: ambient(phase) }} act={lifeAct} s={s0 * u} still={still} room={w} at={ORIGIN} px={same}
-      walk={{ moving: walkOn, left: walkLeft }} noBubble pets={pets} petLabel={petLabel} onPet={petFn ? () => { setPets((n) => n + 1); petFn(); } : null} />;
-  }, [cat && cat.look, cat && cat.state, phase, a, s0, u, still, w, walkOn, walkLeft, pets, petLabel, petFn]);
+      walk={{ moving: walkOn, left: walkLeft, side: aside }} noBubble pets={pets} petLabel={petLabel} onPet={petFn ? () => { setPets((n) => n + 1); petFn(); } : null} />;
+  }, [cat && cat.look, cat && cat.state, phase, a, s0, u, still, w, walkOn, walkLeft, aside, pets, petLabel, petFn]);
   const palEl = useMemo(() => (P0.pal && act2 && duo ? <Life look={P0.pal.look} state={{ ...P0.pal.state, amb: ambient(phase) }} act={{ do: 'day', pose: act2.pose, cup: act2.cup, wave: act2.wave }} s={s2 * u} room={w} at={ORIGIN} px={same} walk={{ moving: act2.moving && !calm, left: act2.left }} noBubble pets={pets2} petLabel="" /> : null), [P0.pal, phase, act2, s2, u, w, calm, pets2]);
   const nat = frameRef.current;
   const deskY = working && c ? (pr(c.c.x, act.desk[1], act.desk[2])[1] - pr(c.c.x, c.c.y, c.c.z)[1]) / c.s + 36 : 0;

@@ -26,14 +26,14 @@ function useLoop(ms, on, delay = 0) {
 
 // act : voir routine.js (pose, cup, wave, do, to) ; px(x) : abscisse à l'écran d'un point du sol à cette profondeur ;
 // at : [gauche, haut] de la boîte du chat à l'écran ; s : taille ; say, room : la bulle et la largeur de la pièce.
-// walk : { moving, left } — sa marche vient d'ailleurs (catSim.js : la pièce le déplace) ; noBubble : la bulle est dessinée ailleurs.
+// walk : { moving, left, side } — sa marche vient d'ailleurs (catSim.js : la pièce le déplace ; side : debout, de profil) ; noBubble : la bulle est dessinée ailleurs.
 export default function Life({ look, state, act, at, s, px, still, say, room, pets = 0, onPet, petLabel, walk: walkProp, noBubble }) {
   const calm = useReduceMotion() || still, live = !calm;
   const [blink, setBlink] = useState(false);
   const [flick, setFlick] = useState(false); // un petit coup de queue
   const [walkSt, setWalk] = useState({ moving: false, left: false, frame: 0 });
   const [stepF, setStepF] = useState(0); // le pas, quand sa marche vient d'ailleurs
-  const walk = walkProp ? { moving: !!walkProp.moving, left: !!walkProp.left, frame: stepF } : walkSt;
+  const walk = walkProp ? { moving: !!walkProp.moving, left: !!walkProp.left, frame: stepF } : walkSt, side = !!walkProp && !!walkProp.side && !walk.moving, face = !walk.moving && !side;
   const tx = useRef(new Animated.Value(0)).current, hop = useRef(new Animated.Value(0)).current, heart = useRef(new Animated.Value(0)).current;
   const breathe = useLoop(act.pose === 'sleep' ? 4200 : 3200, live);
   const steam = useLoop(2600, live && act.cup);
@@ -141,8 +141,8 @@ export default function Life({ look, state, act, at, s, px, still, say, room, pe
     <Animated.View style={{ position: 'absolute', left: at[0], top: at[1], width: W, height: H, transform: [{ translateX: tx }, { translateY: lift }] }}>
       <Animated.View pointerEvents="none" style={{ width: W, height: H, transformOrigin: 'bottom', transform: [{ scaleX: walk.left ? -1 : 1 }, { scaleX: sx }, { scaleY: sy }] }}>
         {walking || walkProp
-          ? [layer(base, !walk.moving && !blink && !flick, 'f'), layer({ ...base, blink: true }, !walk.moving && blink, 'b'), layer({ ...base, flick: 1 }, !walk.moving && flick && !blink, 'k'),
-            layer({ ...state, pose: 'walk', step: 0 }, walk.moving && walk.frame === 0, 'w0'), layer({ ...state, pose: 'walk', step: 0.5 }, walk.moving && walk.frame === 1, 'w1')]
+          ? [layer(base, face && !blink && !flick, 'f'), layer({ ...base, blink: true }, face && blink, 'b'), layer({ ...base, flick: 1 }, face && flick && !blink, 'k'),
+            layer({ ...state, pose: 'walk', step: 0 }, side || (walk.moving && walk.frame === 0), 'w0'), layer({ ...state, pose: 'walk', step: 0.5 }, walk.moving && walk.frame === 1, 'w1')]
           : [layer(base, !blink && !(flick && live), 'f'), live && pose !== 'sleep' ? layer({ ...base, blink: true }, blink, 'b') : null, live && pose !== 'sleep' ? layer({ ...base, flick: 1 }, flick && !blink, 'k') : null]}
       </Animated.View>
       {act.cup && live ? [0, 1].map((i) => {

@@ -13,6 +13,7 @@ import { isRug, kindOf } from './rugs';
 import { createAir } from './bubble';
 import { createFingers } from './fingers';
 import { isBoard } from './board';
+import { createVisits } from './boardVisit';
 import { isPic, stampOf } from './free';
 import { itemOf } from './home';
 import { amountSaid } from './PriceTag';
@@ -46,7 +47,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
 
   // ---- Le moteur (pièce vivante) ----
   // (P.visit(images) : la mise en scène d'une visite, duo.js ; elle amène ses deux chats, et rien ne s'enregistre)
-  const eng = useRef(null), sim = useRef(null), saved = useRef(null), duo = useRef(null);
+  const eng = useRef(null), sim = useRef(null), saved = useRef(null), duo = useRef(null), tours = useRef(null), slow = useRef(calm); slow.current = calm;
   if (live && !eng.current && P.visit) {
     const V = duo.current = P.visit(!!square), two = V.open(L); saved.current = stampOf(L); sim.current = { busy: V.busy };
     eng.current = createEngine(L, {
@@ -56,7 +57,10 @@ export function useRoom(P, { w, calm, react, pick, square }) {
   }
   if (live && !eng.current) {
     const start = stillPose(L, phase, hourNow());
-    sim.current = createCat({ x: start.x, z: start.z, y: start.y, on: start.on, pose: start.pose, pace: () => { const c = props.current.cat; return growOf(c && c.state && c.state.stage).walk; } });
+    // (P.visits : chez lui, il va voir son tableau de tâches de temps en temps)
+    const V = tours.current = P.visits ? createVisits({ hour: hourNow, calm: () => slow.current, ask: () => { const Q = props.current; return Q.paused || !Q.visits ? null : { ...Q.visits, on: Q.visits.on && !!Q.notes, notes: Q.notes }; } }) : null;
+    sim.current = createCat({ goal: V ? V.goal : null, x: start.x, z: start.z, y: start.y, on: start.on, pose: start.pose, pace: () => { const c = props.current.cat; return growOf(c && c.state && c.state.stage).walk; } });
+    if (V) sim.current = V.around(sim.current);
     saved.current = stampOf(L);
     eng.current = createEngine(L, {
       cat: sim.current, pick, square, rug: () => props.current.home.rug,
@@ -74,13 +78,13 @@ export function useRoom(P, { w, calm, react, pick, square }) {
   }
   const E = eng.current;
   // en développement, sur le web : la pièce se laisse piloter par les essais automatiques (window.__room)
-  if (E && !paused && web && typeof __DEV__ !== 'undefined' && __DEV__ && typeof window !== 'undefined' && (window.__room || {}).E !== E) window.__room = { E, sim: sim.current, duo: duo.current };
+  if (E && !paused && web && typeof __DEV__ !== 'undefined' && __DEV__ && typeof window !== 'undefined' && (window.__room || {}).E !== E) window.__room = { E, sim: sim.current, duo: duo.current, visits: tours.current };
 
   // La pièce a changé ailleurs (un achat, une autre fenêtre) : le moteur la reprend.
   const Lkey = stampOf(L);
   useEffect(() => { if (live && E && Lkey !== saved.current) { saved.current = Lkey; E.sync(L); kick(); } }, [Lkey]);
   // cachée sous l'essayage, elle enregistre ce qui ne l'est pas encore
-  useEffect(() => { if (paused && E) E.flush(); }, [paused]);
+  useEffect(() => { if (paused && E) E.flush(); if (paused && tours.current) tours.current.stop(); }, [paused]);
   // de même en quittant : l'onglet, la page, ou l'app qui passe en arrière-plan
   useEffect(() => {
     if (!E) return undefined;
