@@ -21,6 +21,7 @@ import Fitting, { Face, priceWords, STAGE_BG, useFrame, useGuard, useTill } from
 import ItemPic from './ItemPic';
 import { catOf } from './catalog';
 import { nowOf } from './now';
+import { useNotes } from './useNotes';
 import Room from './Room';
 
 const web = Platform.OS === 'web';
@@ -73,9 +74,11 @@ const Card = React.memo(function Card({ id, tint, phase, owned, state, w, desc, 
   );
 });
 
+// notes : les post-it de la personne, pour voir ses tableaux comme ils seront. start.open : le rayon ouvert d'abord.
 // start : { id, tint } l'article touché dans la boutique (il arrive dans la pièce), ou rien.
 // onClose(r) : r = { ok, total, n } après un paiement (ou un réaménagement enregistré) ; null si on quitte sans rien garder.
 export default function TryRoom({ S, update, T, start, onClose }) {
+  const notes = useNotes(S);
   const frame = useFrame(), till = useTill(S, update), phase = phaseNow();
   const day = useRef(T).current; // le jour des prix : celui où l'essayage s'ouvre (si minuit passe, on paie bien ce qu'on a vu)
   const api = useRef(null);
@@ -86,7 +89,7 @@ export default function TryRoom({ S, update, T, start, onClose }) {
   const [, setRev] = useState(0);
   const bump = useCallback(() => setRev((r) => r + 1), []);
   const startIt = start && start.id ? itemOf(start.id) : null;
-  const [tab, setTab] = useState(startIt ? startIt.cat.id : CATS[0].id);
+  const [tab, setTab] = useState(startIt ? startIt.cat.id : (start && start.open) || CATS[0].id);
   const [sheet, setSheet] = useState(null); // 'cart' (la liste), 'recap' (avant de payer), 'leave' (quitter ?)
   const [err, setErr] = useState(null);
 
@@ -180,7 +183,7 @@ export default function TryRoom({ S, update, T, start, onClose }) {
 
   return (
     <Fitting frame={frame} title={t('Essayer dans ma pièce')} stageW={roomW} cats={CATS} tab={tab} onTab={setTab} cards={cards} bill={bill} dirty={dirty} err={err}
-      stage={<Room home={home} L={first.L} phase={phase} cat={catLook} owned={owned} api={api} trial={trial} onChange={moved} onSave={bump}
+      stage={<Room home={home} notes={notes} L={first.L} phase={phase} cat={catLook} owned={owned} api={api} trial={trial} onChange={moved} onSave={bump}
         onTint={(id, k) => { setTint((x) => ({ ...x, [id]: k })); bump(); }} onNote={(m, no) => { announce(m); if (no) setErr(m); }} />}
       words={{
         hint: t('Touche un article, ou glisse-le dans la pièce.'), free: t('Rien à payer : ta pièce est réaménagée.'),

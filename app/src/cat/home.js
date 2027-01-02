@@ -111,6 +111,15 @@ export const HANGINGS = {
   affiche: { label: 'Grande affiche', price: 90, desc: 'De l’art moderne. Avec un chat, évidemment.' },
   etagere: { label: 'Étagère garnie', price: 220, desc: 'Des livres, une plante, et un chat qui ne pousse rien.' },
 };
+// Les tableaux de tâches, offerts à tous : un seul à la fois au mur (board.js).
+export const BOARDS = {
+  liege: { label: 'Liège du matin', desc: 'Garanti sans griffures. Pour l’instant.' },
+  blanc: { label: 'Page blanche', desc: 'Presque bien effacé.' },
+  ardoise: { label: 'Ardoise du jour', desc: 'Plat du jour : la sieste.' },
+  or: { label: 'Fil d’or', desc: 'Très chic. On voit même le mur.' },
+  atelier: { label: 'L’atelier', desc: 'Des trous partout, et c’est voulu.' },
+  nuage: { label: 'Petit nuage', desc: 'Le seul nuage qui annonce du beau temps.' },
+};
 // Le linge du lit : il va sur n'importe quel lit.
 export const DUVETS = {
   bleu: { label: 'Couette fleurie', c: '#577A9A', motif: 'fleurs', desc: 'Des fleurs claires sur un bleu doux.' },
@@ -335,6 +344,7 @@ export const AISLES = [
     { id: 'obj', label: 'Objets', items: THINGS, top: true },
     { id: 'sol', label: 'Déco au sol', items: GROUND, place: true },
     { id: 'mur', label: 'Déco murale', items: HANGINGS, top: true },
+    { id: 'board', label: 'Tableau de tâches', items: BOARDS, top: true },
     { id: 'duvet', label: 'Linge de lit', items: DUVETS, base: 'bleu' },
     { id: 'rug', label: 'Tapis', items: RUGS, base: 'damier' },
     { id: 'wall', label: 'Murs', items: WALLS, base: 'base' },

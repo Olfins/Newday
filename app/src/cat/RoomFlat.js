@@ -5,17 +5,18 @@
 // et on ne redessine un meuble que lorsqu'il a assez tourné ou bougé pour que sa perspective change.
 // Les propriétés : voir Room.web.js. Les gestes et les boutons : useRoom.js et RoomUi.js.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { WindowLife } from '../bonsai/Window';
 import { Coin } from '../components/Coin';
 import { t } from '../i18n';
 import { useReduceMotion } from '../motion';
 import { C } from '../theme';
+import { SAMPLE } from './board';
 import { stillPose } from './catSim';
 import { colorsOf } from './catalog';
 import { tallOf } from './draw';
-import { isPic, PICS } from './free';
+import { boardIn, isPic, PICS } from './free';
 import Life from './Life';
 import { pileOf } from './rugs';
 import { ambient, catScale, glassBox, picArt, pieceArt, rugArt, shellSvg, windowArt } from './roomArt';
@@ -23,6 +24,7 @@ import { Bubble, EdgeTools, Sound, Tools, Tray } from './RoomUi';
 import { depthOrder, entriesOf } from './scene';
 import { shapeOf } from './shapes';
 import { idle } from './sound';
+import { picPoly } from './engine';
 import { useRoom } from './useRoom';
 import { H, k as kz, pr, W } from './view';
 import './lands';
@@ -33,6 +35,8 @@ const web = Platform.OS === 'web';
 const BW = 152, BH = 196, FEET = 186, HIGH = { sleep: 62, sit: 146, front: 168, walk: 164 };
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const f2 = (n) => Math.round(n * 100) / 100;
+// La place d'un cadre à l'écran (pour son bouton : clavier, lecteur d'écran ; au doigt, c'est la pièce qui répond).
+const onWall = (id, q, u) => { const P = picPoly(id, q), xs = P.map((p) => p[0] * u), ys = P.map((p) => p[1] * u), left = Math.min(...xs), top = Math.min(...ys); return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top }; };
 // Un dessin qui remplit son calque.
 const fill = (svg) => svg.replace('<svg ', '<svg width="100%" height="100%" preserveAspectRatio="none" style="display:block;overflow:visible" ');
 const full = (inner) => fill(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${inner}</svg>`);
@@ -178,8 +182,8 @@ export default function RoomFlat(P0) {
     const rk = JSON.stringify(rugs.map(({ id, kind, p }) => [kind, p.x, p.z, p.a, P.home.tint[id]]));
     if (X.rug !== rk) { X.rug = rk; X.rugSvg = rugs.length ? full(rugs.map(({ id, kind, p }) => rugArt(kind, p, P.phase, P.home.tint[id]).inner).join('')) : ''; }
     setNode('rug', X.rugSvg);
-    const wk = JSON.stringify(wall);
-    if (X.wall !== wk) { X.wall = wk; X.wallSvg = full(Object.entries(wall).filter(([id]) => isPic(id) && PICS[id]).map(([id, at]) => picArt(id, at, P.phase).inner).join('')); }
+    const notes = P.notes === null ? [] : P.notes || SAMPLE, wk = JSON.stringify([wall, notes]);
+    if (X.wall !== wk) { X.wall = wk; X.wallSvg = full(Object.entries(wall).filter(([id]) => isPic(id) && PICS[id]).map(([id, at]) => picArt(id, at, P.phase, notes).inner).join('')); }
     setNode('pics', X.wallSvg);
     const nk = JSON.stringify(win);
     if (X.win !== nk) { X.win = nk; X.winSvg = full(windowArt(win, P.phase).inner); X.glass = glassBox(win); }
@@ -232,7 +236,7 @@ export default function RoomFlat(P0) {
     kick();
     return () => { lp.on = false; if (lp.raf) cancelAnimationFrame(lp.raf); if (lp.timer) clearTimeout(lp.timer); lp.raf = 0; lp.timer = 0; };
   }, [w, still, paused]);
-  useEffect(() => { kick(); }, [keys, act, s0, Lkey, say]);
+  useEffect(() => { kick(); }, [keys, act, s0, Lkey, say, P0.notes]);
   // à sa table, il écrit : la feuille, ses pattes, son stylo
   const working = !!(act && act.work && act.desk && cat);
   useEffect(() => { if (!working || still || calm) return undefined; const id = setInterval(() => setWf((x) => (x + 1) % FRAMES), 450); return () => clearInterval(id); }, [working, still, calm]);
@@ -313,6 +317,7 @@ export default function RoomFlat(P0) {
             </View>
           ) : null}
         </> : null}
+        {live && P0.onBoard && boardIn(L) ? <Pressable onPress={P0.onBoard} pointerEvents="none" accessibilityRole="button" accessibilityLabel={P0.boardLabel} style={{ position: 'absolute', ...onWall(boardIn(L), L.wall[boardIn(L)], u), zIndex: 930 }} /> : null}
         {live && w && !duo ? <Tools api={trayApi} uiRef={uiRef} fns={fns} tints={home.tint} /> : null}
         {live && w && bare ? <Sound E={E} fns={fns} corner /> : null}
       </View>

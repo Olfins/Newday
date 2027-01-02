@@ -15,6 +15,8 @@ import { BRASS, lum, MODELS } from './models.js';
 import { designOf, hasDesign } from './rugDesigns.js';
 import { outlineOf, pileOf } from './rugs.js';
 import { prismsAt, RUG as RUG_SIZE, shapeOf, worldOf } from './shapes.js';
+import { isBoard, SAMPLE } from './board.js';
+import { notesSvg } from './boardArt.js';
 import { PICS, WIN } from './free.js';
 import { viewOf } from './views4.js';
 import { D, EYE, H, k, pr, W, wallPt, XW } from './view.js';
@@ -621,12 +623,13 @@ function cube(x0, x1, y0, y1, z0, z1, c, dk, lt) {
 
 // ---------- Un cadre accroché : at = { w (mur), u, v } ----------
 const HILL = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.34], [0.6, 0.6], [0.35, 0.32], [0.1, 0.5]], BUST = [[0.18, 0.1], [0.28, 0.4], [0.22, 0.6], [0.24, 0.85], [0.41, 0.73], [0.59, 0.73], [0.76, 0.85], [0.78, 0.6], [0.72, 0.4], [0.82, 0.1]]; // un paysage ; un chat
-export function picArt(id, at, phase = 'day') {
+// notes : les post-it d'un tableau de tâches (board.js).
+export function picArt(id, at, phase = 'day', notes = SAMPLE) {
   const p = PICS[id], { t, plat } = paintOf(phase);
   return sprite(framed(() => {
     if (PLAT[id]) { // la déco murale : son dessin, couché sur le mur (de côté, il se resserre)
       const [, w, h, x, y] = PLAT[id], [o, a, b] = [[0, 0], [0.5, 0], [0, -0.5]].map(([u, v]) => pr(...wallPt(at.w, at.u + u, at.v + v))); for (const [u, v] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) see(pr(...wallPt(at.w, at.u + u, at.v - v)));
-      return `<g transform="matrix(${[a[0] - o[0], a[1] - o[1], b[0] - o[0], b[1] - o[1]].map((q) => r3(q * 2)).join(' ')} ${r3(o[0])} ${r3(o[1])})">${plat(id)}</g>`;
+      return `<g transform="matrix(${[a[0] - o[0], a[1] - o[1], b[0] - o[0], b[1] - o[1]].map((q) => r3(q * 2)).join(' ')} ${r3(o[0])} ${r3(o[1])})">${plat(id)}${isBoard(id) ? notesSvg(id.slice(6), notes, t) : ''}</g>`;
     }
     const u0 = at.u - p.w / 2, v0 = at.v - p.h / 2, Q = (a, b) => wallPt(at.w, u0 + p.w * a, v0 + p.h * b), q4 = (m) => quad([Q(m, m), Q(1 - m, m), Q(1 - m, 1 - m), Q(m, 1 - m)]);
     return S(q4(0), LINE, 1.6) + P(q4(0), t(p.wood || '#F3E3D3')) + P(q4(0.1), t(p.c)) + P(quad((p.wood ? BUST : HILL).map(([a, b]) => Q(a, b))), t(p.d));
@@ -694,8 +697,8 @@ function catBox(c, tall) {
 export function itemSvg(id, tint, duvet) {
   const it = itemOf(id), c = it.cat.id, p = paintOf('day');
   if (PLAT[id]) { // (un petit reste un peu plus petit qu'un grand ; tous posés sur la même ligne)
-    const [, w, h, x, y] = PLAT[id], big = c === 'obj' ? 1.6 : c === 'mur' ? 2.6 : 3.4, Hv = Math.max(h * 1.12, (w * 1.12 * 15) / 26, big * 0.72), Wv = (Hv * 26) / 15, y0 = c === 'mur' ? y + h / 2 - Hv / 2 : y + h + Hv * 0.05 - Hv;
-    return wrap((c === 'mur' ? '' : soft(0, 0, w * 0.55, 0.13, SH, 0.45, 0.4)) + p.plat(id), `${r3(x + w / 2 - Wv / 2)} ${r3(y0)} ${r3(Wv)} ${r3(Hv)}`);
+    const [, w, h, x, y] = PLAT[id], hung = c === 'mur' || c === 'board', big = c === 'obj' ? 1.6 : hung ? 2.6 : 3.4, Hv = Math.max(h * 1.12, (w * 1.12 * 15) / 26, big * 0.72), Wv = (Hv * 26) / 15, y0 = hung ? y + h / 2 - Hv / 2 : y + h + Hv * 0.05 - Hv;
+    return wrap((hung ? '' : soft(0, 0, w * 0.55, 0.13, SH, 0.45, 0.4)) + p.plat(id) + (c === 'board' ? notesSvg(it.k, SAMPLE) : ''), `${r3(x + w / 2 - Wv / 2)} ${r3(y0)} ${r3(Wv)} ${r3(Hv)}`);
   }
   if (c === 'obj') return wrap(soft(1, 0, 17, 3, SH, 0.4, 0.3) + p.OBJ[it.k](), '-32 -42 64 46'); // le même cadre que dans la pièce (bill) : rien n'est coupé
   if (c === 'floor') return wrap(soft(2, 0, 46, 6, SH, 0.45, 0.4) + p.FLOOR[it.k](), it.tall ? '-92 -158 184 166' : '-66 -106 132 114');

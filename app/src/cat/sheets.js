@@ -17,4 +17,4 @@ export const SHEETS = (id) => {
 export const cellOf = (id, tint, duvet) => { const { keys, kind } = SHEETS(id), i = keys.indexOf(kind === 'duvet' ? duvet : tint); return { n: keys.length, i: Math.max(0, i) }; };
 export const fileOf = (id) => id.replace(':', '-') + '.webp';
 // Tout ce qui a une vignette : les articles de l'appartement (sauf les paysages, déjà des images), et les cadres offerts.
-export const SHEET_IDS = [...['bed', 'duvet', 'sofa', 'table', 'store', 'floor', 'obj', 'sol', 'mur', 'wall', 'rug'].flatMap((c) => Object.keys(catById(c).items).filter((k) => k !== 'none').map((k) => c + ':' + k)), ...Object.keys(PICS).filter(isGift)];
+export const SHEET_IDS = [...['bed', 'duvet', 'sofa', 'table', 'store', 'floor', 'obj', 'sol', 'mur', 'board', 'wall', 'rug'].flatMap((c) => Object.keys(catById(c).items).filter((k) => k !== 'none').map((k) => c + ':' + k)), ...Object.keys(PICS).filter(isGift)];

@@ -94,9 +94,9 @@ test('au matin, il se redresse sur son lit, bâille, puis descend ; surpris, il 
 // ---------- Les cadres ----------
 import { PICS } from '../src/cat/free.js';
 import { PIC_ART } from '../src/cat/r3d/paper.js';
-test('chaque cadre a sa peinture, chaque déco murale a sa forme ; la photo encadrée ne se pose plus nulle part : elle n’a pas de forme qui tombe', () => {
-  assert.deepEqual(Object.keys(PIC_ART).sort(), Object.keys(PICS).filter((id) => !id.startsWith('mur:')).sort());
-  for (const id of Object.keys(PICS).filter((x) => x.startsWith('mur:'))) assert.ok(SHAPES[id], id);
+test('chaque cadre a sa peinture, chaque déco murale et chaque tableau de tâches a sa forme ; la photo encadrée ne se pose plus nulle part : elle n’a pas de forme qui tombe', () => {
+  assert.deepEqual(Object.keys(PIC_ART).sort(), Object.keys(PICS).filter((id) => !/^(mur|board):/.test(id)).sort());
+  for (const id of Object.keys(PICS).filter((x) => /^(mur|board):/.test(x))) assert.ok(SHAPES[id], id);
   assert.equal(shapeOf('obj:cadre'), null); assert.equal(SHAPES['obj:cadre'], undefined);
 });
 

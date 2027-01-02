@@ -77,7 +77,7 @@ function Main() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const wide = width >= 860; // tablette ou ordinateur : deux colonnes
-  const [tab, setTab] = useState('day');
+  const [tab, setTab] = useState('day'), page = useRef(null); // page : ce qui défile
   const T = DEMO ? DEMO_TODAY : today();
   const [cd, setCd] = useState(T); // jour sélectionné
   const [add, setAdd] = useState(null); // type d'ajout ouvert avec le bouton +
@@ -208,6 +208,7 @@ function Main() {
       {/* « Noël » : les petits flocons lointains tombent derrière les cartes. */}
       {C.snow ? <Snow layer="far" /> : null}
       <ScrollView
+        ref={page}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingTop: insets.top + 18,
@@ -239,7 +240,7 @@ function Main() {
         </View>
         {/* Conflit de synchro : visible sur tous les onglets jusqu'au choix. */}
         <Conflict sync={sync} />
-        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openExam={setExam} openGym={() => setGym(true)} openSettings={() => setSettings('day')} openCreator={() => setCreator(true)} openGuide={() => setGuide(true)} rem={rem} amis={amis} openAmis={() => setAmisPage(true)} />
+        <Screen S={S} update={update} replace={replace} sync={sync} T={T} cd={cd} setCd={setCd} wide={wide} openAdd={setAdd} openExam={setExam} openGym={() => setGym(true)} openSettings={() => setSettings('day')} openCreator={() => setCreator(true)} openGuide={() => setGuide(true)} rem={rem} amis={amis} openAmis={() => setAmisPage(true)} scroller={page} />
       </ScrollView>
 
       {/* « Noël » : les gros flocons et les cristaux tombent devant les cartes, mais derrière la barre d'onglets. */}

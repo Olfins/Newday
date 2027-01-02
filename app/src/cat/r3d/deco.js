@@ -10,9 +10,9 @@ const LIN = '#E9DEC8', JUTE = '#C2A06B', TERRE = '#B9603F', OLIVE = '#6E7447', T
 const FINE = 0.3; // (glow : trop petit ou trop mince pour porter un trait)
 const TAU = 2 * Math.PI, sin = Math.sin, cos = Math.cos;
 // Un fil souple par quelques points (il passe par chacun).
-const curve = (P, n = 5) => { const Q = []; for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < n; k++) { const [a, b, d, e] = [P[Math.max(0, i - 1)], P[i], P[i + 1], P[Math.min(P.length - 1, i + 2)]], t = k / n; Q.push(b.map((v, j) => 0.5 * (2 * v + (d[j] - a[j]) * t + (2 * a[j] - 5 * v + 4 * d[j] - e[j]) * t * t + (3 * v - a[j] - 3 * d[j] + e[j]) * t ** 3))); } Q.push(P.at(-1)); return Q; };
+export const curve = (P, n = 5) => { const Q = []; for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < n; k++) { const [a, b, d, e] = [P[Math.max(0, i - 1)], P[i], P[i + 1], P[Math.min(P.length - 1, i + 2)]], t = k / n; Q.push(b.map((v, j) => 0.5 * (2 * v + (d[j] - a[j]) * t + (2 * a[j] - 5 * v + 4 * d[j] - e[j]) * t * t + (3 * v - a[j] - 3 * d[j] + e[j]) * t ** 3))); } Q.push(P.at(-1)); return Q; };
 // Une feuille, dessus et dessous : longue de L, large de W, qui retombe de bow ; elle part de (0, 0, 0) vers z.
-function leaf(B, L, W, o0, bow = 0.2, nv = 3) {
+export function leaf(B, L, W, o0, bow = 0.2, nv = 3) {
   const o = { ...o0, m: { ...o0.m, glow: FINE } };
   const f = (dy) => (u, v) => { const x = (u - 0.5) * W * sin(Math.PI * Math.min(1, 0.06 + v * 0.94) ** 0.7) ** 0.8; return [x, dy + Math.abs(x) * 0.35 - bow * L * v * v, L * v]; };
   B.add(grid(2, nv, f(0.003), { flip: true }), o); B.add(grid(2, nv, f(-0.003)), { ...o, shade: (o.shade || 1) * 0.82 });

@@ -12,7 +12,8 @@ import { createEngine, picPoly, rugPoly } from './engine';
 import { isRug, kindOf } from './rugs';
 import { createAir } from './bubble';
 import { createFingers } from './fingers';
-import { isPic, serialize } from './free';
+import { isBoard } from './board';
+import { isPic, stampOf } from './free';
 import { itemOf } from './home';
 import { amountSaid } from './PriceTag';
 import { colorsFor, hullOf, nameOf, tagHtml } from './RoomUi';
@@ -47,7 +48,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
   // (P.visit(images) : la mise en scène d'une visite, duo.js ; elle amène ses deux chats, et rien ne s'enregistre)
   const eng = useRef(null), sim = useRef(null), saved = useRef(null), duo = useRef(null);
   if (live && !eng.current && P.visit) {
-    const V = duo.current = P.visit(!!square), two = V.open(L); saved.current = JSON.stringify(serialize(L)); sim.current = { busy: V.busy };
+    const V = duo.current = P.visit(!!square), two = V.open(L); saved.current = stampOf(L); sim.current = { busy: V.busy };
     eng.current = createEngine(L, {
       cat: two.cat, pal: two.pal, pick, square, visit: true, rug: () => props.current.home.rug,
       onEvent: (e) => { const sh = e.id && shapeOf(e.id); if (e.type === 'land' || e.type === 'hit') play(e.type, e.v, sh ? sh.mass : 3, eng.current && eng.current.muted()); tell(e); },
@@ -56,10 +57,10 @@ export function useRoom(P, { w, calm, react, pick, square }) {
   if (live && !eng.current) {
     const start = stillPose(L, phase, hourNow());
     sim.current = createCat({ x: start.x, z: start.z, y: start.y, on: start.on, pose: start.pose, pace: () => { const c = props.current.cat; return growOf(c && c.state && c.state.stage).walk; } });
-    saved.current = JSON.stringify(serialize(L));
+    saved.current = stampOf(L);
     eng.current = createEngine(L, {
       cat: sim.current, pick, square, rug: () => props.current.home.rug,
-      onSave: (L2, mine) => { saved.current = JSON.stringify(serialize(L2)); if (props.current.onSave) props.current.onSave(L2, mine); },
+      onSave: (L2, mine) => { saved.current = stampOf(L2); if (props.current.onSave) props.current.onSave(L2, mine); },
       onEvent: (e) => {
         const sh = e.id && shapeOf(e.id), m = sh ? sh.mass : 3, mute = eng.current && eng.current.muted();
         if (e.type === 'grab') play('grab', 1, m, mute);
@@ -76,7 +77,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
   if (E && !paused && web && typeof __DEV__ !== 'undefined' && __DEV__ && typeof window !== 'undefined' && (window.__room || {}).E !== E) window.__room = { E, sim: sim.current, duo: duo.current };
 
   // La pièce a changé ailleurs (un achat, une autre fenêtre) : le moteur la reprend.
-  const Lkey = JSON.stringify(serialize(L));
+  const Lkey = stampOf(L);
   useEffect(() => { if (live && E && Lkey !== saved.current) { saved.current = Lkey; E.sync(L); kick(); } }, [Lkey]);
   // cachée sous l'essayage, elle enregistre ce qui ne l'est pas encore
   useEffect(() => { if (paused && E) E.flush(); }, [paused]);
@@ -101,6 +102,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     const Q = props.current;
     if (duo.current) { if (r.tap && r.tap.kind === 'cat') stroke(r.tap.pal ? 1 : 0, side); return; }
     if (r.tap && r.tap.kind === 'cat' && Q.onPet) { tell({ type: 'pet', side }); play('purr', 1, 1, E.muted()); Q.onPet(); }
+    if (r.tap && isBoard(r.tap.id) && Q.onBoard) { E.select(null); wake(); Q.onBoard(); } // (le tableau de tâches s'ouvre en grand)
     if (r.tap && r.tap.kind === 'win' && !calm) setBurst((b) => b || { key: ++burstKey.current, type: specialOf(Q.home.land, Q.phase) });
   };
 
@@ -267,7 +269,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     let ok;
     if (cx == null) ok = E.bringIn(id);
     else { const r = root.current.getBoundingClientRect(), k2 = r.width / W; ok = E.bringIn(id, (cx - r.left) / k2, (cy - r.top) / k2, { drag }); }
-    if (!ok && props.current.onNote) props.current.onNote(E.full(id) ? t('Quatre tapis à la fois, c’est le maximum. Range-en un pour sortir celui-ci.') : t('Pas de place libre pour {x}.', { x: t(nameOf(id, props.current.home.rug)) }), true);
+    if (!ok && props.current.onNote) props.current.onNote(isBoard(id) ? t('Tes murs sont pleins. Range un cadre pour accrocher le tableau.') : E.full(id) ? t('Quatre tapis à la fois, c’est le maximum. Range-en un pour sortir celui-ci.') : t('Pas de place libre pour {x}.', { x: t(nameOf(id, props.current.home.rug)) }), true);
     kick();
     return ok;
   };

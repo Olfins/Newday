@@ -1,7 +1,8 @@
 // L'onglet du chat (le fichier garde son ancien nom) : sa pièce et son état, la boutique et l'inventaire, le pomodoro et les règles.
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { C } from '../theme';
+import { announce, isCalm } from '../motion';
 import { Btn, Card, Grid, H, Mu } from '../components/ui';
 import { PomodoroCard, usePomodoro } from '../bonsai/Pomodoro';
 import { growthOf } from '../bonsai/growth';
@@ -20,7 +21,8 @@ import WorkCat from '../cat/WorkCat';
 import { WORKS, workOf } from '../cat/work';
 import AmisCard from '../amis/AmisCard';
 
-export default function Bonsai({ S, update, T, wide, openCreator, openGuide, amis, openAmis }) {
+// scroller : la réf. de la page qui défile (App.js).
+export default function Bonsai({ S, update, T, wide, openCreator, openGuide, amis, openAmis, scroller }) {
   const timer = usePomodoro(S, update, T), pp = timer.p;
   // L'essayage de la boutique, des meubles (TryRoom) ou d'une tenue (TryOutfit) : la pièce de la carte dort pendant ce temps
   // (elle enregistre d'abord ce qui ne l'est pas encore : l'essayage part de la pièce telle qu'elle est vraiment).
@@ -37,6 +39,12 @@ export default function Bonsai({ S, update, T, wide, openCreator, openGuide, ami
   const thanks = paid && (paid.text ? paid.text : paid.aisle === 'cat' ? (paid.total ? t('C’est à toi ! Ton chat porte sa nouvelle tenue.') : t('Sa tenue est enregistrée.')) : paid.total ? t('C’est à toi ! Ta nouvelle pièce est en place.') : t('Ta pièce est enregistrée.'));
   useEffect(() => { if (!paid) return undefined; const id = setTimeout(() => setPaid(null), 9000); return () => clearTimeout(id); }, [paid]);
   const pomo = pp.ph === 'idle' ? null : pp.ph;
+  // « On s'y met », sur un post-it : on descend jusqu'au Pomodoro, et c'est tout (il se lance à la main).
+  const pomoAt = useRef(null);
+  const toPomo = () => {
+    announce(pomo ? t('Le Pomodoro est déjà en route.') : t('Voici le Pomodoro. Lance-le quand tu veux.'));
+    setTimeout(() => { const page = scroller && scroller.current, at = pomoAt.current; if (!page || !at) return; at.measureLayout(page.getInnerViewRef ? page.getInnerViewRef() : page, (x, y) => page.scrollTo({ y: Math.max(0, y - 70), animated: !isCalm() }), () => {}); if (Platform.OS === 'web') at.focus({ preventScroll: true }); }, 380); // (le temps que la vue en grand se referme)
+  };
   // Pièces rendues : achats du bonsaï (cat/home.js), ou ceux d'un compagnon plus ancien (store.js).
   const back = S.lib && S.lib.back && !S.lib.back.seen ? S.lib.back.n : 0;
   const back2 = S.lib && S.lib.back2 && !S.lib.back2.seen ? S.lib.back2.n : 0;
@@ -58,7 +66,7 @@ export default function Bonsai({ S, update, T, wide, openCreator, openGuide, ami
       {S.lib && S.lib.gift ? note(t('Un cadeau pour le patron'), t('{x} est Mini-boss : son habit et sa robe sont dans ton inventaire, plus bas sur cette page. À toi de choisir s’il les porte.', { x: (cat && cat.name) || t('Ton chat') }), (s) => { delete s.lib.gift; }) : null}
       {/* (une seule carte pour la mise en page : sur deux colonnes, la boutique et le pomodoro gardent leur place) */}
       <>
-        <HomeCard S={S} update={update} T={T} coins={wallet(S, T)} openCreator={openCreator} paused={!!trying || !!(amis && amis.open)} roomApi={roomApi} />
+        <HomeCard S={S} update={update} T={T} coins={wallet(S, T)} openCreator={openCreator} onBoards={() => openTry({ aisle: 'home', open: 'board' })} onWork={toPomo} paused={!!trying || !!(amis && amis.open)} roomApi={roomApi} />
         <AmisCard amis={amis} onOpen={openAmis} />
       </>
       {/* La boutique et ses fenêtres comptent pour une seule carte : sinon, sur deux colonnes, les suivantes changeraient de place. */}
@@ -67,12 +75,12 @@ export default function Bonsai({ S, update, T, wide, openCreator, openGuide, ami
         {trying ? <Try S={S} update={update} T={T} start={trying} onClose={closeTry} /> : null}
         {service && cat ? <Service S={S} cat={cat} update={update} T={T} onClose={closeService} /> : null}
       </>
-      <PomodoroCard S={S} update={update} T={T} timer={timer}
+      <View ref={pomoAt} collapsable={false} tabIndex={-1} style={{ outlineStyle: 'none' }}><PomodoroCard S={S} update={update} T={T} timer={timer}
         art={<View style={{ alignItems: 'center', marginTop: pomo === 'break' ? 18 : 4 }}>
           {pomo === 'work'
             ? <><WorkCat S={S} T={T} task={pp.task} label={t(WORKS[workOf(pp.task)].label)} /><Mu style={{ marginTop: 4 }}>{t(WORKS[workOf(pp.task)].label)}</Mu></>
             : <CatArt S={S} T={T} size={pomo === 'break' ? 124 : 150} pose={pomo === 'break' ? 'sleep' : 'front'} />}
-        </View>} />
+        </View>} /></View>
       <Card>
         <H>{t('Comment ça marche')}</H>
         <Mu style={{ lineHeight: 20 }}>
