@@ -1,8 +1,10 @@
 // Les pièces communes des écrans « Univers » : le fond de noyer, le velours, l'en-tête, les pastilles et les titres.
 import React from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../theme';
 import { t } from '../i18n';
+import { useReduceMotion } from '../motion';
 import { Morph } from '../components/fx';
 import { Ic } from './Icones';
 import { mat } from './matieres';
@@ -52,5 +54,22 @@ export function Tete({ lines, said, onSettings, back, next, small, children }) {
         {back ? <View style={{ flexDirection: 'row', marginTop: lines.length > 1 ? -2 : 0 }}><Rond n="left" label={back.label} onPress={back.go} /><Rond n="right" label={next.label} onPress={next.go} /></View> : null}
       </View>
     </View>
+  );
+}
+
+// Une page entière sur le noyer, par-dessus l'écran : son titre, et la croix. right : à côté du titre (le solde).
+export function Page({ visible, title, onClose, right, children }) {
+  const insets = useSafeAreaInsets(), calm = useReduceMotion();
+  return (
+    <Modal visible={visible} aria-label={title} animationType={calm ? 'none' : 'slide'} onRequestClose={onClose}>
+      <View accessibilityViewIsModal style={[{ flex: 1 }, noyer()]}>
+        <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: insets.top + 10, paddingBottom: 8, paddingLeft: 20, paddingRight: 10 }}>
+          <Text accessibilityRole="header" aria-level={1} numberOfLines={1} style={{ flex: 1, fontFamily: C.serif, color: C.ti, fontSize: 28, lineHeight: 35 }}>{title}</Text>
+          {right}
+          <Rond n="close" label={t('Fermer')} onPress={onClose} color={C.ti} dark />
+        </View>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 2, paddingBottom: insets.bottom + 36, gap: 14 }}>{children}</ScrollView>
+      </View>
+    </Modal>
   );
 }

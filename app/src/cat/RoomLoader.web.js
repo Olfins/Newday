@@ -11,7 +11,7 @@ import { useReduceMotion } from '../motion';
 import { C } from '../theme';
 import { mix } from './draw';
 import { DARK, FADE, framesOf, GLOW, HALO, LATE, leaveIn, LEFT, LINE, LIT, lit, OUT, RIGHT, SIZE, SPARK, tourOf, TUBE } from './loader';
-import { H, W } from './view';
+import { BASE } from './view';
 
 const around = (k) => ({ position: 'absolute', left: `${-100 * k}%`, top: `${-100 * k}%`, right: `${-100 * k}%`, bottom: `${-100 * k}%` });
 const HALF = { position: 'absolute', top: 0, bottom: 0, overflow: 'hidden' }, DISC = { position: 'absolute', top: '50%', width: '300%', aspectRatio: '1', margin: '-150% 0 0 -150%' };
@@ -26,7 +26,7 @@ export function frames() {
 }
 const UNSEEN = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' }; // (pour le lecteur d'écran seulement)
 
-export default function RoomLoader({ ready, lost = false, paused = false }) {
+export default function RoomLoader({ ready, lost = false, paused = false, format = BASE, round = 16 }) {
   const [step, setStep] = useState(ready ? 'gone' : 'on'); // on : il couvre la pièce ; lit, dark : il s'efface, avec ou sans son logo ; gone
   const [age, setAge] = useState(0), on = step === 'on', seen = useRef(0);
   if (!ready && !on) setStep('on'); // (la pièce n'est plus là : la carte graphique a lâché)
@@ -46,7 +46,7 @@ export default function RoomLoader({ ready, lost = false, paused = false }) {
   if (step === 'gone') return null;
   return (
     <div role="status" onTransitionEnd={(e) => { if (!on && e.target === e.currentTarget) setStep('gone'); }}
-      style={{ position: 'absolute', left: 0, top: 0, width: '100%', aspectRatio: `${W} / ${H}`, borderRadius: 16, overflow: 'hidden', zIndex: 1000, background: `radial-gradient(circle at 50% 50%, ${C.card}, ${C.bg} 72%)`, opacity: on ? 1 : 0, transition: on ? 'none' : `opacity ${FADE}ms ease-out` }}>
+      style={{ position: 'absolute', left: 0, top: 0, width: '100%', aspectRatio: `${format.W} / ${format.H}`, borderRadius: round, overflow: 'hidden', zIndex: 1000, background: `radial-gradient(circle at 50% 50%, ${C.card}, ${C.bg} 72%)`, opacity: on ? 1 : 0, transition: on ? 'none' : `opacity ${FADE}ms ease-out` }}>
       <style>{frames()}</style>
       {step === 'dark' ? null : <Logo paused={paused} />}
       {age > 1 && lost

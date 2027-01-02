@@ -11,7 +11,8 @@ import { HALO, LAMPS } from './glsl.js';
 import { lightAt } from './light.js';
 import { compiled, createMask } from './mask.js';
 
-const NEAR = 2, FAR = 24;
+const NEAR = 2, FAR = 28;
+const MOST = 1.15e6; // (en points : la pièce sur toute la hauteur d'un téléphone ne demande pas trois fois plus de travail que la petite)
 // Les finesses, de la plus belle à la plus légère : densité de points, prélèvements des ombres, taille des cartes, contact.
 export const QUALITY = [
   { name: 'haute', dpr: 2, taps: 16, look: 9, map: 1024, ao: 0.62, aoTaps: 12 },
@@ -46,9 +47,8 @@ export function createStage(canvas, o = {}) {
   };
   // la caméra : la même perspective que le dessin et que le toucher
   const cam = new THREE.Camera();
-  const m00 = (2 * F) / W, m11 = (2 * F) / H, m9 = (2 * HY) / H - 1;
   // (les vignettes regardent un objet seul, avec une focale plus longue : setLens)
-  const lens = v4(), setLens = (a = m00, b = m11, c = m9) => { lens.set(a, b, 0, c); cam.projectionMatrix.set(a, 0, 0, 0, 0, b, c, 0, 0, 0, -(FAR + NEAR) / (FAR - NEAR), (-2 * FAR * NEAR) / (FAR - NEAR), 0, 0, -1, 0); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); }; setLens();
+  const lens = v4(), setLens = (a = (2 * F) / W, b = (2 * F) / H, c = (2 * HY) / H - 1) => { lens.set(a, b, 0, c); cam.projectionMatrix.set(a, 0, 0, 0, 0, b, c, 0, 0, 0, -(FAR + NEAR) / (FAR - NEAR), (-2 * FAR * NEAR) / (FAR - NEAR), 0, 0, -1, 0); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); }; setLens();
   cam.matrixAutoUpdate = false;
   const setCam = (x = 0, y = EYE, z = D, tx = null, ty = 0, tz = 0) => { const m = new THREE.Matrix4(); if (tx != null) m.lookAt(new THREE.Vector3(x, y, z), new THREE.Vector3(tx, ty, tz), new THREE.Vector3(0, 1, 0)); m.setPosition(x, y, z); cam.matrix.copy(m); cam.matrixWorld.copy(m); cam.matrixWorldInverse.copy(m).invert(); shared.uEye.value.set(x, y, z); };
   setCam();
@@ -64,7 +64,7 @@ export function createStage(canvas, o = {}) {
   }
   const ao = { pre: null, a: null, b: null, out: null }; // la profondeur en petit, les calculs, le résultat lissé
   function resize(w, h, dpr) {
-    cssW = w; cssH = h; const d = (o.keep || o.exact) && dpr ? dpr : Math.min(dpr || (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1), q.dpr), pw = Math.max(2, Math.round(w * d)), ph = Math.max(2, Math.round(h * d));
+    cssW = w; cssH = h; const d = (o.keep || o.exact) && dpr ? dpr : Math.min(dpr || (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1), q.dpr, Math.max(1, Math.sqrt(MOST / (w * h)) * (q.dpr / 2))), pw = Math.max(2, Math.round(w * d)), ph = Math.max(2, Math.round(h * d));
     gl.setPixelRatio(1); gl.setSize(pw, ph, false); shared.uRes.value.set(pw, ph, d, 1);
     for (const k of Object.keys(ao)) if (ao[k]) { ao[k].dispose(); ao[k] = null; }
     const aw = Math.max(2, Math.round(pw * q.ao)), ah = Math.max(2, Math.round(ph * q.ao)), rt = (count) => new THREE.WebGLRenderTarget(aw, ah, { count, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, generateMipmaps: false });

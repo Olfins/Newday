@@ -7,7 +7,7 @@ import { PICS, WIN } from '../free.js';
 import { DUVETS, itemOf, RUGS, TINTS, WALLS } from '../home.js';
 import { floorAt, isRug, kindOf } from '../rugs.js';
 import { distPoly, shapeOf } from '../shapes.js';
-import { CX, D, EYE, F, HY, pr, wallPt } from '../view.js';
+import { CX, D, EYE, F, formatNow, HY, pr, wallPt } from '../view.js';
 import { painted, paintedParts, viewSvg } from '../views.js';
 import { U } from './actor.js';
 import { createCat3D } from './cat3d.js';
@@ -43,7 +43,7 @@ function landTexture(src, w, h, done) {
 // opt.mill : le moulin (mill.js), qui prépare les formes sans faire attendre la page ; sinon tout se fait sur place.
 export function createRoom3D(canvas, opt = {}) {
   const st = createStage(canvas, opt.hole ? { ...opt, alpha: true } : opt), { shared } = st, things = new Map(), parked = new Map(), frames = new Map(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), V = new THREE.Vector3();
-  let home = { wall: 'base', rug: 'damier', duvet: 'bleu', land: 'jardin', tint: {} }, hour = 13, lampMode = 'auto', lampK = 0, time = 0, win = null, chosen = null; const mill = opt.mill || null;
+  let seen = formatNow(), home = { wall: 'base', rug: 'damier', duvet: 'bleu', land: 'jardin', tint: {} }, hour = 13, lampMode = 'auto', lampK = 0, time = 0, win = null, chosen = null; const mill = opt.mill || null;
   const wallC = () => (WALLS[home.wall] || WALLS.base).c, jamb = () => hexMix(wallC(), '#EFE4D2', 0.36), changed = () => { if (opt.onChange) opt.onChange(); };
   const single = (m) => ({ parts: m.glass ? [m, m.glass] : [m], ...m });
   const forget = (o) => { st.remove(o); for (const p of o.parts) { p.geo.dispose(); Object.values(p.mats).forEach((x) => x.dispose()); } };
@@ -189,6 +189,7 @@ export function createRoom3D(canvas, opt = {}) {
   const shrink = (x, y, z, a, q) => { M.makeRotationY(a); M.scale(V.set(q, q, q)); M.setPosition(x, y, z); return M; };
   // Une image : dt, le moteur, ce que fait le chat (c), et ce qui l'entoure (env : voir actor.js).
   function frame(dt, E, c, env = {}) {
+    if (seen !== formatNow()) { seen = formatNow(); st.setLens(); st.setCam(); win = null; } // (une autre pièce a pris la toile, avec son format)
     buildFixed();
     time += dt; const w = E.win(); chosen = E.selected(); if (!win || win.u !== w.u || win.v !== w.v) placeWindow(w);
     const ids = new Set(E.world.ids()); for (const id of [...things.keys()]) if (!ids.has(id)) drop(id, true);

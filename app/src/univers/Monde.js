@@ -8,14 +8,18 @@ import { t, tn } from '../i18n';
 import { openScreen, Pop } from '../components/fx';
 import { Conflict } from '../components/SyncCard';
 import { Ic } from './Icones';
+import { usePomodoro } from '../bonsai/Pomodoro';
 import { noyer, ombre, velours, web } from './kit';
 import Jour from './Jour';
 import Semaine from './Semaine';
 import Calendrier from './Calendrier';
+import { Point } from './Point';
 import Chat from './Chat';
 
 const TABS = [['day', 'Jour', Jour], ['week', 'Semaine', Semaine], ['cal', 'Calendrier', Calendrier], ['tree', 'Chat', Chat]];
 export const BAR = 60; // la hauteur des onglets, sans la marge du téléphone
+// Le Pomodoro avance tant que l'app est ouverte, quel que soit l'onglet (sa fenêtre et la barre du Chat ne font que le montrer).
+const Minuteur = React.memo(function Minuteur({ S, update, T }) { usePomodoro(S, update, T); return null; }, (a, b) => a.S.pomo === b.S.pomo && a.T === b.T);
 
 // p : ce que reçoit chaque écran (App.js common) ; tab, setTab ; openSettings(quoi) ; covered : une fenêtre est ouverte par-dessus.
 export default function Monde({ tab, setTab, page, openSettings, covered, ...p }) {
@@ -25,6 +29,7 @@ export default function Monde({ tab, setTab, page, openSettings, covered, ...p }
   const screen = <Screen {...p} setTab={go} small={small} side={side} covered={covered} openSettings={openSettings} banner={<Conflict sync={p.sync} />} foot={BAR + low} />;
   return (
     <View style={[{ flex: 1 }, noyer()]}>
+      <Minuteur S={p.S} update={p.update} T={p.T} />
       {room ? <View style={{ flex: 1, marginBottom: BAR + low }}>{screen}</View> : (
         <ScrollView ref={page} key={id} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingBottom: BAR + low + (id === 'day' ? 104 : 32) }}>{screen}</ScrollView>
       )}
@@ -55,4 +60,3 @@ export default function Monde({ tab, setTab, page, openSettings, covered, ...p }
     </View>
   );
 }
-export const Point = ({ style, edge = '#241815' }) => <View style={[{ width: 11, height: 11, borderRadius: 6, backgroundColor: '#F0866A', borderWidth: 1.5, borderColor: edge }, style]} />;

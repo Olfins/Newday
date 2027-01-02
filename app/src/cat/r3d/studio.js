@@ -3,7 +3,7 @@
 // n'est jamais dans la page : chaque image s'y fait, puis se recopie là où on l'attend. Un chat vivant y joue sa scène ; une
 // image fixe ne se fait qu'une fois, et se garde. Rien ne se dessine hors de l'écran ; sans personne, tout se range.
 import * as THREE from 'three';
-import { colorsOf } from '../catalog.js';
+import { inkOf } from '../catalog.js';
 import { growOf } from '../grow.js';
 import { backOf, frameOf, SHOTS, topOf } from '../shots.js';
 import { U, wrap } from './actor.js';
@@ -60,7 +60,7 @@ function rest() { clearTimeout(tidy); if (!people.size) tidy = setTimeout(() => 
 
 // Un chat pour ce qu'on demande : seul, ou à sa table avec ce qu'il fait (scenes.js).
 function hire(h, w) {
-  if (!w.work) return createCat3D(h.st); const G = growOf(w.stage), S = sceneOf(w.work, { weight: w.weight, fur: colorsOf(w.look).base, G }), K = createCat3D(h.st, { props: S.props }), L = S.still(h.st.shared); for (const { o, z, k } of L) { const n = h.st.add(o); n.position.set(0, 0, z); n.scale.setScalar(k); }
+  if (!w.work) return createCat3D(h.st); const G = growOf(w.stage), S = sceneOf(w.work, { weight: w.weight, fur: inkOf(w.look).base, G }), K = createCat3D(h.st, { props: S.props }), L = S.still(h.st.shared); for (const { o, z, k } of L) { const n = h.st.add(o); n.position.set(0, 0, z); n.scale.setScalar(k); }
   return { ...K, size: G.size, lamps: S.lamps, away(on) { K.away(on); for (const { o } of L) h.st.show(o, !on); }, dispose() { K.dispose(); for (const { o } of L) { h.st.remove(o); o.geo.dispose(); Object.values(o.mats).forEach((m) => m.dispose()); } } };
 }
 

@@ -23,7 +23,7 @@ import { shapeOf } from './shapes';
 import { play, wake } from './sound';
 import { doingOf } from './speech';
 import { apart, tagWidth } from './tags';
-import { CX, D, F, H, pr, W } from './view';
+import { BASE, CX, D, F, H, pr, setFormat, W } from './view';
 
 const web = Platform.OS === 'web';
 const f2 = (n) => Math.round(n * 100) / 100, clampTo = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -33,7 +33,8 @@ export const hourNow = () => { const d = new Date(); return d.getHours() + d.get
 // react(e) (ce que le dessin fait d'un événement du moteur, d'une caresse, d'une joie), pick (ce qui est sous le doigt),
 // square (la pièce en images : les meubles n'ont que quatre positions) }.
 export function useRoom(P, { w, calm, react, pick, square }) {
-  const { L, phase, still, onSave, cheer = 0, paused = false, api } = P, live = !still, u = w / W, h = H * u;
+  const { L, phase, still, onSave, cheer = 0, paused = false, api, format = BASE } = P; if (!paused) setFormat(format);
+  const live = !still, u = w / format.W, h = format.H * u;
   const props = useRef({}); props.current = { ...P, u, react };
   const root = useRef(null), tray = useRef(null), nodes = useRef(new Map()), regs = useRef(new Map()), fns = useRef({}), tagsNow = useRef({});
   const trayApi = useRef({ set: null }); // les couleurs ont leur propre état (la pièce les prévient : elles seules se redessinent)
@@ -119,7 +120,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     // changement de taille de la fenêtre l'oublie.
     let box = null;
     const fresh = () => { box = null; };
-    const local = (cx, cy) => { const r = box || (box = el.getBoundingClientRect()), k2 = r.width / W; return [(cx - r.left) / k2, (cy - r.top) / k2]; };
+    const local = (cx, cy) => { setFormat(props.current.format); const r = box || (box = el.getBoundingClientRect()), k2 = r.width / W; return [(cx - r.left) / k2, (cy - r.top) / k2]; };
     // Le bouton touché, s'il y en a un (tourner et retirer sont de vrais boutons : un appui, ils répondent eux-mêmes). Un doigt
     // est épais : tout près d'un bouton, le navigateur le croit dessus. Si le point touché (q) est hors du rond et sur ce qui
     // est choisi, c'est cela qu'on prend, pas le bouton.
@@ -272,7 +273,7 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     if (!E) return false;
     let ok;
     if (cx == null) ok = E.bringIn(id);
-    else { const r = root.current.getBoundingClientRect(), k2 = r.width / W; ok = E.bringIn(id, (cx - r.left) / k2, (cy - r.top) / k2, { drag }); }
+    else { setFormat(props.current.format); const r = root.current.getBoundingClientRect(), k2 = r.width / W; ok = E.bringIn(id, (cx - r.left) / k2, (cy - r.top) / k2, { drag }); }
     if (!ok && props.current.onNote) props.current.onNote(isBoard(id) ? t('Tes murs sont pleins. Range un cadre pour accrocher le tableau.') : E.full(id) ? t('Quatre tapis à la fois, c’est le maximum. Range-en un pour sortir celui-ci.') : t('Pas de place libre pour {x}.', { x: t(nameOf(id, props.current.home.rug)) }), true);
     kick();
     return ok;
@@ -376,9 +377,9 @@ export function useRoom(P, { w, calm, react, pick, square }) {
     if (turning && tn) { const q = E.ring(); if (q) put(tn, slideOn(q, q.th, u, w, h), true); }
     else if (on && tn && rm) {
       const xs = pts.map((p) => p[0] * u), ys = pts.map((p) => p[1] * u), box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, c = E.cat(), P2 = poseSel(sel);
-      const T = placeTools({ id: sel, w, h, u, box, ring: P2 && ringOf(sel, P2, u), face, top: colorsFor(sel) ? 82 : 0, was: place.current, hold: !!c && c.moving });
+      const T = placeTools({ id: sel, w, h, u, box, ring: P2 && ringOf(sel, P2, u), face, top: (props.current.roof || 0) + (colorsFor(sel) ? 82 : 0), was: place.current, hold: !!c && c.moving });
       place.current = { ...T, id: sel, box }; if (T.turn) put(tn, T.turn); put(rm, T.remove);
-      knobs.current = { at: [T.turn, T.remove].filter(Boolean), high: colorsFor(sel) ? 72 : undefined };
+      knobs.current = { at: [T.turn, T.remove].filter(Boolean), high: colorsFor(sel) || props.current.roof ? (props.current.roof || 0) + (colorsFor(sel) ? 72 : 0) : undefined };
     }
     const next = { sel, drag: g ? g.kind : null };
     if (next.sel !== uiRef.current.sel || next.drag !== uiRef.current.drag) { uiRef.current = next; if (trayApi.current.set) trayApi.current.set(next); }

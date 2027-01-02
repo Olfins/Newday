@@ -13,7 +13,6 @@ import { hull as hullOf, prismsAt, shapeOf } from './shapes.js';
 import { seatOn } from './views4.js';
 import { CX, D, EYE, F, HY, k, pr } from './view.js';
 
-const EYE_XZ = [0, -D];
 // Le chat, pour l'ordre : un petit cylindre (r), de la hauteur de sa pose (unités de la pièce).
 export const CAT_H = { sleep: 1.25, sit: 2.95, front: 3.35, walk: 3.25 };
 const catPrism = (c) => {
@@ -121,7 +120,7 @@ function before(p, q) {
   if (p.y0 >= q.y1 - 0.06) return (p.y0 + q.y1) / 2 < EYE ? 1 : -1;
   if (q.y0 >= p.y1 - 0.06) return (q.y0 + p.y1) / 2 < EYE ? -1 : 1;
   const sep = separator(p.poly, q.poly);
-  return sep ? (EYE_XZ[0] * sep.nx + EYE_XZ[1] * sep.nz <= sep.c ? 1 : -1) : 0;
+  return sep ? (-D * sep.nz <= sep.c ? 1 : -1) : 0;
 }
 
 // 1 si a passe devant b, −1 si b passe devant a, 0 si l'ordre n'importe pas.
@@ -151,7 +150,7 @@ export function vote(a, b) {
   if (v) return v;
   return sunk ? nearer(a, b) * sunk : 0; // ils s'enfoncent l'un dans l'autre : le plus près de l'œil devant
 }
-const dist = (e) => Math.hypot(e.c[0] - EYE_XZ[0], e.c[1] - EYE_XZ[1]);
+const dist = (e) => Math.hypot(e.c[0], e.c[1] + D);
 const nearer = (a, b) => (dist(a) < dist(b) ? 1 : -1);
 
 // Les votes entre deux meubles qui n'ont pas bougé sont gardés (quand seul le chat marche, on ne refait que les siens).

@@ -63,12 +63,14 @@ function Sale({ T }) {
     </View>
   );
 }
+const Bare = ({ children }) => <View>{children}</View>;
 const Shelf = ({ children, style }) => <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }, style]}>{children}</View>;
 // flush() : la pièce vivante s'enregistre d'abord, pour ne rien perdre de ce qu'on vient d'y déplacer.
 // onTry({ aisle, id, tint, tab, coll }) : ouvre l'essayage de ce rayon, avec cet article (ou rien) ; notice : { aisle, text }, un mot après
 // un paiement ; onService(id) : ouvre un service (« look », « name »).
-export default function Shop({ S, update, T, onTry, notice, flush, onService }) {
-  const [mode, setMode] = useState(null); // 'shop', 'mine' (l'inventaire), ou fermé
+// only : toujours la boutique, ou toujours l'inventaire, sans onglets ni cadre (« Univers » : chacun a sa page).
+export default function Shop({ S, update, T, onTry, notice, flush, onService, only }) {
+  const [mode, setMode] = useState(only || null); // 'shop', 'mine' (l'inventaire), ou fermé
   const [msg, setMsg] = useState(null);
   const [aisle, setAisle] = useState('home');
   const [tab0, setTab] = useState('bed');
@@ -86,6 +88,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
   const all = clothes ? [COLL_TAB, ...group.cats] : mine ? [...group.cats, FRAMES] : group.cats, cats = mine ? all.filter((c) => listOf(c.id).length) : all;
   const tab = cats.some((c) => c.id === tab0) ? tab0 : cats.length ? cats[0].id : null, items = tab ? listOf(tab) : [];
 
+  const Box = only ? Bare : Card;
   const reset = () => { setTrying(null); setMsg(null); };
   const pick = (a, id) => { setAisle(a); setTab(id); reset(); };
   const rug = (it) => it.cat.id === 'rug', placed = (it) => it.cat.place || it.cat.top || rug(it), idIn = (it) => (rug(it) ? laidAs(S, it.k) : it.id); // (idIn : son nom dans la pièce)
@@ -131,7 +134,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
         <Pressable onPress={() => tryOn(it)} disabled={still} accessibilityRole="button" accessibilityState={{ selected: isTried, disabled: still }}
           accessibilityLabel={cardLabel({ action: still ? t(it.label) : mine && !clothes ? t('Placer {x}', { x: t(it.label) }) : t('Essayer {x}', { x: t(it.label) }), desc: it.desc ? t(it.desc) : null, notes: [on ? onLabel : null, free ? t(board ? 'Gratuit' : 'Offert') : null, won] })}
           style={({ pressed }) => ({ flexGrow: 1, alignItems: 'center', opacity: pressed ? 0.8 : 1 })}>
-          <View style={{ height: 110, width: '100%', borderRadius: 12, backgroundColor: '#24483B', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          <View style={{ height: 110, width: '100%', borderRadius: 12, backgroundColor: C.cadre || '#24483B', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
             <Thumb id={it.id} look={look} stage={stage} phase={phase} tint={isTried && trying.tint ? trying.tint : home.tint[it.id]} duvet={home.duvet} />
             {it.rare ? (
               <View style={{ position: 'absolute', top: 6, left: 6, paddingVertical: 2, paddingHorizontal: 8, borderRadius: 6, backgroundColor: '#E0B23E' }}>
@@ -170,8 +173,8 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
   };
 
   return (
-    <Card>
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 14, backgroundColor: C.field, borderWidth: 1, borderColor: C.line }}>
+    <Box>
+      {only ? null : <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 14, backgroundColor: C.field, borderWidth: 1, borderColor: C.line }}>
         {[['shop', 'Boutique'], ['mine', 'Inventaire']].map(([k, label]) => {
           const on = mode === k;
           return (
@@ -182,9 +185,9 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
             </Pressable>
           );
         })}
-      </View>
+      </View>}
       {mode === 'shop' && feteOn(T) ? <Sale T={T} /> : null}
-      {mode === 'shop' ? <Row style={{ justifyContent: 'space-between', marginTop: 10, gap: 8 }}><Mu style={{ flex: 1 }}>{t('Des meubles pour la pièce, des vêtements pour ton chat.')}</Mu><CoinPill n={coins} bg={C.accSoft} textColor={C.tx} /></Row> : null}
+      {mode === 'shop' ? <Row style={{ justifyContent: 'space-between', marginTop: 10, gap: 8 }}><Mu style={{ flex: 1 }}>{t('Des meubles pour la pièce, des vêtements pour ton chat.')}</Mu>{only ? null : <CoinPill n={coins} bg={C.accSoft} textColor={C.tx} />}</Row> : null}
       {mode ? <>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
           {AISLES.map((a) => {
@@ -200,7 +203,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
         {/* L'inventaire du chat : il porte ici ce qu'on touche. La boutique, elle, essaie en grand (onTry). */}
         {clothes && mine ? (
           <View style={{ marginTop: 12 }}>
-            <View style={{ borderRadius: 16, backgroundColor: '#24483B', alignItems: 'center', paddingTop: 6 }}><Cat look={look} state={{ stage, wear: wearOf(shown), wave: true }} size={230} live turn /></View>
+            <View style={{ borderRadius: 16, backgroundColor: C.cadre || '#24483B', alignItems: 'center', paddingTop: 6 }}><Cat look={look} state={{ stage, wear: wearOf(shown), wave: true }} size={230} live turn /></View>
             <Row style={{ justifyContent: 'space-between', marginTop: 8, minHeight: 38, gap: 8 }}>
               {tried ? <>
                 <View style={{ flex: 1 }}>
@@ -221,7 +224,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
             </View>
           ) : null}
           {mine ? null : <Pressable onPress={() => onTry && onTry({ aisle, tab, coll: coll0 })} accessibilityRole="button" accessibilityLabel={clothes ? t('Essayer une tenue') : t('Essayer dans ma pièce')}
-            style={({ pressed }) => ({ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: '#24483B', opacity: pressed ? 0.85 : 1 })}>
+            style={({ pressed }) => ({ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: C.cadre || '#24483B', opacity: pressed ? 0.85 : 1 })}>
             <View style={{ width: 58, height: 44 }}><SvgXml xml={clothes ? OUTFIT_LOGO : ROOM_LOGO} width={58} height={44} /></View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: '#F6EEDC', fontWeight: '700', fontSize: 15 }}>{clothes ? t('Essayer une tenue') : t('Essayer dans ma pièce')}</Text>
@@ -229,7 +232,7 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
             </View>
             <View style={{ transform: [{ rotate: '-90deg' }] }}><ChevronIcon size={20} color="#F6EEDC" /></View>
           </Pressable>}
-          {clothes && cat && onService ? <Services open={onService} T={T} style={{ marginTop: 8 }} /> : null}
+          {clothes && cat && onService ? <Services open={onService} T={T} style={{ marginTop: 8 }} /> : clothes && cat && only ? <Mu style={{ marginTop: 10 }}>{t('Son nom et son apparence se changent dans son passeport.')}</Mu> : null}
         </>}
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6, flexGrow: 0 }}
@@ -261,6 +264,6 @@ export default function Shop({ S, update, T, onTry, notice, flush, onService }) 
         }) : <Shelf>{items.map(card)}</Shelf>}
         {mine ? null : <Mu style={{ fontSize: 12, marginTop: 12, lineHeight: 18 }}>{t('Habitude cochée +{h} · Toutes les habitudes du jour +{all} · Tâche faite +{t} · Rendez-vous ou cours passé +{ev} · Séance de salle +{w} · Examen passé +{x} · Pomodoro de 15, 25 ou 50 min +{p}, +{p25}, +{p50}', GAIN)}</Mu>}
       </> : null}
-    </Card>
+    </Box>
   );
 }

@@ -15,6 +15,9 @@
 // en haut de la pièce, et ce qui est rangé se retrouve dans l'inventaire (Shop.js).
 // notes : les post-it du tableau de tâches (useNotes.js ; null : pas encore lus ; rien : ceux de tout le monde) ; onBoard() : on l'a touché ;
 // boardLabel : son nom, lu à voix haute ; visits : ses visites au tableau, ce qu'il y dit et ce dont il se souvient (useVoice.js, boardVisit.js).
+// format : ce que la caméra montre (view.js ; rien : celui de toujours) ; roof : la hauteur couverte en haut par l'en-tête de l'onglet, en pixels
+// (les couleurs, les boutons et la bulle restent dessous) ; outside : le ciel d'ici (useMeteo.js : la vraie lune, et la pluie ou la neige) ;
+// onFlat() : pas de carte graphique, la pièce passe en images ; round : ses coins.
 // Chez un ami (amis/Visite.js) : visit (la mise en scène, duo.js : rien ne se déplace ni ne s'enregistre) ; pal (le deuxième chat, comme cat) ; sayBy
 // (lequel parle : 0 ou 1) ; wait (on lit encore sa maison : l'écran de chargement, sans rien dessous).
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -36,7 +39,7 @@ import { isRug, pileOf } from './rugs';
 import { shapeOf } from './shapes';
 import { idle } from './sound';
 import { hourNow, useRoom } from './useRoom';
-import { H, W, wallPt } from './view';
+import { BASE, formatNow, H, setFormat, W, wallPt } from './view';
 import { planSrc } from './views';
 
 let last = null; // la dernière image de la pièce du chat : de retour sur l'onglet, elle est là tout de suite
@@ -49,7 +52,7 @@ export async function ahead(home, L, cat) {
     if (!has3D()) return; await calm(); frames(); if (home.land) { view = new Image(); view.src = planSrc(home.land); } const m = await load(), who = cat && catOf(cat); await m.cook({ ids: Object.keys(L.at), cat: who, rugs: pileOf(L.at, home.rug).map((r) => r.kind) });
     // (puis la toile, la carte graphique et une première image, que personne ne voit : par petits bouts, et seulement tant qu'aucune pièce n'est à l'écran)
     if ((navigator.deviceMemory || 4) < 3) return; const go = async () => { await calm(); return m.free(); };
-    if (!(await go()) || m.known()) return; const { R } = m.open(); if (!(await go())) return;
+    if (!(await go()) || m.known()) return; const { R } = m.open(); if (!(await go())) return; setFormat(BASE);
     R.setHome(dressOf(home)); if (who) { R.setCat(who); R.setState(cat.state); } R.setHour(hourNow()); if (!(await go())) return;
     const E = createEngine(L, { rug: () => home.rug }), w = Math.min(window.innerWidth, 560) - 62, c = who ? { left: false, moving: false, ...stillPose(L, null, hourNow()) } : null; R.resize(w, (w * H) / W); await R.ready(E, calm); if (!(await go())) return;
     R.adopt(E, c); R.lampNow(); R.frame(1 / 60, E, c, { still: true });
@@ -67,23 +70,24 @@ const catOf = (cat) => ({ look: cat.look, weight: (cat.state || {}).weight || 0,
 export default function Room({ style, ...P }) {
   const [flat, setFlat] = useState(() => !has3D()), [ready, setReady] = useState(() => !flat && !P.still && !!P.bare && !!last), [lost, setLost] = useState(false);
   const Q = { ...P, onReady: setReady, onLost: setLost, onFail: () => { giveUp(); setReady(false); setFlat(true); } };
+  useEffect(() => { if (flat && P.onFlat) P.onFlat(); }, [flat]);
   return (
     <View style={[{ width: '100%' }, style]}>
-      {P.wait ? <Frame /> : flat ? <Pictures {...Q} /> : P.still ? <Still {...Q} /> : <Live {...Q} />}
-      <RoomLoader ready={ready} lost={lost} paused={P.paused} />
+      {P.wait ? <Frame format={P.format} /> : flat ? <Pictures {...Q} /> : P.still ? <Still {...Q} /> : <Live {...Q} />}
+      <RoomLoader ready={ready} lost={lost} paused={P.paused} format={P.format} round={P.round} />
     </View>
   );
 }
 
-const Frame = React.forwardRef(function Frame({ onLayout, label, children }, ref) {
-  return <View ref={ref} onLayout={onLayout} accessibilityLabel={label} style={{ width: '100%', aspectRatio: W / H, borderRadius: 16, overflow: 'hidden', backgroundColor: C.bg }}>{children}</View>;
+const Frame = React.forwardRef(function Frame({ onLayout, label, children, format = BASE, round = 16 }, ref) {
+  return <View ref={ref} onLayout={onLayout} accessibilityLabel={label} style={{ width: '100%', aspectRatio: format.W / format.H, borderRadius: round, overflow: 'hidden', backgroundColor: C.bg }}>{children}</View>;
 });
 
 // Sans carte graphique : la pièce en images, dont le code arrive à part, lui aussi.
 function Pictures(P) {
   const [, setHere] = useState(!!Flat);
   useEffect(() => (Flat ? undefined : insist(() => import('./RoomFlat'), (m) => { Flat = m.default; setHere(true); }, P.onLost)), []);
-  return Flat ? <Flat {...P} /> : <Frame />;
+  return Flat ? <Flat {...P} /> : <Frame format={P.format} round={P.round} />;
 }
 
 // Au calme, l'app garde les vignettes des meubles et les paysages, pour s'en servir sans internet (public/sw.js).
@@ -91,7 +95,7 @@ let kept = false;
 const keepPieces = async () => { if (kept) return; kept = true; try { const w = navigator.serviceWorker, r = w && !(navigator.connection || {}).saveData && (await w.ready); if (r && r.active) r.active.postMessage('pieces'); } catch (e) { /* tant pis */ } };
 
 function Live(P) {
-  const { home, L, phase, cat, say, petLabel, onPet, stored = [], owned, paused = false, bare = false, onReady, onLost, onFail } = P;
+  const { home, L, phase, cat, say, petLabel, onPet, stored = [], owned, paused = false, bare = false, onReady, onLost, onFail, format = BASE, roof = 0 } = P; if (!paused) setFormat(format);
   const [w, setW] = useState(0), [laid, setLaid] = useState(false), [ready, setReady] = useState(false), [again, setAgain] = useState(0), [mix, setMix] = useState(phase === 'night' ? [0, 0, 1] : phase === 'dusk' ? [0, 1, 0] : [1, 0, 0]);
   const calm = useReduceMotion(), me = useRef(null), lp = useRef({ raf: 0, last: 0, warm: 0, on: false, seen: true, hour: 0, keep: 0, was: false, js: 0 }).current;
   if (!me.current) me.current = { R: null, m: null, node: null };
@@ -114,7 +118,7 @@ function Live(P) {
   const land = useRef(null); // déplacer la vue avec la fenêtre (Outside.web.js)
   const core = useRoom(P, { w, calm, react, pick: (sx, sy, slop) => (M.R ? M.R.pick(M.E, sx, sy, slop) : null) });
   const { E, sim, duo, u, h, props, root, tray, nodes, reg, fns, trayApi, uiRef, kickRef, burst, endBurst } = core;
-  M.E = E; M.calm = calm; M.talk = M.talk || follower();
+  M.E = E; M.calm = calm; M.format = format; M.talk = M.talk || follower();
 
   // ---- Une image ----
   const tick = useRef(null); if (!tick.current) tick.current = (now) => tick.frame(now);
@@ -143,11 +147,11 @@ function Live(P) {
   // Sa bulle suit sa tête ; elle attend qu'il soit posé, et s'efface pendant qu'on arrange la pièce.
   function bubble() {
     const n = nodes.current.get('bubble'); if (!n) return; const two = props.current.sayBy === 1, c = two ? E.pal() : E.cat(), at = M.R.headAt(two), on = core.aloud(!!at && !!c && !c.moving && !c.air && !c.waking && !E.selected() && !E.dragging());
-    if (n._on !== on) { n._on = on; n.style.opacity = on ? 1 : 0; } if (at) M.talk.place(n, [at[0] * u, at[1] * u - 9], w);
+    if (n._on !== on) { n._on = on; n.style.opacity = on ? 1 : 0; } if (at) M.talk.place(n, [at[0] * u, at[1] * u - 9], w, roof);
   }
   tick.frame = frame;
   function frame(now) {
-    lp.raf = 0; if (!lp.on || !lp.seen || !M.R || M.m.fell()) return; lp.raf = requestAnimationFrame(tick.current);
+    lp.raf = 0; if (!lp.on || !lp.seen || !M.R || M.m.fell()) return; setFormat(M.format); lp.raf = requestAnimationFrame(tick.current);
     // dès que ça bouge, toutes les images (au plus 90 par seconde) ; au repos, trente ; quand il dort, vingt
     const g = E.dragging(), c0 = E.cat(), busy = !!g || E.awake() || sim.busy() || M.R.busy() || now < lp.warm, gap = busy ? 10 : c0 && c0.pose === 'sleep' ? 46 : 30;
     const ms = lp.last ? now - lp.last : 16.7; if (lp.last && ms < gap) return; lp.last = now;
@@ -156,9 +160,9 @@ function Live(P) {
     E.step(Math.min(0.5, ms / 1000)); M.R.frame(Math.min(0.1, ms / 1000), E, E.cat(), env()); look(now); lp.js = performance.now() - t0;
     if (!busy) { idle(E.muted(), () => !E.dragging() && !E.awake()); if (bare && now > lp.keep) { lp.keep = Infinity; keepPieces(); } }
   }
-  M.paint = () => { if (M.R && (E.cat() || duo)) M.R.frame(1 / 240, E, E.cat(), env()); };
+  M.paint = () => { setFormat(M.format); if (M.R && (E.cat() || duo)) M.R.frame(1 / 240, E, E.cat(), env()); };
   const pin = (R) => { const N = props.current.notes; return N === null ? false : R.setNotes(N || SAMPLE, { own: !!N, calm: M.calm }); };
-  const dress = (R) => { const Q = props.current; R.setHome(dressOf(Q.home)); if (Q.cat) { R.setCat(catOf(Q.cat)); R.setState(Q.cat.state); } pin(R); R.setPal(duo && Q.pal ? catOf(Q.pal) : null); R.setHour(lp.hour = hourNow()); R.resize(w, h); };
+  const dress = (R) => { setFormat(M.format); const Q = props.current; R.setHome(dressOf(Q.home)); if (Q.cat) { R.setCat(catOf(Q.cat)); R.setState(Q.cat.state); } pin(R); R.setPal(duo && Q.pal ? catOf(Q.pal) : null); R.setHour(lp.hour = hourNow()); R.resize(w, h); };
   M.again = (R) => { dress(R); M.paint(); };
   // on nous prend la toile (l'essayage s'ouvre) : il reste la dernière image
   M.left = (img) => { stop(); if (img && M.keep) { Object.assign(img.style, FULL); M.keep.replaceChildren(img); } };
@@ -170,7 +174,7 @@ function Live(P) {
   // Mesurée avant même la première image : dans l'essayage, la réglette est là d'emblée et ne pousse rien ; de retour sur
   // l'onglet, la dernière image de la pièce aussi. (à la première ouverture, le fond sombre d'abord : il répond plus vite au doigt)
   useLayoutEffect(() => { if (!bare || last) setW(root.current.offsetWidth); }, []);
-  useLayoutEffect(() => { if (bare && last && M.keep) { Object.assign(last.style, FULL); M.keep.replaceChildren(last); } }, [!!w]);
+  useLayoutEffect(() => { if (bare && last && last.format === format.H && M.keep) { Object.assign(last.style, FULL); M.keep.replaceChildren(last); } }, [!!w]);
   // (laid : cette première image est à l'écran. Le plus lourd ne vient qu'ensuite)
   useEffect(() => {
     if (paused || !laid) return undefined;
@@ -185,9 +189,9 @@ function Live(P) {
         requestAnimationFrame(() => { if (M.keep) M.keep.replaceChildren(); });
       } catch (e) { if (!dead) { if (typeof __DEV__ !== 'undefined' && __DEV__) console.error(e); onFail(); } }
     }, onLost);
-    return () => { dead = true; quit(); if (M.R && M.m.mine(M)) { const img = M.m.shot(M); if (!M.gone) M.left(img); else if (bare) last = img; } stop(); if (duo && M.m && M.m.known()) M.m.known().R.setPal(null); if (M.m) M.m.leave(M); };
+    return () => { dead = true; quit(); if (M.R && M.m.mine(M)) { const img = M.m.shot(M); if (!M.gone) M.left(img); else if (bare && img) { last = img; last.format = M.format.H; } } stop(); if (duo && M.m && M.m.known()) M.m.known().R.setPal(null); if (M.m) M.m.leave(M); };
   }, [paused, laid, again]);
-  useEffect(() => { if (M.R) { M.R.resize(w, h); M.paint(); look(performance.now()); } }, [w]);
+  useEffect(() => { if (M.R) { M.R.resize(w, h); M.paint(); lp.win = null; look(performance.now()); } }, [w, format]);
   // ce qui change la pièce : la maison, le chat
   const homeKey = JSON.stringify(dressOf(home)), catKey = cat ? JSON.stringify(catOf(cat)) : '', stateKey = cat ? JSON.stringify([cat.state.mood, cat.state.care]) : '';
   useEffect(() => { if (M.R) { M.R.setHome(dressOf(home)); kickRef.current(); } }, [homeKey]);
@@ -204,14 +208,14 @@ function Live(P) {
     io.observe(el); return () => io.disconnect();
   }, []);
   // la densité de l'écran change (une fenêtre qui passe d'un écran à l'autre, un zoom) : même taille, autre finesse
-  useEffect(() => { let d = window.devicePixelRatio; const f = () => { if (window.devicePixelRatio !== d) { d = window.devicePixelRatio; if (M.R) { M.R.resize(w, h); M.paint(); } } }; window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, [w]);
+  useEffect(() => { let d = window.devicePixelRatio; const f = () => { if (window.devicePixelRatio !== d) { d = window.devicePixelRatio; if (M.R) { M.R.resize(w, h); M.paint(); } } }; window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, [w, format]);
 
   const pet = () => { react({ type: 'pet', side: 1 }); if (onPet) onPet(); };
   return (
     <>
-      <Frame ref={root} onLayout={(e) => { setW(e.nativeEvent.layout.width); setLaid(true); }} label={duo ? P.label : t('La pièce : fais glisser un meuble du doigt pour le déplacer.')}>
+      <Frame ref={root} format={format} round={P.round} onLayout={(e) => { setW(e.nativeEvent.layout.width); setLaid(true); }} label={duo ? P.label : t('La pièce : fais glisser un meuble du doigt pour le déplacer.')}>
         {w ? <>
-          <Outside hold={land} home={home} win={E.win()} u={u} mix={mix} phase={phase} live={!calm} burst={burst} onBurstEnd={endBurst} />
+          <Outside hold={land} format={format} sky={P.outside} home={home} win={E.win()} u={u} mix={mix} phase={phase} live={!calm} burst={burst} onBurstEnd={endBurst} />
           <div ref={(n) => { M.keep = n; }} style={{ ...FULL, zIndex: 2 }} />
           <div ref={(n) => { M.node = n; }} style={{ ...FULL, zIndex: 3, opacity: ready ? 1 : 0 }} />
           <div ref={reg('tags')} style={{ ...FULL, zIndex: 940 }} />
@@ -223,8 +227,8 @@ function Live(P) {
           {onPet && cat && !duo ? <button type="button" data-tool="pet" aria-label={petLabel} onClick={pet} style={{ position: 'absolute', left: '50%', top: '60%', width: 1, height: 1, padding: 0, border: 0, opacity: 0, overflow: 'hidden', pointerEvents: 'none' }} /> : null}
           {P.onBoard && boardIn(L) ? <button ref={reg('board')} type="button" data-tool="board" aria-label={P.boardLabel} onClick={P.onBoard} style={{ position: 'absolute', zIndex: 930, padding: 0, border: 0, borderRadius: 4, background: 'transparent', outlineOffset: 3, outlineColor: '#F6EEDC', pointerEvents: 'none' }} /> : null}
         </> : null}
-        {w && !duo ? <Tools api={trayApi} uiRef={uiRef} fns={fns} tints={home.tint} /> : null}
-        {w && bare ? <Sound E={E} fns={fns} corner /> : null}
+        {w && !duo ? <Tools api={trayApi} uiRef={uiRef} fns={fns} tints={home.tint} top={roof + 8} /> : null}
+        {w && bare ? <Sound E={E} fns={fns} corner left={!!roof} /> : null}
       </Frame>
       {w && !bare && !duo ? <Tray trayRef={tray} fns={fns} E={E} home={home} stored={stored} owned={owned} /> : null}
     </>
@@ -241,14 +245,14 @@ function Still({ home, L, phase, cat, onReady, onLost, onFail }) {
         const E = createEngine(L, { rug: () => home.rug }), c = cat ? { left: false, moving: false, face: 0, ...stillPose(L, phase) } : null;
         await m.cook({ ids: E.world.ids(), cat: cat && !(m.known() && m.known().R.wears(catOf(cat))) ? catOf(cat) : null }); if (dead) return;
         const dress = (R) => { R.setHome(dressOf(home)); R.setNotes(SAMPLE, { own: false }); if (cat) { R.setCat(catOf(cat)); R.setState(cat.state); } }; if (!m.known()) { dress(m.open().R); await m.open().R.ready(E); if (dead) return; }
-        const img = m.picture(E, c, { hour: HOURS[phase], w, height: (w * H) / W, dpr: 2 }, dress); Object.assign(img.style, FULL); if (box.current) box.current.replaceChildren(img); onReady(true);
+        setFormat(BASE); const img = m.picture(E, c, { hour: HOURS[phase], w, height: (w * H) / W, dpr: 2 }, dress); Object.assign(img.style, FULL); if (box.current) box.current.replaceChildren(img); onReady(true);
       } catch (e) { if (!dead) onFail(); }
     }, onLost);
     return () => { dead = true; quit(); };
   }, [w, key]);
   return (
     <Frame onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      {w ? <Outside home={home} win={L.win} u={w / W} phase={phase} mix={phase === 'night' ? [0, 0, 1] : phase === 'dusk' ? [0, 1, 0] : [1, 0, 0]} /> : null}
+      {w ? <Outside home={home} win={L.win} u={w / BASE.W} phase={phase} mix={phase === 'night' ? [0, 0, 1] : phase === 'dusk' ? [0, 1, 0] : [1, 0, 0]} /> : null}
       <div ref={box} style={{ ...FULL, zIndex: 2 }} />
     </Frame>
   );

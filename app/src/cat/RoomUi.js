@@ -32,10 +32,10 @@ export function EdgeTools({ reg, fns }) {
 }
 
 // Le bouton du son : dans le coin de la pièce (corner), ou au bout de la réglette.
-export function Sound({ E, fns, corner }) {
+export function Sound({ E, fns, corner, left }) {
   const [, setTick] = useState(0), muted = E.muted();
   return (
-    <View {...(web ? { dataSet: { tool: 'sound' } } : {})} style={corner ? { position: 'absolute', right: 6, bottom: 6, zIndex: 930 } : null}>
+    <View {...(web ? { dataSet: { tool: 'sound' } } : {})} style={corner ? { position: 'absolute', [left ? 'left' : 'right']: left ? 10 : 6, bottom: left ? 10 : 6, zIndex: 930 } : null}>
       <Pressable onPress={() => { E.setMute(!muted); fns.current.kick(); setTick((n) => n + 1); }} accessibilityRole="button" accessibilityLabel={muted ? t('Remettre le son') : t('Couper le son')} hitSlop={6}
         style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1, backgroundColor: corner ? 'rgba(20,32,26,0.45)' : 'transparent' })}>
         <SoundIcon muted={muted} />
@@ -48,14 +48,14 @@ const SoundIcon = React.memo(function SoundIcon({ muted }) { return <SvgXml xml=
 // Les couleurs de ce qui est choisi, en haut de la pièce. Elles ont leur propre état, que la pièce leur donne par
 // api.current.set : choisir un meuble ne redessine qu'elles (pas la pièce, ni le chat). Hors du web, tourner et retirer
 // sont ici aussi.
-export const Tools = React.memo(function Tools({ api, uiRef, fns, tints }) {
+export const Tools = React.memo(function Tools({ api, uiRef, fns, tints, top = 8 }) {
   const [ui, setUi] = useState(uiRef.current);
   useEffect(() => { api.current.set = setUi; setUi(uiRef.current); return () => { api.current.set = null; }; }, []);
   const set = colorsFor(ui.sel);
   if (!ui.sel || ui.drag || (web && !set)) return null;
   const now = set ? ((tints || {})[ui.sel] && set[tints[ui.sel]] ? tints[ui.sel] : Object.keys(set)[0]) : null;
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 8, zIndex: 970, alignItems: 'center' }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top, zIndex: 970, alignItems: 'center' }}>
       <View {...(web ? { dataSet: { tool: 'colors' } } : {})} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, paddingHorizontal: 11, borderRadius: 21, backgroundColor: 'rgba(34,57,47,0.92)' }}>
         {set ? Object.entries(set).map(([k2, x]) => (
           <Pressable key={k2} onPress={() => fns.current.onTint(ui.sel, k2)} accessibilityRole="button" accessibilityState={{ selected: k2 === now }} accessibilityLabel={t(x.label)} hitSlop={5}

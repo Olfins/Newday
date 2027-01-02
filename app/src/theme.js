@@ -267,6 +267,7 @@ const UNIVERS = {
   bgBottom: 'rgba(0,0,0,0)',
   tabOff: '#CBB08C',
   rowBg: 'rgba(12,8,6,0.20)',
+  cadre: '#36402B', // derrière un article ou un chat
   coin: 'gold',
   types: ['#7FBF95', '#E9B44C', '#F0866A', '#A3C0DC'], // plus clairs : ils se lisent sur le feutre et sur le noyer
   luxeSub: 'Forêt peinte, noyer, velours et vitrail',
@@ -297,7 +298,7 @@ export const C = {};
 export function setTheme(name, lang) {
   const t = PALETTES[name] ? name : DEFAULT_THEME;
   const { base, ...p } = PALETTES[t];
-  Object.assign(C, THEMES.glass, { univers: false, ti: null, font: null, types: null, body: null }, base || {}, p, { snowFlake: '#FFFFFF', snowCap: 'rgba(244,248,252,0.88)', name: t });
+  Object.assign(C, THEMES.glass, { univers: false, cadre: null, ti: null, font: null, types: null, body: null }, base || {}, p, { snowFlake: '#FFFFFF', snowCap: 'rgba(244,248,252,0.88)', name: t });
   if (C.univers) Object.assign(C, { serif: Platform.select({ ios: 'Georgia', android: 'serif', default: lang === 'ru' ? TITLES.ru : TITLES.other }), body: BODY });
   TYPES.forEach((x, i) => { x.color = (C.types || TYPE_COLORS)[i]; });
 }

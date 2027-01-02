@@ -80,7 +80,7 @@ void main() {
 export function drawn(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; return t; }
 
 // ---------- Le sol, les murs, le plafond ----------
-export const XW = 6.6, HC = 10, ZF = 6; // demi-largeur, hauteur ; la pièce continue de 6 vers nous
+export const XW = 6.6, HC = 10, ZF = 10; // demi-largeur, hauteur ; la pièce continue de 10 vers nous (en grand, on voit le sol jusque-là)
 // paper : le papier peint (paper.js), ou null pour un mur uni.
 export function makeShell(shared, { wall = '#5F8A76', floor = '#9C6B45', paper = null } = {}) {
   const pos = [], nor = [], col = [], mat4 = [], idx = [];

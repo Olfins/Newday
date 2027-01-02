@@ -59,7 +59,7 @@ export default function Guide({ visible, S, cat, onDone }) {
     onPanResponderTerminate: () => go(at.current),
   })).current;
   if (!visible || !cat) return null;
-  const sl = SLIDES[i], last = i === SLIDES.length - 1, name = cat.name || t('Ton chat');
+  const sl = C.univers && SLIDES[i].id === 'go' ? { ...SLIDES[i], tip: 'Tu retrouveras cette explication dans l’onglet Chat, derrière le « ? ».' } : SLIDES[i], last = i === SLIDES.length - 1, name = cat.name || t('Ton chat');
   const vars = { x: name, n: sl.id === 'notice' ? CONFIG.grace : CONFIG.window };
   const wear = wearOf(homeOf(S)), stage = stageOf(S);
   const close = () => { setI(0); dx.setValue(0); onDone(); };

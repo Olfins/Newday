@@ -8,10 +8,10 @@ export function follower(Watch = globalThis.ResizeObserver) {
   const read = () => { const b = node && node.firstChild; if (b) size = [b.offsetWidth, b.offsetHeight]; };
   const stop = () => { if (ro) ro.disconnect(); ro = node = null; };
   return {
-    // n : la bulle (son texte, puis sa pointe) ; x, top : où elle pointe ; w : la largeur de la pièce
-    place(n, [x, top], w) {
+    // n : la bulle (son texte, puis sa pointe) ; x, top : où elle pointe ; w : la largeur de la pièce ; roof : ce que l'en-tête couvre, en haut
+    place(n, [x, top], w, roof = 0) {
       if (n !== node) { stop(); node = n; read(); if (Watch) { ro = new Watch(read); ro.observe(n.firstChild); } } else if (!ro) read();
-      const [bw, bh] = size, y = Math.max(bh + 10, top), left = clamp(x - bw / 2, 8, Math.max(8, w - 8 - bw)), k = `${f1(left)},${f1(y)},${f1(x)},${bw}`; if (n._k === k) return; n._k = k;
+      const [bw, bh] = size, y = Math.max(roof + bh + 10, top), left = clamp(x - bw / 2, 8, Math.max(8, w - 8 - bw)), k = `${f1(left)},${f1(y)},${f1(x)},${bw}`; if (n._k === k) return; n._k = k;
       n.firstChild.style.transform = `translate(${f1(left)}px,${f1(y - bh)}px)`; n.lastChild.style.transform = `translate(${f1(clamp(x, left + 14, left + bw - 14) - 5.5)}px,${f1(y - 7)}px) rotate(45deg)`;
     },
     stop,

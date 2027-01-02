@@ -59,8 +59,10 @@ function starsOf({ moon, stars, front = [] }, x0, x1) {
   let o = ''; for (let i = 0; i < 24; i++) for (const s of [-VW, 0, VW]) { const x = ((i * 37.3) % VW) + s, y = (i * 23.7) % stars, m = x < 0 ? -x : x > VW ? 2 * VW - x : x; if (x > x0 && x < x1 && Math.hypot(x - moon[0], y - moon[1]) > 6.2 && !front.some(([a, b, c, d]) => m > a && m < c && y > b && y < d)) o += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${i % 5 ? 0.3 : 0.55}" fill="#F3EBD2" opacity="${f1(0.5 + (i % 3) * 0.2)}"/>`; }
   return o;
 }
-function skyOver(id, phase, x0, x1) {
+// real : la vraie lune d'aujourd'hui ({ d : sa partie éclairée, turn, lit }, univers/lune.js ; d vide : ciel couvert) ; rien : le croissant de toujours.
+function skyOver(id, phase, x0, x1, real) {
   const { moon: [x, y] } = SKYLINE[id];
+  if (phase === 'night' && real) return real.d ? [starsOf(SKYLINE[id], x0, x1), soft(x, y, 13, 13, '#F7E9B8', 0.08 + 0.26 * real.lit, 0.1), real.lit < 0.004 ? '' : `<g transform="translate(${x} ${y}) rotate(${real.turn})">${P(real.d, '#F4E8C4')}</g>`] : [];
   if (phase === 'night') return [starsOf(SKYLINE[id], x0, x1), soft(x, y, 13, 13, '#F7E9B8', 0.28, 0.1), P(`M${x + 1} ${y - 5.6} a5.6 5.6 0 1 0 4.4 8.2 a4.8 4.8 0 0 1 -4.4 -8.2Z`, '#F4E8C4')];
   if (phase === 'dusk') { const [g, u] = lin(0, 0, 0, 80, [[0, '#5D5C8C', 0.5], [0.6, '#F6AE66', 0.4], [1, '#F6AE66', 0]]); return [g, P(rect(x0, 0, x1 - x0, 80), u)]; }
   return [];
@@ -85,9 +87,9 @@ function airOf(q, phase) {
 // il déborde de la vue), svg(phase), life : ce qui bouge juste devant lui ('far' au loin, 'mid' à mi-chemin, 'near' tout près) }].
 export function planesOf(id) {
   const { size: [aw, ah], list, lit = [] } = PLANS[id];
-  return list.map(([far, x, y, w, h, ax, ay, sw, sh], i) => ({ far, box: [x, y, w, h], life: [i === (id === 'montagne' ? 1 : 0) && 'far', i === list.length - 2 && 'mid', i === list.length - 1 && 'near'].filter(Boolean), svg(phase) {
+  return list.map(([far, x, y, w, h, ax, ay, sw, sh], i) => ({ far, box: [x, y, w, h], life: [i === (id === 'montagne' ? 1 : 0) && 'far', i === list.length - 2 && 'mid', i === list.length - 1 && 'near'].filter(Boolean), svg(phase, real) {
     // (l'image est en points : le reste du dessin, en unités du paysage, s'y pose à l'échelle)
-    const fid = 'vp' + ++n, over = [...(i ? [] : skyOver(id, phase, x, x + w)), ...SKYLINE[id].lit.map((l, j) => ((lit[j] || 1) === i ? lamp(l, phase) : ''))].join('');
+    const fid = 'vp' + ++n, over = [...(i ? [] : skyOver(id, phase, x, x + w, real)), ...SKYLINE[id].lit.map((l, j) => ((lit[j] || 1) === i ? lamp(l, phase) : ''))].join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sw} ${sh}" preserveAspectRatio="none">${i || phase !== 'day' ? toned(fid, i ? airOf(i / (list.length - 1), phase) : phase === 'night' ? NIGHT : DUSK, sw, sh) : ''}<g${i || phase !== 'day' ? ` filter="url(#${fid})"` : ''}><image href="${srcOf(id, 'plan')}" x="${-ax}" y="${-ay}" width="${aw}" height="${ah}" preserveAspectRatio="none"/></g>${over ? `<g transform="scale(${f3(sw / w)} ${f3(sh / h)}) translate(${f3(-x)} ${f3(-y)})">${over}</g>` : ''}</svg>`;
   } }));
 }

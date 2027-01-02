@@ -4,7 +4,7 @@
 // Mêmes mesures que le dessin (draw.js) : (0, 0, 0) est le sol entre les pattes, le chat debout mesure environ 165.
 // x : la droite de l'image quand il nous regarde ; y : vers le haut ; z : devant lui. Au repos (la pose de sculpture),
 // il est debout, les bras écartés et la queue droite derrière : rien ne se touche, donc rien ne se colle.
-import { HAIR, colorsOf, eyesOf } from '../catalog.js';
+import { eyesOf, HAIR, inkOf } from '../catalog.js';
 import { field, frame, hitZ, skin, slope } from './sdf.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -200,7 +200,7 @@ const mixH = (a, b, t) => { const p = hex(a), q = hex(b); return '#' + p.map((v,
 const PINK = '#E3A196', PAD = '#DE8F88', LINE = '#33201F';
 
 export function coatOf(look, W = 0) {
-  const K = colorsOf(look), { pattern: p, spots = [], ears } = look, bw = 4.6 * W, ck = W * 2.3, M = [];
+  const K = inkOf(look), { pattern: p, spots = [], ears } = look, bw = 4.6 * W, ck = W * 2.3, M = [];
   const soft = (reg, c, r, col, op = 1, hold = 0.55, o = {}) => M.push({ k: 'soft', reg, c, r, col, op, hold, ...o });
   const line = (reg, a, b, ra, rb, col, op = 0.85, o = {}) => M.push({ k: 'line', reg, a, b, ra, rb, col, op, ...o });
   const hoop = (reg, c, n, w, max, ref, end, slope, col, op = 0.85, o = {}) => M.push({ k: 'hoop', reg, c, n, w, max, ref, end, slope, col, op, ...o });

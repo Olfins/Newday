@@ -120,6 +120,9 @@ export function colorsOf(look) {
   // Sur un pelage rayé de sa propre couleur, « auto » donne toujours une marque visible.
   return { base: f.base, mark: m || f.mark, mark2: f.mark2 || (look.fur === 'noir' ? '#C9793A' : '#403C43'), pale: f.pale, nose: NOSES[look.nose].c || NOSES[f.nose].c };
 }
+// Les mêmes, pour le chat en volume : sa lumière éclaircit tout, et le pelage noir y devenait gris. On part de plus sombre ; les autres ne changent pas.
+const INK = { base: '#1A191D', mark: '#09090B' };
+export function inkOf(look) { const K = colorsOf(look); return look.fur === 'noir' ? { ...K, base: INK.base, mark: K.mark === FURS.noir.mark ? INK.mark : K.mark } : K; }
 export const eyesOf = (look) => [EYES[look.eyeL].c, EYES[look.eyeR || look.eyeL].c];
 
 // Un chat au hasard. rnd : 0 à 1 (Math.random par défaut). Les yeux vairons et les taches restent rares.

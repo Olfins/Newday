@@ -2,7 +2,7 @@
 // Son corps et sa tenue, son humeur et son poil, ce qu'il tient, ce qui flotte autour de lui, ses gestes de joie.
 // Il ne décide de rien : c (où il est, ce qu'il fait) et env (ce qui l'entoure) lui sont donnés à chaque image (actor.js).
 import * as THREE from 'three';
-import { colorsOf } from '../catalog.js';
+import { inkOf } from '../catalog.js';
 import { BASE, growOf } from '../grow.js';
 import { createActor, U } from './actor.js';
 import { fabricsOf, makeCat } from './catMesh.js';
@@ -28,7 +28,7 @@ export function createCat3D(st, o = {}) {
   // pas son geste. F : ce qu'a rendu la forge (forge.js), s'il est prêt.
   function set(a, F) {
     const { look, weight = 0, wear = null, stage = null } = a, b = JSON.stringify([look.hair, look.ears, look.tail, stage ?? 3]), key = keyOf(a); if (key === who) return false; who = key; G = growOf(stage); u1 = U * G.size;
-    const next = makeCat(look, weight, shared, wear, stage, F || undefined); clear(); if (cat) { st.remove(cat); gone = cat; wait = 3; } cat = next; st.add(cat); cat.node.matrixAutoUpdate = true; fur = colorsOf(look).base; care.now = null;
+    const next = makeCat(look, weight, shared, wear, stage, F || undefined); clear(); if (cat) { st.remove(cat); gone = cat; wait = 3; } cat = next; st.add(cat); cat.node.matrixAutoUpdate = true; fur = inkOf(look).base; care.now = null;
     if (!actor || b !== body) { const was = actor && actor.state; actor = createActor(look, { rand: o.rand, grow: G }); if (was) actor.state.yaw = was.yaw; body = b; }
     whole = { look, mount: cat.mount, skirt: cat.skirt, stance: cat.stance, toe: cat.toe, open: cat.open, fold: cat.fold, twist: cat.twist, weight }; actor.dress(whole); return true;
   }
