@@ -5,7 +5,8 @@
 // chargement la couvre (RoomLoader.web.js). Sans carte graphique, la pièce en images (RoomFlat.js) prend le relais.
 //
 // home : homeOf (mur, tapis, linge, couleurs, paysage) ; L : la pièce (free.js layoutOf, ou tryLayout) ;
-// cat : { look, state } ou null ; say : sa bulle ; onPet : une caresse ; still : sans geste ni vie ;
+// cat : { look, state } ou null ; say : sa bulle (sayId : le numéro de la phrase ; onSaid(sayId) : elle a duré assez longtemps) ;
+// onLife({ doing, moving }) : ce qu'il fait a changé (speech.js) ; onPet : une caresse ; still : sans geste ni vie ;
 // onSave(L, mine) : la pièce a changé (à garder), par l'utilisateur ou non ; stored : les articles rangés ; onTint(id, k) : une couleur ;
 // onNote(texte, refus) : un mot à annoncer (refus : quelque chose n'a pas pu entrer, il faut aussi le montrer) ; cheer : un compteur (une habitude cochée : il saute de joie).
 // L'essayage de la boutique (TryRoom.js) : paused (la pièce cachée dort, sans rien perdre) ; api (une réf. : la pièce y met
@@ -130,12 +131,12 @@ function Live(P) {
     // le paysage suit l'heure ; la fenêtre, le doigt
     const v = M.R.view().map((x) => (x < 0.01 ? 0 : x > 0.99 ? 1 : Math.round(x * 50) / 50)), key = v.join(); if (key !== lp.mix) { lp.mix = key; setMix(v); }
     const q = E.win(), at = q.u + ',' + q.v; if (lp.win !== at && land.current) { lp.win = at; land.current(q); }
-    const order = E.order(), f = M.R.faceAt(); core.drawUi(order, f && { x: f.x * u, y: f.y * u, r: f.r * u }); core.drawTags(order); bubble();
+    const order = E.order(), f = M.R.faceAt(); core.drawUi(order, f && { x: f.x * u, y: f.y * u, r: f.r * u }); core.drawTags(order); core.tellLife(E.cat()); bubble();
     lp.now = now;
   }
   // Sa bulle suit sa tête ; elle attend qu'il soit posé, et s'efface pendant qu'on arrange la pièce.
   function bubble() {
-    const n = nodes.current.get('bubble'); if (!n) return; const two = props.current.sayBy === 1, c = two ? E.pal() : E.cat(), at = M.R.headAt(two), on = !!at && !!c && !c.moving && !c.air && !c.waking && !E.selected() && !E.dragging();
+    const n = nodes.current.get('bubble'); if (!n) return; const two = props.current.sayBy === 1, c = two ? E.pal() : E.cat(), at = M.R.headAt(two), on = core.aloud(!!at && !!c && !c.moving && !c.air && !c.waking && !E.selected() && !E.dragging());
     if (n._on !== on) { n._on = on; n.style.opacity = on ? 1 : 0; } if (at) M.talk.place(n, [at[0] * u, at[1] * u - 9], w);
   }
   tick.frame = frame;

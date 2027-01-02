@@ -100,8 +100,8 @@ test('il parle selon son niveau et le moment, et cite la bonne donnée', () => {
   const S = make(ALL, { g: [0] });
   S.t = [{ t: 'Courses', x: false }]; S.x = [{ n: 'Droit civil', d: addDays(T, 3) }]; S.m[T] = 1;
   const st = { speech: 3, energy: 0, care: 0.2, weight: 3, has: {} };
-  assert.deepEqual(topicsOf(S, T, st, 23).ids, ['hard', 'some', 'exam', 'todo', 'hungry', 'rough', 'round', 'night', 'any']);
-  assert.equal(phraseOf(S, T, st, 23, 2).vars.x, 'Droit civil');
+  assert.deepEqual(topicsOf(S, T, st, 23).ids, ['hard', 'some', 'exam', 'hungry', 'rough', 'round', 'night', 'any']);
+  assert.equal(phraseOf(S, T, st, 23, PHRASES[3].hard.length + 1).vars.x, 'Droit civil');
   for (const speech of [0, 1, 2, 3]) for (let h = 0; h < 24; h++) for (let n = 0; n < 20; n++) assert.ok(phraseOf(S, T, { ...st, speech }, h, n).text);
   assert.ok(Object.values(PHRASES[0]).flat().includes(phraseOf(S, T, { ...st, speech: 0 }, 12, 1).text));
 });

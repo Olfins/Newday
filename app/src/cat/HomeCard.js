@@ -1,4 +1,4 @@
-// La carte principale de l'onglet : le chat chez lui, ce qu'il dit (une caresse change la phrase), son étape,
+// La carte principale de l'onglet : le chat chez lui, ce qu'il dit (useVoice.js : une phrase en arrivant, une autre à chaque caresse), son étape,
 // quatre lignes sur son état. Les meubles se prennent directement dans la pièce (Room.js) ;
 // ce qui est rangé est dans l'inventaire, à côté de la boutique (Shop.js).
 import React, { useEffect, useMemo, useState } from 'react';
@@ -16,9 +16,9 @@ import { homeOf, setTint, wearOf } from './home';
 import { layoutOf, saveLayout } from './free';
 import { nowOf } from './now';
 import Room from './Room';
-import { phraseOf } from './speech';
 import { ageOf, STAGES } from './stages';
 import { catState, statusLines } from './state';
+import { useVoice } from './useVoice';
 
 // Le nombre d'habitudes cochées aujourd'hui, la dernière fois qu'il l'a vu (le temps de la session).
 let seenDone = null;
@@ -26,12 +26,12 @@ let seenDone = null;
 // paused : l'essayage de la boutique est ouvert par-dessus ; roomApi : la réf. où la pièce met ses gestes (Bonsai.js).
 export default function HomeCard({ S, update, T, coins, openCreator, paused, roomApi }) {
   const [n, setN] = useState(0); // caresses depuis l'ouverture de l'écran
-  const cat = catOf(S), home = homeOf(S), gr = growthOf(S), st = catState(S, T), hour = new Date().getHours();
-  const say = (i) => { const p = phraseOf(S, T, st, hour, i, ageOf(gr.st)); return t(p.text, p.vars); };
-  const pet = () => { setN(n + 1); announce(say(n + 1)); };
+  const cat = catOf(S), home = homeOf(S), gr = growthOf(S), st = catState(S, T);
+  const voice = useVoice(() => ({ S, T, st, age: ageOf(gr.st) })), { said } = voice;
+  const pet = () => { setN(n + 1); const p = voice.speak('pet'); if (p) announce(t(p.text, p.vars)); };
   // Une habitude cochée depuis la dernière fois : il saute de joie, et il dit autre chose.
   const done = ((S.d || {})[T] || []).length, [cheer, setCheer] = useState(0);
-  useEffect(() => { if (seenDone !== null && done > seenDone) { setCheer((c) => c + 1); setN((x) => x + 1); } seenDone = done; }, [done]);
+  useEffect(() => { if (seenDone !== null && done > seenDone) { setCheer((c) => c + 1); voice.speak('cheer'); } seenDone = done; }, [done]);
 
   // La pièce, telle qu'elle est enregistrée.
   const L = useMemo(() => layoutOf(S), [S.lib]);
@@ -42,7 +42,7 @@ export default function HomeCard({ S, update, T, coins, openCreator, paused, roo
         <H style={{ marginBottom: 0, flex: 1 }}>{cat ? cat.name : t('Ton chat t’attend')}</H>
         <CoinPill seen="solde" n={coins} bg={C.chip} textColor={C.tx} />
       </Row>
-      <Room home={home} L={L} phase={phaseNow()} cheer={cheer} style={{ marginHorizontal: -6, width: undefined, alignSelf: 'stretch' }} say={cat ? say(n) : null} onPet={pet} petLabel={cat ? t('Caresser {x}', { x: cat.name }) : ''}
+      <Room home={home} L={L} phase={phaseNow()} cheer={cheer} style={{ marginHorizontal: -6, width: undefined, alignSelf: 'stretch' }} say={cat && said ? t(said.text, said.vars) : null} sayId={said ? said.n : 0} onSaid={voice.onSaid} onLife={voice.onLife} onPet={pet} petLabel={cat ? t('Caresser {x}', { x: cat.name }) : ''}
         cat={cat ? { look: cat.look, state: { ...nowOf(S, T, st), wear: wearOf(home), wave: n % 2 === 1 } } : null}
         onSave={(L2, mine) => update((s) => saveLayout(s, L2), !mine)} bare onTint={(id, k) => update((s) => setTint(s, id, k))} onNote={(msg) => announce(msg)}
         paused={paused} api={roomApi} />

@@ -17,3 +17,18 @@ export function follower(Watch = globalThis.ResizeObserver) {
     stop,
   };
 }
+
+// Combien de temps sa bulle reste : SAY_MS à l'écran, sans compter quand on ne la voit pas (il marche, la page dort, on
+// arrange la pièce). tick(id : la phrase, on : on pourrait la voir, now) → { on : on la montre, over : elle vient de finir }.
+export const SAY_MS = 8000;
+export function createAir() {
+  let id = null, ms = 0, at = 0, done = false;
+  return {
+    tick(n, on, now) {
+      if (n !== id) { id = n; ms = 0; at = now; done = false; }
+      if (on && !done) ms += Math.min(300, now - at);
+      at = now; const over = !done && ms >= SAY_MS; if (over) done = true;
+      return { on: on && !done, over };
+    },
+  };
+}
