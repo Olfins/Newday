@@ -14,7 +14,7 @@
 // est entré dans la pièce ou en est sorti. bare : pas de réglette (la page du chat) ; un meuble touché montre ses boutons
 // en haut de la pièce, et ce qui est rangé se retrouve dans l'inventaire (Shop.js).
 // notes : les post-it du tableau de tâches (useNotes.js ; null : pas encore lus ; rien : ceux de tout le monde) ; onBoard() : on l'a touché ;
-// boardLabel : son nom, lu à voix haute.
+// boardLabel : son nom, lu à voix haute ; visits : ses visites au tableau, ce qu'il y dit et ce dont il se souvient (useVoice.js, boardVisit.js).
 // Chez un ami (amis/Visite.js) : visit (la mise en scène, duo.js : rien ne se déplace ni ne s'enregistre) ; pal (le deuxième chat, comme cat) ; sayBy
 // (lequel parle : 0 ou 1) ; wait (on lit encore sa maison : l'écran de chargement, sans rien dessous).
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';

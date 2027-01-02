@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { C } from '../theme';
-import { t, tn } from '../i18n';
+import { nb, t, tn } from '../i18n';
 import { Btn, Card, H, Mu, Row } from '../components/ui';
 import { CoinPill } from '../components/Coin';
 import { CategoryIcon } from '../components/CategoryPicker';
@@ -43,6 +43,8 @@ export default function HomeCard({ S, update, T, coins, openCreator, onBoards, o
 
   // Son tableau de tâches : les post-it de la pièce, et la vue en grand.
   const [big, setBig] = useState(false), notes = useNotes(S, big), board = boardIn(L), todo = openTasks(S).length;
+  // (il va voir son tableau de lui-même : pas pendant qu'on l'a en grand sous les yeux, ni un jour difficile)
+  const visits = useMemo(() => ({ ...voice.visits, on: !!cat && !!board && !big && !((S.m || {})[T] <= 2) }), [voice.visits, !!cat, !!board, big, (S.m || {})[T]]);
   const flush = () => { if (roomApi && roomApi.current) roomApi.current.flush(); };
   const store = () => { setBig(false); flush(); update((s) => putAwayPiece(s, board)); announce(t('Le tableau est rangé. Tes tâches restent sur ta liste.')); };
 
@@ -52,10 +54,10 @@ export default function HomeCard({ S, update, T, coins, openCreator, onBoards, o
         <H style={{ marginBottom: 0, flex: 1 }}>{cat ? cat.name : t('Ton chat t’attend')}</H>
         <CoinPill seen="solde" n={coins} bg={C.chip} textColor={C.tx} />
       </Row>
-      <Room home={home} L={L} phase={phaseNow()} cheer={cheer} style={{ marginHorizontal: -6, width: undefined, alignSelf: 'stretch' }} say={cat && said ? t(said.text, said.vars) : null} sayId={said ? said.n : 0} onSaid={voice.onSaid} onLife={voice.onLife} onPet={pet} petLabel={cat ? t('Caresser {x}', { x: cat.name }) : ''}
+      <Room home={home} L={L} phase={phaseNow()} cheer={cheer} style={{ marginHorizontal: -6, width: undefined, alignSelf: 'stretch' }} say={cat && said ? nb(t(said.text, said.vars)) : null} sayId={said ? said.n : 0} onSaid={voice.onSaid} onLife={voice.onLife} onPet={pet} petLabel={cat ? t('Caresser {x}', { x: cat.name }) : ''}
         cat={cat ? { look: cat.look, state: { ...nowOf(S, T, st), wear: wearOf(home), wave: n % 2 === 1 } } : null}
         onSave={(L2, mine) => update((s) => saveLayout(s, L2), !mine)} bare onTint={(id, k) => update((s) => setTint(s, id, k))} onNote={(msg) => announce(msg)}
-        paused={paused} api={roomApi} notes={notes} onBoard={() => setBig(true)} boardLabel={todo ? tn(todo, 'Tableau de tâches, {n} à faire', 'Tableau de tâches, {n} à faire') : t('Tableau de tâches, rien à faire')} />
+        paused={paused} api={roomApi} visits={visits} notes={notes} onBoard={() => setBig(true)} boardLabel={todo ? tn(todo, 'Tableau de tâches, {n} à faire', 'Tableau de tâches, {n} à faire') : t('Tableau de tâches, rien à faire')} />
       {big && board ? <BoardView S={S} update={update} T={T} k={board.slice(6)} order={notes} onClose={() => setBig(false)} onChange={() => { setBig(false); onBoards(); }} onStore={store} onWork={onWork ? () => { setBig(false); onWork(); } : null} /> : null}
       {cat && !asked(S) && onBoards ? (
         <View style={{ marginTop: 12, padding: 12, borderRadius: 16, backgroundColor: C.card2, borderWidth: 1, borderColor: C.line }}>

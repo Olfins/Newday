@@ -9,6 +9,7 @@ import { ALERT, CROUCH, detour, fatten, heavier, LEAP, opened, POSES, raised, SE
 import { CRAFTS, deskFor, edgeOf, fitted } from './crafts.js';
 import { floorOf } from './skirt.js';
 import { ACTS, HOLDS } from './gestures.js';
+import { LOOKING } from './looks.js';
 
 export const U = 0.02; // une unité du chat de toujours, dans la pièce (à une autre étape, la sienne : U fois sa taille)
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -84,10 +85,11 @@ export function createActor(look, o = {}) {
     if (c.act === 'eat' && d < 70) o.eat = { near };
     return o;
   }
+  // c.board : il regarde le tableau de tâches ({ k, u, t, side, at } : boardVisit.js) ; ses mimiques : looks.js.
   // env.duet(X, rig, H) : son geste dans une scène à deux (duets.js), par-dessus sa pose ; H : { G, yaw, local (un point de la pièce, dans ses unités) }.
   // env : { look: [x, y, z (de la pièce)] ce qu'il regarde, eye: [x, y, z] (nous), drowsy (0 à 1), happy (0 à 1), low (0 à 1 : un petit creux), still (sans geste) }
   function update(dt, c, env = {}) {
-    dt = Math.min(dt, 0.1); S.t += dt; S.posed += dt;
+    dt = Math.min(dt, 0.1); S.t += dt; S.posed += dt; const over = env.duet || (c.board && !env.still ? (X2, r2, H) => LOOKING[c.board.k](X2, r2, c.board, H) : null); // (le geste de la scène en cours)
     if (S.x == null) { S.x = c.x; S.z = c.z; }
     if (c.waking && !S.woke && !env.still) play('yawn'); S.woke = !!c.waking; // il se réveille : un bâillement avant de se lever
     const jx = c.x - S.x, jz = c.z - S.z, far = Math.hypot(jx, jz) > 1.2; S.x = c.x; S.z = c.z;
@@ -136,7 +138,7 @@ export function createActor(look, o = {}) {
     if (S.notice && (S.notice.until -= dt) <= 0) S.notice = null;
     const tgt = asleep ? null : env.look || (S.notice && S.notice.at) || (go || c.air ? null : c.watch) || (go || c.air ? null : S.gl === 'eye' ? env.eye : null);
     let gy = 0, gp = 0; const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw);
-    if (tgt) { const hx = c.x, hy = c.y - down + rig.at.head?.[1] * u1 + 0.3 * G.size || c.y + 2.2, hz = c.z, dx = tgt[0] - hx, dy = tgt[1] - hy, dz = -(tgt[2] - hz), lx = dx * cy - dz * sy, lz = dx * sy + dz * cy; gy = Math.atan2(lx, lz); gp = -Math.atan2(dy, Math.hypot(lx, lz)); if (Math.abs(gy) > 2.3) { gy = 0; gp = 0; } }
+    if (tgt) { const hx = c.x, hy = c.y - down + rig.at.head?.[1] * u1 + 0.3 * G.size || c.y + 2.2, hz = c.z, B = c.board && tgt === c.watch ? c.board.mid : null, [ax, ay, az] = B ? tgt.map((v, i) => B[i] + 1.8 * (v - B[i])) : tgt, dx = ax - hx, dy = ay - hy, dz = -(az - hz), lx = dx * cy - dz * sy, lz = dx * sy + dz * cy; gy = Math.atan2(lx, lz); gp = -Math.atan2(dy, Math.hypot(lx, lz)); if (B) gp *= 0.55; if (Math.abs(gy) > 2.3) { gy = 0; gp = 0; } } // (B : d'un post-it à l'autre, sa tête bouge assez pour qu'on le voie, sans se renverser)
     else if (Array.isArray(S.gl) && !go && !c.air) [gy, gp] = S.gl;
     if (go) gy += clamp(wrap(want - S.yaw), -0.7, 0.7); // la tête tourne avant le corps
     const my = 1.22, kl = near(dt, env.look ? 9 : 5.5); S.ly += (clamp(gy, -my, my) - S.ly) * kl; S.lp += (clamp(gp, -0.55, 0.42) - S.lp) * kl;
@@ -149,7 +151,7 @@ export function createActor(look, o = {}) {
     S.gx += (clamp((gy - S.ly * 0.86) * 1.5, -0.9, 0.9) - S.gx) * near(dt, 18); S.gy += (clamp(-(gp - S.lp * 0.82) * 1.5, -0.7, 0.7) - S.gy) * near(dt, 18);
 
     // ---- Ses gestes : ce qu'il tient, ce qui lui prend ----
-    const F = { head: 0, lid: 0, mouth: 0, open: 0, dy: 0, glad: 0, cool: 0, smirk: 0, hush: 0, look: null }, held = {}, want2 = doing(c, down), calm2 = !go && !c.air && !asleep && !env.duet && !Object.keys(want2).length;
+    const F = { head: 0, lid: 0, mouth: 0, open: 0, dy: 0, glad: 0, cool: 0, smirk: 0, hush: 0, look: null }, held = {}, want2 = doing(c, down), calm2 = !go && !c.air && !asleep && !over && !Object.keys(want2).length;
     for (const k of Object.keys(LONG)) {
       const h = S.hold[k] || (S.hold[k] = { w: 0, t: 0, o: null }), on = want2[k]; if (on) { if (h.w < 0.01) h.t = 0; h.o = on; } h.w += ((on ? 1 : 0) - h.w) * near(dt, on ? 4.2 : 9); if (h.w < 0.012 && !on) { h.w = 0; continue; }
       if (!env.still) h.t += dt * G.tempo; const w1 = ease(h.w), r = LONG[k](X, rig, h.t, w1, h.o); F.head = Math.max(F.head, r.head * w1); F.lid = Math.max(F.lid, (r.lid || 0) * w1); F.mouth = Math.max(F.mouth, (r.mouth || 0) * w1); if (r.look) F.look = r.look; if (h.o.near && on) F.near = h.o.near * u1; if (h.o.up) { F.up = h.o.up * w1; pile(held, h.o.up, w1, onSeat); } for (const q of ['mug', 'pen', 'page', 'ink']) if (r[q]) held[q] = r[q]; if (r.held) Object.assign(held, r.held); if (r.emit) F.emit = r.emit; for (const q of ['glad', 'cool', 'smirk']) F[q] = Math.max(F[q], (r[q] || 0) * w1); if (r.eye) { S.gl = 'eye'; S.glance = 0.4; }
@@ -163,8 +165,8 @@ export function createActor(look, o = {}) {
       const A = ACTS[S.act.name]; S.act.t += dt * G.tempo; const u = S.act.t / A.dur, k = go || c.air ? 0 : 1; if (u >= 1) { if (S.act.name === 'pet' && G.own === 'poise' && S.posed > 8) S.own = Math.min(S.own, 0.5); S.act = null; }
       else if (k || S.act.name === 'cheer') { const r = A.run(X, rig, u, { sit: kind === 'sit', lie: asleep, side: S.act.side }); F.head = Math.max(F.head, r.head || 0); F.lid = Math.max(F.lid, r.lid || 0); F.mouth = Math.max(F.mouth, r.mouth || 0); F.open = r.open || 0; F.glad = Math.max(F.glad, r.glad || 0); F.cool = r.cool || 0; F.smirk = r.smirk || 0; F.hush = r.hush || 0; const was = S.hop; F.dy = (r.dy || 0) * pep; if (was > 0.5 && F.dy < was && F.dy < 1.2 && !S.fell) { S.qv += onSeat ? 0.7 : 1.5; if (weigh) S.sv += 2.5; S.fell = true; } if (F.dy > 3) S.fell = false; }
     }
-    if (env.duet && !go && !c.air) {
-      const r = env.duet(X, rig, { G, yaw: S.yaw, u: u1, local: ([x, y, z]) => { const dx = (x - c.x) / u1, dz = (c.z - z) / u1, a = Math.cos(S.yaw), b = Math.sin(S.yaw); return [dx * a - dz * b, (y - c.y + down) / u1, dx * b + dz * a]; } });
+    if (over && !go && !c.air) {
+      const r = over(X, rig, { G, yaw: S.yaw, u: u1, local: ([x, y, z]) => { const dx = (x - c.x) / u1, dz = (c.z - z) / u1, a = Math.cos(S.yaw), b = Math.sin(S.yaw); return [dx * a - dz * b, (y - c.y + down) / u1, dx * b + dz * a]; } });
       if (r) { for (const q of ['head', 'lid', 'mouth', 'glad', 'cool', 'smirk', 'hush', 'open']) F[q] = Math.max(F[q], r[q] || 0); F.dy += r.dy || 0; if (r.look) F.look = r.look; if (r.mug) held.mug = r.mug; if (r.held) Object.assign(held, r.held); if (r.emit) F.emit = r.emit; }
     }
     S.hop = F.dy; S.face = F; if (F.look) { const k = near(dt, 14); S.gx += (F.look[0] - S.gx) * k; S.gy += (F.look[1] - S.gy) * k; } S.glad += (F.glad - S.glad) * near(dt, F.glad ? 40 : 14);
