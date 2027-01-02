@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { asked, boardOf, changesOf, COLS, hash, isBoard, MAX, MODELS, notesOf, openTasks, PAPERS, paperOf, ROWS, SAMPLE, SIDE, slotsOf, spotOf } from '../src/cat/board.js';
-import { boardSvg, LOOKS, notesSvg, pinSvg } from '../src/cat/boardArt.js';
+import { boardSvg, LOOKS, notesSvg, PINS, pinSvg } from '../src/cat/boardArt.js';
 import { boardIn, bringIn, hangBoard, layoutOf, ownedPieces, PICS, putAwayPiece, saveLayout, serialize, stampOf, storedOf, tryLayout } from '../src/cat/free.js';
 import { AISLES, hasItem, homeOf, isFree, itemOf } from '../src/cat/home.js';
 import { cartOf, changed, draftOf, pay } from '../src/cat/cart.js';
@@ -47,6 +47,13 @@ test('chaque modèle : un article gratuit, sa forme, sa peinture, sa place, et d
     for (const n of [0, 1, 12, 30]) { const B = builder(), L = notesOf(ids(n), slotsOf(ids(n))); notes(B, k, L); const q = box(B.out()); assert.ok(q[2][0] > 0.05 && q[2][1] < 0.5, `${k} ${n} : ${q[2]}`); assert.ok(!/NaN|undefined/.test(notesSvg(k, L))); }
     for (const [w, h] of [[366, 420], [980, 640]]) assert.ok(!/NaN|undefined/.test(boardSvg(k, w, h) + pinSvg(k, 3)));
   }
+});
+test('les douze post-it d’un tableau se lisent tous : aucun n’en cache un autre, et le paquet « +4 » est au bout', () => {
+  for (const k of KINDS) { const P = Array.from({ length: MAX }, (_, slot) => spotOf(k, { slot, dx: 0, dy: 0 })); P.forEach((a, i) => P.slice(i + 1).forEach((b) => assert.ok(Math.abs(a[0] - b[0]) >= SIDE || Math.abs(a[1] - b[1]) >= SIDE, k))); assert.equal(Math.min(...P.map((q) => q[1])), P.at(-1)[1], k + ' : la dernière case est en bas'); assert.ok(P.slice(0, -1).every((q) => q[1] > P.at(-1)[1] || q[0] < P.at(-1)[0]), k + ' : et à droite'); }
+});
+test('chaque modèle a ses quatre attaches à lui, et toutes se dessinent', () => {
+  assert.equal(new Set(KINDS.map((k) => MODELS[k].hold)).size, KINDS.length, 'on les reconnaît aussi à ce qui tient les post-it');
+  for (const k of KINDS) { assert.equal(new Set(MODELS[k].pins).size, 4); assert.ok(PINS[MODELS[k].hold], k); for (let pen = 0; pen < 4; pen++) assert.ok(pinSvg(k, pen).includes(MODELS[k].pins[pen]), k); }
 });
 test('accroché, puis rechargé : il est à sa place, et le reste de la pièce n’a pas bougé', () => {
   const S = S0(3), L0 = layoutOf(S), before = serialize(L0); assert.equal(boardIn(L0), null, 'rien ne s’accroche tout seul'); assert.equal(asked(S), false);

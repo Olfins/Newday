@@ -115,6 +115,10 @@ export const HANGINGS = {
 export const BOARDS = {
   liege: { label: 'Liège du matin', desc: 'Garanti sans griffures. Pour l’instant.' },
   blanc: { label: 'Page blanche', desc: 'Presque bien effacé.' },
+  ardoise: { label: 'Ardoise du jour', desc: 'Plat du jour : la sieste.' },
+  or: { label: 'Fil d’or', desc: 'Très chic. On voit même le mur.' },
+  atelier: { label: 'L’atelier', desc: 'Des trous partout, et c’est voulu.' },
+  nuage: { label: 'Petit nuage', desc: 'Le seul nuage qui annonce du beau temps.' },
 };
 // Le linge du lit : il va sur n'importe quel lit.
 export const DUVETS = {

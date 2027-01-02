@@ -27,9 +27,9 @@ import { useVoice } from './useVoice';
 // Le nombre d'habitudes cochées aujourd'hui, la dernière fois qu'il l'a vu (le temps de la session).
 let seenDone = null;
 
-// onBoards() : ouvrir le rayon des tableaux de tâches.
+// onBoards() : ouvrir le rayon des tableaux de tâches ; onWork() : montrer le Pomodoro.
 // paused : l'essayage de la boutique est ouvert par-dessus ; roomApi : la réf. où la pièce met ses gestes (Bonsai.js).
-export default function HomeCard({ S, update, T, coins, openCreator, onBoards, paused, roomApi }) {
+export default function HomeCard({ S, update, T, coins, openCreator, onBoards, onWork, paused, roomApi }) {
   const [n, setN] = useState(0); // caresses depuis l'ouverture de l'écran
   const cat = catOf(S), home = homeOf(S), gr = growthOf(S), st = catState(S, T);
   const voice = useVoice(() => ({ S, T, st, age: ageOf(gr.st) })), { said } = voice;
@@ -56,7 +56,7 @@ export default function HomeCard({ S, update, T, coins, openCreator, onBoards, p
         cat={cat ? { look: cat.look, state: { ...nowOf(S, T, st), wear: wearOf(home), wave: n % 2 === 1 } } : null}
         onSave={(L2, mine) => update((s) => saveLayout(s, L2), !mine)} bare onTint={(id, k) => update((s) => setTint(s, id, k))} onNote={(msg) => announce(msg)}
         paused={paused} api={roomApi} notes={notes} onBoard={() => setBig(true)} boardLabel={todo ? tn(todo, 'Tableau de tâches, {n} à faire', 'Tableau de tâches, {n} à faire') : t('Tableau de tâches, rien à faire')} />
-      {big && board ? <BoardView S={S} update={update} T={T} k={board.slice(6)} order={notes} onClose={() => setBig(false)} onChange={() => { setBig(false); onBoards(); }} onStore={store} /> : null}
+      {big && board ? <BoardView S={S} update={update} T={T} k={board.slice(6)} order={notes} onClose={() => setBig(false)} onChange={() => { setBig(false); onBoards(); }} onStore={store} onWork={onWork ? () => { setBig(false); onWork(); } : null} /> : null}
       {cat && !asked(S) && onBoards ? (
         <View style={{ marginTop: 12, padding: 12, borderRadius: 16, backgroundColor: C.card2, borderWidth: 1, borderColor: C.line }}>
           <Row style={{ gap: 12 }}>

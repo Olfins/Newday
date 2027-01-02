@@ -5,10 +5,16 @@
 // Les post-it viennent des tâches (s.t) : rien d'autre n'est enregistré. La case de chacun reste sur l'appareil (useNotes.js).
 
 // w × h : sa taille au mur ; at : sa place de départ (le mur, u, v) ; low : il ne descend pas plus bas (les meubles sont devant) ;
-// paw : où est la petite patte quand il n'y a plus rien à faire ; notes : où tiennent les post-it (le milieu de la grille, l'écart entre deux cases) ; z : leur distance au mur ; hold : ce qui les tient.
+// notes : où tiennent les post-it (le milieu de la grille, l'écart entre deux cases ; rows : ses rangées, [combien, leur milieu], sinon
+// trois de quatre) ; z : leur distance au mur ; hold : ce qui les tient, et pins : ses quatre couleurs ; paw : où est la petite patte
+// quand il n'y a plus rien à faire, et ink : sa couleur.
 export const MODELS = {
-  liege: { paw: [-0.72, 0.34], w: 2.8, h: 2, at: ['b', -4.72, 5.4], low: 2.8, notes: { x: 0, y: 0.02, dx: 0.64, dy: 0.59 }, z: 0.125, hold: 'punaise' },
-  blanc: { w: 3, h: 2.1, at: ['b', -4.72, 5.4], low: 2.8, notes: { x: 0, y: 0.13, dx: 0.68, dy: 0.58 }, z: 0.128, hold: 'aimant' },
+  liege: { paw: [-0.72, 0.34], ink: '#7A4A28', w: 2.8, h: 2, at: ['b', -4.72, 5.4], low: 2.8, notes: { x: 0, y: 0.02, dx: 0.64, dy: 0.59 }, z: 0.125, hold: 'punaise', pins: ['#D9452F', '#35597C', '#EFC75A', '#4F7D5B'] },
+  blanc: { ink: '#8FAAC9', w: 3, h: 2.1, at: ['b', -4.72, 5.4], low: 2.8, notes: { x: 0, y: 0.13, dx: 0.68, dy: 0.58 }, z: 0.128, hold: 'aimant', pins: ['#35597C', '#D9452F', '#2E2927', '#EFC75A'] },
+  ardoise: { paw: [0, 0.16], ink: '#E4E2D6', w: 2.6, h: 2.2, at: ['b', -4.72, 5.4], low: 2.8, notes: { x: 0, y: -0.12, dx: 0.59, dy: 0.555 }, z: 0.1, hold: 'ruban', pins: ['#E9DCBD', '#DFAE98', '#AFC3AE', '#D8BE74'] },
+  or: { ink: '#B98B42', w: 2.6, h: 2.2, at: ['b', -4.72, 5.4], low: 2.8, notes: { x: 0, y: 0, dx: 0.59, dy: 0.55 }, z: 0.085, hold: 'pince', pins: ['#AE8139', '#2E2927', '#B9674A', '#EFE4CF'] },
+  atelier: { paw: [0, 0.3], ink: '#B98A55', w: 2.8, h: 2.1, at: ['b', -4.72, 5.4], low: 2.8, notes: { x: 0, y: 0, dx: 0.52, dy: 0.6, rows: [[5, 0], [4, 0], [3, -0.53]] }, z: 0.125, hold: 'bois', pins: ['#D9B277', '#C98F5E', '#7F9C86', '#D9765A'] },
+  nuage: { ink: '#9DBBD0', w: 3, h: 2.2, at: ['b', -4.72, 5.4], low: 2.8, notes: { x: 0, y: -0.1, dx: 0.53, dy: 0.54, rows: [[3, -0.04], [5, 0], [4, 0]] }, z: 0.14, hold: 'coussinet', pins: ['#D9806B', '#6F96B5', '#7A5A46', '#E0B252'] },
 };
 export const isBoard = (id) => typeof id === 'string' && id.startsWith('board:') && Object.hasOwn(MODELS, id.slice(6));
 // Le tableau de cette personne : { k, at } ou null.
@@ -42,7 +48,8 @@ export function notesOf(ids, slots) {
   return ids.filter((id) => id in slots).map((id) => ({ id, slot: slots[id], ...paperOf(id), ...(more && slots[id] === MAX - 1 ? { more } : {}) })).sort((a, b) => a.slot - b.slot);
 }
 // Le milieu d'un post-it sur son tableau.
-export function spotOf(k, n) { const g = MODELS[k].notes; return [g.x + ((n.slot % COLS) - (COLS - 1) / 2) * g.dx + n.dx, g.y + ((ROWS - 1) / 2 - Math.floor(n.slot / COLS)) * g.dy + n.dy]; }
+const PLAIN = Array.from({ length: ROWS }, () => [COLS, 0]);
+export function spotOf(k, n) { const g = MODELS[k].notes, R = g.rows || PLAIN; let c = n.slot, r = 0; while (c >= R[r][0]) c -= R[r++][0]; return [g.x + R[r][1] + (c - (R[r][0] - 1) / 2) * g.dx + n.dx, g.y + ((R.length - 1) / 2 - r) * g.dy + n.dy]; }
 // Ce qui a changé d'une fois à l'autre.
 export function changesOf(was, now) { const a = new Set(was.map((n) => n.id)), b = new Set(now.map((n) => n.id)); return { come: now.filter((n) => !a.has(n.id)), gone: was.filter((n) => !b.has(n.id)) }; }
 // Chez un ami, et sur les vignettes de la boutique : trois post-it pour faire joli, les mêmes pour tout le monde.
