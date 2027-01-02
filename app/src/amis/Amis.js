@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { C } from '../theme';
 import { locale, t } from '../i18n';
-import { Btn, Card, EVEN, Field, H, Mu, Row } from '../components/ui';
+import { Btn, Card, EVEN, Field, H, Mu, Row, pageBg } from '../components/ui';
 import { GenieSheet, Rise } from '../components/fx';
 import { NAME_MAX } from '../cat/catalog';
 import { codeFrom, showCode, typing } from './code';
@@ -35,10 +35,10 @@ export default function Amis({ amis, visible, onClose, cat, openCreator, S }) {
             : <Create amis={amis} cat={cat} openCreator={openCreator} lost={p === 'absent'} />;
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => (at ? setAt(null) : onClose())} aria-label={t('Amis')}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, ...pageBg(), paddingTop: insets.top }}>
         {at && Visite ? <Visite amis={amis} a={at} S={S} onLeave={(x) => { setAt(null); setWord(x || ''); }} /> : <>
         <Row style={{ paddingHorizontal: 16, paddingVertical: 10, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
-          <Text accessibilityRole="header" style={{ flex: 1, fontFamily: C.serif, color: C.tx, fontSize: 30, fontWeight: C.titleW }}>{t('Amis')}</Text>
+          <Text accessibilityRole="header" style={{ flex: 1, fontFamily: C.serif, color: C.ti || C.tx, fontSize: 30, fontWeight: C.titleW }}>{t('Amis')}</Text>
           <Btn label={t('OK')} a11y={t('Fermer')} active onPress={onClose} style={{ minHeight: 40, paddingVertical: 8, paddingHorizontal: 14 }} />
         </Row>
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 4, paddingBottom: 40 + insets.bottom, gap: 14, width: '100%', maxWidth: 640, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
@@ -102,7 +102,7 @@ function Create({ amis, cat, openCreator, lost }) {
       ) : null}
       <Card hero>
         <Portrait chat={chatVu(amis.chat)} size={168} label={t('Ton chat, comme tes amis le verront')} style={{ marginBottom: 16 }} />
-        <Text accessibilityRole="header" style={[{ color: C.tx, fontFamily: C.serif, fontWeight: C.titleW, fontSize: 24, lineHeight: 30, textAlign: 'center' }, EVEN]}>{t('Présente {x} à tes amis', { x: cat.name || t('ton chat') })}</Text>
+        <Text accessibilityRole="header" style={[{ color: C.ti || C.tx, fontFamily: C.serif, fontWeight: C.titleW, fontSize: 24, lineHeight: 30, textAlign: 'center' }, EVEN]}>{t('Présente {x} à tes amis', { x: cat.name || t('ton chat') })}</Text>
         <Mu style={[{ textAlign: 'center', marginTop: 6, fontSize: 14, lineHeight: 21 }, EVEN]}>{t('Donne ton code, reçois le leur, et retrouve tous vos chats au même endroit.')}</Mu>
         {amis.kept ? <Mu style={{ textAlign: 'center', marginTop: 10, color: C.hi }}>{t('Le code de ton ami est gardé : {c}.', { c: showCode(amis.kept) })}</Mu> : null}
         <Text nativeID="amis-nom" style={{ color: C.tx, fontSize: 14, fontWeight: '600', marginTop: 18 }}>{t('Ton prénom')}</Text>
@@ -269,7 +269,7 @@ function FriendSheet({ amis, who, onClose, onVisit, bottom }) {
     <GenieSheet visible={!!a} onClose={onClose} label={x} bottom={bottom}>
       <ScrollView>
         <Portrait chat={v.chat} size={210} live label={v.chat && v.chat.nom ? t('{c}, le chat de {x}', { c: v.chat.nom, x }) : undefined} />
-        <Text accessibilityRole="header" style={{ color: C.tx, fontFamily: C.serif, fontWeight: C.titleW, fontSize: 26, lineHeight: 32, textAlign: 'center', marginTop: 14 }}>{x}</Text>
+        <Text accessibilityRole="header" style={{ color: C.ti || C.tx, fontFamily: C.serif, fontWeight: C.titleW, fontSize: 26, lineHeight: 32, textAlign: 'center', marginTop: 14 }}>{x}</Text>
         {v.chat ? <Mu style={{ textAlign: 'center', fontSize: 15, lineHeight: 22 }}>{v.chat.nom ? t('Avec {c}, {e}', { c: v.chat.nom, e: stageName(v.chat).toLowerCase() }) : stageName(v.chat)}</Mu> : <Mu style={{ textAlign: 'center' }}>{t('Pas encore de chat')}</Mu>}
         <Said text={going === 'lost' ? errText('offline') : errText(amis.err)} style={{ textAlign: 'center' }} />
         {ask || !a ? null : <Btn label={going === 'yes' ? t('Un instant…') : t('Visiter')} a11y={t('Visiter la maison : {x}', { x })} active disabled={going === 'yes'} onPress={async () => { setGoing('yes'); if (!(await onVisit(a))) setGoing('lost'); }} style={{ marginTop: 18, minHeight: 50 }} textStyle={{ fontSize: 17 }} />}
@@ -299,9 +299,9 @@ export function LinkHere({ code, onStart }) {
   const insets = useSafeAreaInsets(), [msg, setMsg] = useState('');
   return (
     <Modal visible={!!code} animationType="fade" presentationStyle="fullScreen" onRequestClose={onStart} aria-label={t('Le code de ton ami')}>
-      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 16, paddingTop: 16 + insets.top, paddingBottom: 24 + insets.bottom, width: '100%', maxWidth: 480, alignSelf: 'center', gap: 14 }}>
+      <ScrollView style={pageBg()} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 16, paddingTop: 16 + insets.top, paddingBottom: 24 + insets.bottom, width: '100%', maxWidth: 480, alignSelf: 'center', gap: 14 }}>
         <Card hero>
-          <Text accessibilityRole="header" style={{ color: C.tx, fontFamily: C.serif, fontWeight: C.titleW, fontSize: 26, lineHeight: 32, textAlign: 'center' }}>{t('Le code de ton ami')}</Text>
+          <Text accessibilityRole="header" style={{ color: C.ti || C.tx, fontFamily: C.serif, fontWeight: C.titleW, fontSize: 26, lineHeight: 32, textAlign: 'center' }}>{t('Le code de ton ami')}</Text>
           <Text selectable accessibilityLabel={(code || '').split('').join(' ')} style={{ color: C.hi, fontSize: 32, lineHeight: 40, fontWeight: '600', letterSpacing: 3, textAlign: 'center', marginVertical: 16 }}>{showCode(code)}</Text>
           <Btn label={t('Copier')} active onPress={async () => { try { await Clipboard.setStringAsync(showCode(code)); setMsg(t('Code copié.')); } catch (e) { setMsg(t('Impossible de copier. Recopie le code à la main.')); } }} style={{ minHeight: 48 }} />
           <Said text={msg} style={{ textAlign: 'center' }} />

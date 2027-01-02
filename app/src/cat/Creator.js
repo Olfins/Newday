@@ -7,7 +7,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../theme';
 import { t } from '../i18n';
-import { Btn, Field, Row } from '../components/ui';
+import { Btn, Field, Row, pageBg } from '../components/ui';
 import { CheckIcon, CloseIcon } from '../components/icons';
 import { announce, useReduceMotion } from '../motion';
 import { wallet } from '../bonsai/coins';
@@ -50,10 +50,10 @@ export default function Creator({ S, cat, update, T, onClose }) {
 
   return (
     <Modal visible animationType={calm ? 'none' : 'slide'} onRequestClose={leave}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: C.bg }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, ...pageBg() }}>
         <View accessibilityViewIsModal style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', paddingTop: insets.top + 12 }}>
           <Row style={{ paddingHorizontal: 16 }}>
-            <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, fontFamily: C.serif, color: C.tx, fontSize: first ? 26 : 24, fontWeight: C.titleW }}>
+            <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, fontFamily: C.serif, color: C.ti || C.tx, fontSize: first ? 26 : 24, fontWeight: C.titleW }}>
               {first ? t('Crée ton chat') : t('Changement esthétique')}
             </Text>
             {first ? null : (
@@ -64,7 +64,7 @@ export default function Creator({ S, cat, update, T, onClose }) {
             )}
           </Row>
 
-          <View style={{ marginHorizontal: 16, marginTop: 12, borderRadius: C.radius, backgroundColor: '#24483B', borderWidth: 1, borderColor: C.line, alignItems: 'center', paddingVertical: 4, overflow: 'hidden' }}>
+          <View style={{ marginHorizontal: 16, marginTop: 12, borderRadius: C.radius, backgroundColor: C.cadre || '#24483B', borderWidth: 1, borderColor: C.line, alignItems: 'center', paddingVertical: 4, overflow: 'hidden' }}>
             <Cat look={look} state={{ stage, wave: true }} size={size} label={t('Aperçu de ton chat')} live turn />
             <Btn label={t('Au hasard')} onPress={() => setLook(randomLook())} style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: 'rgba(4,7,6,0.55)' }} textStyle={{ color: '#F6EEDC' }} />
             {due ? <Btn label={t('Comme avant')} onPress={() => setLook(cat.look)} style={{ position: 'absolute', left: 10, bottom: 10, backgroundColor: 'rgba(4,7,6,0.55)' }} textStyle={{ color: '#F6EEDC' }} /> : null}

@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../theme';
 import { t } from '../i18n';
 import { fmt } from '../dates';
-import { Field, Row } from '../components/ui';
+import { Field, Row, sheetBg } from '../components/ui';
 import { CloseIcon } from '../components/icons';
 import { announce, useReduceMotion } from '../motion';
 import { wallet } from '../bonsai/coins';
@@ -42,9 +42,9 @@ export default function Passport({ S, update, T, cat, onClose }) {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <Pressable onPress={leave} accessibilityLabel={t('Fermer')} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.65)' }} />
         <ScrollView pointerEvents="box-none" keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 16, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }}>
-          <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 400, backgroundColor: C.card, borderRadius: 22, borderWidth: 1, borderColor: C.line, padding: 14 }}>
+          <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 400, ...sheetBg(C.card), borderRadius: 22, borderWidth: 1, borderColor: C.line, padding: 14 }}>
             <Row style={{ marginBottom: 10, gap: 8 }}>
-              <Text accessibilityRole="header" style={{ flex: 1, color: C.tx, fontFamily: C.serif, fontSize: 20, fontWeight: C.titleW }}>{t('Changement de prénom')}</Text>
+              <Text accessibilityRole="header" style={{ flex: 1, color: C.ti || C.tx, fontFamily: C.serif, fontSize: 20, fontWeight: C.titleW }}>{t('Changement de prénom')}</Text>
               <Pressable onPress={leave} accessibilityRole="button" accessibilityLabel={t('Fermer')} hitSlop={6}
                 style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.chip, opacity: pressed ? 0.7 : 1 })}>
                 <CloseIcon size={18} color={C.tx} />

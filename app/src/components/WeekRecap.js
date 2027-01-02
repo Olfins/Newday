@@ -19,7 +19,7 @@ import { palette, setupOf } from '../bonsai/items';
 import { leafColors } from './recapColors';
 import CatArt, { moodOfWeek } from '../cat/CatArt';
 import { STAGES as NAMES } from '../cat/stages';
-import { Btn, Card, Mu, Row } from './ui';
+import { Btn, Card, Mu, Row, pageBg } from './ui';
 import { DumbbellIcon, Face } from './icons';
 
 export const recapOf = (S, mon, T) => weekRecap(S, mon, T, { gym: gymDone, stages: STAGES });
@@ -30,7 +30,7 @@ const Caps = ({ children, style }) => (
 );
 // Légende en italique, comme sous le bonsaï.
 const Legend = ({ children, style }) => (
-  <Text style={[{ fontFamily: C.serif, color: C.tx, fontSize: 15, lineHeight: 22, opacity: 0.92 }, style]}>{children}</Text>
+  <Text style={[{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 15, lineHeight: 22, opacity: 0.92 }, style]}>{children}</Text>
 );
 
 // Une feuille de bonsaï, pour marquer chaque remarque.
@@ -100,10 +100,10 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
 
   return (
     <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
+      <View style={{ flex: 1, ...pageBg(), paddingTop: insets.top }}>
         <Row style={{ paddingHorizontal: 16, paddingVertical: 10, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
           <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" style={{ fontFamily: C.serif, color: C.tx, fontSize: 28, fontWeight: C.titleW }}>{t('Bilan')}</Text>
+            <Text accessibilityRole="header" style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 28, fontWeight: C.titleW }}>{t('Bilan')}</Text>
             <Mu style={{ fontSize: 12 }}>{t('Semaine {n}', { n: weekNumber(mon) }) + ' · ' + range}</Mu>
           </View>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer')} hitSlop={8}
@@ -117,7 +117,7 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
             <CatArt S={S} T={T} stage={r ? r.after : undefined} mood={moodOfWeek(r ? r.health : 0.7)} wave={!!r && r.health >= 0.6} size={180} />
             {sc ? (
               <>
-                <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 44, fontWeight: '500', marginTop: 10, fontVariant: ['tabular-nums'] }}>
+                <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 44, fontWeight: '500', marginTop: 10, fontVariant: ['tabular-nums'] }}>
                   {sc.score}<Text style={{ color: C.mu, fontSize: 16, fontWeight: '600' }}> / 100</Text>
                 </Text>
                 <Legend style={{ textAlign: 'center' }}>{t(gradeOf(sc.score))}</Legend>
@@ -136,7 +136,7 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
             <>
               <Card>
                 <Caps>{t('Croissance')}</Caps>
-                <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, fontWeight: '500', marginTop: 6 }}>
+                <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 22, fontWeight: '500', marginTop: 6 }}>
                   {tn(r.bricks, '+{n} brique cette semaine', '+{n} briques cette semaine')}
                 </Text>
                 <Legend style={{ marginTop: 4, fontSize: 14 }}>
@@ -169,14 +169,14 @@ export default function WeekRecap({ visible, onClose, S, T, mon }) {
               <View style={{ flexDirection: 'row', gap: 14 }}>
                 <Card style={{ flex: 1 }}>
                   <Caps>{t('Sommeil')}</Caps>
-                  <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '500', marginTop: 6 }}>{r.nights ? dec(Math.round(r.sleepAvg * 10) / 10) + ' h' : '—'}</Text>
+                  <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 26, fontWeight: '500', marginTop: 6 }}>{r.nights ? dec(Math.round(r.sleepAvg * 10) / 10) + ' h' : '—'}</Text>
                   <Mu style={{ fontSize: 12 }}>{r.nights ? tn(r.nights, '{n} nuit notée', '{n} nuits notées') : t('Pas de nuit notée')}</Mu>
                 </Card>
                 <Card style={{ flex: 1 }}>
                   <Caps>{t('Salle')}</Caps>
                   <Row style={{ gap: 8, marginTop: 6 }}>
                     <DumbbellIcon size={22} />
-                    <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '500' }}>{r.gym}</Text>
+                    <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 26, fontWeight: '500' }}>{r.gym}</Text>
                   </Row>
                   <Mu style={{ fontSize: 12 }}>{tn(r.gym, 'séance', 'séances')}</Mu>
                 </Card>

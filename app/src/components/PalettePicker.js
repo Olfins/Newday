@@ -4,6 +4,7 @@ import React from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { C, DEFAULT_THEME, DESIGN_ORDER, PALETTES, SEASON_ORDER } from '../theme';
+import { sheetBg } from './ui';
 import { CheckIcon } from './icons';
 import { t } from '../i18n';
 
@@ -31,11 +32,11 @@ export default function PalettePicker({ visible, current, onPick, onClose }) {
       <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end', alignItems: 'center' }}>
         <Pressable onPress={() => {}} style={{
           width: '100%', maxWidth: 520, margin: 0, padding: 20, paddingBottom: 34,
-          borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: C.sheet,
+          borderTopLeftRadius: 28, borderTopRightRadius: 28, ...sheetBg(),
           borderWidth: 1, borderColor: C.accLine,
         }}>
           <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: C.ring, alignSelf: 'center', marginBottom: 14 }} />
-          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '500' }}>{t('Couleurs')}</Text>
+          <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 20, fontWeight: '500' }}>{t('Couleurs')}</Text>
           {/* Les designs : couleurs de base, police et reflets différents (sans titre de section). */}
           <Group names={DESIGN_ORDER} current={current} onPick={onPick} onClose={onClose} sub />
           {/* Les thèmes de saison (Noël, avec la neige). */}

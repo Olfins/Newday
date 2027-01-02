@@ -7,7 +7,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, DESIGN_ORDER, SEASON_ORDER } from '../theme';
 import { t } from '../i18n';
-import { Card, Mu, Row } from './ui';
+import { Card, Mu, Row, pageBg } from './ui';
 import { Group } from './PalettePicker';
 import { LangList } from './LangPicker';
 import RemindersCard from './RemindersCard';
@@ -36,9 +36,9 @@ export default function Settings({ visible, focus, onClose, S, update, replace, 
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
+      <View style={{ flex: 1, ...pageBg(), paddingTop: insets.top }}>
         <Row style={{ paddingHorizontal: 16, paddingVertical: 10, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
-          <Text accessibilityRole="header" style={{ flex: 1, fontFamily: C.serif, color: C.tx, fontSize: 30, fontWeight: C.titleW }}>{t('Réglages')}</Text>
+          <Text accessibilityRole="header" style={{ flex: 1, fontFamily: C.serif, color: C.ti || C.tx, fontSize: 30, fontWeight: C.titleW }}>{t('Réglages')}</Text>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer')} hitSlop={8}
             style={({ pressed }) => ({ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 12, backgroundColor: C.pri, opacity: pressed ? 0.8 : 1 })}>
             <Text style={{ color: C.onPri, fontWeight: '600' }}>{t('OK')}</Text>

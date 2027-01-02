@@ -1,6 +1,6 @@
 // La coque du design « Univers » : l'écran choisi sur le bois de noyer, les onglets en bas, et le bouton + de velours sur l'écran Jour.
 // Tout ce que l'app sait faire reste dans App.js (les données, les fenêtres, les pièces) ; ici, seulement comment c'est montré.
-import React, { useState } from 'react';
+import React, { useEffect } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../theme';
@@ -25,6 +25,8 @@ const Minuteur = React.memo(function Minuteur({ S, update, T }) { usePomodoro(S,
 export default function Monde({ tab, setTab, page, openSettings, covered, ...p }) {
   const insets = useSafeAreaInsets(), { width } = useWindowDimensions(), low = Math.max(insets.bottom, 8), asks = p.amis.recues.length;
   const [id, , Screen] = TABS.find((x) => x[0] === tab) || TABS[0], room = id === 'tree', small = width < 385, side = small ? 20 : 24;
+  // Les images et les polices de ce design se rangent pour le hors connexion, une fois l'écran tranquille (public/sw.js).
+  useEffect(() => { if (!web || typeof navigator === 'undefined' || !navigator.serviceWorker) return undefined; const wait = setTimeout(() => navigator.serviceWorker.ready.then((r) => r.active && r.active.postMessage('univers')).catch(() => {}), 4000); return () => clearTimeout(wait); }, []);
   const go = (k) => { if (k === tab) { if (page.current && page.current.scrollTo) page.current.scrollTo({ y: 0, animated: true }); return; } openScreen(k); setTab(k); };
   const screen = <Screen {...p} setTab={go} small={small} side={side} covered={covered} openSettings={openSettings} banner={<Conflict sync={p.sync} />} foot={BAR + low} />;
   return (

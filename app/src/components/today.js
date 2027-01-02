@@ -9,7 +9,7 @@ import { t, tn } from '../i18n';
 import { dayItems, removeExam, upcoming } from '../exams';
 import { has, visibleTodos } from '../stats';
 import { gymCheckIn, gymCheckOut, gymDone, gymReset, removeEvent, setMood, toggleHabit } from '../store';
-import { AddRow, Btn, Card, DeleteBtn, H, Icon, Mu, Row, TypeMark } from './ui';
+import { AddRow, Btn, Card, DeleteBtn, H, Icon, Mu, Row, TypeMark, cardBg } from './ui';
 import { MoodPicker } from './bits';
 import { BellIcon, CheckIcon, ChevronIcon, DumbbellIcon, MoodIcon, MOOD_LABELS, PencilIcon, UmbrellaIcon } from './icons';
 import { ExamTouch } from './ExamSheet';
@@ -427,14 +427,14 @@ function Hero({ label, title, sub, pct, action, x, onEdit }) {
   const Box = x ? Pressable : View;
   const touch = x ? { onPress: () => onEdit(x), accessibilityRole: 'button', accessibilityLabel: [label, title, sub].join(', ') + '. ' + t('Modifier l’examen') } : null;
   return (
-    <Box {...touch} style={{ borderRadius: C.radius, overflow: 'hidden', backgroundColor: C.card, borderWidth: 1, borderColor: C.heroLine }}>
+    <Box {...touch} style={{ borderRadius: C.radius, overflow: 'hidden', ...cardBg(), borderWidth: 1, borderColor: C.heroLine }}>
       <View style={{ padding: 20 }}>
         <Row style={{ gap: 6 }}>
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.acc }} />
           <Text style={{ flex: 1, color: C.acc, fontSize: 11, fontWeight: '600' }}>{label}</Text>
           {x ? <PencilIcon /> : null}
         </Row>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '500', marginTop: 8, letterSpacing: -0.4 }}>{title}</Text>
+        <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 26, fontWeight: '500', marginTop: 8, letterSpacing: -0.4 }}>{title}</Text>
         <Text style={{ color: C.mu, fontSize: 13, marginTop: 4 }}>{sub}</Text>
         {pct != null ? (
           <View style={{ height: 4, borderRadius: 2, backgroundColor: C.track, marginTop: 14, overflow: 'hidden' }}>
@@ -476,16 +476,16 @@ export function ExamCountdown({ S, T, onEdit }) {
       <ExamTouch x={first} onEdit={onEdit} said={[first.n, day, n ? left(n) : null]} style={{ gap: 16, marginTop: 10 }}>
         <View style={{ alignItems: 'center', minWidth: 64 }}>
           {n === 0 ? (
-            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: t('Jour J').length > 6 ? 24 : 30, fontWeight: '500' }}>{t('Jour J')}</Text>
+            <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: t('Jour J').length > 6 ? 24 : 30, fontWeight: '500' }}>{t('Jour J')}</Text>
           ) : (
             <>
-              <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 44, fontWeight: '500', letterSpacing: -1, lineHeight: 48 }}>{n}</Text>
+              <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 44, fontWeight: '500', letterSpacing: -1, lineHeight: 48 }}>{n}</Text>
               <Text style={{ color: C.mu, fontSize: 12, fontWeight: '600' }}>{tn(n, 'jour', 'jours')}</Text>
             </>
           )}
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '500' }} numberOfLines={2}>{first.n}</Text>
+          <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 20, fontWeight: '500' }} numberOfLines={2}>{first.n}</Text>
           <Text style={{ color: C.mu, fontSize: 13, marginTop: 3 }}>{day}</Text>
         </View>
       </ExamTouch>
@@ -531,7 +531,7 @@ export function Schedule({ S, update, T, k, onAdd, onEdit }) {
   return (
     <View>
       <Row style={{ justifyContent: 'space-between', marginBottom: 4 }}>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '500' }}>{t('Programme')}</Text>
+        <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 20, fontWeight: '500' }}>{t('Programme')}</Text>
         <Btn label={'+ ' + t('Ajouter')} ghost onPress={onAdd} textStyle={{ fontSize: 13 }} style={{ paddingVertical: 6 }} />
       </Row>
       <Mu>{tn(ev.length + ex.length, '{n} prévu', '{n} prévus')}{bookedTx}</Mu>

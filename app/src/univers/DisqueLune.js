@@ -15,7 +15,7 @@ export default function Lune({ moon, r, south, halo = true, id = 'l' }) {
       {halo ? <Circle r={B} fill={`url(#${id}h)`} /> : null}
       <G rotation={south ? 18 : -18}>
         <Circle r={R - 0.3} fill="#C9D2B8" fillOpacity="0.07" />
-        {moon.lit > 0.004 ? <Path d={litPath(moon, R, south)} fill={`url(#${id}f)`} /> : null}
+        {moon.lit > 0.004 ? [[0.045, 0.28], [0.022, 0.4], [0, 1]].map(([more, o]) => <Path key={more} d={litPath({ ...moon, lit: Math.min(1, moon.lit + more) }, R, south)} fill={`url(#${id}f)`} fillOpacity={o} />) : null}
         {moon.lit > 0.45 ? <G fill="#C7AE78" fillOpacity={0.2 * Math.min(1, (moon.lit - 0.45) * 3)}>{[[-10, -14, 9], [9, -4, 7], [-4, 10, 10], [14, 14, 5], [-20, 4, 5]].filter(([x]) => moon.lit > 0.9 || (moon.waxing !== !!south ? x > -6 : x < 6)).map(([x, y, q], i) => <Circle key={i} cx={x} cy={y} r={q} />)}</G> : null}
       </G>
     </Svg>

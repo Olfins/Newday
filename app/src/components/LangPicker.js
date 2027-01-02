@@ -3,6 +3,7 @@
 import React from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { C } from '../theme';
+import { sheetBg } from './ui';
 import { LANGS, t } from '../i18n';
 import { CheckIcon } from './icons';
 
@@ -36,11 +37,11 @@ export default function LangPicker({ visible, current, onPick, onClose }) {
       <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end', alignItems: 'center' }}>
         <Pressable onPress={() => {}} style={{
           width: '100%', maxWidth: 520, margin: 0, padding: 20, paddingBottom: 34,
-          borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: C.sheet,
+          borderTopLeftRadius: 28, borderTopRightRadius: 28, ...sheetBg(),
           borderWidth: 1, borderColor: C.accLine,
         }}>
           <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: C.ring, alignSelf: 'center', marginBottom: 14 }} />
-          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '500' }}>{t('Langue')}</Text>
+          <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 20, fontWeight: '500' }}>{t('Langue')}</Text>
           <Text style={{ color: C.mu, fontSize: 13, marginTop: 2 }}>{t('Tes habitudes et tes notes ne changent pas.')}</Text>
           <LangList current={current} onPick={(id) => { onPick(id); onClose(); }} />
         </Pressable>

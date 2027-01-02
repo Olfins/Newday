@@ -20,7 +20,7 @@ import { leafColors } from './recapColors';
 import CatArt from '../cat/CatArt';
 import { STAGES as NAMES } from '../cat/stages';
 import { useReduceMotion } from '../motion';
-import { Btn, Card, Mu, Row } from './ui';
+import { Btn, Card, Mu, Row, pageBg } from './ui';
 import { CloseIcon, DumbbellIcon } from './icons';
 import { Leaf, sentence } from './WeekRecap';
 
@@ -47,11 +47,11 @@ const Caps = ({ children, style }) => (
   <Text accessibilityRole="header" style={[{ color: C.acc, fontSize: 12, fontWeight: '600', textAlign: 'center' }, style]}>{children}</Text>
 );
 const Legend = ({ children, style }) => (
-  <Text style={[{ fontFamily: C.serif, color: C.tx, fontSize: 18, lineHeight: 26, opacity: 0.92, textAlign: 'center' }, style]}>{children}</Text>
+  <Text style={[{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 18, lineHeight: 26, opacity: 0.92, textAlign: 'center' }, style]}>{children}</Text>
 );
 // Le très gros chiffre de chaque page.
 const Big = ({ children, size = 84, style }) => (
-  <Text adjustsFontSizeToFit numberOfLines={1} style={[{ fontFamily: C.serif, color: C.tx, fontSize: size, fontWeight: '500', textAlign: 'center', fontVariant: ['tabular-nums'] }, style]}>{children}</Text>
+  <Text adjustsFontSizeToFit numberOfLines={1} style={[{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: size, fontWeight: '500', textAlign: 'center', fontVariant: ['tabular-nums'] }, style]}>{children}</Text>
 );
 
 const PROFILES = {
@@ -93,7 +93,7 @@ const Tile = ({ label, value, sub, icon }) => (
     <Text style={{ color: C.acc, fontSize: 11, fontWeight: '600' }}>{label}</Text>
     <Row style={{ gap: 8, marginTop: 6 }}>
       {icon}
-      <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 34, fontWeight: '500', fontVariant: ['tabular-nums'] }}>{value}</Text>
+      <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 34, fontWeight: '500', fontVariant: ['tabular-nums'] }}>{value}</Text>
     </Row>
     <Mu style={{ fontSize: 13 }}>{sub}</Mu>
   </View>
@@ -127,7 +127,7 @@ function pagesOf(r, S, setup, still, onClose, tree) {
     body: (
       <>
         <Caps>{t('Croissance')}</Caps>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 32, fontWeight: '500', textAlign: 'center', marginTop: 10 }}>
+        <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 32, fontWeight: '500', textAlign: 'center', marginTop: 10 }}>
           {r.to > r.from ? t('Ton chat a grandi.') : t('Ton chat a gagné en sagesse.')}
         </Text>
         <View style={{ marginVertical: 10 }}>
@@ -158,7 +158,7 @@ function pagesOf(r, S, setup, still, onClose, tree) {
       <>
         <Caps>{t('Cette année, tu as coché')}</Caps>
         <Big size={110} style={{ marginTop: 14 }}>{nb(r.bricks)}</Big>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '500', textAlign: 'center' }}>{tn(r.bricks, 'habitude', 'habitudes')}</Text>
+        <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 26, fontWeight: '500', textAlign: 'center' }}>{tn(r.bricks, 'habitude', 'habitudes')}</Text>
         <Legend style={{ marginTop: 20 }}>{t('Chacune a compté pour ton chat.')}</Legend>
         <Mu style={{ marginTop: 14, fontSize: 14, textAlign: 'center' }}>
           {tn(r.days, 'Sur {n} jour suivi', 'Sur {n} jours suivis') + ' · ' + t('{x} par jour en moyenne', { x: dec(r.bricks / Math.max(1, r.days)) })}
@@ -187,12 +187,12 @@ function pagesOf(r, S, setup, still, onClose, tree) {
       <>
         <Caps>{t('Ta plus longue série')}</Caps>
         <Big size={120} style={{ marginTop: 14 }}>{String(r.streak.len)}</Big>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: '500', textAlign: 'center' }}>{t('jours d’affilée')}</Text>
+        <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 26, fontWeight: '500', textAlign: 'center' }}>{t('jours d’affilée')}</Text>
         <Legend style={{ marginTop: 14 }}>{t('« {x} », sans lâcher.', { x: r.streak.n })}</Legend>
         {r.bestMonth ? (
           <View style={{ marginTop: 34, alignItems: 'center' }}>
             <Caps style={{ fontSize: 11 }}>{t('Ton plus beau mois')}</Caps>
-            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 34, fontWeight: '500', marginTop: 6 }}>{monthName(y, r.bestMonth.m)}</Text>
+            <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 34, fontWeight: '500', marginTop: 6 }}>{monthName(y, r.bestMonth.m)}</Text>
             <Mu style={{ fontSize: 14 }}>{t('{x} % de tes habitudes faites', { x: Math.round(r.bestMonth.pct * 100) })}</Mu>
           </View>
         ) : null}
@@ -221,7 +221,7 @@ function pagesOf(r, S, setup, still, onClose, tree) {
         {r.brightMonth != null ? (
           <View style={{ marginTop: 26, alignItems: 'center' }}>
             <Caps style={{ fontSize: 11 }}>{t('Ton mois le plus lumineux')}</Caps>
-            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 34, fontWeight: '500', marginTop: 6 }}>{monthName(y, r.brightMonth)}</Text>
+            <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 34, fontWeight: '500', marginTop: 6 }}>{monthName(y, r.brightMonth)}</Text>
             <Mu style={{ fontSize: 14 }}>{t('Humeur moyenne de l’année : {x} / 5', { x: dec(r.moodAvg) })}</Mu>
           </View>
         ) : null}
@@ -273,7 +273,7 @@ function pagesOf(r, S, setup, still, onClose, tree) {
         <View style={{ marginVertical: 16 }}>
           <Art S={S} stage={r.to} size={tree * 0.85} wave />
         </View>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 36, fontWeight: '500', textAlign: 'center' }}>{t(name)}</Text>
+        <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 36, fontWeight: '500', textAlign: 'center' }}>{t(name)}</Text>
         <Legend style={{ marginTop: 12 }}>{t(line)}</Legend>
         <Mu style={{ marginTop: 26, fontSize: 14, textAlign: 'center' }}>{t('Ton chat t’attend en {y}.', { y: y + 1 })}</Mu>
         <Btn label={t('Fermer')} active onPress={onClose} style={{ marginTop: 18, minWidth: 160 }} />
@@ -321,7 +321,7 @@ export default function YearRecap({ visible, onClose, S, T, year }) {
 
   return (
     <Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <View style={{ flex: 1, ...pageBg() }}>
         <LinearGradient colors={[tint(p.color, 0.42), tint(p.color, 0.1), C.bg]} locations={[0, 0.45, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ flex: 1, paddingTop: insets.top + 10, paddingBottom: insets.bottom + 16, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
           {/* Barres de progression, comme des stories, et le bouton pour fermer. */}
@@ -366,7 +366,7 @@ export function YearInvite({ S, update, T, year, onOpen }) {
         <CatArt S={S} T={T} head size={84} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.acc, fontSize: 11, fontWeight: '600' }}>{t('Ton année {y}', { y: year })}</Text>
-          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 16, lineHeight: 22, marginTop: 4 }}>{t('Ton année avec ton chat est prête.')}</Text>
+          <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 16, lineHeight: 22, marginTop: 4 }}>{t('Ton année avec ton chat est prête.')}</Text>
           <Mu style={{ marginTop: 2 }}>{tn(r.bricks, '{n} habitude cochée', '{n} habitudes cochées')}</Mu>
         </View>
       </Row>

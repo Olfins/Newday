@@ -5,7 +5,7 @@ import { Modal, Pressable, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { C } from '../theme';
 import { t } from '../i18n';
-import { Btn, Row } from './ui';
+import { Btn, Row, sheetBg } from './ui';
 import { CatIcon, GearIcon, HomeIcon } from './icons';
 
 export const INTRO_KEY = 'newday.intro';
@@ -36,11 +36,11 @@ export default function Intro({ S, onReady }) {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={done}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 420, padding: 24, borderRadius: 28, backgroundColor: C.sheet, borderWidth: 1, borderColor: C.accLine }}>
+        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 420, padding: 24, borderRadius: 28, ...sheetBg(), borderWidth: 1, borderColor: C.accLine }}>
           <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: C.lav2, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', borderWidth: 1, borderColor: C.accLine }}>
             <st.Icon size={32} color={C.acc} />
           </View>
-          <Text accessibilityRole="header" style={{ fontFamily: C.serif, color: C.tx, fontSize: 26, fontWeight: C.titleW, textAlign: 'center', marginTop: 18 }}>{t(st.title)}</Text>
+          <Text accessibilityRole="header" style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 26, fontWeight: C.titleW, textAlign: 'center', marginTop: 18 }}>{t(st.title)}</Text>
           <Text style={{ color: C.mu, fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: 10 }}>{t(st.body)}</Text>
           <View accessible accessibilityLabel={t('Étape {a} sur {b}', { a: i + 1, b: STEPS.length })}
             style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 20 }}>

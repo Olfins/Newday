@@ -74,7 +74,7 @@ export function Title({ c, g, wide, h }) {
   const { Icon, ...a } = airOf(g);
   if (wide) return (
     <View accessibilityRole="header" style={{ width: '100%', height: TITLE[1], flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Icon size={14} /><Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: C.serif, color: C.tx, fontSize: 16 }}>{t(c.label)}</Text><View style={{ flex: 1, minWidth: 12, height: 1, backgroundColor: C.line }} />
+      <Icon size={14} /><Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: C.serif, color: C.ti || C.tx, fontSize: 16 }}>{t(c.label)}</Text><View style={{ flex: 1, minWidth: 12, height: 1, backgroundColor: C.line }} />
     </View>
   );
   return (

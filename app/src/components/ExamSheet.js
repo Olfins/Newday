@@ -50,7 +50,7 @@ export default function ExamSheet({ exam, onClose, S, update, T }) {
 
   return (
     <GenieSheet visible={!!exam} onClose={onClose} label={t('Modifier l’examen')} bottom={14 + insets.bottom}>
-      <Text accessibilityRole="header" style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, fontWeight: '500' }}>{t('Modifier l’examen')}</Text>
+      <Text accessibilityRole="header" style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 22, fontWeight: '500' }}>{t('Modifier l’examen')}</Text>
       {/* (quatre points de marge de chaque côté : le cadre du clavier n'est pas coupé) */}
       <ScrollView style={{ flexShrink: 1, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4 }} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
         <Field value={next.n} onChangeText={(n) => put({ n })} onSubmitEditing={save} returnKeyType="done"

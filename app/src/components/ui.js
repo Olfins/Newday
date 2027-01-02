@@ -29,6 +29,8 @@ export const Card = ({ children, style, hero }) => {
 export const pageBg = () => (C.univers ? mat('noyer', 'linear-gradient(rgba(0,0,0,0),rgba(0,0,0,0.34))') : { backgroundColor: C.bg });
 export const sheetBg = (flat = C.sheet) => (C.univers ? mat('noyer', 'linear-gradient(rgba(255,232,196,0.05),rgba(0,0,0,0.16))') : { backgroundColor: flat });
 
+export const cardBg = () => (C.univers ? mat('feutre') : { backgroundColor: C.card });
+
 // « Chrome » : un fond en chrome poli (dégradé argenté en diagonale) pour les coches et boutons actifs.
 export const Metal = ({ radius = 0 }) => (C.metal ? (
   <LinearGradient colors={C.metal} locations={[0, 0.3, 0.52, 0.78, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}

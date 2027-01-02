@@ -6,7 +6,7 @@ import { Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView,
 import { useReduceMotion } from '../motion';
 import { C } from '../theme';
 import { t } from '../i18n';
-import { Btn, Row } from '../components/ui';
+import { Btn, Row, sheetBg } from '../components/ui';
 import { CategoryIcon } from '../components/CategoryPicker';
 import { CONFIG } from './config';
 import Cat from './Cat';
@@ -16,8 +16,8 @@ import { layoutOf } from './free';
 import { stageOf } from './now';
 import { STAGES } from './stages';
 
-const BG = '#24483B';
-const Frame = ({ children, h = 210 }) => <View style={{ height: h, borderRadius: 18, backgroundColor: BG, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{children}</View>;
+const back = () => C.cadre || '#24483B';
+const Frame = ({ children, h = 210 }) => <View style={{ height: h, borderRadius: 18, backgroundColor: back(), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{children}</View>;
 const Label = ({ children }) => <Text style={{ color: '#F3E6C8', fontSize: 12, fontWeight: '600', textAlign: 'center', marginTop: 2 }}>{children}</Text>;
 
 const NEEDS = [['sport', 'Sport', 'sa silhouette'], ['soin', 'Soin', 'son pelage'], ['tete', 'Intellectuel', 'ses mots'], ['repas', 'Nutrition', 'son énergie']];
@@ -101,8 +101,8 @@ export default function Guide({ visible, S, cat, onDone }) {
           <View style={{ position: 'absolute', left: 14, right: 14, top: 15, height: 2, backgroundColor: 'rgba(240,214,154,0.35)' }} />
           <Row style={{ justifyContent: 'space-between' }}>
             {STAGES.map((st, k) => (
-              <View key={st} accessible accessibilityLabel={k ? t('Étape cachée') : t(st)} style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: k ? BG : '#F0D69A', borderWidth: 2, borderColor: '#F0D69A' }}>
-                <Text style={{ color: k ? '#F0D69A' : BG, fontWeight: '700' }}>{k ? '?' : '1'}</Text>
+              <View key={st} accessible accessibilityLabel={k ? t('Étape cachée') : t(st)} style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: k ? back() : '#F0D69A', borderWidth: 2, borderColor: '#F0D69A' }}>
+                <Text style={{ color: k ? '#F0D69A' : back(), fontWeight: '700' }}>{k ? '?' : '1'}</Text>
               </View>
             ))}
           </Row>
@@ -117,7 +117,7 @@ export default function Guide({ visible, S, cat, onDone }) {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.62)', justifyContent: 'center', padding: 16 }}>
-        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 440, maxHeight: '100%', alignSelf: 'center', borderRadius: 26, backgroundColor: C.sheet, borderWidth: 1, borderColor: C.accLine, overflow: 'hidden' }}>
+        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 440, maxHeight: '100%', alignSelf: 'center', borderRadius: 26, ...sheetBg(), borderWidth: 1, borderColor: C.accLine, overflow: 'hidden' }}>
           <ScrollView contentContainerStyle={{ padding: 20 }}>
             <Row style={{ justifyContent: 'space-between', marginBottom: 12 }}>
               <Text style={{ color: C.acc, fontSize: 12, fontWeight: '700' }} accessibilityRole="header">{t('Prendre soin de {x}', { x: name }) + ' · ' + (i + 1) + '/' + SLIDES.length}</Text>
@@ -125,7 +125,7 @@ export default function Guide({ visible, S, cat, onDone }) {
             </Row>
             <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: dx }], opacity: dx.interpolate({ inputRange: [-300, 0, 300], outputRange: [0.2, 1, 0.2] }) }}>
             <View pointerEvents="none">{art}</View>
-            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, marginTop: 16 }}>{t(sl.title, vars)}</Text>
+            <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 22, marginTop: 16 }}>{t(sl.title, vars)}</Text>
             <Text style={{ color: C.tx, fontSize: 15, lineHeight: 22, marginTop: 6, opacity: 0.9 }}>{t(sl.body, vars)}</Text>
             {/* Le « bon à savoir », comme sur une affiche de prévention. */}
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 14, padding: 12, borderRadius: 14, backgroundColor: C.accSoft, borderLeftWidth: 3, borderLeftColor: C.acc }}>

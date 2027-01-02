@@ -53,8 +53,8 @@ export default function QuickAdd({ visible, onClose, update, k, T, initial = 'to
 
   return (
     <GenieSheet visible={visible} onClose={onClose} label={t('Ajouter')} bottom={34}>
-      <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, fontWeight: '500' }}>{t('Ajouter')}</Text>
-      <View style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, backgroundColor: C.bg, marginTop: 12 }}>
+      <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 22, fontWeight: '500' }}>{t('Ajouter')}</Text>
+      <View style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, backgroundColor: C.univers ? C.field : C.bg, marginTop: 12 }}>
         {KINDS.map((x) => (
           <Pressable key={x.id} onPress={() => { setKind(x.id); setErr(''); }}
             accessibilityRole="button" accessibilityLabel={t(x.label)} accessibilityState={{ selected: kind === x.id }}

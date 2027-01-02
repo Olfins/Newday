@@ -8,7 +8,7 @@ import { C } from '../theme';
 import { t, tn } from '../i18n';
 import { announce, useReduceMotion } from '../motion';
 import { CrownIcon } from '../components/icons';
-import { Btn } from '../components/ui';
+import { Btn, sheetBg } from '../components/ui';
 import { growthOf } from '../bonsai/growth';
 import { finestOf } from './boss';
 import { wearing } from './collections';
@@ -60,17 +60,17 @@ export default function Party({ S, T, a, onDone }) {
   return (
     <Modal visible transparent animationType={calm ? 'none' : 'fade'} onRequestClose={() => onDone(a)}>
       <View style={{ flex: 1, backgroundColor: boss ? 'rgba(0,0,0,0.78)' : 'rgba(0,0,0,0.62)', justifyContent: 'center', padding: 16 }}>
-        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 440, maxHeight: '100%', alignSelf: 'center', borderRadius: 26, backgroundColor: C.sheet, borderWidth: boss ? 1.5 : 1, borderColor: boss ? C.acc : C.accLine, overflow: 'hidden' }}>
+        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 440, maxHeight: '100%', alignSelf: 'center', borderRadius: 26, ...sheetBg(), borderWidth: boss ? 1.5 : 1, borderColor: boss ? C.acc : C.accLine, overflow: 'hidden' }}>
           <ScrollView contentContainerStyle={{ padding: 20 }}>
             <View accessible accessibilityRole="image" accessibilityLabel={t('Avant : {a}. Maintenant : {b}.', { a: t(STAGES[from]), b: t(STAGES[gr.st]) })}
-              style={{ height: H, borderRadius: 18, backgroundColor: boss ? '#1B140E' : '#24483B', borderWidth: boss ? 1 : 0, borderColor: 'rgba(217,176,90,0.55)', overflow: 'hidden' }}>
+              style={{ height: H, borderRadius: 18, backgroundColor: boss ? '#1B140E' : C.cadre || '#24483B', borderWidth: boss ? 1 : 0, borderColor: 'rgba(217,176,90,0.55)', overflow: 'hidden' }}>
               {boss ? (
                 <>
                   <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: ease(0, 0.22) }}><SvgXml xml={LIGHT} width="100%" height="100%" preserveAspectRatio="none" /></Animated.View>
                   {stars}
                   <Animated.View style={{ position: 'absolute', left: 14, top: 16, opacity: ease(0.62, 0.8), alignItems: 'center' }}>
                     <View style={{ padding: 4, borderRadius: 4, backgroundColor: GOLD, borderWidth: 1, borderColor: '#7C5A1E' }}>
-                      <View style={{ width: 62, height: 66, borderRadius: 2, backgroundColor: '#24483B', alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' }}><CatArt S={S} stage={from} head size={60} /></View>
+                      <View style={{ width: 62, height: 66, borderRadius: 2, backgroundColor: C.cadre || '#24483B', alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' }}><CatArt S={S} stage={from} head size={60} /></View>
                     </View>
                     {name(from, { marginTop: 5 })}
                   </Animated.View>
@@ -95,10 +95,10 @@ export default function Party({ S, T, a, onDone }) {
             </View>
             {boss ? (
               <View accessible accessibilityRole="header" accessibilityLabel={said.title} style={{ marginTop: 16 }}>
-                <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 18, lineHeight: 24, textAlign: 'center' }}>{said.lines[0]}</Text>
+                <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 18, lineHeight: 24, textAlign: 'center' }}>{said.lines[0]}</Text>
                 <Text style={{ fontFamily: C.serif, color: C.acc, fontSize: 38, lineHeight: 46, textAlign: 'center' }}>{said.lines[1]}</Text>
               </View>
-            ) : <Text accessibilityRole="header" style={{ fontFamily: C.serif, color: C.tx, fontSize: 24, lineHeight: 30, marginTop: 18, textAlign: 'center' }}>{said.title}</Text>}
+            ) : <Text accessibilityRole="header" style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 24, lineHeight: 30, marginTop: 18, textAlign: 'center' }}>{said.title}</Text>}
             <Text style={{ color: C.tx, fontSize: 15, lineHeight: 22, marginTop: 8, opacity: 0.9, textAlign: 'center' }}>{said.body}</Text>
             {said.gift ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12 }}>

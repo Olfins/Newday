@@ -10,7 +10,7 @@ import { visibleTodos } from '../stats';
 import { findTask, newTask, skipped, skipToday, toggleTask } from '../tasks';
 import { C } from '../theme';
 import { CheckIcon, CloseIcon } from '../components/icons';
-import { AddRow, Btn, Row } from '../components/ui';
+import { AddRow, Btn, Row, pageBg } from '../components/ui';
 import { MAX, MODELS, PAPERS, paperOf } from './board';
 import { boardSvg, LOOKS, pawSvg, PINS, pinSvg } from './boardArt';
 import { itemOf } from './home';
@@ -84,11 +84,11 @@ export default function BoardView({ S, update, T, k, order, onClose, onChange, o
   const empty = !open.length;
   return (
     <Modal visible animationType={calm ? 'none' : 'slide'} onRequestClose={onClose} aria-label={t('Tableau de tâches')}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: C.bg }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, ...pageBg() }}>
         <View style={{ flex: 1, width: '100%', maxWidth: 1004, alignSelf: 'center', paddingTop: insets.top + 8 }}>
           <Row style={{ paddingHorizontal: 14, gap: 10, minHeight: 48 }}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, fontWeight: C.titleW }}>{t(itemOf('board:' + k).label)}</Text>
+              <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 22, fontWeight: C.titleW }}>{t(itemOf('board:' + k).label)}</Text>
               <Text style={{ color: C.mu, fontSize: 13 }}>{empty ? t('Rien à faire pour l’instant.') : tn(open.length, '{n} tâche à faire', '{n} tâches à faire')}</Text>
             </View>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer')} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card, borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.7 : 1 })}><CloseIcon size={18} color={C.tx} /></Pressable>

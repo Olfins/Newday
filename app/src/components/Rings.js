@@ -3,6 +3,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 import { C } from '../theme';
+import { cardBg } from './ui';
 
 // Un anneau de progression : pct de 0 à 100, valeur au centre.
 export function Ring({ pct, size = 110, stroke = 10, value, unit, color, a11y }) {
@@ -20,7 +21,7 @@ export function Ring({ pct, size = 110, stroke = 10, value, unit, color, a11y })
           ) : null}
         </G>
       </Svg>
-      <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: size * 0.24, fontWeight: '500', fontVariant: ['tabular-nums'] }}>
+      <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: size * 0.24, fontWeight: '500', fontVariant: ['tabular-nums'] }}>
         {value}
         {unit ? <Text style={{ fontSize: size * 0.12, color: C.mu, fontWeight: '600' }}>{unit}</Text> : null}
       </Text>
@@ -52,10 +53,10 @@ export function Rings({ items, size = 150, stroke = 11, gap = 4 }) {
 // Une diapositive : surtitre, titre, contenu et pied de page numéroté.
 export function Slide({ kicker, title, children, page, total, foot }) {
   return (
-    <View style={{ backgroundColor: C.card, borderRadius: C.radius, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
+    <View style={{ ...cardBg(), borderRadius: C.radius, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
       <View style={{ padding: 18, paddingBottom: 14 }}>
         <Text style={{ color: C.acc, fontSize: 11, fontWeight: '600' }}>{kicker}</Text>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 24, fontWeight: '500', marginTop: 4, letterSpacing: -0.2 }}>{title}</Text>
+        <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 24, fontWeight: '500', marginTop: 4, letterSpacing: -0.2 }}>{title}</Text>
         <View style={{ height: 16 }} />
         {children}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 18, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line }}>

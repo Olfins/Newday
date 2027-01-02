@@ -7,7 +7,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { C } from '../theme';
 import { t } from '../i18n';
 import { CATEGORIES, categoryOf, guessCategory, setCategory } from '../cat/categories';
-import { Btn, Mu, Row } from './ui';
+import { Btn, Mu, Row, sheetBg } from './ui';
 import { BrainIcon, DumbbellIcon, GlowFaceIcon, MoreIcon, PlateIcon } from './icons';
 
 const ICONS = { sport: DumbbellIcon, tete: BrainIcon, repas: PlateIcon, soin: GlowFaceIcon, autre: MoreIcon };
@@ -42,8 +42,8 @@ export function CategoryModal({ h, visible, onClose, update }) {
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 }}>
         <Pressable onPress={onClose} accessibilityLabel={t('Fermer')} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)' }} />
-        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 440, padding: 20, borderRadius: 24, backgroundColor: C.sheet, borderWidth: 1, borderColor: C.accLine }}>
-          <Text accessibilityRole="header" style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: C.titleW, marginBottom: 14 }}>{t('Catégorie de « {x} »', { x: h.n })}</Text>
+        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 440, padding: 20, borderRadius: 24, ...sheetBg(), borderWidth: 1, borderColor: C.accLine }}>
+          <Text accessibilityRole="header" style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 20, fontWeight: C.titleW, marginBottom: 14 }}>{t('Catégorie de « {x} »', { x: h.n })}</Text>
           <CategoryPicker value={categoryOf(h)} onChange={(c) => { update((s) => setCategory(s, h.id, c)); onClose(); }} />
         </View>
       </View>
@@ -62,8 +62,8 @@ export function SortHabits({ S, update, visible, onLater }) {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onLater}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 480, maxHeight: '88%', padding: 20, borderRadius: 24, backgroundColor: C.sheet, borderWidth: 1, borderColor: C.accLine }}>
-          <Text accessibilityRole="header" style={{ fontFamily: C.serif, color: C.tx, fontSize: 24, fontWeight: C.titleW }}>{t('Trie tes habitudes')}</Text>
+        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 480, maxHeight: '88%', padding: 20, borderRadius: 24, ...sheetBg(), borderWidth: 1, borderColor: C.accLine }}>
+          <Text accessibilityRole="header" style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 24, fontWeight: C.titleW }}>{t('Trie tes habitudes')}</Text>
           <Mu style={{ marginTop: 6 }}>{t('Chaque habitude a maintenant une catégorie : ton chat y réagira. Vérifie celles que je propose.')}</Mu>
           <ScrollView style={{ marginTop: 6, flexShrink: 1 }}>
             {S.h.map((h) => (

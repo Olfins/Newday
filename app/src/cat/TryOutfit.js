@@ -15,7 +15,7 @@ import Cat, { canTurn } from './Cat';
 import { catOf, lookOf } from './catalog';
 import { COLL_TAB, GROUPS, shelfOf } from './collections';
 import { Groups, Title, TITLE } from './CollShelf';
-import Fitting, { Face, priceWords, STAGE_BG, useFrame, useGuard, useTill } from './Fitting';
+import Fitting, { Face, priceWords, stageBg, useFrame, useGuard, useTill } from './Fitting';
 import { AISLES, hasItem, homeOf, itemOf, wearOf } from './home';
 import { billOf, changed, giveBack, isOn, keptOf, lockedOf, outfitOf, pay, touch, wornOf } from './outfit';
 import { shotOf } from './shots';
@@ -28,7 +28,7 @@ const inColl = (g) => COLL_TAB.id + '/' + g, SHELVES = Object.fromEntries([...GR
 // Un vêtement porté, vu de près : la même image que dans la boutique (110 points de haut), réduite à la hauteur h.
 const Worn = React.memo(function Worn({ id, look, stage, h }) {
   return (
-    <View style={{ height: h, width: '100%', borderRadius: 12, backgroundColor: STAGE_BG, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+    <View style={{ height: h, width: '100%', borderRadius: 12, backgroundColor: stageBg(), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       <View style={{ transform: [{ scale: h / 110 }] }}><Cat look={look} state={{ stage, wear: itemOf(id).wear || {} }} size={110} view={shotOf(id)} /></View>
     </View>
   );
@@ -105,7 +105,7 @@ export default function TryOutfit({ S, update, T, start, onClose }) {
   const names = (ids) => ids.map((id) => t(itemOf(id).label)).join(', ');
   const stage = (
     <View>
-      <View style={{ height: stageH, borderRadius: 16, backgroundColor: STAGE_BG, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 12, overflow: 'hidden' }}>
+      <View style={{ height: stageH, borderRadius: 16, backgroundColor: stageBg(), alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 12, overflow: 'hidden' }}>
         <Cat look={look} state={{ ...me, wear: wearOf(d) }} size={size} view={back ? 'back' : undefined} live turn
           label={worn.length ? t('Ton chat porte : {x}', { x: names(worn) }) : t('Aperçu de ton chat')} />
         {sides ? (

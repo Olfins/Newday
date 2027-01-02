@@ -11,7 +11,7 @@ import { nb, t } from '../i18n';
 import { announce, useReduceMotion } from '../motion';
 import { Coin } from './Coin';
 import { BACK, FLAP, FLAP_UP, POCKET, SCENE, SEAL, TWIGS } from './envelopeArt';
-import { Btn, EVEN, Row } from './ui';
+import { Btn, EVEN, Row, sheetBg } from './ui';
 
 const web = Platform.OS === 'web';
 const WAIT = 900; // (ms) le temps de voir l'écran d'accueil
@@ -72,9 +72,9 @@ export default function Envelope({ visible, hold, open, onOpen, onLater, onDone 
     <Modal visible transparent aria-label={open ? title : t('Une enveloppe pour toi')} animationType={calm ? 'none' : 'fade'} onRequestClose={() => (open ? onDone() : onLater())}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.62)', justifyContent: 'center', padding: 16 }}>
         {/* (sur le web, c'est la fenêtre qu'on désigne à l'ouverture : pas de cadre de clavier autour d'un bouton que personne n'a touché) */}
-        <View {...(web ? { tabIndex: -1 } : null)} accessibilityViewIsModal style={{ width: '100%', maxWidth: 440, maxHeight: '100%', alignSelf: 'center', borderRadius: 26, backgroundColor: C.sheet, borderWidth: 1, borderColor: C.accLine, overflow: 'hidden', ...(web ? { outlineStyle: 'none' } : null) }}>
+        <View {...(web ? { tabIndex: -1 } : null)} accessibilityViewIsModal style={{ width: '100%', maxWidth: 440, maxHeight: '100%', alignSelf: 'center', borderRadius: 26, ...sheetBg(), borderWidth: 1, borderColor: C.accLine, overflow: 'hidden', ...(web ? { outlineStyle: 'none' } : null) }}>
           <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 14 }}>
-            <View onLayout={(e) => setH(e.nativeEvent.layout.height)} style={{ width: W, borderRadius: 18, backgroundColor: '#24483B', overflow: 'hidden' }}>
+            <View onLayout={(e) => setH(e.nativeEvent.layout.height)} style={{ width: W, borderRadius: 18, backgroundColor: C.cadre || '#24483B', overflow: 'hidden' }}>
               <View pointerEvents="none" style={FILL}><SvgXml xml={SCENE} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" /></View>
               <Animated.View {...hidden(open)} pointerEvents="none" style={{ position: 'absolute', left: 12, right: 12, top: 0, height: HEAD + 16, justifyContent: 'center', opacity: mix(seal, [0, 1], [1, 0]) }}>
                 <Text accessibilityRole="header" style={{ fontFamily: C.serif, color: '#F6EEDC', fontSize: 24, lineHeight: 30, textAlign: 'center', ...EVEN }}>{t('Une enveloppe pour toi')}</Text>

@@ -65,7 +65,7 @@ export default function Visite({ amis, a, S, onLeave }) {
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 40, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
       <Row style={{ paddingHorizontal: 16, paddingVertical: 10 }}>
-        <Text accessibilityRole="header" numberOfLines={2} style={{ flex: 1, fontFamily: C.serif, color: C.tx, fontSize: 28, lineHeight: 34, fontWeight: C.titleW }}>{t('Chez {x}', { x })}</Text>
+        <Text accessibilityRole="header" numberOfLines={2} style={{ flex: 1, fontFamily: C.serif, color: C.ti || C.tx, fontSize: 28, lineHeight: 34, fontWeight: C.titleW }}>{t('Chez {x}', { x })}</Text>
         <Btn label={t('Rentrer')} active onPress={() => onLeave('')} style={[TALL, { paddingVertical: 8, paddingHorizontal: 16 }]} />
       </Row>
       {shut || bad ? (

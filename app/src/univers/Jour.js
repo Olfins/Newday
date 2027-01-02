@@ -104,7 +104,6 @@ export default function Jour({ S, update, T, wide, openAdd, openExam, openGym, o
         </View>
         <View style={{ gap: 14 }}>
           {banner}
-          <BackupBanner S={S} sync={sync} />
           {off ? (
             <>
               <Card hero style={{ alignItems: 'center', paddingVertical: 24 }}>
@@ -115,14 +114,17 @@ export default function Jour({ S, update, T, wide, openAdd, openExam, openGym, o
               </Card>
               {card.schedule()}
               <QuoteCard T={T} />
+              <BackupBanner S={S} sync={sync} />
             </>
           ) : (
             <>
-              {year ? <YearInvite S={S} update={update} T={T} year={year} onOpen={() => setYearOpen(true)} /> : null}
               <View style={wide ? { flexDirection: 'row', gap: 40, alignItems: 'flex-start' } : null}>
                 <View style={wide ? { flex: 1, minWidth: 0 } : null}>{draw(left)}</View>
                 {right.length ? <View style={{ flex: 1, minWidth: 0 }}>{draw(right)}</View> : null}
               </View>
+              {/* (les invitations passent après : en ouvrant l'app, on voit d'abord ses habitudes, son programme et ses tâches) */}
+              {year ? <YearInvite S={S} update={update} T={T} year={year} onOpen={() => setYearOpen(true)} /> : null}
+              <BackupBanner S={S} sync={sync} />
               <View style={{ alignItems: 'center', gap: 10, marginTop: 14 }}>
                 <Mot>{t('Fait {a} sur {b}', { a: done, b: live.length + tl.length })}</Mot>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>

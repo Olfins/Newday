@@ -7,7 +7,7 @@ import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../theme';
 import { t, tn } from '../i18n';
-import { Btn, Row } from '../components/ui';
+import { Btn, Row, pageBg, sheetBg } from '../components/ui';
 import { CloseIcon, CrownIcon, HangerIcon } from '../components/icons';
 import { Coin, CoinPill } from '../components/Coin';
 import { tagOf } from '../bonsai/shopState';
@@ -16,7 +16,7 @@ import { itemOf } from './home';
 import PriceTag, { amountSaid, priceSaid, Was } from './PriceTag';
 
 const web = Platform.OS === 'web';
-export const STAGE_BG = '#24483B'; // le vert des vignettes et de la scène
+export const stageBg = () => C.cadre || '#24483B'; // le vert des vignettes et de la scène
 
 // ---- La mise en page ----
 export const HEAD = 50, BAR = 112; // l'en-tête, et la barre du panier
@@ -61,10 +61,10 @@ export default function Fitting({ frame, title, stage, stageW, cats, tab, onTab,
   const { insets, height, wide } = frame, back = () => (sheet ? setSheet(null) : onLeave());
   return (
     <Modal visible animationType={calm ? 'none' : 'slide'} onRequestClose={back}>
-      <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <View style={{ flex: 1, ...pageBg() }}>
         <View accessibilityViewIsModal={!sheet} style={{ flex: 1, width: '100%', maxWidth: wide ? 1240 : 640, alignSelf: 'center', paddingTop: insets.top + 6 }}>
           <Row style={{ paddingHorizontal: 12, gap: 8, minHeight: HEAD - 6 }}>
-            <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, fontFamily: C.serif, color: C.tx, fontSize: 22, fontWeight: C.titleW }}>{title}</Text>
+            <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, fontFamily: C.serif, color: C.ti || C.tx, fontSize: 22, fontWeight: C.titleW }}>{title}</Text>
             <CoinPill n={bill.coins} bg={C.chip} textColor={C.tx} />
             <Pressable onPress={onLeave} accessibilityRole="button" accessibilityLabel={t('Fermer')} hitSlop={6}
               style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card, borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.7 : 1 })}>
@@ -163,7 +163,7 @@ const totalSaid = (bill) => t('Total : {p}', { p: amountSaid(bill.total, fullOf(
 function CartBar({ bill, dirty, err, words, insets, onSee, onLeave, onPay }) {
   const n = bill.lines.length, short = bill.left < 0;
   return (
-    <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: insets.bottom + 10, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg }}>
+    <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: insets.bottom + 10, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.univers ? 'rgba(18,10,8,0.55)' : C.bg }}>
       <Pressable onPress={onSee} accessibilityRole="button" accessibilityLabel={t('Voir les articles à l’essai') + (n ? '. ' + totalSaid(bill) : '')} disabled={!n}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4, opacity: pressed ? 0.7 : 1 })}>
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -227,7 +227,7 @@ function Sheet({ children, onClose, insets }) {
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'flex-end' }}>
       <Pressable onPress={onClose} accessibilityLabel={t('Fermer')} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)' }} />
-      <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: C.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, borderColor: C.line, padding: 16, paddingBottom: insets.bottom + 16 }}>
+      <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 560, alignSelf: 'center', ...sheetBg(C.card), borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, borderColor: C.line, padding: 16, paddingBottom: insets.bottom + 16 }}>
         {children}
       </View>
     </View>

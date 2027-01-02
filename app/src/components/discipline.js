@@ -30,7 +30,7 @@ export function QuoteCard({ T }) {
           <Text style={{ color: C.mu, fontSize: 12, fontWeight: '600' }}>{t('Une autre')} ↻</Text>
         </Pressable>
       </Row>
-      <Morph style={{ fontFamily: C.serif, color: C.tx, fontSize: 17, lineHeight: 24, fontStyle: 'italic', marginTop: 10 }}>{'« ' + q.text + ' »'}</Morph>
+      <Morph style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 17, lineHeight: 24, fontStyle: 'italic', marginTop: 10 }}>{'« ' + q.text + ' »'}</Morph>
       <Text style={{ color: C.mu, fontSize: 13, marginTop: 8, textAlign: 'right' }}>— {q.author}</Text>
     </Card>
   );
@@ -117,7 +117,7 @@ export function WeekScoreCard({ S, T, mon }) {
     <Card>
       <Row style={{ justifyContent: 'space-between' }}>
         <H style={{ marginBottom: 0 }}>{t('Score de la semaine')}</H>
-        <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 22, fontWeight: '500', fontVariant: ['tabular-nums'] }}>
+        <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 22, fontWeight: '500', fontVariant: ['tabular-nums'] }}>
           {r ? r.score : '—'}<Text style={{ color: C.mu, fontSize: 13, fontWeight: '600' }}> / 100</Text>
         </Text>
       </Row>

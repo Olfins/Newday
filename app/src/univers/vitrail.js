@@ -32,7 +32,7 @@ export function dayOf(S, k, T) {
 }
 
 // ---- La rosace du mois ----
-export const LEVELS = ['#1b1715', '#642a20', '#87331f', '#bb5d26', '#e29a3a', '#fbdd88']; // du brun-rouge à l'or
+export const LEVELS = ['#1b1715', '#642a20', '#87331f', '#ae5420', '#e29a3a', '#fbdd88']; // du brun-rouge à l'or
 export const INK = ['#fdebcb', '#fdebcb', '#fdebcb', '#fff4dc', '#241608', '#241608']; // le numéro du jour, lisible sur chacune
 // La part des habitudes faites (0 à 1, null : rien ne comptait) devient un niveau de 0 (rien) à 5 (tout) ; 5 seulement si tout est fait.
 export const levelOf = (p) => (p == null ? null : p <= 0 ? 0 : p >= 1 ? 5 : Math.max(1, Math.min(4, Math.ceil(p * 5 - 1e-9) - (p * 5 > 4 ? 1 : 0))));

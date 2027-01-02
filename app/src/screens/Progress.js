@@ -113,7 +113,7 @@ function WeekSlide({ S, T }) {
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: it.color }} />
                 <Text style={{ color: C.mu, fontSize: 12, fontWeight: '600' }}>{it.label}</Text>
               </Row>
-              <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 20, fontWeight: '500', marginLeft: 18, fontVariant: ['tabular-nums'] }}>
+              <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 20, fontWeight: '500', marginLeft: 18, fontVariant: ['tabular-nums'] }}>
                 {it.value} <Text style={{ fontSize: 13, color: C.mu, fontWeight: '600' }}>{Math.round(Math.min(100, it.pct))} %</Text>
               </Text>
             </View>

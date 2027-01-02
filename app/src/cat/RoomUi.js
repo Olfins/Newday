@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
+import { C } from '../theme';
 import { t } from '../i18n';
 import { coinXml } from '../components/Coin';
 import { TOOL } from './edge';
@@ -12,7 +13,8 @@ import { isRug, kindOf, labelOf } from './rugs';
 import ItemPic from './ItemPic';
 
 const web = Platform.OS === 'web';
-export const TURN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44" style="display:block"><circle cx="22" cy="22" r="15" fill="#22392F" stroke="#F6EEDC" stroke-width="2"/><path d="M28.6 19.2a7.4 7.4 0 1 0 .6 5" fill="none" stroke="#F6EEDC" stroke-width="2.3" stroke-linecap="round"/><path d="M29.4 14.4v5.4h-5.4" fill="none" stroke="#F6EEDC" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const TURN0 = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44" style="display:block"><circle cx="22" cy="22" r="15" fill="#22392F" stroke="#F6EEDC" stroke-width="2"/><path d="M28.6 19.2a7.4 7.4 0 1 0 .6 5" fill="none" stroke="#F6EEDC" stroke-width="2.3" stroke-linecap="round"/><path d="M29.4 14.4v5.4h-5.4" fill="none" stroke="#F6EEDC" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+export const turnSvg = () => (C.univers ? TURN0.replace('#22392F', '#5A161C') : TURN0);
 export const CROSS = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44" style="display:block"><circle cx="22" cy="22" r="15" fill="#C8382E" stroke="#F6EEDC" stroke-width="2"/><path d="M17 17l10 10M27 17l-10 10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
 const SOUND = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#F6EEDC"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="#F6EEDC" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const MUTED = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#F6EEDC" fill-opacity=".6"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke="#F6EEDC" stroke-width="1.8" stroke-linecap="round"/></svg>';
@@ -24,7 +26,7 @@ export const colorsFor = (id) => { const it = id && itemOf(id); return (it && it
 // quart de tour ; on le fait glisser : le meuble tourne avec lui (useRoom.js) ; au clavier, les flèches. Ils sont ronds sous
 // le doigt aussi.
 export function EdgeTools({ reg, fns }) {
-  return [['turn', 'Tourner', TURN, 'turnSel'], ['remove', 'Retirer', CROSS, 'removeSel']].map(([k, label, svg, f]) => (
+  return [['turn', 'Tourner', turnSvg(), 'turnSel'], ['remove', 'Retirer', CROSS, 'removeSel']].map(([k, label, svg, f]) => (
     <button key={k} ref={reg(k)} type="button" data-tool={k} aria-label={t(label)} onClick={() => fns.current[f]()} onKeyDown={k === 'turn' ? (e) => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (n) { e.preventDefault(); fns.current.nudge(n); } } : undefined}
       style={{ position: 'absolute', left: 0, top: 0, width: TOOL, height: TOOL, zIndex: 985, visibility: 'hidden', padding: 0, border: 0, borderRadius: '50%', background: 'none', cursor: k === 'turn' ? 'grab' : 'pointer', touchAction: k === 'turn' ? 'none' : 'manipulation' }}
       dangerouslySetInnerHTML={{ __html: svg }} />
@@ -56,12 +58,12 @@ export const Tools = React.memo(function Tools({ api, uiRef, fns, tints, top = 8
   const now = set ? ((tints || {})[ui.sel] && set[tints[ui.sel]] ? tints[ui.sel] : Object.keys(set)[0]) : null;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top, zIndex: 970, alignItems: 'center' }}>
-      <View {...(web ? { dataSet: { tool: 'colors' } } : {})} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, paddingHorizontal: 11, borderRadius: 21, backgroundColor: 'rgba(34,57,47,0.92)' }}>
+      <View {...(web ? { dataSet: { tool: 'colors' } } : {})} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, paddingHorizontal: 11, borderRadius: 21, backgroundColor: C.univers ? 'rgba(58,15,20,0.94)' : 'rgba(34,57,47,0.92)' }}>
         {set ? Object.entries(set).map(([k2, x]) => (
           <Pressable key={k2} onPress={() => fns.current.onTint(ui.sel, k2)} accessibilityRole="button" accessibilityState={{ selected: k2 === now }} accessibilityLabel={t(x.label)} hitSlop={5}
             style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: x.c, borderWidth: k2 === now ? 3 : 1, borderColor: k2 === now ? '#F6EEDC' : 'rgba(246,238,220,0.35)' }} />
         )) : null}
-        {web ? null : [['Tourner', TURN, 'turnSel'], ['Retirer', CROSS, 'removeSel']].filter(([, , f]) => f !== 'turnSel' || !isPic(ui.sel)).map(([label, svg, f]) => (
+        {web ? null : [['Tourner', turnSvg(), 'turnSel'], ['Retirer', CROSS, 'removeSel']].filter(([, , f]) => f !== 'turnSel' || !isPic(ui.sel)).map(([label, svg, f]) => (
           <Pressable key={f} onPress={() => fns.current[f]()} accessibilityRole="button" accessibilityLabel={t(label)}><SvgXml xml={svg} width={TOOL} height={TOOL} /></Pressable>
         ))}
       </View>
@@ -74,7 +76,7 @@ export function Tray({ trayRef, fns, E, home, stored: saved, owned }) {
   // ce qui est rangé : ce qu'on a et qui n'est pas dans la pièce vivante (sans attendre qu'elle soit enregistrée)
   const now = owned ? E.layout() : null, stored = now ? owned.filter((id) => !(isPic(id) ? now.wall[id] : now.at[id])) : saved;
   return (
-    <View ref={trayRef} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 58, marginTop: 8, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, gap: 8, backgroundColor: '#22392F' }}>
+    <View ref={trayRef} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 58, marginTop: 8, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, gap: 8, backgroundColor: C.univers ? '#3A2A24' : '#22392F' }}>
       {stored.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 6, alignItems: 'center' }}>
           {stored.map((id) => <Thumb key={id} id={id} main={home.rug} pic={isRug(id) ? 'rug:' + kindOf(id, home.rug) : id} tint={(home.tint || {})[id]} duvet={home.duvet} fns={fns} />)}

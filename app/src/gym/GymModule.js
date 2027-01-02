@@ -8,7 +8,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { C } from '../theme';
 import { cap, fmt, hm } from '../dates';
 import { finishRun, gymCheckIn, gymCheckOut, startRun } from '../store';
-import { Btn, Card, Mu, Row } from '../components/ui';
+import { Btn, Card, Mu, Row, pageBg } from '../components/ui';
 import { CheckIcon } from '../components/icons';
 import Svg, { Path, Circle } from 'react-native-svg';
 import Figure, { isBack, sessionMuscles } from './Figure';
@@ -32,7 +32,7 @@ export default function GymModule({ visible, onClose, S, update, T }) {
   const run = S.run && S.run.k === T ? S.run : null;
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
+      <View style={{ flex: 1, ...pageBg(), paddingTop: insets.top }}>
         {run ? <Run S={S} update={update} T={T} run={run} onClose={onClose} insets={insets} />
           : <Home S={S} update={update} T={T} onClose={onClose} insets={insets} />}
       </View>
@@ -97,7 +97,7 @@ function Home({ S, update, T, onClose, insets }) {
       <TopBar label={t('Retour')} onPress={onClose} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 + insets.bottom, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         <View>
-          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 32, fontWeight: '500', letterSpacing: -0.3 }}>{t('Salle')}</Text>
+          <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 32, fontWeight: '500', letterSpacing: -0.3 }}>{t('Salle')}</Text>
           <Mu>{t('Choisis ta séance selon ton énergie du jour.')}</Mu>
         </View>
         {doneToday.length ? (
@@ -172,7 +172,7 @@ function SessionCard({ lv, se }) {
         </Row>
         <Row style={{ alignItems: 'center', marginTop: 6 }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 27, fontWeight: '500', letterSpacing: -0.2 }}>{t(se.name)}</Text>
+            <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 27, fontWeight: '500', letterSpacing: -0.2 }}>{t(se.name)}</Text>
             <Text style={{ color: C.mu, fontSize: 13, marginTop: 6 }}>{se.exercises.length} {t(lv.unit)}</Text>
           </View>
           <Row style={{ gap: 0 }}>
@@ -309,7 +309,7 @@ function Run({ S, update, T, run, onClose, insets }) {
         keyboardShouldPersistTaps="handled">
         <View>
           <Text style={{ color: C.acc, fontSize: 11, fontWeight: '600' }}>{t('Séance en cours · depuis {h}', { h: run.start })}</Text>
-          <Text style={{ fontFamily: C.serif, color: C.tx, fontSize: 30, fontWeight: '500', letterSpacing: -0.2, marginTop: 4 }}>{t(se.name)}</Text>
+          <Text style={{ fontFamily: C.serif, color: C.ti || C.tx, fontSize: 30, fontWeight: '500', letterSpacing: -0.2, marginTop: 4 }}>{t(se.name)}</Text>
           <Mu>{t(lv.full)} · {done}/{total} {t(lv.unit)}</Mu>
           <View style={{ height: 6, borderRadius: 3, backgroundColor: C.track, marginTop: 10, overflow: 'hidden' }}>
             <View style={{ width: Math.round((100 * done) / total) + '%', height: '100%', backgroundColor: C.pri }} />
